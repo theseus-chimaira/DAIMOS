@@ -1,3 +1,21 @@
+## 2026-11-30 v65e: integrated DOBJ1 kind validation
+
+Source 445b65c9, KCC ec8d297, testkit 079accca.
+Restore host reader/writer and native reader/direct decoder validation
+of kinds 1..4 from retired standalone tools. Native parser reuses
+header buffer, no additional relocation array. 58 host checks PASS
+(28 invalid combinations formerly accepted), eight native reader
+CPU/mode runs PASS; old native parser fails negative control.
+KCC Unix pathname parsing through dotted directories also repaired;
+10 path forms, 3 guards, 22 console transcripts PASS. Host KCC installed;
+native compiler phase code and images unchanged. Native utility sizes
+and full DAIMOS native tool execution not measured. Integrated
+candidate host tools staged; differing installed tools not replaced.
+Full-word relocation remains OPEN; 44 historical KCC compile failures
+remain. No new object or executable encoding. See pdp10-doc/TOOLCHAIN/
+KCC-RELOCATION-PREREQUISITES-20261130-V65E.MD.
+Evidence: $TMPDIR/dobj-relocation-v65e.kILPufoI/.
+
 ## 2026-11-27 v1999: correct stack diagnostics and measure DROP PI boundary
 
 Source c31405a4, testkit 5ef56a3. Native PDP6/KA10 reproduce old
