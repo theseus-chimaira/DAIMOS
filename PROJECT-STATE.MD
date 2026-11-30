@@ -1,3 +1,28 @@
+## 2026-11-30 v65y: stable preserved indirect call target
+
+KCC a8973fc; testkit 58c08f5f; doc 2b85048; branch
+kcc-repair-20261130-v65s. Remove indirect target snapshot only for
+nonvolatile preserved-register identifiers and effect-free args.
+Retain existing stack snapshot otherwise. Late AC16 reload or
+folded preserved-AC indexed call; KIR8/KPCODED v27 unchanged.
+Original fixture text 155 -> 151 opt, 208 -> 205 noopt; one
+temporary stack word removed. Eight original policies recovered;
+value-flow checker rejects all eight baseline assemblies.
+44 new semantic and 120 wider ABI executions, 16 full split
+executions, 8 assembly positives, 40 negative mutations, 32
+shape checks, 82 phase identities and declared-oracle audit PASS.
+392 guard replay: 162 pass/230 fail, 384 assemblies unchanged.
+Remaining 230 policy failures across 71 sources (52 optimized,
+178 unoptimized), 132 runtime, no compile/link/timeout, total 362.
+Unsupported 2008 unchanged; no full matrix rerun.
+Native image+BSS words 35307/62157/60675/29790; respective
+deltas -8/-16/+34/-8, BSS unchanged. All native images link/DXR
+validate; complete native execution and peak memory unverified.
+Host staged in isolated prefix-v65y only; shared v65q untouched.
+Size reduction remains suspended. See pdp10-doc/TOOLCHAIN/
+KCC-INDIRECT-TARGET-20261130-V65Y.MD.
+Evidence: $HOME/tmp/kcc-indirect-target-v65y.4e7mnpaB/.
+
 ## 2026-11-30 v65x: verified assembly policy identity corrections
 
 Compiler unchanged at 0bbdb40 (v65w); testkit 5b66a56f / ledger
