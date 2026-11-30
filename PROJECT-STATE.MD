@@ -1,3 +1,27 @@
+## 2026-11-30 v65t: GNU wide literal compatibility
+
+KCC 25165eb; testkit 4e0fb84d; doc dd8edea; existing branch
+kcc-repair-20261130-v65s. GNU/KCC ordinary-expression nondecimal
+explicit LL/ULL overflow now retains the modulo-71-bit value with a
+warning. Strict/decimal/narrow/malformed cases remain errors.
+Additive KPTB lexical event; KIR7/KPCODED v26 unchanged.
+Four original wide-shift compile failures now compile/link/execute.
+226 integrated and 14 actual split diagnostic controls, 82 phase
+identities, 466 wide execution/98 compile-only cells PASS. 392 policy
+guard outcomes unchanged (140 PASS/252 policy_fail).
+Configured KCC failures: 418 (34 compile, 0 link, 252 policy,
+132 runtime, 0 timeout), unsupported 2008 unchanged. Remaining
+compilation: 22 legacy explicit declaration conflicts, 8 implicit
+_exit/static linkage conflicts, 4 missing math-library cases.
+Historical GCC accepts both declaration inputs; external vs local
+symbol identities must be preserved. No weakening/reclassification.
+Native image+BSS words: KCC/KCPP 35314 (+30), KPARSE 61809 (+29),
+KGEN 60614, KOPT 29786, no BSS change. Native linked/DXR validated,
+not executed. Host staged only in prefix-v65t; shared v65q unchanged.
+Size reduction remains suspended. See pdp10-doc/TOOLCHAIN/
+KCC-GNU-WIDE-LITERALS-20261130-V65T.MD.
+Evidence: $HOME/tmp/kcc-wide-gnu-v65t.qkGeBS5N/.
+
 ## 2026-11-30 v65r/s: KCC failure-repair branch
 
 Dedicated branch kcc-repair-20261130-v65s in KCC, PDP10-testkit,
