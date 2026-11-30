@@ -1,3 +1,22 @@
+## 2026-11-30 v65m: KCC finalized unconditional-skip elimination
+
+KCC 60a85bb removes allocator-dependent foldtrna from KGEN and
+implements conservative final TRNA elimination in KOPT and the
+integrated reference compiler. KPCODED v24, KIR7 unchanged.
+PDP10-testkit bee2a7df, DAIMOS-testkit 6e1572f, doc 4ece9f4.
+88 guest executions, 82 phase cases, 32 address executions,
+historical DAIMOS conditional-TRNA check and earlier PCODE/format
+tests PASS. Policy guard remains 132 PASS/260 policy_fail with
+identical failing keys. Native image+BSS words: KCC/KCPP 35284,
+KPARSE 61523, KGEN 61716 (-89), KOPT 28923 (+180); BSS unchanged.
+Host installed via local.tar.gz; native images linked, not installed.
+Native runtime fit and peak memory remain unverified. Keep matched
+v24 native phases; ring remains 64 slots. Historical KCC failures
+440 and unsupported 2008 unchanged. Next: move pure final cleanup
+from KGEN, audit label-dependent optjrst and live-out proofs.
+See pdp10-doc/TOOLCHAIN/KCC-FINAL-TRNA-20261130-V65M.MD.
+Evidence: $HOME/tmp/kcc-trna-v65m.Bm0dt9tw/.
+
 ## 2026-11-30 v65i-v65l: KCC PCODE finalization and continuations
 
 KCC de735e5 (v65i) fixes full-word integer-address MOVEI folding;
