@@ -663,7 +663,9 @@ static int symbol_has_relocation(const struct dobj_object *o,
     unsigned long ri;
     for (ri = 0UL; ri < o->reloc_count; ri++)
         if ((o->relocs[ri].type == DOBJ_RELOC_SYMBOL_RH18 ||
-             o->relocs[ri].type == DOBJ_RELOC_SYMBOL_LH18) &&
+             o->relocs[ri].type == DOBJ_RELOC_SYMBOL_LH18 ||
+             (o->relocs[ri].type == DOBJ_RELOC_WORD36 &&
+              o->relocs[ri].target_sec == DOBJ_SEC_ABS)) &&
             o->relocs[ri].symbol == index + 1UL)
             return 1;
     return 0;
@@ -692,6 +694,9 @@ static int symbol_fully_daimos_uuo_relaxable(struct linker *l,
             struct dobj_reloc *r;
             struct dobj_symbol *u;
             r = &o->relocs[ri];
+            if (r->type == DOBJ_RELOC_WORD36 &&
+                r->target_sec != DOBJ_SEC_ABS)
+                continue;
             if (r->symbol == 0UL || r->symbol > o->symbol_count)
                 continue;
             u = &o->symbols[r->symbol - 1UL];
@@ -940,6 +945,28 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
             } else {
                 fprintf(stderr, "dlink: relocation location is not stored section\n");
                 return -1;
+            }
+            if (r->type == DOBJ_RELOC_WORD36) {
+                unsigned long low;
+                if (r->target_sec == DOBJ_SEC_ABS) {
+                    int di = find_def(l, lo->obj.symbols[r->symbol - 1UL].name);
+                    if (di < 0 || symbol_address(l, di, &target, &relative) != 0)
+                        return -1;
+                } else {
+                    target = section_base(l, lo, r->target_sec) + r->symbol;
+                    relative = 1;
+                    if (target > HALF_MASK)
+                        return -1;
+                }
+                /* Existing load maps cannot propagate a carry between
+                 * halves. Absolute symbols need no load-time fixup. */
+                if (relative && l->image_base == 0UL) {
+                    fprintf(stderr, "dlink: WORD36 needs fixed-base linking\n");
+                    return -1;
+                }
+                low = r->addend.rh + target;
+                image[loc] = dobj_word_halves(r->addend.lh + (low >> 18), low);
+                continue;
             }
             if (dobj_word_addend18(r->addend, &add) != 0) {
                 fprintf(stderr, "dlink: relocation addend is outside DOBJ1 RH18 range\n");
@@ -1509,6 +1536,14 @@ int main(int argc, char **argv)
     }
     if (resolve_archives(&l) != 0 || check_undefined(&l) != 0)
         goto done;
+    if (fold_plan != NULL) {
+        for (i = 0; i < l.object_count; ++i) {
+            if (l.objects[i].obj.format == DOBJ_FORMAT_WORD36) {
+                fprintf(stderr, "dlink: fold plans do not support DOBJ3 yet\n");
+                goto done;
+            }
+        }
+    }
     if (fold_plan != NULL &&
         (load_fold_plan(&l, fold_plan) != 0 ||
          prepare_text_maps(&l) != 0))

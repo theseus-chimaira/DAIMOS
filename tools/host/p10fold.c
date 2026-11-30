@@ -1032,6 +1032,10 @@ load_input(struct input *in, const char *name)
                 return -1;
         }
         fclose(f);
+        if (in->obj.format == DOBJ_FORMAT_WORD36) {
+                fprintf(stderr, "p10fold: DOBJ3 is not supported yet: %s\n", name);
+                return -1;
+        }
         if (in->obj.text_words == 0UL)
                 return 0;
         in->reloc_at = (const struct dobj_reloc **)calloc(

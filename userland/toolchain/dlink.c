@@ -370,7 +370,7 @@ try_extract(const char *name)
  * file-backed native linker needs no per-symbol disk scans.
  */
 static int
-load_references(unsigned int oi, kword_t *uses)
+load_references(unsigned int oi, kword_t *uses, kword_t *full)
 {
         const struct nd_obj *o;
         kword_t row[3];
@@ -381,8 +381,10 @@ load_references(unsigned int oi, kword_t *uses)
         int fd;
         int rc;
 
-        for (i = 0U; i < NL_REF_WORDS; ++i)
+        for (i = 0U; i < NL_REF_WORDS; ++i) {
                 uses[i] = 0UL;
+                full[i] = 0UL;
+        }
         o = &nl_objects[oi].obj;
         if (o->reloc_count == 0UL)
                 return 0;
@@ -397,7 +399,9 @@ load_references(unsigned int oi, kword_t *uses)
                 }
                 type = (unsigned int)((nd_lh(row[0]) >> 12) & 07UL);
                 if (type != ND_RELOC_SYMBOL_RH18 &&
-                    type != ND_RELOC_SYMBOL_LH18)
+                    type != ND_RELOC_SYMBOL_LH18 &&
+                    !(type == ND_RELOC_WORD36 &&
+                      ((nd_lh(row[0]) >> 9) & 07UL) == ND_SEC_ABS))
                         continue;
                 if (nd_rh(row[1]) == 0UL ||
                     nd_rh(row[1]) > (kword_t)nl_local_count) {
@@ -406,6 +410,8 @@ load_references(unsigned int oi, kword_t *uses)
                 }
                 si = (unsigned int)nd_rh(row[1]) - 1U;
                 uses[si / 36U] |= 1UL << (si % 36U);
+                if (type == ND_RELOC_WORD36)
+                        full[si / 36U] |= 1UL << (si % 36U);
         }
         if (dsys_close(fd) != 0)
                 rc = -1;
@@ -419,12 +425,13 @@ resolve_archives(void)
         unsigned int oi;
         unsigned int si;
         kword_t uses[NL_REF_WORDS];
+        kword_t full[NL_REF_WORDS];
         int rc;
         do {
                 changed = 0;
                 for (oi = 0U; oi < nl_object_count && !changed; ++oi) {
                         if (load_local(oi) != 0 ||
-                            load_references(oi, uses) != 0)
+                            load_references(oi, uses, full) != 0)
                                 return -1;
                         for (si = 0U; si < nl_local_count; ++si) {
                                 const char *name;
@@ -435,7 +442,8 @@ resolve_archives(void)
                                         continue;
                                 name = local_name(si);
                                 if (find_def(name) >= 0 ||
-                                    (nl_relax && find_veneer(name) != 0))
+                                    (nl_relax && find_veneer(name) != 0 &&
+                                     (full[si / 36U] & (1UL << (si % 36U))) == 0UL))
                                         continue;
                                 rc = try_extract(name);
                                 if (rc < 0)
@@ -449,14 +457,15 @@ resolve_archives(void)
         } while (changed);
         for (oi = 0U; oi < nl_object_count; ++oi) {
                 if (load_local(oi) != 0 ||
-                    load_references(oi, uses) != 0)
+                    load_references(oi, uses, full) != 0)
                         return -1;
                 for (si = 0U; si < nl_local_count; ++si)
                         if (nl_local[si].kind == ND_SYM_UNDEF &&
                             (uses[si / 36U] &
                              (1UL << (si % 36U))) != 0UL &&
                             find_def(local_name(si)) < 0 &&
-                            !(nl_relax && find_veneer(local_name(si)) != 0)) {
+                            !(nl_relax && find_veneer(local_name(si)) != 0 &&
+                              (full[si / 36U] & (1UL << (si % 36U))) == 0UL)) {
                                 (void)u_puts(2, "DLINK: UNDEFINED SYMBOL: ");
                                 (void)nd_put_name(2, local_name(si));
                                 (void)u_crlf(2);
@@ -587,6 +596,26 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
         int di;
         kword_t lh;
 
+        if (r->type == ND_RELOC_WORD36) {
+                if (r->target_sec == ND_SEC_ABS) {
+                        if (r->symbol == 0UL || r->symbol > nl_local_count)
+                                return -1;
+                        di = find_def(local_name((unsigned int)r->symbol - 1U));
+                        if (di < 0 || def_address((unsigned int)di,
+                            &target, &relative) != 0)
+                                return -1;
+                } else {
+                        target = section_base(oi, r->target_sec) + r->symbol;
+                        relative = 1;
+                        if (target > NL_HALF_MASK)
+                                return -1;
+                }
+                /* Native unsigned word addition is modulo 2^36. */
+                if (relative && nl_image_base == 0UL)
+                        return -1;
+                *word = r->addend + target;
+                return 0;
+        }
         if (nd_addend18(r->addend, &add) != 0)
                 return -1;
         if (r->type == ND_RELOC_LOCAL_RH18 ||
@@ -908,7 +937,8 @@ main(int argc, kword_t **argv)
                 }
                 if (dsys_close(fd) != 0)
                         return 1;
-                if (magic == nd_magic("DOBJ1 ")) {
+                if (magic == nd_magic("DOBJ1 ") ||
+                    magic == nd_magic("DOBJ3 ")) {
                         rc = add_object(argv[i], 0UL);
                 } else if (magic == nd_magic("DARC1 ")) {
                         rc = add_archive(argv[i]);

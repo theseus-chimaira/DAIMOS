@@ -94,7 +94,13 @@ dump_relocs(int fd, const struct nd_obj *o)
                     u_put_octal(1, r.offset, 6U) != 0 ||
                     u_puts(1, " TYPE ") != 0 || u_put_uint(1, r.type) != 0)
                         return -1;
-                if (r.type == ND_RELOC_LOCAL_RH18 ||
+                if (r.type == ND_RELOC_WORD36 && r.target_sec != ND_SEC_ABS) {
+                        if (u_puts(1, " TARGET ") != 0 ||
+                            u_puts(1, secname(r.target_sec)) != 0 ||
+                            u_putc(1, '+') != 0 ||
+                            u_put_octal(1, r.symbol, 6U) != 0)
+                                return -1;
+                } else if (r.type == ND_RELOC_LOCAL_RH18 ||
                     r.type == ND_RELOC_LOCAL_LH18) {
                         if (u_puts(1, " TARGET ") != 0 ||
                             u_puts(1, secname(r.target_sec)) != 0)
@@ -206,7 +212,7 @@ main(int argc, kword_t **argv)
         fd = dsys_open(path, SYS_O_RDONLY);
         if (fd < 0 || nd_obj_parse(fd, 0UL, &obj) != 0) {
                 if (fd >= 0) (void)dsys_close(fd);
-                (void)u_puts(2, "OBJDUMP: NOT A DOBJ1 OBJECT");
+                (void)u_puts(2, "OBJDUMP: INVALID OR UNSUPPORTED OBJECT");
                 (void)u_crlf(2);
                 return 1;
         }

@@ -2051,6 +2051,11 @@ main(int argc, char **argv)
                         return 1;
                 }
                 fclose(f);
+                if (in[ai].obj.format == DOBJ_FORMAT_WORD36) {
+                        fprintf(stderr, "p10super: DOBJ3 is not supported yet: %s\n",
+                            in[ai].name);
+                        return 1;
+                }
         }
         for (ai = 0; ai < ni; ai++) {
                 unsigned long off;

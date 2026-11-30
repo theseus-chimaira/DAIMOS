@@ -15,6 +15,7 @@
 #define ND_RELOC_SYMBOL_RH18 2U
 #define ND_RELOC_LOCAL_LH18  3U
 #define ND_RELOC_SYMBOL_LH18 4U
+#define ND_RELOC_WORD36      7U /* DOBJ3 only */
 
 #define ND_NAME_MAX 63U
 #define ND_IO_WORDS 64U

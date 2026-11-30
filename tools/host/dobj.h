@@ -15,6 +15,9 @@
 #define DOBJ_RELOC_SYMBOL_RH18 2
 #define DOBJ_RELOC_LOCAL_LH18  3
 #define DOBJ_RELOC_SYMBOL_LH18 4
+/* DOBJ3 only: replace a word with anchor + addend modulo 2^36. */
+#define DOBJ_RELOC_WORD36 7
+#define DOBJ_FORMAT_WORD36 3
 
 #define DOBJ_NAME_MAX 63
 
@@ -35,11 +38,13 @@ struct dobj_reloc {
     int type;
     int target_sec;
     unsigned long offset;
+    /* WORD36: symbol index for ABS, section anchor offset otherwise. */
     unsigned long symbol;
     struct dobj_word addend;
 };
 
 struct dobj_object {
+    int format; /* 0: DOBJ1; DOBJ_FORMAT_WORD36: DOBJ3 */
     unsigned long text_words;
     unsigned long data_words;
     unsigned long bss_words;

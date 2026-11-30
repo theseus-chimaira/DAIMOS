@@ -167,6 +167,34 @@ nd_write_name(int fd, const char *name)
         return 0;
 }
 
+/* Validate a DOBJ3 record without retaining any per-object version or
+ * relocation array. Site ordering and overlap are checked by the parser. */
+static int
+nd_word36_valid(const struct nd_obj *obj, const kword_t *r)
+{
+        unsigned int sec;
+        unsigned int target;
+        kword_t index;
+        kword_t limit;
+        sec = (unsigned int)((nd_lh(r[0]) >> 15) & 07UL);
+        if ((sec != ND_SEC_TEXT && sec != ND_SEC_DATA) ||
+            nd_rh(r[0]) >= (sec == ND_SEC_TEXT ?
+                           obj->text_words : obj->data_words) ||
+            (nd_lh(r[0]) & 0777UL) != 0UL || nd_lh(r[1]) != 0UL)
+                return 0;
+        if (((nd_lh(r[0]) >> 12) & 07UL) != ND_RELOC_WORD36)
+                return 1;
+        target = (unsigned int)((nd_lh(r[0]) >> 9) & 07UL);
+        index = nd_rh(r[1]);
+        if (target == ND_SEC_ABS)
+                return index != 0UL && index <= obj->symbol_count;
+        if (target == ND_SEC_TEXT) limit = obj->text_words;
+        else if (target == ND_SEC_DATA) limit = obj->data_words;
+        else if (target == ND_SEC_BSS) limit = obj->bss_words;
+        else return 0;
+        return index <= limit;
+}
+
 int
 nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
 {
@@ -176,8 +204,14 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         char name[ND_NAME_MAX + 1U];
         unsigned int i;
         unsigned int len;
+        int extended;
+        kword_t prev;
+        unsigned int used;
 
-        if (nd_read_at(fd, base, h, 5U) != 0 || h[0] != nd_magic("DOBJ1 "))
+        if (nd_read_at(fd, base, h, 5U) != 0)
+                return -1;
+        extended = h[0] == nd_magic("DOBJ3 ");
+        if (!extended && h[0] != nd_magic("DOBJ1 "))
                 return -1;
         obj->base = base;
         obj->text_words = nd_lh(h[1]);
@@ -209,13 +243,33 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         if (obj->reloc_count != 0UL) {
                 if (nd_seek(fd, off) != 0)
                         return -1;
+                prev = 0UL;
+                used = 0U;
                 for (i = 0U; i < (unsigned int)obj->reloc_count; ++i) {
+                        kword_t site;
+                        unsigned int mask;
                         if (nd_read_exact(fd, h, 3U) != 0)
                                 return -1;
                         len = (unsigned int)((nd_lh(h[0]) >> 12) & 07UL);
                         if (len < ND_RELOC_LOCAL_RH18 ||
-                            len > ND_RELOC_SYMBOL_LH18)
+                            (len > ND_RELOC_SYMBOL_LH18 &&
+                             !(extended && len == ND_RELOC_WORD36)))
                                 return -1;
+                        if (!extended)
+                                continue;
+                        if (!nd_word36_valid(obj, h))
+                                return -1;
+                        site = nd_halves(nd_lh(h[0]) >> 15, nd_rh(h[0]));
+                        if (site < prev)
+                                return -1;
+                        if (site != prev)
+                                used = 0U;
+                        mask = len == ND_RELOC_WORD36 ? 3U :
+                            len <= ND_RELOC_SYMBOL_RH18 ? 1U : 2U;
+                        if (used & mask)
+                                return -1;
+                        used |= mask;
+                        prev = site;
                 }
         }
         return 0;
@@ -298,8 +352,14 @@ nd_obj_reloc(int fd, const struct nd_obj *obj, unsigned int index,
                 return -1;
         rel->loc_sec = (unsigned int)((nd_lh(r[0]) >> 15) & 07UL);
         rel->type = (unsigned int)((nd_lh(r[0]) >> 12) & 07UL);
-        if (rel->type < ND_RELOC_LOCAL_RH18 ||
-            rel->type > ND_RELOC_SYMBOL_LH18)
+        if (rel->type == ND_RELOC_WORD36) {
+                kword_t magic;
+                if (!nd_word36_valid(obj, r) ||
+                    nd_read_at(fd, obj->base, &magic, 1U) != 0 ||
+                    magic != nd_magic("DOBJ3 "))
+                        return -1;
+        } else if (rel->type < ND_RELOC_LOCAL_RH18 ||
+                   rel->type > ND_RELOC_SYMBOL_LH18)
                 return -1;
         rel->target_sec = (unsigned int)((nd_lh(r[0]) >> 9) & 07UL);
         rel->offset = nd_rh(r[0]);
