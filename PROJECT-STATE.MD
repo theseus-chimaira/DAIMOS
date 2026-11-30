@@ -1,5 +1,20 @@
 ## 2026-12-01 v66e: live byte pointers and stack arithmetic correctness
 
+## 2026-12-01 — KCC v66f profiling complete
+
+User priority: profiling, then optimization policy, not broader runtime
+replay or size reduction. KCC 839e49f, testkit dc10d1b1, docs ec5310d.
+Original eeprof failures recovered: 22 KCC, 44 GCC. Optional function
+instrumentation and exclusion attribute implemented, KIR9, exact
+PDP-10 hook ABI; GCC required only correct invocation. New ABI 22/22,
+split 24/24, phase identities 82/82. Policy replay unchanged 244/392
+pass, 148 fail. Remaining historical KCC ledger 258 (110 target-model
+runtime originals with verified ports, 148 policy). GCC ledger 2236.
+Native image+BSS KCC 35448, KPARSE 62949, KGEN 60765, KOPT 29882;
+DXRs validate, native peak fit unverified. Isolated prefix only.
+Next: optimized policy failures, then explicit unoptimized contracts.
+
+
 KCC c7191b2; PDP10-testkit 952d434a; doc bcd9f0f; branch
 kcc-repair-20261130-v65s. Both v66d pointer defect families fixed:
 gbyteptrconstminus keeps its VREG live during the temporary PUSH/POP
