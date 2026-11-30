@@ -1,3 +1,30 @@
+## 2026-11-30 v65w: finite math and cleared compilation cohort
+
+KCC 0bbdb40; testkit cbb7e900; doc 3dfb864; branch
+kcc-repair-20261130-v65s. Reuse verified GCC finite D-format math
+algorithms with KCC ABI in optional libp10math-v1.a. Independently
+selectable floor (177 text words), pow (1424), errno (1 BSS); shared
+arithmetic/conversion helpers excluded. Core libc unchanged.
+New math.h/float.h and errno constants. Fix shared FP literal and
+constant packing and hosted conversion for biased exponent zero.
+Hexadecimal rounding may carry into that normalized exponent bin.
+Four original math cells and all 22 numerical companion profiles
+PASS; 22740 independent exact constant cases, 2048 simulated native
+evaluator cases, eight real archive extraction checks, 82 phase
+identities and selector checks PASS. Exact policy guard outcomes
+unchanged (140 PASS/252 policy_fail).
+Configured KCC failures: 384 (0 compile, 0 link, 252 policy,
+132 runtime, 0 timeout), unsupported 2008 unchanged. Historical
+compilation cohort cleared, not a full matrix rerun. Next: policy
+failures across 76 sources, then runtime. Size reduction suspended.
+Native image+BSS words: KCC/KCPP 35315 (+1), KPARSE 62173,
+KGEN 60641, KOPT 29798; unchanged BSS. Native linked/DXR validated,
+complete compiler execution and peak memory unverified.
+No full hosted libm or general runtime FP exception repair claimed.
+Host package installed only in prefix-v65w; shared v65q untouched.
+See pdp10-doc/TOOLCHAIN/KCC-FINITE-MATH-20261130-V65W.MD.
+Evidence: $HOME/tmp/kcc-finite-math-v65w.OtEhBymy/.
+
 ## 2026-11-30 v65v: noreturn and late static library linkage
 
 KCC 39c5f78; testkit adec0346; doc 7c57503; existing branch
