@@ -1,4 +1,22 @@
-## 2026-12-01 v66e: live byte pointers and stack arithmetic correctness
+## 2026-12-01 - KCC v66g optimization policy complete
+
+KCC e7ee1d7, testkit a97d8fa8, docs 62c57c3; branch
+kcc-repair-20261130-v65s. Requested profiling and optimization-policy
+work complete. All 392 selected policy cells pass: 244 previous passes
+retained, 148 recovered (five actual compiler optimizations, ten stale
+lowering contracts, 133 explicit unoptimized contracts). Only five
+optimized assemblies changed; all unoptimized assemblies identical.
+Original optimized assertions and C bodies preserved for 58 mode-scoped
+sources; no unsupported-cell reclassification. Focused semantics 46/46,
+PCODE 128/128, split execution 16/16, phase identity PASS. 60 source
+contracts and 673 rejected adversarial mutations/mode mismatches.
+Native image+BSS KCC/KCPP 35447, KPARSE 63085, KGEN 60764, KOPT 29881.
+All DXRs validate; native peak RAM, guest execution and 64K fit unverified.
+Historical KCC ledger 110 (original target-model cases with independently
+verified ports); GCC 2236. No new full-matrix result. No broad runtime
+replay or size campaign undertaken. Isolated installation only.
+Evidence: $HOME/tmp/kcc-policy-v66g.IaP1JOUM.
+See pdp10-doc/TOOLCHAIN/KCC-OPTIMIZATION-POLICY-MODES-20261201-V66G.MD.
 
 ## 2026-12-01 — KCC v66f profiling complete
 
@@ -14,6 +32,8 @@ Native image+BSS KCC 35448, KPARSE 62949, KGEN 60765, KOPT 29882;
 DXRs validate, native peak fit unverified. Isolated prefix only.
 Next: optimized policy failures, then explicit unoptimized contracts.
 
+
+## 2026-12-01 v66e: live byte pointers and stack arithmetic correctness
 
 KCC c7191b2; PDP10-testkit 952d434a; doc bcd9f0f; branch
 kcc-repair-20261130-v65s. Both v66d pointer defect families fixed:
