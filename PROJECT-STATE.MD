@@ -1,3 +1,34 @@
+## 2026-11-30 v66c: historical runtime triage and offsetof repair
+
+KCC 70bd446; testkit c459c6d7; doc 8edd62e; branch
+kcc-repair-20261130-v65s. Runtime correctness now has priority
+over optimization-policy work and static size reduction.
+All 132 original run_fail cells replay on v66b/v66c; identical
+assemblies and failure keys. Twelve diagnostic first-failure probes
+confirm 64-bit signed-field oracle (44), 32-bit promotion oracle
+(22), byte/word offset mismatch (22), 32-bit device/undefined
+shift oracle (22), missing profiling instrumentation (22).
+Five versioned native ports PASS 110/110; eight existing target
+companions PASS 150/150. Preserve original sources and matrix
+rows, no unsupported or raw pass reclassification. Profiling
+feature remains unresolved, KCC rejects -finstrument-functions.
+Real defect found: missing standard offsetof in stddef.h; extend
+existing operator to exact union/nested/constant-array/packed
+member offsets, check size_t overflow and invalid designators.
+Layout port baseline 22 compile_fail -> 22 pass; new offsetof
+fixture 22/22, 72 diagnostic rejects, 16 full split executions,
+82 phase identities PASS. Initial focused -I phase invocation
+corrected. 392 policy guard assemblies unchanged (244 pass,
+148 fail). Native image+BSS 35307/62857/60706/29849; KPARSE
++583, other phases/BSS unchanged. All native images link/DXR
+validate; native runtime fit and peak RAM unverified.
+Historical raw failures remain 280 (132 runtime/148 policy);
+110 runtime obligations verified in target ports, 22 profiling
+cells unresolved. No full matrix replay. Unsupported 2008 unchanged.
+Isolated prefix-v66c compiler+header only, shared v65q untouched.
+See pdp10-doc/TOOLCHAIN/KCC-RUNTIME-TRIAGE-20261130-V66C.MD.
+Evidence: $HOME/tmp/kcc-runtime-v66c.BwqfJ0kA/.
+
 ## 2026-11-30 v66b: terminal wide comparisons and power-of-two repair
 
 KCC 8964532; testkit 2ffc08e6; doc 2974791; branch
