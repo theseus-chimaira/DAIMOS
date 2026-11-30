@@ -1,3 +1,26 @@
+## 2026-11-30 v65x: verified assembly policy identity corrections
+
+Compiler unchanged at 0bbdb40 (v65w); testkit 5b66a56f / ledger
+9c8069ac; doc ba43f41. Branch kcc-repair-20261130-v65s.
+Correct private GAS function identity for shared epilogues and
+require three distinct conditional returns to the actual shared
+label. Packed POINT checks verify the defined private backing
+object and exact bit position. Preserved BLT verifies exact ordered
+save/restore spans with legal PDP-6 ADD/SUB stack adjustment and
+octal AC spelling. 14 policy recoveries, not compiler repairs.
+All 392 assemblies byte-identical; 54 semantic executions, 8 real
+assembly positives, 40 negative mutations and declared-oracle
+audit PASS. No disabled assertions or unsupported reclassification.
+Remaining 238 policy failures across 72 sources (56 optimized,
+182 unoptimized), 132 runtime, 0 compile/link/timeout; total 370.
+No full matrix rerun. Next investigate actual optimization defects
+and inappropriate policy scope without blanket noopt exemptions.
+Compiler image+BSS unchanged: KCC/KCPP 35315, KPARSE 62173,
+KGEN 60641, KOPT 29798. No rebuild or installation; size reduction
+remains suspended. See pdp10-doc/TOOLCHAIN/
+KCC-POLICY-IDENTITY-20261130-V65X.MD.
+Evidence: $HOME/tmp/kcc-policy-v65x.zyg7sucW/.
+
 ## 2026-11-30 v65w: finite math and cleared compilation cohort
 
 KCC 0bbdb40; testkit cbb7e900; doc 3dfb864; branch
