@@ -1,3 +1,27 @@
+## 2026-11-30 v65v: noreturn and late static library linkage
+
+KCC 39c5f78; testkit adec0346; doc 7c57503; existing branch
+kcc-repair-20261130-v65s. GNU long-name GAS _exit gets a typed
+provisional library declaration; compatible late static definition
+retains its emitted spelling without export. Direct noreturn call
+facts extend existing statement/label analysis. KIR8/KPCODED v27;
+older stream versions reject, no record-size or symbol/node growth.
+Eight original builtin-noret-1.c cells PASS including stronger
+optimized __OPTIMIZE__ link oracle. 22 new companion executions,
+144 declaration controls, 16 full split-pipeline executions with
+independent exported _exit, two old-version rejects, 224 scope
+checks, 82 phase identities and format checks PASS. Exact policy
+guards unchanged (140 PASS/252 policy_fail).
+Configured KCC failures: 388 (4 compile, 0 link, 252 policy,
+132 runtime, 0 timeout), unsupported 2008 unchanged. Remaining
+compilation: genuine math.h/pow/floor implementations, four PDP-6
+cells. Native image+BSS words: KCC/KCPP 35314, KPARSE 62173 (+286),
+KGEN 60641 (+27), KOPT 29798 (+12), BSS unchanged. Native linked/
+DXR validated, not executed. Host staged only in prefix-v65v;
+shared v65q untouched. Size reduction remains suspended.
+See pdp10-doc/TOOLCHAIN/KCC-NORETURN-LINKAGE-20261130-V65V.MD.
+Evidence: $HOME/tmp/kcc-noreturn-v65v.LnbcA6pS/.
+
 ## 2026-11-30 v65u: legacy block-static compatibility
 
 KCC 1203151; testkit 955a0e3d; doc aed7133; existing branch
