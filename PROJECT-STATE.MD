@@ -1,3 +1,38 @@
+## 2026-12-01 v66e: live byte pointers and stack arithmetic correctness
+
+KCC c7191b2; PDP10-testkit 952d434a; doc bcd9f0f; branch
+kcc-repair-20261130-v65s. Both v66d pointer defect families fixed:
+gbyteptrconstminus keeps its VREG live during the temporary PUSH/POP
+(use code00, not consuming code0); killstack strips only POF_BOTH
+from dead stack arithmetic writes, preserving the accumulator result
+and recording the memory read. No KIR/KPCODE layout change.
+Original 40-cell replay 40/40 PASS: 19 recovered, 21 unchanged
+passing assemblies. 14 optimization partition executions PASS.
+New negative pointer fixture 22/22 (baseline ten failures), 252
+combinations per profile. Direct KGEN/KOPT stack fixture 64/64
+(baseline 24 expected wrong results). 24 real four-phase pointer
+executions, 82 phase identities PASS. All 392 policy guard
+assemblies byte-identical (244 pass/148 fail).
+
+Full selected replay of 484 regression/base/runtime paths: 7842
+cells, 6786 executed pass, 1056 compile_only, zero failures. Exact
+v66c comparison retains 6767 earlier passes, 1056 compile_only,
+recovers all 19 run_fail keys. 61 optimized assemblies changed
+(including v66d native pair repair); no unexpected status changes
+or missing keys. Versioned replay and assembly diff manifests in
+PDP10-testkit. Full KCC semantic matrix 22090 cells not yet replayed.
+Historical raw ledger 280 unchanged: 132 runtime/148 policy; all
+19 additional v66d runtime failures resolved. Prior target ports
+verify 110 historical runtime obligations; 22 profiling cells
+feature-dependent. No original unsupported cell reclassified.
+Continue runtime-first broader matrix coverage, before policy or
+size work. Native image+BSS 35307/62857/60675/29881, KGEN -31;
+other phases/BSS unchanged. All five native DXRs link/validate.
+Native guest execution, peak RAM and 64K self-host fit unverified.
+Isolated prefix-v66e installed via local.tar.gz; shared v65q untouched.
+See pdp10-doc/TOOLCHAIN/KCC-POINTER-RUNTIME-20261201-V66E.MD.
+Evidence: $HOME/tmp/kcc-pointer-runtime-v66e.XN36gUXn/.
+
 ## 2026-11-30 v66d: broader runtime sweep and native pair EA repair
 
 KCC f470d41; testkit 0fadb0fe; DAIMOS-testkit c0cc002; doc
