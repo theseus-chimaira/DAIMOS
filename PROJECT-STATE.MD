@@ -1,3 +1,28 @@
+## 2026-11-30 v65i-v65l: KCC PCODE finalization and continuations
+
+KCC de735e5 (v65i) fixes full-word integer-address MOVEI folding;
+32/32 execution regressions pass, compared with 16/32 on v65h.
+KCC 3f9e768 (v65j) decouples KOPT's 256-slot finalized block
+capacity from the producer ring. KCC d99dd7e (v65k) repairs ring
+slot lifetime and pending skips and removes allocator-ring mutation
+from the output writers. KCC 51cb6f6 (v65l), testkit 815ac3b5,
+doc 87fa94e introduce KPCODED v23 streaming PCODE regions across
+capacity-only drains, with explicit semantic flush barriers.
+520-slot producer/consumer tests on 64/16-entry rings, two PDP-6
+executions, ten malformed streams, 82 phase cases, 32 address
+executions and previous focused PCODE/format tests PASS. Policy
+guard remains 132 PASS/260 policy_fail with identical failing keys.
+Native image+BSS words: KCC/KCPP 35284, KPARSE 61523, KGEN 61805,
+KOPT 28743. KGEN ring remains 64; KOPT BSS unchanged by v65l.
+Native images linked, not installed; native execution and 64K
+runtime memory fit remain unverified. Host v65l installed through
+local.tar.gz. Do not mix v22 and v23 native stream phases.
+Historical KCC failures remain 440 and unsupported cells 2008.
+Post-allocation foldtrna relocation, live-out masks, smaller KGEN
+ring and substantive KGEN memory reduction remain OPEN.
+See pdp10-doc/TOOLCHAIN/KCC-PCODE-CONTINUATION-20261130-V65L.MD.
+Evidence: $HOME/tmp/kcc-cont-v65l.NsEWoKla/.
+
 ## 2026-11-30 v65h: KCC full-word symbolic initializer
 
 KCC b3b705c, testkit eb03e5f0. GNU GAS-mode word-sized static
