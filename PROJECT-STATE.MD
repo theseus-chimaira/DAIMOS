@@ -1,3 +1,30 @@
+## 2026-11-30 v66a: terminal wide division and remainder
+
+KCC b979f4c; testkit e3151b5a; doc 0dab3e4; branch
+kcc-repair-20261130-v65s. Recognize single terminal DIV/MOD
+return with distinct wide identifiers; existing direct-pair
+eligibility checks remain. No general whitelist expansion or
+change to divider scratch protection, allocation, or stream.
+450 selected semantic cells (406 executions, 44 compile_only),
+22 numerical profiles (60 independent signed/unsigned vector rows),
+10 mixed GCC/KCC ABI executions, 24 assembly positives,
+80 rejected mutations, 16 helper fallback checks, 16 full split
+executions and 82 phase identities PASS. Four corrected structural
+policies verify resident operands, preserved scratch protection,
+carry transfer, quotient insertion and sign state. 392 replay:
+204 pass/188 fail; 32 recoveries, 360 unchanged assemblies.
+DOBJ four-function divider text PDP-6/KA10 opt 353 -> 276,
+KI10 341 -> 276, KS10 339 -> 275 words. Restoring loop unchanged.
+Remaining 188 policy across 65 sources (30 opt/158 noopt), 132
+runtime, no compile/link/timeout, total 320. Unsupported 2008
+unchanged. No full matrix replay. Native image+BSS words:
+35307/62263/60675/29775; KPARSE +121, others/BSS unchanged.
+All native images link/DXR validate; full compiler execution
+and peak RAM unverified. Size reduction suspended.
+Isolated prefix-v66a only; shared v65q untouched. See pdp10-doc/
+TOOLCHAIN/KCC-WIDE-DIV-RESIDENT-20261130-V66A.MD.
+Evidence: $HOME/tmp/kcc-wide-div-v66a.PnyOcSiq/.
+
 ## 2026-11-30 v65z: direct modular multiplication result pair
 
 KCC 7256bb1; testkit 1ab218fc; doc 999a08e; branch
