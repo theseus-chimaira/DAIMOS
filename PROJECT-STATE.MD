@@ -1,3 +1,31 @@
+## 2026-11-30 v65z: direct modular multiplication result pair
+
+KCC 7256bb1; testkit 1ab218fc; doc 999a08e; branch
+kcc-repair-20261130-v65s. Keep three full MULs and modular
+cross-product bit recovery. Accumulate cross sum in dying second
+pair, form final low-word product directly in result pair.
+Two copies and redundant low mask removed, three words per multiply,
+including stack-snapshot path. Initial wrong cross-sum destination
+failed 33/132; corrected candidate passes all 132. 22 new numerical
+profiles (76 independent unsigned products, two signed cases each),
+8 assembly positives, 64 rejected mutations, 16 full split
+executions, 82 phase identities and declared-oracle audit PASS.
+392 replay: 172 pass/220 fail, ten recoveries, 376 unchanged
+assemblies. No new failure identities. DOBJ text -6 per two-function
+fixture, unchanged relocations. Eight AC-operand guards now check
+correct full MUL sequence instead of obsolete IMUL; two original
+snapshot-count failures recovered without changing that guard.
+Remaining 220 policy across 69 sources (46 opt/174 noopt), 132
+runtime, no compile/link/timeout, total 352. Unsupported 2008
+unchanged. No full matrix replay. Native image+BSS words:
+35307/62142/60675/29775; KPARSE/KOPT -15 each, other phases and
+BSS unchanged. All native images link/DXR validate; full compiler
+execution and peak RAM unverified. Next audit direct-use DIV/MOD
+eligibility and helper-call safety. Size reduction suspended.
+Isolated prefix-v65z only; shared v65q untouched. See pdp10-doc/
+TOOLCHAIN/KCC-WIDE-MUL-RESULT-PAIR-20261130-V65Z.MD.
+Evidence: $HOME/tmp/kcc-wide-mul-v65z.h1aEdQXo/.
+
 ## 2026-11-30 v65y: stable preserved indirect call target
 
 KCC a8973fc; testkit 58c08f5f; doc 2b85048; branch
