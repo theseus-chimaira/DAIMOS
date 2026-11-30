@@ -1,3 +1,26 @@
+## 2026-11-30 v65o/p: KCC wide arithmetic consolidation
+
+KCC a4641f0 and b4e9fee consolidate wide comparison and ALU generation,
+preserve resident fast paths, spill ordering and label sequences, and
+remove unreachable comparison fallback. Testkit 0af5a3d2/c18d585c;
+docs 6592c03/70aec90. Each increment has 280 byte-identical assembly
+outputs, eight unchanged rejections, 466 execution passes, 98 compile-only
+passes, 82 phase passes and unchanged 392 policy guard keys/statuses.
+Native image+BSS words: KCC/KCPP 35284, KPARSE 61524, KGEN 60890
+(-681 from v65n), KOPT 29208. Host installed via local.tar.gz; native
+images linked and DXR-validated, not executed. KIR7/KPCODED v25 unchanged.
+Historical failures 440, unsupported 2008 unchanged. The separate
+32-slot ring experiment was rejected; retain 64 producer/256 KOPT slots.
+56K milestone not reached: KGEN gap 3546, KPARSE gap 4180 words.
+Next: establish conservative live-out and operand proofs, migrate
+halfword/return/physical arithmetic families only with optimization
+parity, and reserve headroom for possible larger buffers. Native runtime
+fit and peak memory must be demonstrated. See pdp10-doc/TOOLCHAIN/
+KCC-WIDE-COMPARE-CONSOLIDATION-20261130-V65O.MD and
+KCC-WIDE-ALU-CONSOLIDATION-20261130-V65P.MD.
+Evidence: $HOME/tmp/kcc-stable-v65o.mv5Aaoxx/ and
+$HOME/tmp/kcc-stable-v65p.hhWvESxk/.
+
 ## 2026-11-30 v65n: KCC final cleanup and branch repair
 
 KCC e08e4cf moves explicit-flush identities and physical branch
