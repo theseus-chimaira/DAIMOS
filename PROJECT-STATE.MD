@@ -1,3 +1,34 @@
+## 2026-11-30 v66b: terminal wide comparisons and power-of-two repair
+
+KCC 8964532; testkit 2ffc08e6; doc 2974791; branch
+kcc-repair-20261130-v65s. Extend single-terminal wide direct-use
+proof to comparisons and constant divisors; keep other eligibility
+checks. Fix negative low-word bias/masks, wide signed remainder
+sign restoration, signed minimum divisor, unsigned high-word
+quotient transfer across canonical low35 sign hole, and native
+unsigned power detection. All 11 optimized v66a numerical profiles
+failed; all 11 noopt passed. PDP-6 group mask 034630 -> 0.
+Candidate 22 power2, 22 comparison, 22 identity profiles,
+450 broader executions/44 compile_only, 32 assembly positives,
+112 rejected mutations, 32 missing-mode rejects, 24 actual split
+executions and 82 phase identities PASS. Explicit mode-specific
+strength reduction and general-divider checks, no blanket exemption.
+392 replay: 244 pass/148 fail, 40 recoveries (20 opt/20 noopt),
+343 unchanged assemblies, 49 changed; no new failures.
+PDP-6 opt DOBJ words compare 151->69, negative power2 330->206,
+signed wide 186->115, unsigned wide 134->58, identity 148->98.
+Mixed-type sd70 still reconstructs stack args. Native image+BSS:
+35307/62274/60706/29849, deltas 0/+11/+31/+74, BSS unchanged.
+All native images link/DXR validate; full compiler execution
+and peak RAM unverified. Remaining historical failures 280:
+148 policy across 60 sources (10 opt/138 noopt), 132 runtime,
+no compile/link/timeout. Unsupported 2008 unchanged; no full
+matrix replay. Next optimized failures: packed streaming (4),
+cheap optimizer (4), ADJBP scratch (1), first-call lifetime (1).
+Isolated prefix-v66b only, shared v65q untouched. Size reduction
+suspended. See pdp10-doc/TOOLCHAIN/KCC-WIDE-TERMINAL-20261130-V66B.MD.
+Evidence: $HOME/tmp/kcc-wide-terminal-v66b.TRvj86U3/.
+
 ## 2026-11-30 v66a: terminal wide division and remainder
 
 KCC b979f4c; testkit e3151b5a; doc 0dab3e4; branch
