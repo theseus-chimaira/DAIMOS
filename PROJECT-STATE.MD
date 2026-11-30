@@ -1,3 +1,22 @@
+## 2026-11-30 v65n: KCC final cleanup and branch repair
+
+KCC e08e4cf moves explicit-flush identities and physical branch
+fusion into KOPT, including overflow output. The early producer
+shares the branch matcher; label deletion remains in KGEN. Removes
+destructive CAM-to-SUB folding without live-AC proof. PDP10-testkit
+f8d58cc4; doc 153fad9. 88 execution checks, 82 phase cases, 74 C
+control-flow cells, 32 address executions and earlier PCODE/format
+tests PASS. The parent fails 12 optimized live-AC backend cases;
+policy guard keys/statuses unchanged (132 PASS/260 policy_fail).
+Native image+BSS words: KCC/KCPP 35284, KPARSE 61524, KGEN 61571
+(-145), KOPT 29208 (+285); BSS unchanged. Host installed via
+local.tar.gz. KPCODED v25; native images linked, not installed or
+executed. 64-entry producer ring retained. Historical failures
+440, unsupported 2008 unchanged. Next: measure smaller producer
+ring and establish explicit register live-out proof.
+See pdp10-doc/TOOLCHAIN/KCC-FINAL-CLEANUP-20261130-V65N.MD.
+Evidence: $HOME/tmp/kcc-final-cleanup-v65n.5wVDiwJm/.
+
 ## 2026-11-30 v65m: KCC finalized unconditional-skip elimination
 
 KCC 60a85bb removes allocator-dependent foldtrna from KGEN and
