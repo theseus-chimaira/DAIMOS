@@ -1,3 +1,23 @@
+## 2026-11-30 v65h: KCC full-word symbolic initializer
+
+KCC b3b705c, testkit eb03e5f0. GNU GAS-mode word-sized static
+integer initializers preserve direct static symbol addresses and
+full-word constant arithmetic; KIR7 unchanged, KPCODED v22.
+44/44 original compilation failures pass twice. 16 linked
+executions, 80 independent linked-word checks, 56 rejections,
+82-case split-phase suite, external-void and label-difference
+regressions PASS. Native compiler code+BSS words: KCC/KCPP 34967,
+KPARSE 61222, KGEN 61440, KOPT 28612. Full 64K runtime budget
+including live memory not verified; native images not installed.
+Host KCC installed through local.tar.gz.
+Remaining KCC 440 (38 compile, 8 link, 260 policy, 133 runtime,
+1 timeout). All 2008 unsupported cells unchanged. Existing
+runtime integer-address MOVEI folding defect reproduced on prior
+and new host compiler; remains OPEN. DOBJ3 rebase/MRES/folding
+support remains OPEN. See pdp10-doc/TOOLCHAIN/
+KCC-WORD36-INITIALIZER-20261130-V65H.MD.
+Evidence: $TMPDIR/kcc-word36-v65h.DxvCkaCk/.
+
 ## 2026-11-30 v65f/v65g: fixed-base full-word relocation
 
 DAIMOS dff27f86, DAS d7e24b5, testkit 18df5feb/e94bb5ae.
