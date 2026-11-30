@@ -1,3 +1,24 @@
+## 2026-11-30 v65f/v65g: fixed-base full-word relocation
+
+DAIMOS dff27f86, DAS d7e24b5, testkit 18df5feb/e94bb5ae.
+DOBJ3 kind 7 WORD36 carries a symbol/section anchor and separate
+36-bit modular addend. Host and native DLINK support fixed-base
+resolution; DARC preserves the record. DAS emits explicit
+%WORD36(anchor,addend), using disk-backed native relocation scratch.
+58 new host checks, eight native linker configurations, legacy
+DOBJ1 and integration checks, six assembled linked images, eight
+negative cases, native writer host-mock test and 22 console tests
+PASS. Native DAS1/DAS2 code/BSS 14656/787 and 13327/589.
+DAS1 exceeds the historical 16K target with stack, as before;
+native assembler guest execution not verified. Combined host
+tools installed via local.tar.gz; prior binaries retained.
+KCC phase implementations unchanged. KCC initializer emission,
+rebase/load maps, MRES, and folding remain OPEN. Historical KCC
+remaining count 484; unsupported cells unchanged.
+See pdp10-doc/TOOLCHAIN/KCC-DOBJ3-WORD36-20261130-V65F-G.MD.
+Evidence: $TMPDIR/dobj3-v65f.uHjjSO82/ and
+$TMPDIR/das-word36-v65g.pbk9gu1V/.
+
 ## 2026-11-30 v65e: integrated DOBJ1 kind validation
 
 Source 445b65c9, KCC ec8d297, testkit 079accca.
