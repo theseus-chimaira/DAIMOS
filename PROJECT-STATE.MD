@@ -1,3 +1,37 @@
+## 2026-11-30 v66d: broader runtime sweep and native pair EA repair
+
+KCC f470d41; testkit 0fadb0fe; DAIMOS-testkit c0cc002; doc
+2c1d395; branch kcc-repair-20261130-v65s. Native DMOVE/DMOVEM
+fusion with arbitrary indexed AC-memory aliases changes scalar
+dependencies. Six optimized KI10/KS10 wrong results reproduced
+on v66c; 64 focused candidate executions PASS. Preserve scalar
+order for unknown index; direct object symbols, valid stack
+slots and bounded ordinary numeric pairs retain fusion. Three
+historical matcher fixtures on each revision PASS. 402 affected
+native opt semantic cells: 395 pass/6 compile_only/1 preexisting
+run_fail, all statuses identical, 396 identical assemblies and
+six changed passing assemblies. 392 policy assemblies identical,
+82 phase identities PASS. All native DXRs link/validate.
+Native image+BSS 35307/62857/60706/29881; KOPT +32, BSS unchanged.
+
+Fresh v66c regression/base/runtime sweep: 7842 cells, 6767
+executed pass, 1056 compile_only, 19 run_fail, no other failures.
+484 selected paths; full semantic matrix 22068 cells not run.
+Both new failing sources replayed on v66d (40 cells, 21 pass,
+19 fail); byteptr_struct_ptr_member_more.c 9 optimized failures,
+kcc-gnu-align-void-pointer-v35e.c 10 optimized failures.
+Seven optimization partitions each establish object peepholes
+and generator optimization respectively. These 19 remain the
+highest runtime repair priority, distinct from fixed pair EA.
+Historical raw ledger 280 unchanged (132 runtime/148 policy);
+19 additional exact keys, 299 raw failures across audited subsets.
+110 historical runtime target ports verified, 22 profiling cells
+feature-dependent. Unsupported 2008 unchanged. No native guest
+compiler execution or peak RAM claim. Size/policy work deferred.
+Isolated prefix-v66d only; shared v65q untouched.
+See pdp10-doc/TOOLCHAIN/KCC-PAIR-EA-RUNTIME-SWEEP-20261130-V66D.MD.
+Evidence: $HOME/tmp/kcc-runtime-sweep-v66d.WpYUAr92/.
+
 ## 2026-11-30 v66c: historical runtime triage and offsetof repair
 
 KCC 70bd446; testkit c459c6d7; doc 8edd62e; branch
