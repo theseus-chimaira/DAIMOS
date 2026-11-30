@@ -1,3 +1,27 @@
+## 2026-11-30 v65u: legacy block-static compatibility
+
+KCC 1203151; testkit 955a0e3d; doc aed7133; existing branch
+kcc-repair-20261130-v65s. GNU/KCC compatibility now allows a diagnosed
+parameterless implicit-int definition after an exclusively legacy,
+expired block-static void(void) declaration. The external symbol
+identity and argument ABI stay unchanged. Ordinary extern, visible,
+explicit-type, parameter and strict-mode conflicts remain errors.
+22 original 920625-2.c cells PASS; 22 new semantic executions, 288
+diagnostic controls, eight complete split-pipeline executions, 224
+scope/linkage checks, 320 hidden-prototype checks and 82 phase identities
+PASS. Policy guards unchanged (140 PASS/252 policy_fail).
+Configured KCC failures: 396 (12 compile, 0 link, 252 policy,
+132 runtime, 0 timeout), unsupported 2008 unchanged. Remaining
+compilation: eight implicit _exit/static conflicts, four missing
+math-library cases. Late static linkage needs stable assembler
+binding and independently verified noreturn semantics.
+Native image+BSS words: KCC/KCPP 35314, KPARSE 61887 (+78),
+KGEN 60614, KOPT 29786, no BSS change. Native linked/DXR validated,
+not executed. Host staged only in prefix-v65u; shared v65q unchanged.
+Size reduction remains suspended. See pdp10-doc/TOOLCHAIN/
+KCC-LEGACY-BLOCKSTATIC-20261130-V65U.MD.
+Evidence: $HOME/tmp/kcc-decl-v65u.YgP5XayJ/.
+
 ## 2026-11-30 v65t: GNU wide literal compatibility
 
 KCC 25165eb; testkit 4e0fb84d; doc dd8edea; existing branch
