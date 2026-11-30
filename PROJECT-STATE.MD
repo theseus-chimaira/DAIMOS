@@ -1,3 +1,26 @@
+## 2026-11-30 v65q: proven KCC return liveness
+
+KCC b5cf3a7 transfers terminal return folds to KOPT with explicit normal
+C ABI result-register counts on POPJ (KPCODED v26, KIR7 unchanged).
+Six backend-level defects reproduce 24 optimized v65p failures; all 128
+candidate executions and three malformed-proof rejections pass. Retain
+up to six actual instructions across capacity-only drains within the
+existing 256-slot KOPT buffer; semantic flushes still drain completely.
+Producer ring 64 unchanged. Testkit 1bd8b133; doc 3815367.
+82 phase checks, 466 wide execution/98 compile-only cells, 32 address
+executions and expanded prior PCODE regressions pass. Differential
+corpus: 278 identical, two smaller optimized outputs, eight unchanged
+rejections. Policy guards 140 pass/252 policy_fail, eight exact historical
+recoveries, no new failures. Historical KCC failures now 432
+(38 compile, 8 link, 252 policy, 133 run, 1 timeout), unsupported 2008.
+Native image+BSS words: KCC/KCPP 35284, KPARSE 61524, KGEN 60614 (-276),
+KOPT 29682 (+474); no BSS change. Host installed via local.tar.gz;
+native images linked/DXR-validated, not executed. 56K gap: KGEN 3270,
+KPARSE 4180. Next: audited physical operand effects and additional
+precise semantic-boundary proofs, not blanket dead-AC assumptions.
+See pdp10-doc/TOOLCHAIN/KCC-RETURN-LIVENESS-20261130-V65Q.MD.
+Evidence: $HOME/tmp/kcc-return-live-v65q.Dk7M1mxW/.
+
 ## 2026-11-30 v65o/p: KCC wide arithmetic consolidation
 
 KCC a4641f0 and b4e9fee consolidate wide comparison and ALU generation,
