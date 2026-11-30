@@ -1,3 +1,26 @@
+## 2026-11-30 v65r/s: KCC failure-repair branch
+
+Dedicated branch kcc-repair-20261130-v65s in KCC, PDP10-testkit,
+PDP10-doc and DAIMOS; shared main and GCC work untouched.
+KCC b456f2b; testkit 76bc3541 (includes timeout 4312c49d);
+doc 6d39252. Timeout resolved by upstream STACK_SIZE=16000
+configuration; 2 original and 8 independent array checks PASS.
+All eight outstanding link cells now PASS with typed GNU stdio
+builtins and real standalone stdout/stderr device support.
+22 new exact transcripts, 22 prior console and 22 memory-builtin
+checks, 82 phase identities and selector controls PASS. 392 policy
+guard outcomes unchanged (140 PASS/252 policy_fail). All 38
+remaining compilation cells reproduce. Configured actionable KCC
+failures 422 (38 compile, 0 link, 252 policy, 132 runtime, 0 timeout);
+unsupported 2008 and historical raw evidence unchanged.
+Native image+BSS words: KCC/KCPP 35284, KPARSE 61780 (+256),
+KGEN 60614, KOPT 29786 (+104), BSS unchanged. Native linked and
+DXR-validated, not executed. Branch host prefix only; shared KCC
+installation remains v65q. Suspend size reduction; next compilation,
+then policy, then runtime. Retain the 56K target and producer ring 64.
+See pdp10-doc/TOOLCHAIN/KCC-GNU-STDIO-STREAMS-20261130-V65S.MD.
+Evidence: $HOME/tmp/kcc-stdio-v65s.MAiPr9xF/.
+
 ## 2026-11-30 v65q: proven KCC return liveness
 
 KCC b5cf3a7 transfers terminal return folds to KOPT with explicit normal
