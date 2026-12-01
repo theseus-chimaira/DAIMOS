@@ -1,3 +1,18 @@
+## 2026-12-01: testkit inventory and ownership repair complete
+
+- pdp10-testkit `6d3cb814`, daimos-testkit `4b263a0`, pdp10-doc `db5fdf3`.
+- Inventory (54 pre-existing errors), script ownership and cross-repository
+  boundary audits now pass with zero issues. 133 standalone phase-suite files
+  transferred to pdp10-testkit with fixture identities preserved; 48 historical
+  runners require explicit selection. DAIMOS guest/ABI/runtime integration
+  remains in daimos-testkit.
+- KIR v65b historical replay passed 196 stream identities, 22 standalone PDP-6
+  executions and seven malformed-input rejections. Host checks and dispatcher
+  audits passed; the compiler matrix remains unchanged.
+- No new full compiler matrix, native guest boot or peak RAM measurements.
+  GCC and the shared installed compiler remain untouched.
+- Documentation: pdp10-doc/TOOLCHAIN/PDP10-TESTKIT-INVENTORY-OWNERSHIP-20261201-V1.MD.
+
 ## 2026-12-01 - KCC v66g optimization policy complete
 
 KCC e7ee1d7, testkit a97d8fa8, docs 62c57c3; branch
