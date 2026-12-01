@@ -1,3 +1,16 @@
+## 2026-12-01: repository build and generated-file consolidation
+
+Host build/install only; no kernel or guest image changes.
+All repositories have build.sh and generated-output exclusions.
+DAIMOS owns integrated DOBJ2 linker/host tools and filesystem headers;
+daimos-tools owns p10run, JS adapter and d6lz. Shared-prefix reinstall
+and uninstall regression passes. DAIMOS-only legacy runner fallback
+retained. Live shared prefix verified. Fourteen obsolete/generated
+files removed across upstream-derived repositories. GCC architecture
+pruning configured successfully in a disposable copy, not applied to
+the actual GCC backend tree. See pdp10-doc 89a864b,
+TOOLCHAIN/PDP10-REPOSITORY-BUILD-AND-SOURCE-AUDIT-20261201-V1.MD.
+
 ## 2026-12-01: shared freestanding runtime and repository consolidation
 
 Toolchain only; no kernel or guest image changes. KCC 52e3729,

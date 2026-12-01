@@ -27,3 +27,10 @@ build/
 # pictures/.gitignore; user picture payloads never belong in the repository.
 /pictures/*
 !/pictures/.gitignore
+
+# Additional generated build/test output (v1)
+__pycache__/
+*.pyc
+*.dobj
+*.map
+*.darc

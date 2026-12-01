@@ -73,7 +73,7 @@ $(LIBC): $(OBJS)
 
 install: build
 	mkdir -p "$(PDP10_PREFIX)/lib"
-	cp "$(LIBC)" "$(PDP10_PREFIX)/lib/libc.a"
+	install -m 644 "$(LIBC)" "$(PDP10_PREFIX)/lib/libc.a"
 
 clean:
 	rm -rf "$(BUILD)"

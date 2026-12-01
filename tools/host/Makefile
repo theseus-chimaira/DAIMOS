@@ -16,8 +16,11 @@ TOOLS = d6block-v1452 mkdsk mkd6fs mkauxstore d6fsck packfs d6bad logstore d6swa
 PROGRAMS = $(addprefix $(BUILD)/,$(TOOLS))
 ALIASES = pdp10-dec-none-darc pdp10-dec-none-objdump mkinitfs
 STALE_TOOLS = pdp10-dec-none-ar pdp10-dec-none-ranlib dxr2rim mkrim mkrim.py \
-	p10bare p10bare.py d6lz
+	p10bare p10bare.py
 INSTALL_ROOT = $(DESTDIR)$(PDP10_PREFIX)
+# p10run and d6lz are owned by daimos-tools. Keep the legacy runner
+# available in the local build tree for historical DAIMOS tests.
+INSTALL_PROGRAMS = $(filter-out $(BUILD)/p10run,$(PROGRAMS))
 
 .DEFAULT_GOAL := build
 .PHONY: all build install uninstall clean
@@ -122,15 +125,24 @@ install: build
 	mkdir -p $(INSTALL_ROOT)/bin $(INSTALL_ROOT)/include \
 		$(INSTALL_ROOT)/share/daimos/simh
 	@for f in $(STALE_TOOLS); do rm -f $(INSTALL_ROOT)/bin/$$f; done
-	cp $(PROGRAMS) $(INSTALL_ROOT)/bin/
+	@for f in $(INSTALL_PROGRAMS); do install -m 755 "$$f" "$(INSTALL_ROOT)/bin/$${f##*/}" || exit 1; done
+	@if [ ! -x "$(INSTALL_ROOT)/bin/p10run" ]; then \
+	    install -m 755 "$(BUILD)/p10run" "$(INSTALL_ROOT)/bin/p10run" && \
+	    printf '%s\n' daimos-legacy-runner-v1 > "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt"; \
+	fi
 	ln -sf darc $(INSTALL_ROOT)/bin/pdp10-dec-none-darc
 	ln -sf pdp10-objdump $(INSTALL_ROOT)/bin/pdp10-dec-none-objdump
 	ln -sf mkinitfs0 $(INSTALL_ROOT)/bin/mkinitfs
 	cp pdp10-sixbit.h tsfs-format.h $(INSTALL_ROOT)/include/
 	cp simh/*.ini $(INSTALL_ROOT)/share/daimos/simh/
+	@printf '%s\n' daimos-host-tools-v1 > "$(INSTALL_ROOT)/share/daimos/host-tools-owner-v1.txt"
 
 uninstall:
-	@for f in $(TOOLS) $(ALIASES) $(STALE_TOOLS); do rm -f $(INSTALL_ROOT)/bin/$$f; done
+	@for f in $(filter-out p10run,$(TOOLS)) $(ALIASES) $(STALE_TOOLS); do rm -f $(INSTALL_ROOT)/bin/$$f; done
+	@if [ -f "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt" ]; then \
+	    rm -f "$(INSTALL_ROOT)/bin/p10run" "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt"; \
+	fi
+	rm -f "$(INSTALL_ROOT)/share/daimos/host-tools-owner-v1.txt"
 	rm -f $(INSTALL_ROOT)/include/pdp10-sixbit.h $(INSTALL_ROOT)/include/tsfs-format.h
 	@for f in simh/*.ini; do rm -f $(INSTALL_ROOT)/share/daimos/simh/$${f##*/}; done
 
