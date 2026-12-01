@@ -1,3 +1,20 @@
+## 2026-12-01: KCC v66o strict address operators
+
+- KCC 0a01b21, testkit 51fa7145, pdp10-doc 3b4e6c6.
+- Strict array/function addresses, constant row addresses and zero-index
+  optimizer ICE repaired. Static packed-array coordinate fix.
+- Original base_vla KCC 22/22; four new shared tests. Focused KCC
+  110/110, GCC 132/220 (44 existing VLA compile failures, 44 new local
+  byte-row runtime failures, documented in testkit). GCC untouched.
+- Guard 816/816, policy 282/282 plus 673 negative controls; 100 main
+  phase identities, 8 further packed-array phase identities and 24
+  actual packed-array executions; inline/identifier linkage 24/24 each.
+  Shared manifest v3 48 sources/3168 cells, inventory/ownership clean.
+- Native image+BSS KPARSE 63940 (+21), KGEN 61210 (+13), KCC/KCPP
+  35922, KOPT 30016 unchanged. BSS unchanged, DXRs 5/5 validate.
+  Native peak RAM/execution open; 73 staged files, no shared install.
+- Next KCC trigraph processing, then strict constraint diagnostics.
+
 ## 2026-12-01: KCC v66n identifier identity
 
 - KCC 3ff06bb, testkit ef0b8924, pdp10-doc d3a1697; DAS 0be5de8.
