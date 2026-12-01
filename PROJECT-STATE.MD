@@ -1,3 +1,20 @@
+## 2026-12-01: KCC v66n identifier identity
+
+- KCC 3ff06bb, testkit ef0b8924, pdp10-doc d3a1697; DAS 0be5de8.
+- 63 significant C identifier characters, stable long-static aliases;
+  KIRL/KIRM and KPCODED28 transport, old short-stream input accepted.
+- Original and new namespace matrix 132/132 across compilers; real
+  multi-unit links 66/66, phase identity 96/96, inline 24/24 and
+  identifier 24/24 phase links. Policy 282/282, 673 negative controls.
+- Guard 728/750 after retry of concurrent GCC installation race;
+  22 known base_vla strict compilation failures remain. New shared
+  manifest v2 (44 sources, 2904 cells); inventory/ownership clean.
+- Native image+BSS KCC/KCPP 35922, KPARSE 63919, KGEN 61197,
+  KOPT 30016 words. All DXRs validate, per-symbol RAM +8 words;
+  native peak RAM/execution open. Staged 73 files, no shared install.
+- GCC implementation untouched; parallel testkit/doc work preserved.
+  Next KCC strict address-of-array, trigraphs, constraint repairs.
+
 ## 2026-12-01: DAS 63-character identifier repair
 
 - DAS 0be5de8, testkit 1e4818d5, pdp10-doc fe97b8b.
