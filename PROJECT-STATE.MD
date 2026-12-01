@@ -1,3 +1,22 @@
+## 2026-12-01: installed KCC v66r translation limits
+
+- KCC 9a8f4e8, testkit cac48d4b, pdp10-doc 6a3896d; 127 macro parameters, 63
+  conditional groups, full ABI argument vectors (old 64 cutoff fixed).
+- Exact-size expansion descriptors/call vectors; no persistent symbol
+  size or stream-format increase. C-SIX source gate passes.
+- Five focused shared tests 330/330 (KCC 110/GCC 220); full final
+  shared KCC 1386/1430, only 44 UCN compilation failures. Manifest v6
+  65 sources/4290 cells. Inventory/ownership clean. GCC untouched.
+- Pre-final guard 1322/1322; final policy 282/282 plus 673 controls;
+  phase identity 118/118, inline/identifier links 24/24 each, exact
+  constraints 180/180; limit diagnostics cross 20/20, hosted 40/40.
+- Native image+BSS KCC/KCPP 36090 (+107), KPARSE 64092, KGEN 61260
+  (+50), KOPT 30016. All DXRs validate; native execution/peak RAM open.
+- Host v66r installed: 73 entries verified, one replaced; focused
+  installed 110/110 and diagnostics 20/20. Previous binary backed up.
+- Next UCN identifier/narrow literal support. Broader C99 conformance,
+  full matrix replay and historical oracle cleanup remain open.
+
 ## 2026-12-01: installed KCC v66q and DAS checkpoint
 
 - KCC implementation 8c89974, DAS/DAS2 0be5de8 installed together;
