@@ -1,3 +1,30 @@
+## 2026-12-01: KCC v66u additional C99 limits and oracle retirement
+
+- KCC `f0e89fd`, pdp10-testkit `5e3aeb7a` and `ad2095a0`,
+  pdp10-doc `63971b1`. All published. Host compiler installed;
+  staged entries 73/73 verified; native guest phases not installed.
+- 12 new shared C99 fixtures: KCC 264/264, GCC baseline 528/528.
+  Entire expanded shared KCC suite 1892/1892, 86 sources and 22
+  profiles. All 55 still-active v66g failure cells pass; 132 old
+  invalid oracles have verified replacements. Policy 282/282,
+  adversarial controls 673/673; hosted phase gate 138/138.
+- Switch cases 1023; KPCODED30; restrict compatibility retained;
+  repeated qualifiers accepted. Dynamic include contexts support
+  15 includes; quoted headers resolve relative to the physical
+  including file. Literal arena grows without invalidating existing
+  literal pointers. ABI and C-SIX source representation unchanged.
+- Obsolete test cleanup complete for identified inactive sources
+  and frozen admission scripts; 124 previously excluded cells
+  reactivated. All 1490 remaining unsupported KCC cells classified
+  and hash-pinned. Inventory and ownership audits pass.
+- Native image+BSS words: KCC/KCPP 36872, KPARSE 64535,
+  KGEN 61350, KOPT 30102. All DXRs validate; KPARSE nominal
+  headroom 1001 words, not measured runtime fit.
+- A fresh full 45458-cell KCC matrix replay remains open, as do
+  native guest execution and peak memory, combined C99 limits,
+  deeper required-header and standard-pragma semantics review.
+  The green registered suite is not exhaustive ISO C99 conformance.
+
 ## 2026-12-01: KCC v66t UCN identifier milestone
 
 - KCC `999fc1f`, pdp10-testkit `30f8aff1`, pdp10-doc `dafa598`.
