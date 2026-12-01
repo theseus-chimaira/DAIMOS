@@ -1,3 +1,17 @@
+## 2026-12-01: DAS 63-character identifier repair
+
+- DAS 0be5de8, testkit 1e4818d5, pdp10-doc fe97b8b.
+- DASIR3 fixes 39-character truncation, accepts all 63 DOBJ name
+  characters, rejects overlength names; DOBJ/DXR unchanged.
+- GCC identifier cells 44/44 now pass, original/replay assembly
+  byte-identical; KCC 22 compile failures unchanged. KCC repairs next.
+- Long-name, phase, link, fast/stream, native mock and KCC policy
+  checks pass; merged inventory clean. Three native images build/validate.
+- Native DAS1 process 16727 words vs baseline 16635, DAS2 15122
+  vs 15050; unchanged 16K/image gates not met. Native guest and
+  physical EXEC peak open. Matched host pair staged, not installed.
+  See DAS-LONG-IDENTIFIERS-20261201-V1.MD in pdp10-doc.
+
 ## 2026-12-01: shared strict C99 test gate
 
 - Testkit 97e64a1a, pdp10-doc 5fb9e9c; KCC v66m eb4fd62 unchanged.
