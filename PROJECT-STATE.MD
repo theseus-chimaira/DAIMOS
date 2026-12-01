@@ -1,3 +1,19 @@
+## 2026-12-01: freestanding C99 target and v66i header increment
+
+- KCC 3adb42c, testkit b7f41e38, pdp10-doc dc17a93.
+- Seven mandatory headers available; strict header test 22/22, variadic
+  guards 44/44 and 18/18, offsetof diagnostics 72/72 and split executions
+  16/16, policy 282/282, 673 negative controls, phase identity PASS.
+- KCC/KCPP 35480 words (+33); KPARSE 63086, KGEN 60764, KOPT 29881
+  unchanged from v66h. All native DXRs validate; peak guest RAM unknown.
+- 2008 unsupported legal KCC cells reviewed; 360 other-profile cells on
+  18 PDP-6-only regression sources need revalidation. Next language work:
+  digraphs, _Pragma, array parameter qualifiers/static/[*], ISO inline,
+  universal character names and translation limits. No complex types.
+- Shared v66g installation and pending separate test purge unchanged.
+  Full v66i sweep and native 64K execution remain open. See
+  TOOLCHAIN/KCC-FREESTANDING-C99-20261201-V1.MD in pdp10-doc.
+
 ## 2026-12-01: shared KCC v66g installation verified
 
 - KCC e7ee1d7 rebuilt cleanly and installed under PDP10_PREFIX; binary
