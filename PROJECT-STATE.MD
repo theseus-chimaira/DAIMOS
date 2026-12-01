@@ -1,3 +1,21 @@
+## 2026-12-01: KCC v66m ISO C99 inline linkage
+
+- KCC eb4fd62, testkit b842bdf7, pdp10-doc 203e8b9.
+- ISO external inline emission in explicit C99/GNU99, deferred final
+  declaration/constraint resolution, existing static inline preserved.
+  KIRX v10 scans final linkage; legacy KIR9 single-pass remains.
+- Guard 706/706, policy 282/282, 673 negative controls, phase identity
+  92/92; separate-TU execution 22/22 cross and 24/24 hosted phase cells,
+  six additional single-unit executions, real negative links.
+  88 new KCC matrix cells (43776 total), inventory clean, GCC unchanged.
+- Native KPARSE 63856, KGEN 61063, KOPT 29909, KCC/KCPP 35895 words.
+  All DXRs validate; size optimization explicitly deferred, no native
+  guest execution/peak RAM proof. 73 staged files, shared install open.
+- Optional native direct KCC1 still requires split pipeline for pending
+  ISO inline definitions; empty inline tag diagnostic gap remains.
+  Next UCN, conformance review, full sweep and separate stale-test purge.
+  See freestanding C99 roadmap in pdp10-doc.
+
 ## 2026-12-01: KCC v66l C99 array parameters complete
 
 - KCC faf1571, testkit a2e0356c, pdp10-doc 5295ef7.
