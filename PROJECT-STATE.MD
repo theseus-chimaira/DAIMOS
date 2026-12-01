@@ -1,3 +1,19 @@
+## 2026-12-01: shared strict C99 test gate
+
+- Testkit 97e64a1a, pdp10-doc 5fb9e9c; KCC v66m eb4fd62 unchanged.
+- 43 shared sources/25 categories, 30 new sources, 2838 matrix cells,
+  66 real separate-unit profiles. 700 KCC and 1772 GCC newly active
+  cells; KCC matrix 44476. Strict C99 with genuine installed headers.
+- KCC 726/946, GCC 1265/1892 pass, 847 matrix failures retained.
+  Multi-unit KCC 22/22, GCC 0/44 (duplicate external definitions).
+- Priority defects: DAS identifier truncation collision (44 raw
+  run_fail cells), GCC duplicated macro _Pragma ICE (44 cells), then
+  remaining strict C99 language/constraint gaps. Exact results in
+  versioned testkit manifests. Inventory and ownership clean.
+- Neither compiler nor DAS source/installation changed. UCN, selected
+  translation limits and other failures are active test obligations.
+  Full sweep, native guest RAM proof and separate stale-test purge open.
+
 ## 2026-12-01: KCC v66m ISO C99 inline linkage
 
 - KCC eb4fd62, testkit b842bdf7, pdp10-doc 203e8b9.
