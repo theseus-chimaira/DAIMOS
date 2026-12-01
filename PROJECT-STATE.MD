@@ -1,3 +1,22 @@
+## 2026-12-01: KCC v66q C99 constraints and shared replay
+
+- KCC 8c89974, testkit 36833693, pdp10-doc 9a19f74.
+- VLA/void/function compound literals, invalid restrict qualification
+  and inline tag-only constraints repaired. Restrict alias optimization
+  not enabled; complete qualifier compatibility remains open.
+- 13 new shared sources, 352/352 focused KCC, 484/704 GCC. GCC 132
+  invalid inline accepted, 44 ICE, 44 valid fixture compile failures;
+  recorded in testkit, GCC source unchanged. Manifest v5 62 sources,
+  4092 cells. Full shared KCC replay 1276/1364: only 88 compile failures
+  (argument count, conditional nesting, UCN identifier and narrow UCN).
+- Guard 1212/1212, policy 282/282 plus 673 controls; 108 phase identities,
+  both linkage suites 24/24, exact diagnostics cross 60/60 and hosted
+  parser phases 180/180. Inventory/ownership clean.
+- Native image+BSS KPARSE 64092 (+152), KCC/KCPP 35983, KGEN 61210,
+  KOPT 30016; BSS unchanged. DXRs 5/5 validate; actual native guest
+  execution/peak RAM unverified. 73 staged files, no shared install.
+- Next translation limits and UCN; C-SIX unchanged.
+
 ## 2026-12-01: KCC v66p trigraphs and C-SIX
 
 - KCC 4ff4e0d, testkit 1902a892, pdp10-doc 2aca680.
