@@ -1,3 +1,20 @@
+## 2026-12-01: KCC v66j C99 digraphs complete
+
+- KCC 63553a1, testkit 737a58e1, pdp10-doc e7d4b79.
+- Six C99 digraphs, original spelling during macro processing, correct
+  directive/paste/stringize handling, C89 mode unchanged. Fixed empty
+  macro arguments and active-macro paste rescan.
+- 250/250 preprocessor/header guards, 282/282 policy, 673 negative
+  checks, 88/88 phase cases. Text preprocessing and negative checks
+  pass. Inventory and script ownership zero errors. 88 new KCC
+  cells; matrix 43578, GCC unchanged.
+- KCC/KCPP 35622 words (+142); KPARSE 63086, KGEN 60764, KOPT 29881
+  unchanged. No BSS growth; all DXRs validate. 73 files staged.
+- Next: _Pragma, qualified/static array parameters, ISO inline and
+  UCN. Shared v66g installation, full sweep, native peak RAM and
+  separate stale-test purge remain outstanding. See the freestanding
+  C99 roadmap in pdp10-doc.
+
 ## 2026-12-01: portable KCC scope replay complete
 
 - KCC unchanged at 3adb42c. Testkit 3ed57f7b, pdp10-doc bce9c04.
