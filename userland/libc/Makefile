@@ -72,6 +72,10 @@ $(LIBC): $(OBJS)
 	"$(DARC)" -o "$@" $(OBJS)
 
 install: build
+	$(MAKE) install-built-v1
+
+.PHONY: install-built-v1
+install-built-v1:
 	mkdir -p "$(PDP10_PREFIX)/lib"
 	install -m 644 "$(LIBC)" "$(PDP10_PREFIX)/lib/libc.a"
 

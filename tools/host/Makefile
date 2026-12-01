@@ -122,6 +122,10 @@ $(BUILD)/img2dpic: img2dpic.c | $(BUILD)
 		-o $@ img2dpic.c $(MAGICKWAND_LIBS)
 
 install: build
+	$(MAKE) install-built-v1
+
+.PHONY: install-built-v1
+install-built-v1:
 	mkdir -p $(INSTALL_ROOT)/bin $(INSTALL_ROOT)/include \
 		$(INSTALL_ROOT)/share/daimos/simh
 	@for f in $(STALE_TOOLS); do rm -f $(INSTALL_ROOT)/bin/$$f; done

@@ -1,3 +1,14 @@
+## 2026-12-01: protected-prefix installation and PDP-10-only GCC
+
+All 15 repository build scripts now use the same privilege-aware
+installation helper. Builds remain unprivileged. Real doas and sudo
+installation checks passed. GCC removed 44 unrelated target backend
+directories; generic POSIX host support remains. Isolated GCC rebuild,
+33/33 selected matrix cells and 6/6 focused suites passed. Live
+compiler retained pending normal installation; no kernel changes.
+GCC 06b810ef, testkit 99529d47, pdp10-doc db69e37; see
+TOOLCHAIN/PDP10-INSTALL-PRIVILEGE-AND-GCC-PRUNING-20261201-V1.MD.
+
 ## 2026-12-01: repository build and generated-file consolidation
 
 Host build/install only; no kernel or guest image changes.
