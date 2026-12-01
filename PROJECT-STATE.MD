@@ -1,3 +1,20 @@
+## 2026-12-01: KCC v66k C99 _Pragma complete
+
+- KCC e4c882f, testkit abfeef0e, pdp10-doc 22bbec0.
+- _Pragma operator, deferred execution, destringization and shared
+  dispatch; corrected leading include-once, legacy request_library
+  text crash, name boundaries and text token separation.
+- Guard 316/316, policy 282/282, 673 rejected controls, phase gate
+  90/90; text and 12 malformed cases pass. Direct/operator once split
+  identity passes. 44 new KCC cells, matrix 43622; GCC untouched.
+- KCC/KCPP 35895 words (+273), KPARSE 63086, KGEN 60764, KOPT 29881
+  unchanged. No BSS growth; all DXRs validate, 15 existing warnings;
+  staged 73 files. Native peak RAM, shared install and full sweep open.
+- Standard pragma semantics and legacy split pragma transport still
+  need review; next language work qualified/static array parameters
+  and prototype [*]. Separate stale-test purge remains uncommitted.
+  See the freestanding C99 roadmap in pdp10-doc.
+
 ## 2026-12-01: KCC v66j C99 digraphs complete
 
 - KCC 63553a1, testkit 737a58e1, pdp10-doc e7d4b79.
