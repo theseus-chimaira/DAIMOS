@@ -1,3 +1,18 @@
+## 2026-12-01: shared freestanding runtime and repository consolidation
+
+Toolchain only; no kernel or guest image changes. KCC 52e3729,
+GCC 41715a54, pdp10-testkit 49c22a1f, pdp10-doc 0a4c3ef.
+GCC SOJA label-release fix d3e0d6a0 installed, 8/8 focused cases.
+Common core, ctype, FP36, signed-DF and heap built from canonical
+KCC-owned sources and installed identically in KCC and GCC views;
+math/stdio retain the necessary compiler helper/varargs ABI.
+17/17 focused suites plus canonical installation regression pass;
+raw caller ownership 130/130, zero issues, inventory clean.
+Full matrix replay not performed. DAIMOS hosted libc unchanged.
+See TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC-20261201-V3.MD
+in pdp10-doc. Local v1992 prototype superseded by v1993; recovered
+local main to the previously published remote tip before this entry.
+
 ## 2026-12-01 - GCC toolchain acceptance and sweep freeze
 
 Integrated host DOBJ2/P10X1 fixed-address linker restored in c0fd9d07
