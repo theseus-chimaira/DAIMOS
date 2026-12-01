@@ -1,3 +1,22 @@
+## 2026-12-01: KCC v66t UCN identifier milestone
+
+- KCC `999fc1f`, pdp10-testkit `30f8aff1`, pdp10-doc `dafa598`.
+- Registered shared C99 matrix: 1628/1628 KCC cells pass; new identifier
+  fixtures 132/132 and cross-unit linkage 22/22 also pass after host installation.
+- Guard 1630/1630, optimization policy 282/282, negative controls 673/673;
+  phase comparisons 130/130, UCN split linkage 24/24, C-SIX checks pass.
+- UCN keys preserve canonical identity and source spelling without growing
+  ordinary symbol records. KIRL/KIRM 13/14 and KPCODED29 require matching
+  phases for UCN names. C-SIX and default 9-bit ABI unchanged.
+- Native image+BSS: KCC/KCPP 37228, KPARSE 65220, KGEN 61278, KOPT 30090
+  words. DXRs validate; guest execution and peak memory are unverified.
+  KPARSE has 316 words of nominal headroom. Size work remains deferred.
+- Host kcc installed and verified; native guest phases not installed.
+  GCC sources untouched; remaining UCN GCC failures recorded in testkit.
+- Next: wider freestanding conformance audit, complete compiler replay,
+  unsupported-portable classification and old oracle retirement. A green
+  registered C99 suite alone does not establish full C99 conformance.
+
 ## 2026-12-01: installed KCC v66s UCN literals
 
 - KCC fb0641e, testkit 9774f4af, pdp10-doc 301e572; target-width UCN literal
