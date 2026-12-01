@@ -1,3 +1,17 @@
+## 2026-12-01: portable KCC scope replay complete
+
+- KCC unchanged at 3adb42c. Testkit 3ed57f7b, pdp10-doc bce9c04.
+- 442 cells replayed: 416 pass, 24 GNU-only wrapper link_fail,
+  two native floating-padding oracle run_fail; all 36 controls pass.
+- 378 original unsupported cells reactivated unchanged, four native
+  KI10/KS10 double negation oracle cells added and verified. Matrix now
+  43490 KCC cells, 1630 unsupported; GCC registrations unchanged.
+- Inventory zero errors. No new proven compiler defect or native
+  RAM change. Shared installation, separate purge and full v66i sweep
+  remain outstanding. Next: portable scope review and C99 digraphs.
+- See TOOLCHAIN/KCC-FREESTANDING-C99-20261201-V1.MD and the exact
+  PDP10-KCC-PORTABLE-SCOPE-REPLAY-20261201-v66i.tsv manifest.
+
 ## 2026-12-01: freestanding C99 target and v66i header increment
 
 - KCC 3adb42c, testkit b7f41e38, pdp10-doc dc17a93.
