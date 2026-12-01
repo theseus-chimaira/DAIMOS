@@ -152,10 +152,12 @@ static void dump_relocs(const struct dobj_object *obj)
         if (r->type == DOBJ_RELOC_WORD36 && r->target_sec != DOBJ_SEC_ABS)
             printf("target=%s+%06lo", section_name(r->target_sec), r->symbol);
         else if (r->type == DOBJ_RELOC_LOCAL_RH18 ||
-            r->type == DOBJ_RELOC_LOCAL_LH18)
+            r->type == DOBJ_RELOC_LOCAL_LH18 ||
+            r->type == DOBJ_RELOC_LOCAL_ADDR30)
             printf("target=%s", section_name(r->target_sec));
         else if ((r->type == DOBJ_RELOC_SYMBOL_RH18 ||
                   r->type == DOBJ_RELOC_SYMBOL_LH18 ||
+                  r->type == DOBJ_RELOC_SYMBOL_ADDR30 ||
                   r->type == DOBJ_RELOC_WORD36) &&
                  r->symbol > 0UL && r->symbol <= obj->symbol_count)
             printf("symbol=%s", obj->symbols[r->symbol - 1UL].name);
@@ -243,8 +245,11 @@ int main(int argc, char **argv)
     }
     fclose(f);
 
-    if (show_header)
+    if (show_header) {
+        if (obj.format == DOBJ_FORMAT_ADDR30)
+            printf("format: DOBJ2\n");
         dump_header(&obj);
+    }
     if (show_symbols)
         dump_symbols(&obj);
     if (show_relocs)

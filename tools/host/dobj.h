@@ -15,6 +15,11 @@
 #define DOBJ_RELOC_SYMBOL_RH18 2
 #define DOBJ_RELOC_LOCAL_LH18  3
 #define DOBJ_RELOC_SYMBOL_LH18 4
+/* DOBJ2 only: retain the upper six bits and relocate a 30-bit address. */
+#define DOBJ_RELOC_LOCAL_ADDR30 5
+#define DOBJ_RELOC_SYMBOL_ADDR30 6
+#define DOBJ_FORMAT_ADDR30 2
+#define DOBJ_ADDR30_MASK 07777777777UL
 /* DOBJ3 only: replace a word with anchor + addend modulo 2^36. */
 #define DOBJ_RELOC_WORD36 7
 #define DOBJ_FORMAT_WORD36 3
@@ -44,7 +49,7 @@ struct dobj_reloc {
 };
 
 struct dobj_object {
-    int format; /* 0: DOBJ1; DOBJ_FORMAT_WORD36: DOBJ3 */
+    int format; /* 0: DOBJ1; 2: DOBJ2; 3: DOBJ3 */
     unsigned long text_words;
     unsigned long data_words;
     unsigned long bss_words;
@@ -72,6 +77,7 @@ void dobj_word_zero(struct dobj_word *w);
 struct dobj_word dobj_word_halves(unsigned long lh, unsigned long rh);
 int dobj_word_is_zero(struct dobj_word w);
 int dobj_word_addend18(struct dobj_word w, long *value);
+int dobj_word_addend30(struct dobj_word w, long *value);
 
 int dobj_read_word(FILE *f, struct dobj_word *w);
 int dobj_write_word(FILE *f, struct dobj_word w);

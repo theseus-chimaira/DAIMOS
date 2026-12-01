@@ -5,6 +5,7 @@
 
 #define HALF_MASK 0777777UL
 #define DOBJ_MAGIC_TEXT "DOBJ1 "
+#define DOBJ_MAGIC_ADDR30 "DOBJ2 "
 #define DOBJ_MAGIC_WORD36 "DOBJ3 "
 #define DARC_MAGIC_TEXT "DARC1 "
 
@@ -60,6 +61,25 @@ int dobj_word_addend18(struct dobj_word w, long *value)
     }
     if (w.lh == HALF_MASK && (rh & 0400000UL) != 0UL) {
         *value = (long)rh - 01000000L;
+        return 0;
+    }
+    return -1;
+}
+
+/* ADDR30 uses a signed 36-bit addend with magnitude at most 2^30-1.
+ * Keep arithmetic within a 32-bit signed host long. */
+int dobj_word_addend30(struct dobj_word w, long *value)
+{
+    unsigned long low;
+    if (w.lh > HALF_MASK || w.rh > HALF_MASK)
+        return -1;
+    low = ((w.lh & 07777UL) << 18) | w.rh;
+    if (w.lh <= 07777UL) {
+        *value = (long)low;
+        return 0;
+    }
+    if ((w.lh & 0770000UL) == 0770000UL && low != 0UL) {
+        *value = (long)low - 010000000000L;
         return 0;
     }
     return -1;
@@ -194,6 +214,73 @@ static void *xarray(unsigned long n, size_t size)
     return calloc((size_t)n, size);
 }
 
+/* DOBJ2 predates the sorted DOBJ3 contract. Track ownership of the
+ * two halves with two bits per stored word, without sorting or changing
+ * the archive member's relocation order. */
+static int addr30_relocations_valid(const struct dobj_object *obj)
+{
+    unsigned long i, count, site;
+    unsigned char *used;
+    int valid = 0;
+    if (obj->text_words > HALF_MASK || obj->data_words > HALF_MASK ||
+        obj->bss_words > HALF_MASK || obj->symbol_count > HALF_MASK ||
+        obj->reloc_count > HALF_MASK || obj->entry_symbol > obj->symbol_count)
+        return 0;
+    if (!obj->reloc_count)
+        return 1;
+    count = obj->text_words + obj->data_words;
+    used = calloc((size_t)((count + 3UL) / 4UL + 1UL), 1U);
+    if (!used)
+        return 0;
+    for (i = 0; i < obj->reloc_count; ++i) {
+        const struct dobj_reloc *r = &obj->relocs[i];
+        struct dobj_word word;
+        unsigned int mask, shift;
+        long addend;
+        int global = r->type == DOBJ_RELOC_LOCAL_ADDR30 ||
+                     r->type == DOBJ_RELOC_SYMBOL_ADDR30;
+        if (r->type < DOBJ_RELOC_LOCAL_RH18 ||
+            r->type > DOBJ_RELOC_SYMBOL_ADDR30)
+            goto done;
+        if (r->loc_sec == DOBJ_SEC_TEXT && r->offset < obj->text_words) {
+            site = r->offset;
+            word = obj->text[r->offset];
+        } else if (r->loc_sec == DOBJ_SEC_DATA && r->offset < obj->data_words) {
+            site = obj->text_words + r->offset;
+            word = obj->data[r->offset];
+        } else
+            goto done;
+        if (r->type & 1) {
+            if (r->target_sec < DOBJ_SEC_TEXT || r->target_sec > DOBJ_SEC_BSS ||
+                r->symbol != 0UL)
+                goto done;
+        } else if (r->target_sec != DOBJ_SEC_ABS ||
+                   r->symbol == 0UL || r->symbol > obj->symbol_count)
+            goto done;
+        if (global) {
+            if ((word.lh & 07777UL) || word.rh ||
+                dobj_word_addend30(r->addend, &addend) != 0)
+                goto done;
+            mask = 3U;
+        } else {
+            if (dobj_word_addend18(r->addend, &addend) != 0)
+                goto done;
+            mask = r->type <= DOBJ_RELOC_SYMBOL_RH18 ? 1U : 2U;
+            if ((mask == 1U && word.rh) || (mask == 2U && word.lh))
+                goto done;
+        }
+        shift = (unsigned int)(site % 4UL) * 2U;
+        mask <<= shift;
+        if (used[site / 4UL] & mask)
+            goto done;
+        used[site / 4UL] |= (unsigned char)mask;
+    }
+    valid = 1;
+done:
+    free(used);
+    return valid;
+}
+
 /* DOBJ3 uses sorted relocation sites, allowing a bounded streaming
  * validator on the native side. A whole-word fixup owns both halves.
  * DOBJ1 retains its existing acceptance rules. */
@@ -202,6 +289,8 @@ static int relocations_valid(const struct dobj_object *obj)
     unsigned long i, site, prev = 0UL;
     unsigned int mask, used = 0U;
     int extended = obj->format == DOBJ_FORMAT_WORD36;
+    if (obj->format == DOBJ_FORMAT_ADDR30)
+        return addr30_relocations_valid(obj);
     if (obj->format != 0 && !extended)
         return 0;
     if (extended && (obj->text_words > HALF_MASK ||
@@ -267,9 +356,12 @@ int dobj_read(FILE *f, struct dobj_object *obj)
             return -1;
     magic = sixbit_word(DOBJ_MAGIC_TEXT);
     if (!word_equal(h[0], magic)) {
-        if (!word_equal(h[0], sixbit_word(DOBJ_MAGIC_WORD36)))
+        if (word_equal(h[0], sixbit_word(DOBJ_MAGIC_ADDR30)))
+            obj->format = DOBJ_FORMAT_ADDR30;
+        else if (word_equal(h[0], sixbit_word(DOBJ_MAGIC_WORD36)))
+            obj->format = DOBJ_FORMAT_WORD36;
+        else
             return -1;
-        obj->format = DOBJ_FORMAT_WORD36;
     }
     obj->text_words = h[1].lh;
     obj->data_words = h[1].rh;
@@ -306,7 +398,7 @@ int dobj_read(FILE *f, struct dobj_object *obj)
             dobj_read_word(f, &obj->relocs[i].addend) != 0) goto bad;
         obj->relocs[i].loc_sec = (int)((r0.lh >> 15) & 07UL);
         obj->relocs[i].type = (int)((r0.lh >> 12) & 07UL);
-        if (obj->format == DOBJ_FORMAT_WORD36 &&
+        if (obj->format != 0 &&
             ((r0.lh & 0777UL) != 0UL || r1.lh != 0UL)) goto bad;
         obj->relocs[i].target_sec = (int)((r0.lh >> 9) & 07UL);
         obj->relocs[i].offset = r0.rh;
@@ -329,7 +421,8 @@ int dobj_write(FILE *f, const struct dobj_object *obj)
     if (!relocations_valid(obj))
         return -1;
     h[0] = sixbit_word(obj->format == DOBJ_FORMAT_WORD36 ?
-                       DOBJ_MAGIC_WORD36 : DOBJ_MAGIC_TEXT);
+                       DOBJ_MAGIC_WORD36 : obj->format == DOBJ_FORMAT_ADDR30 ?
+                       DOBJ_MAGIC_ADDR30 : DOBJ_MAGIC_TEXT);
     h[1] = dobj_word_halves(obj->text_words, obj->data_words);
     h[2] = dobj_word_halves(obj->bss_words, obj->symbol_count);
     h[3] = dobj_word_halves(obj->reloc_count, 0UL);
@@ -384,6 +477,7 @@ static int probe_magic(FILE *f, const char *text)
 int dobj_is_object(FILE *f)
 {
     return probe_magic(f, DOBJ_MAGIC_TEXT) ||
+           probe_magic(f, DOBJ_MAGIC_ADDR30) ||
            probe_magic(f, DOBJ_MAGIC_WORD36);
 }
 int dobj_is_archive(FILE *f) { return probe_magic(f, DARC_MAGIC_TEXT); }

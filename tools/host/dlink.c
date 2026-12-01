@@ -55,6 +55,8 @@ struct global_def {
 
 struct linker {
     unsigned long image_base;
+    int extended;
+    unsigned long extended_bases[4];
     struct link_object *objects;
     int object_count;
     int object_cap;
@@ -180,6 +182,14 @@ static struct dobj_word sixbit_word(const char *s)
 static int add_object(struct linker *l, struct dobj_object *obj,
                       const char *source_name)
 {
+    if (!l->extended && obj->format == DOBJ_FORMAT_ADDR30) {
+        fprintf(stderr, "dlink: DOBJ2 requires --extended\n");
+        return -1;
+    }
+    if (l->extended && obj->format == DOBJ_FORMAT_WORD36) {
+        fprintf(stderr, "dlink: DOBJ3 not supported in P10X1 links\n");
+        return -1;
+    }
     if (l->object_count == l->object_cap) {
         void *p;
         p = grow_array(l->objects, &l->object_cap, sizeof(l->objects[0]));
@@ -664,6 +674,7 @@ static int symbol_has_relocation(const struct dobj_object *o,
     for (ri = 0UL; ri < o->reloc_count; ri++)
         if ((o->relocs[ri].type == DOBJ_RELOC_SYMBOL_RH18 ||
              o->relocs[ri].type == DOBJ_RELOC_SYMBOL_LH18 ||
+             o->relocs[ri].type == DOBJ_RELOC_SYMBOL_ADDR30 ||
              (o->relocs[ri].type == DOBJ_RELOC_WORD36 &&
               o->relocs[ri].target_sec == DOBJ_SEC_ABS)) &&
             o->relocs[ri].symbol == index + 1UL)
@@ -840,7 +851,7 @@ static int text_address(struct linker *l, int oi, unsigned long off,
     if (l->objects[mo].text_map != NULL)
         mapped = l->objects[mo].text_map[mapped];
     *addr = l->image_base + l->objects[mo].text_base + mapped;
-    return *addr <= HALF_MASK ? 0 : -1;
+    return *addr <= (l->extended ? DOBJ_ADDR30_MASK : HALF_MASK) ? 0 : -1;
 }
 
 static unsigned long section_offset(const struct link_object *o, int sec)
@@ -867,9 +878,10 @@ static int symbol_address(struct linker *l, int def_index,
     o = &l->objects[d->object_index];
     s = &o->obj.symbols[d->symbol_index];
     if (s->sec == DOBJ_SEC_ABS) {
-        if (s->value.lh != 0UL || s->value.rh > HALF_MASK)
+        if (s->value.lh > (l->extended ? 07777UL : 0UL) ||
+            s->value.rh > HALF_MASK)
             return -1;
-        *addr = s->value.rh;
+        *addr = (s->value.lh << 18) | s->value.rh;
         *relative = 0;
         return 0;
     }
@@ -883,7 +895,7 @@ static int symbol_address(struct linker *l, int def_index,
         *addr = section_base(l, o, s->sec) + s->value.rh;
     }
     *relative = 1;
-    return *addr <= HALF_MASK ? 0 : -1;
+    return *addr <= (l->extended ? DOBJ_ADDR30_MASK : HALF_MASK) ? 0 : -1;
 }
 
 static void set_reloc_bit(struct dobj_word *map, unsigned long off)
@@ -1044,6 +1056,166 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
         }
     }
     return 0;
+}
+
+/* Fixed-address host-only P10X1 images.  Do not allocate virtual gaps
+ * or a second image; relocate the already loaded object words in place.
+ * There is no DXR load map, folding, UUO relaxation or XIP in this mode. */
+static int layout_extended(struct linker *l, unsigned long counts[4])
+{
+    int i, sec, other;
+    for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_BSS; ++sec)
+        counts[sec] = 0UL;
+    for (i = 0; i < l->object_count; ++i) {
+        struct link_object *o = &l->objects[i];
+        o->text_base = l->extended_bases[DOBJ_SEC_TEXT] + counts[DOBJ_SEC_TEXT];
+        o->data_base = l->extended_bases[DOBJ_SEC_DATA] + counts[DOBJ_SEC_DATA];
+        o->bss_base = l->extended_bases[DOBJ_SEC_BSS] + counts[DOBJ_SEC_BSS];
+        counts[DOBJ_SEC_TEXT] += o->obj.text_words;
+        counts[DOBJ_SEC_DATA] += o->obj.data_words;
+        counts[DOBJ_SEC_BSS] += o->obj.bss_words;
+        for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_BSS; ++sec) {
+            unsigned long base = l->extended_bases[sec];
+            if (counts[sec] && (base <= HALF_MASK ||
+                counts[sec] > 01000000UL - (base & HALF_MASK))) {
+                fprintf(stderr, "dlink: extended range exceeds CPU section\n");
+                return -1;
+            }
+        }
+    }
+    for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_BSS; ++sec)
+        for (other = sec + 1; other <= DOBJ_SEC_BSS; ++other)
+            if (counts[sec] && counts[other] &&
+                l->extended_bases[sec] < l->extended_bases[other] + counts[other] &&
+                l->extended_bases[other] < l->extended_bases[sec] + counts[sec]) {
+                fprintf(stderr, "dlink: overlapping extended ranges\n");
+                return -1;
+            }
+    return 0;
+}
+
+static int relocate_extended(struct linker *l)
+{
+    int oi;
+    for (oi = 0; oi < l->object_count; ++oi) {
+        struct link_object *o = &l->objects[oi];
+        unsigned long ri;
+        for (ri = 0; ri < o->obj.reloc_count; ++ri) {
+            const struct dobj_reloc *r = &o->obj.relocs[ri];
+            struct dobj_word *word;
+            unsigned long loc, target, result;
+            long addend;
+            int relative, global;
+            if (r->loc_sec == DOBJ_SEC_TEXT && r->offset < o->obj.text_words)
+                word = &o->obj.text[r->offset];
+            else if (r->loc_sec == DOBJ_SEC_DATA && r->offset < o->obj.data_words)
+                word = &o->obj.data[r->offset];
+            else
+                return -1;
+            loc = section_offset(o, r->loc_sec) + r->offset;
+            global = r->type == DOBJ_RELOC_LOCAL_ADDR30 ||
+                     r->type == DOBJ_RELOC_SYMBOL_ADDR30;
+            if (r->type < DOBJ_RELOC_LOCAL_RH18 ||
+                r->type > DOBJ_RELOC_SYMBOL_ADDR30)
+                return -1;
+            if (global ? dobj_word_addend30(r->addend, &addend) != 0 :
+                         dobj_word_addend18(r->addend, &addend) != 0)
+                return -1;
+            if (r->type & 1) {
+                if (r->target_sec < DOBJ_SEC_TEXT || r->target_sec > DOBJ_SEC_BSS)
+                    return -1;
+                target = section_offset(o, r->target_sec);
+                relative = 1;
+            } else {
+                int di;
+                if (r->symbol == 0UL || r->symbol > o->obj.symbol_count)
+                    return -1;
+                di = find_def(l, o->obj.symbols[r->symbol - 1UL].name);
+                if (di < 0 || symbol_address(l, di, &target, &relative) != 0)
+                    return -1;
+            }
+            /* Both operands fit 30 bits; check before adding, even on a
+             * 32-bit host. Negative addends can borrow across sections. */
+            if (target > DOBJ_ADDR30_MASK ||
+                (addend < 0 && target < (unsigned long)-addend) ||
+                (addend >= 0 && (unsigned long)addend > DOBJ_ADDR30_MASK - target)) {
+                fprintf(stderr, "dlink: extended relocation overflow\n");
+                return -1;
+            }
+            result = addend < 0 ? target - (unsigned long)-addend :
+                                  target + (unsigned long)addend;
+            if (global) {
+                word->lh = (word->lh & 0770000UL) | (result >> 18);
+                word->rh = result & HALF_MASK;
+            } else {
+                if ((relative && (result >> 18) != (loc >> 18)) ||
+                    (!relative && result > HALF_MASK)) {
+                    fprintf(stderr, "dlink: cross-section 18-bit relocation\n");
+                    return -1;
+                }
+                if (r->type <= DOBJ_RELOC_SYMBOL_RH18)
+                    word->rh = result & HALF_MASK;
+                else
+                    word->lh = result & HALF_MASK;
+            }
+        }
+    }
+    return 0;
+}
+
+static int write_p10x(const char *name, struct linker *l)
+{
+    unsigned long counts[4], entry, pos;
+    int i, sec;
+    FILE *f;
+    if (layout_extended(l, counts) != 0 || relocate_extended(l) != 0)
+        return -1;
+    entry = l->extended_bases[DOBJ_SEC_TEXT];
+    for (i = 0; i < l->object_count; ++i) {
+        struct dobj_object *o = &l->objects[i].obj;
+        int di, relative;
+        if (!o->entry_symbol)
+            continue;
+        di = find_def(l, o->symbols[o->entry_symbol - 1UL].name);
+        if (di < 0 || symbol_address(l, di, &entry, &relative) != 0)
+            return -1;
+        break;
+    }
+    if (entry < l->extended_bases[DOBJ_SEC_TEXT] ||
+        entry - l->extended_bases[DOBJ_SEC_TEXT] >= counts[DOBJ_SEC_TEXT]) {
+        fprintf(stderr, "dlink: extended entry is outside TEXT\n");
+        return -1;
+    }
+    f = fopen(name, "wb");
+    if (!f)
+        return -1;
+    if (dobj_write_word(f, sixbit_word("P10X1 ")) != 0 ||
+        dobj_write_word(f, dobj_word_halves(entry >> 18, entry)) != 0)
+        goto bad;
+    for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_BSS; ++sec) {
+        unsigned long base = l->extended_bases[sec];
+        unsigned long count = counts[sec];
+        if (dobj_write_word(f, dobj_word_halves(base >> 18, base)) != 0 ||
+            dobj_write_word(f, dobj_word_halves(count >> 18, count)) != 0)
+            goto bad;
+    }
+    for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_DATA; ++sec)
+        for (i = 0; i < l->object_count; ++i) {
+            struct dobj_object *o = &l->objects[i].obj;
+            struct dobj_word *words = sec == DOBJ_SEC_TEXT ? o->text : o->data;
+            unsigned long count = sec == DOBJ_SEC_TEXT ? o->text_words : o->data_words;
+            for (pos = 0; pos < count; ++pos)
+                if (dobj_write_word(f, words[pos]) != 0)
+                    goto bad;
+        }
+    if (fclose(f) == 0)
+        return 0;
+    remove(name);
+    return -1;
+bad:
+    fclose(f);
+    remove(name);
+    return -1;
 }
 
 static int write_map(const char *name, struct linker *l)
@@ -1407,7 +1579,8 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n");
+    fprintf(stderr, "usage: dlink -o out.dxr [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+                    "       dlink --extended text data bss -o out.p10x [-M map] inputs...\n");
 }
 
 int main(int argc, char **argv)
@@ -1429,6 +1602,7 @@ int main(int argc, char **argv)
     int rt_required;
     int xip_mode;
     int mutable;
+    int fixed_base_option = 0;
 
     memset(&l, 0, sizeof(l));
     out = NULL;
@@ -1449,6 +1623,21 @@ int main(int argc, char **argv)
         if (strcmp(argv[first], "-o") == 0 && first + 1 < argc) {
             out = argv[first + 1];
             first += 2;
+        } else if (strcmp(argv[first], "--extended") == 0 &&
+                   first + 3 < argc && !l.extended) {
+            int sec;
+            for (sec = DOBJ_SEC_TEXT; sec <= DOBJ_SEC_BSS; ++sec) {
+                char *endp;
+                const char *arg = argv[first + sec];
+                unsigned long v = strtoul(arg, &endp, 8);
+                if (!*arg || *endp != '\0' || v > DOBJ_ADDR30_MASK ||
+                    *arg < '0' || *arg > '7') {
+                    usage(); return 1;
+                }
+                l.extended_bases[sec] = v;
+            }
+            l.extended = 1;
+            first += 4;
         } else if (strcmp(argv[first], "--pure") == 0) {
             purity_request = PURITY_PURE;
             first++;
@@ -1476,6 +1665,7 @@ int main(int argc, char **argv)
             unsigned long v = strtoul(argv[first + 1], &endp, 8);
             if (*endp != '\0' || v > HALF_MASK) { usage(); return 1; }
             l.image_base = v;
+            fixed_base_option = 1;
             first += 2;
         } else if (strcmp(argv[first], "-A") == 0 && first + 1 < argc) {
             if (abs_map_count >= 32) { usage(); return 1; }
@@ -1496,6 +1686,13 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    if (l.extended && (purity_request != PURITY_UNKNOWN || xip_mode ||
+        mutable || rt_required || l.daimos_uuo_relax || fold_plan ||
+        fixed_base_option || abs_map_count || mres_out || mres_symbol ||
+        mres_export_count)) {
+        fprintf(stderr, "dlink: --extended incompatible with legacy image options\n");
+        return 1;
+    }
     if (out == NULL || first >= argc ||
         ((mres_out == NULL) != (mres_symbol == NULL)) ||
         (mutable && (xip_mode || mres_out != NULL || rt_required)) ||
@@ -1511,11 +1708,14 @@ int main(int argc, char **argv)
         if (f == NULL) { perror(argv[i]); goto done; }
         if (dobj_is_object(f)) {
             struct dobj_object obj;
-            if (fseek(f, 0L, SEEK_SET) != 0 || dobj_read(f, &obj) != 0 ||
-                add_object(&l, &obj, argv[i]) != 0) {
+            if (fseek(f, 0L, SEEK_SET) != 0 || dobj_read(f, &obj) != 0) {
                 fclose(f); goto done;
             }
             fclose(f);
+            if (add_object(&l, &obj, argv[i]) != 0) {
+                dobj_free(&obj);
+                goto done;
+            }
         } else if (dobj_is_archive(f)) {
             struct link_archive *a;
             if (l.archive_count == l.archive_cap) {
@@ -1548,7 +1748,8 @@ int main(int argc, char **argv)
         (load_fold_plan(&l, fold_plan) != 0 ||
          prepare_text_maps(&l) != 0))
         goto done;
-    if (write_dxr(out, &l, purity_request, rt_required, xip_mode, mutable) != 0) {
+    if ((l.extended ? write_p10x(out, &l) :
+         write_dxr(out, &l, purity_request, rt_required, xip_mode, mutable)) != 0) {
         fprintf(stderr, "dlink: link failed\n");
         goto done;
     }
