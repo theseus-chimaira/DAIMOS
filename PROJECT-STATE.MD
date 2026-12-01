@@ -1,3 +1,19 @@
+## 2026-12-01: KCC v66p trigraphs and C-SIX
+
+- KCC 4ff4e0d, testkit 1902a892, pdp10-doc 2aca680.
+- Phase 1 trigraphs before phase 2 splicing, separate include-local
+  lookahead and lexer replay; include at EOF repaired. C-SIX/S6REC
+  storage and raw decoder unchanged. Actual converter and independent
+  encoder match; exact KPT/assembly identity across ASCII/packed/C-SIX,
+  mixed includes, strict C89/C99 EOF and malformed escape tests pass.
+- Shared trigraph tests 132/132, KCC 44/GCC 88; former 22 KCC failures
+  fixed. New shared manifest v4 49 sources/3234 cells, audits clean.
+- Final guard 860/860, policy 282/282 plus 673 controls; 106 phase
+  identities, inline and identifier phase links 24/24 each. Native
+  5/5 DXRs validate; KCC/KCPP 35983 (+61), other phases unchanged.
+- Native guest/peak RAM unverified, 73 staged files, no shared install.
+  GCC untouched. Next KCC strict constraint diagnostics.
+
 ## 2026-12-01: KCC v66o strict address operators
 
 - KCC 0a01b21, testkit 51fa7145, pdp10-doc 3b4e6c6.
