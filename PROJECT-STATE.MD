@@ -1,3 +1,18 @@
+## 2026-12-01: KCC v66l C99 array parameters complete
+
+- KCC faf1571, testkit a2e0356c, pdp10-doc 5295ef7.
+- Qualified/static parameter arrays and prototype [*]; correct pointer
+  qualifiers, signature compatibility and runtime bound evaluation.
+- Guard 552/552, policy 282/282, 673 negative controls, phase 92/92,
+  host 11 accepted forms and 15 rejected forms. Inventory clean.
+  66 new KCC cells, matrix 43688, GCC unchanged.
+- KPARSE 63479 (+393), KGEN 60788 (+24), KCC/KCPP 35895, KOPT 29881
+  unchanged. No BSS growth; DXRs validate, 15 existing warnings.
+  Only 2057 nominal KPARSE words below 64K before runtime storage.
+- Next: ISO inline linkage design review; no inline implementation yet.
+  73 staged files, shared install/full sweep/native guest peak RAM
+  and separate purge remain open. See freestanding C99 roadmap.
+
 ## 2026-12-01: KCC v66k C99 _Pragma complete
 
 - KCC e4c882f, testkit abfeef0e, pdp10-doc 22bbec0.
