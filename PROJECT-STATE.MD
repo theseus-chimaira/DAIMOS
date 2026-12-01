@@ -1,3 +1,25 @@
+## 2026-12-01 - GCC toolchain acceptance and sweep freeze
+
+Integrated host DOBJ2/P10X1 fixed-address linker restored in c0fd9d07
+from the documented contract; historical standalone source unavailable.
+Existing DOBJ1/DOBJ3, local DXR and XIP behavior retained. No kernel,
+native tool, guest image or DXR format change.
+
+GCC fb6aba46 fixes caller-save word offsets exposed by extended
+exact16 execution. Clean build and installation accepted; 27/27
+focused suites pass staged and installed. 105 SIMH and 105 KLH10
+extended observations, 32 local wide observations pass. All 244
+local guard cells retain outcomes and identical assembly; all 148
+measured image/BSS pairs and reference local DXR unchanged.
+
+Testkit d4cd2e13 records acceptance and freeze manifests. Full GCC
+matrix admission succeeds for 92,611 cells, 44 profiles. Inventory
+and ownership audits pass. Full sweep not yet run. Further feature
+and optimization work deferred until sweep results are known.
+See pdp10-doc 9ad688d, TOOLCHAIN/GCC-P10X-ACCEPTANCE-20261201-V1.MD.
+GCC ledger/TODO: 3efe6c29. Raw evidence and rollback:
+$HOME/tmp/p10x-recovery-v1.hvULZw.
+
 ## 2026-12-01: KCC v66u additional C99 limits and oracle retirement
 
 - KCC `f0e89fd`, pdp10-testkit `5e3aeb7a` and `ad2095a0`,
