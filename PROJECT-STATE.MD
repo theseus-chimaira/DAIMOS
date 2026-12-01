@@ -1,3 +1,16 @@
+## 2026-12-01: shared KCC v66g installation verified
+
+- KCC e7ee1d7 rebuilt cleanly and installed under PDP10_PREFIX; binary
+  hash identical to the validated staged v66g. All 70 files verified,
+  17 updated. GCC and native bootstrap unchanged.
+- Installed compiler: policy 282/282, runtime ports and instrumentation
+  132/132. Historical errors.md residual 110 original target-model cells
+  have independently verified ports; no confirmed outstanding compiler
+  defect in that historical cohort. Full current 42998-cell KCC matrix
+  not replayed; 64K native execution and memory measurement remain open.
+- Installation evidence and backup: $HOME/tmp/kcc-install-v66g-20261201-v1.UW7ZPv.
+- Documentation: pdp10-doc 74e6ecc, TOOLCHAIN/KCC-OPTIMIZATION-POLICY-MODES-20261201-V66G.MD.
+
 ## 2026-12-01: testkit inventory and ownership repair complete
 
 - pdp10-testkit `6d3cb814`, daimos-testkit `4b263a0`, pdp10-doc `db5fdf3`.
