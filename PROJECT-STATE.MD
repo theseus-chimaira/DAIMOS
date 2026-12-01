@@ -25,6 +25,10 @@
   deeper required-header and standard-pragma semantics review.
   The green registered suite is not exhaustive ISO C99 conformance.
 
+Post-install: 264/264 focused checks pass. Testkit `226808ed` and docs
+`d81a15e` record a fresh partial PDP-6 optimized profile: 1167/2374
+complete, 1109 pass, 58 compile-only, no failures. Full replay remains open.
+
 ## 2026-12-01: KCC v66t UCN identifier milestone
 
 - KCC `999fc1f`, pdp10-testkit `30f8aff1`, pdp10-doc `dafa598`.
