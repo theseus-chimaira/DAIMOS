@@ -1,3 +1,19 @@
+## 2026-12-01: installed KCC v66q and DAS checkpoint
+
+- KCC implementation 8c89974, DAS/DAS2 0be5de8 installed together;
+  KCC status 566ff04, testkit 3bd79f80, pdp10-doc 6e092f8.
+- 81 staged entries verified, 10 updated/new, 71 unchanged. Backups
+  preserved. GCC sources/binaries untouched.
+- Installed shared C99 replay exactly 1276/1364, 88 known compilation
+  failures, no status differences. Policy 282/282, 673 controls;
+  identifier multi-unit 22/22, diagnostics 60/60, DAS gate pass.
+- Remaining: macro argument count, conditional nesting, UCN identifiers
+  and narrow literals, restrict compatibility and broader conformance.
+  Full matrix replay (44894 selected cells), unsupported review (1630
+  cells/85 sources), historical oracle retirement/stale-test purge open.
+- Native guest installation/execution and peak RAM unverified; native
+  size reduction remains deferred. No new compiler feature begun.
+
 ## 2026-12-01: KCC v66q C99 constraints and shared replay
 
 - KCC 8c89974, testkit 36833693, pdp10-doc 9a19f74.
