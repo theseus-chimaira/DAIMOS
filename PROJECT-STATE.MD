@@ -1,3 +1,17 @@
+## 2026-12-01: installed KCC v66s UCN literals
+
+- KCC fb0641e, testkit 9774f4af, pdp10-doc 301e572; target-width UCN literal
+  conversion shared between lexer and #if. C-SIX and ABI unchanged.
+- Focused KCC 176/176, GCC 264/308 (44 warning-only policy failures).
+  Shared KCC 1518/1540, only 22 UCN identifier compilation failures.
+  Manifest v7 70 sources/4620 cells; inventory/ownership clean.
+- Guard 1498/1498, policy 282/282 plus 673 controls; 124 phase
+  identities, literal diagnostics 40/40, C-SIX identity passes.
+- Native image+BSS KCC/KCPP 36201, KPARSE 64140, KGEN 61260,
+  KOPT 30016; DXRs 5/5 validate; native execution/peak RAM open.
+- v66s host compiler installed, 73 entries verified, backup preserved.
+  GCC untouched. Next lossless UCN identifier identity and linkage.
+
 ## 2026-12-01: installed KCC v66r translation limits
 
 - KCC 9a8f4e8, testkit cac48d4b, pdp10-doc 6a3896d; 127 macro parameters, 63
