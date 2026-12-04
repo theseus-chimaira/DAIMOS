@@ -261,7 +261,8 @@ struct sys_fsinfo {
 #define SYS_RUN_V2_FIXED_WORDS    6U
 #define SYS_RUN_V2_MIN_WORDS      8U
 #define SYS_RUN_FD_MAX           16U
-#define SYS_RUN_ARG_MAX          16U
+/* RUN and EXEC share the same bounded startup-vector builder. */
+#define SYS_RUN_ARG_MAX          24U
 #define SYS_RUN_ENV_MAX          16U
 #define SYS_RUN_PATH_MAX_CHARS  102U
 #define SYS_RUN_ARG_MAX_CHARS   102U

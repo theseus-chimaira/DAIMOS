@@ -1,5 +1,6 @@
 ; dsh_var_pdp6.s -- compact packed, heap-backed DSH variables.
 ; Each descriptor contains metadata and one payload pointer (two words).
+; Metadata uses two seven-bit lengths (0..64), with unchanged flags.
 ; Payload stores the used SIXBIT name words followed by value words.
 ; The same heap also owns transient wide argument arrays.
 ; AC1..AC7 scratch, AC10..AC15 callee-preserved.
@@ -28,7 +29,7 @@ dv_words:
 ; Compare slot AC5 to name AC11, returning AC1 boolean.
 dv_nameeq:
         move    2,0(5)
-        andi    2,077
+        andi    2,0177
         came    2,0(11)
          jrst   dv_ne_no
         move    6,2
@@ -77,7 +78,7 @@ dv_copy_out:
         move    4,3
         add     4,7
         setzm   0(4)
-        caige   7,6
+        caige   7,013
          aoja   7,dv_co_clear
         move    6,0(3)
         pushj   17,dv_words
@@ -113,6 +114,12 @@ dsh_var_set:
         skipn   12
          jrst   dvs_fail
         skipn   0(11)
+         jrst   dvs_fail
+        move    1,0(11)
+        caile   1,0100
+         jrst   dvs_fail
+        move    1,0(12)
+        caile   1,0100
          jrst   dvs_fail
         setz    14,
         seto    15,                      ; first free slot
@@ -167,7 +174,7 @@ dsh_var_set:
         movsi   1,0200000
  dvs_meta:
         move    2,0(12)
-        lsh     2,6
+        lsh     2,7
         ior     1,2
         ior     1,0(11)
         tlo     1,0400000
@@ -219,11 +226,11 @@ dsh_var_get:
         jrst    dvg_done
  dvg_found:
         move    1,0(5)
-        lsh     1,-6
-        andi    1,077
+        lsh     1,-7
+        andi    1,0177
         movem   1,dsh_var_scratch
         move    6,0(5)
-        andi    6,077
+        andi    6,0177
         pushj   17,dv_words
         move    2,6
         move    5,1(5)
@@ -288,7 +295,7 @@ dsh_var_at:
         skipn   0(5)
          jrst   dva_none
         move    1,0(5)
-        andi    1,077
+        andi    1,0177
         movem   1,0(12)
         move    6,1
         pushj   17,dv_words
@@ -304,8 +311,8 @@ dsh_var_at:
         imuli   4,2
         add     4,10
         move    1,0(4)
-        lsh     1,-6
-        andi    1,077
+        lsh     1,-7
+        andi    1,0177
         movem   1,0(13)
         pushj   17,dv_copy_out
         movei   1,1

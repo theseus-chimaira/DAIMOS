@@ -188,9 +188,10 @@ DARC_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/darc/%.dobj)
 DARC_DXR = $(USERLAND_BUILD)/darc.dxr
 DARC_MAP = $(USERLAND_BUILD)/darc.map
 
-DLINK_C_SRCS = $(TOOLCHAIN_COMMON_C_SRCS) toolchain/dlink.c
+DLINK_C_SRCS = $(TOOLCHAIN_COMMON_C_SRCS) libc/stdlib.c toolchain/dlink.c
 DLINK_C_OBJS = $(DLINK_C_SRCS:%.c=$(USERLAND_BUILD)/dlink/%.dobj)
-DLINK_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/dlink/%.dobj)
+DLINK_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/dlink/%.dobj) \
+	$(USERLAND_BUILD)/dlink/libc/memcpy.dobj $(USERLAND_BUILD)/dlink/libc/memset-v1.dobj
 DLINK_DXR = $(USERLAND_BUILD)/dlink.dxr
 DLINK_MAP = $(USERLAND_BUILD)/dlink.map
 
@@ -294,6 +295,10 @@ $(LOGIN_DXR): $(LOGIN_C_OBJS) $(LOGIN_S_OBJS)
 # image below the EXEC limit without removing shell features or BSS.
 $(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) Makefile
 	$(P10FOLD) -m 2 -P $@ $(DSH_S_OBJS) $(DSH_C_OBJS) >/dev/null
+
+# Shared parser/argument structure sizes are ABI within the shell build.
+$(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
+$(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
 	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
@@ -521,6 +526,10 @@ endef
 $(eval $(call TOOLCHAIN_PROGRAM_template,darc,DARC))
 $(eval $(call TOOLCHAIN_PROGRAM_template,dlink,DLINK))
 $(eval $(call TOOLCHAIN_PROGRAM_template,objdump,OBJDUMP))
+
+# All consumers share the on-stack nd_obj layout. Rebuild them together
+# when the native object-reader interface changes.
+$(filter %/toolchain/dobj.dobj %/toolchain/darc.dobj %/toolchain/dlink.dobj %/toolchain/objdump.dobj,$(DARC_C_OBJS) $(DLINK_C_OBJS) $(OBJDUMP_C_OBJS)): toolchain/dobj.h
 
 clean:
 	rm -rf $(USERLAND_BUILD)

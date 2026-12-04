@@ -29,6 +29,7 @@
         .globl pdp10_pi_level6
         .globl pdp10_pi_sp_save
         .globl mach_kernel_sp
+        .globl mach_stack_state_v1
         .globl proc_fatal_close_current_v879
 
         .equ APR_ST_CLOCK,0001000
@@ -129,6 +130,8 @@ clk_pi_fault:
         movem 1,pdp10_pi_level6
         move 1,mach_kernel_sp
         movem 1,pdp10_pi_sp_save+012
+        movei 1,0100                    ; PI6 now returns to a physical stack
+        andcam 1,mach_stack_state_v1
 
         /* Preserve elapsed time if the APR clock flag arrived simultaneously. */
         coni 0000,1

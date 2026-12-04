@@ -2,8 +2,10 @@
 #include "text.h"
 #include "u.h"
 
-#define COMP_CHARS 36U
-#define COMP_WORDS 7U
+#include "dsh.h"
+
+#define COMP_CHARS DSH_S6_MAX_CHARS
+#define COMP_WORDS (DSH_S6_MAX_WORDS + 1U)
 
 static unsigned int
 s6_len(const kword_t *s)

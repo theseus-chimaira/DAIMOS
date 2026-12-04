@@ -218,7 +218,7 @@ proc_exec_hold_v1934:
 proc_exec_stack_busy_v1937:
         jumpe   1,kret_zero
         move    7,1
-        addi    7,0410                ; PROC_UAREA_WORDS, exclusive end
+        addi    7,0510                ; PROC_UAREA_WORDS, exclusive end
         move    6,proc_exec_resv_head_v1933
 proc_exec_stack_scan_v1937:
         jumpe   6,kret_zero

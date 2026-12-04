@@ -1,12 +1,9 @@
 #include "dobj.h"
 
-#define NL_MAX_OBJECTS       48U
-#define NL_MAX_ARCHIVES       8U
-#define NL_MAX_DEFS         384U
-#define NL_DEF_NAME_CHARS   6144U
-#define NL_MAX_LOCAL_SYMS     96U
-#define NL_REF_WORDS         ((NL_MAX_LOCAL_SYMS + 35U) / 36U)
-#define NL_LOCAL_NAME_CHARS 2048U
+/* Logical limits; storage is allocated on demand. */
+#define NL_MAX_DEFS         512U
+#define NL_MAX_ARCHIVES      16U
+
 #define NL_MAX_IMAGE_WORDS 0300000UL
 #define NL_MAX_RELMAP_WORDS ((NL_MAX_IMAGE_WORDS + 35UL) / 36UL)
 
@@ -34,25 +31,29 @@ struct nl_def {
         kword_t value;
 };
 
-struct nl_lsym {
-        unsigned int name_off;
-        unsigned int kind;
-        unsigned int sec;
-        kword_t value;
-};
-
 struct nl_veneer {
         const char *name;
         unsigned int opcode;
         unsigned int index;
 };
 
-static struct nl_object nl_objects[NL_MAX_OBJECTS];
-static struct nl_archive nl_archives[NL_MAX_ARCHIVES];
-static struct nl_def nl_defs[NL_MAX_DEFS];
-static char nl_def_names[NL_DEF_NAME_CHARS];
-static struct nl_lsym nl_local[NL_MAX_LOCAL_SYMS];
-static char nl_local_names[NL_LOCAL_NAME_CHARS];
+static struct nl_object *nl_objects;
+static struct nl_archive *nl_archives;
+static struct nl_def *nl_defs;
+static char *nl_def_names;
+static unsigned int nl_object_cap, nl_archive_cap;
+static unsigned int nl_def_cap, nl_def_name_cap;
+/* Local symbols are transient. Pack the kind in three low bits of the
+ * name offset, and grow the reusable workspace only for larger objects.
+ * Native libc allocation sizes are in C character units. */
+extern void *realloc(void *, unsigned int);
+static kword_t *nl_local;
+static char *nl_local_names;
+static kword_t *nl_refs;
+static unsigned int nl_local_cap;
+static unsigned int nl_local_name_cap;
+static unsigned int nl_ref_cap;
+static unsigned int nl_ref_words;
 static kword_t nl_relmap[NL_MAX_RELMAP_WORDS];
 static unsigned int nl_object_count;
 static unsigned int nl_archive_count;
@@ -173,7 +174,7 @@ def_name(unsigned int i)
 static const char *
 local_name(unsigned int i)
 {
-        return &nl_local_names[nl_local[i].name_off];
+        return &nl_local_names[nl_local[i] >> 3];
 }
 
 static int
@@ -196,6 +197,29 @@ find_veneer(const char *name)
         return 0;
 }
 
+/* Grow persistent arrays by 50 percent, retaining indexes across moves.
+ * Check character-count arithmetic before calling the native allocator. */
+static void *
+reserve_array(void *old, unsigned int *cap, unsigned int need,
+    unsigned int size)
+{
+        unsigned int next;
+        unsigned int limit;
+        void *p;
+        if (need <= *cap)
+                return old;
+        limit = (~0U) / size;
+        if (need > limit)
+                return 0;
+        next = *cap + *cap / 2U + 1U;
+        if (next < *cap || next > limit || next < need)
+                next = need;
+        p = realloc(old, next * size);
+        if (p != 0)
+                *cap = next;
+        return p;
+}
+
 static int
 store_name(char *arena, unsigned int cap, unsigned int *used,
     const char *name, unsigned int *offp)
@@ -203,7 +227,7 @@ store_name(char *arena, unsigned int cap, unsigned int *used,
         unsigned int len;
         unsigned int i;
         len = nd_strlen(name) + 1U;
-        if (*used + len > cap)
+        if (*used > cap || len > cap - *used)
                 return -1;
         *offp = *used;
         for (i = 0U; i < len; ++i)
@@ -219,14 +243,27 @@ add_def_symbol(unsigned int index, const struct nd_symbol *sym, void *arg)
 {
         struct add_def_ctx *ctx;
         struct nl_def *d;
+        void *p;
+        unsigned int len;
         (void)index;
         if (sym->kind != ND_SYM_DEF)
                 return 0;
-        if (find_def(sym->name) >= 0 || nl_def_count >= NL_MAX_DEFS)
+        if (find_def(sym->name) >= 0)
                 return -1;
+        len = nd_strlen(sym->name) + 1U;
+        if (nl_def_count >= NL_MAX_DEFS || len > (~0U) - nl_def_name_used)
+                return -1;
+        p = reserve_array(nl_defs, &nl_def_cap, nl_def_count + 1U,
+            sizeof(*nl_defs));
+        if (p == 0) return -1;
+        nl_defs = p;
+        p = reserve_array(nl_def_names, &nl_def_name_cap,
+            nl_def_name_used + len, sizeof(*nl_def_names));
+        if (p == 0) return -1;
+        nl_def_names = p;
         ctx = (struct add_def_ctx *)arg;
         d = &nl_defs[nl_def_count];
-        if (store_name(nl_def_names, NL_DEF_NAME_CHARS, &nl_def_name_used,
+        if (store_name(nl_def_names, nl_def_name_cap, &nl_def_name_used,
             sym->name, &d->name_off) != 0)
                 return -1;
         d->object = ctx->object;
@@ -268,8 +305,14 @@ add_object(const kword_t *path, kword_t base)
 {
         int fd;
         unsigned int oi;
-        if (nl_object_count >= NL_MAX_OBJECTS || object_loaded(path, base))
-                return object_loaded(path, base) ? 0 : -1;
+        void *p;
+        if (object_loaded(path, base))
+                return 0;
+        if (nl_object_count == ~0U) return -1;
+        p = reserve_array(nl_objects, &nl_object_cap, nl_object_count + 1U,
+            sizeof(*nl_objects));
+        if (p == 0) return -1;
+        nl_objects = p;
         oi = nl_object_count;
         if (s6_copy(nl_objects[oi].path, path) != 0)
                 return -1;
@@ -292,8 +335,13 @@ add_archive(const kword_t *path)
         int fd;
         kword_t members;
         kword_t index_count;
-        if (nl_archive_count >= NL_MAX_ARCHIVES ||
-            s6_copy(nl_archives[nl_archive_count].path, path) != 0)
+        void *p;
+        if (nl_archive_count >= NL_MAX_ARCHIVES) return -1;
+        p = reserve_array(nl_archives, &nl_archive_cap, nl_archive_count + 1U,
+            sizeof(*nl_archives));
+        if (p == 0) return -1;
+        nl_archives = p;
+        if (s6_copy(nl_archives[nl_archive_count].path, path) != 0)
                 return -1;
         fd = dsys_open(nl_archives[nl_archive_count].path, SYS_O_RDONLY);
         if (fd < 0 || nd_arc_header(fd, &members, &index_count) != 0) {
@@ -308,34 +356,64 @@ add_archive(const kword_t *path)
         return 0;
 }
 
+/* Keep the old allocation on failure. Counts come from validated DOBJ
+ * headers; the name bound includes one terminator per symbol and all
+ * four character slots of each on-disk name word. */
+static int
+load_local_symbol(unsigned int i, const struct nd_symbol *sym, void *arg)
+{
+        unsigned int off;
+        (void)arg;
+        if (store_name(nl_local_names, nl_local_name_cap,
+            &nl_local_name_used, sym->name, &off) != 0)
+                return -1;
+        nl_local[i] = ((kword_t)off << 3) | (sym->kind & 07U);
+        nl_local_count++;
+        return 0;
+}
+
 static int
 load_local(unsigned int oi)
 {
-        struct nd_symbol sym;
-        unsigned int i;
-        unsigned int off;
+        const struct nd_obj *o;
+        unsigned int count;
+        unsigned int names;
+        void *p;
         int fd;
+        int rc;
+
+        o = &nl_objects[oi].obj;
+        count = (unsigned int)o->symbol_count;
+        names = (unsigned int)((o->reloc_off - o->symbol_off -
+            2UL * count) * 4UL + count);
         nl_local_count = 0U;
         nl_local_name_used = 0U;
-        if (nl_objects[oi].obj.symbol_count > NL_MAX_LOCAL_SYMS)
-                return -1;
+        nl_ref_words = (count + 35U) / 36U;
+        if (count > nl_local_cap) {
+                p = realloc(nl_local, count * sizeof(*nl_local));
+                if (p == 0) return -1;
+                nl_local = p;
+                nl_local_cap = count;
+        }
+        if (names > nl_local_name_cap) {
+                p = realloc(nl_local_names, names);
+                if (p == 0) return -1;
+                nl_local_names = p;
+                nl_local_name_cap = names;
+        }
+        if (nl_ref_words > nl_ref_cap) {
+                p = realloc(nl_refs, 2U * nl_ref_words * sizeof(*nl_refs));
+                if (p == 0) return -1;
+                nl_refs = p;
+                nl_ref_cap = nl_ref_words;
+        }
         fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
         if (fd < 0)
                 return -1;
-        for (i = 0U; i < (unsigned int)nl_objects[oi].obj.symbol_count; ++i) {
-                if (nd_obj_symbol(fd, &nl_objects[oi].obj, i, &sym) != 0 ||
-                    store_name(nl_local_names, NL_LOCAL_NAME_CHARS,
-                    &nl_local_name_used, sym.name, &off) != 0) {
-                        (void)dsys_close(fd);
-                        return -1;
-                }
-                nl_local[i].name_off = off;
-                nl_local[i].kind = sym.kind;
-                nl_local[i].sec = sym.sec;
-                nl_local[i].value = sym.value;
-                nl_local_count++;
-        }
-        return dsys_close(fd) == 0 ? 0 : -1;
+        rc = nd_obj_each_symbol(fd, o, load_local_symbol, 0);
+        if (dsys_close(fd) != 0)
+                rc = -1;
+        return rc;
 }
 
 static int
@@ -366,11 +444,11 @@ try_extract(const char *name)
 /* Reconstruct a bounded 36-bit use bitmap from the object's on-disk DOBJ1
  * relocations.  An undefined symbol that has no relocation must not force
  * archive extraction or a link failure.  Scan each relocation only once;
- * the three-word stack bitmap adds no permanent resident data, and the
+ * the reusable bitmaps scale with the current symbol count, and the
  * file-backed native linker needs no per-symbol disk scans.
  */
 static int
-load_references(unsigned int oi, kword_t *uses, kword_t *full)
+load_references(unsigned int oi)
 {
         const struct nd_obj *o;
         kword_t row[3];
@@ -381,10 +459,8 @@ load_references(unsigned int oi, kword_t *uses, kword_t *full)
         int fd;
         int rc;
 
-        for (i = 0U; i < NL_REF_WORDS; ++i) {
-                uses[i] = 0UL;
-                full[i] = 0UL;
-        }
+        for (i = 0U; i < 2U * nl_ref_words; ++i)
+                nl_refs[i] = 0UL;
         o = &nl_objects[oi].obj;
         if (o->reloc_count == 0UL)
                 return 0;
@@ -409,9 +485,9 @@ load_references(unsigned int oi, kword_t *uses, kword_t *full)
                         break;
                 }
                 si = (unsigned int)nd_rh(row[1]) - 1U;
-                uses[si / 36U] |= 1UL << (si % 36U);
+                nl_refs[si / 36U] |= 1UL << (si % 36U);
                 if (type == ND_RELOC_WORD36)
-                        full[si / 36U] |= 1UL << (si % 36U);
+                        nl_refs[nl_ref_words + si / 36U] |= 1UL << (si % 36U);
         }
         if (dsys_close(fd) != 0)
                 rc = -1;
@@ -424,26 +500,24 @@ resolve_archives(void)
         int changed;
         unsigned int oi;
         unsigned int si;
-        kword_t uses[NL_REF_WORDS];
-        kword_t full[NL_REF_WORDS];
         int rc;
         do {
                 changed = 0;
                 for (oi = 0U; oi < nl_object_count && !changed; ++oi) {
                         if (load_local(oi) != 0 ||
-                            load_references(oi, uses, full) != 0)
+                            load_references(oi) != 0)
                                 return -1;
                         for (si = 0U; si < nl_local_count; ++si) {
                                 const char *name;
-                                if (nl_local[si].kind != ND_SYM_UNDEF)
+                                if ((nl_local[si] & 07UL) != ND_SYM_UNDEF)
                                         continue;
-                                if ((uses[si / 36U] &
+                                if ((nl_refs[si / 36U] &
                                     (1UL << (si % 36U))) == 0UL)
                                         continue;
                                 name = local_name(si);
                                 if (find_def(name) >= 0 ||
                                     (nl_relax && find_veneer(name) != 0 &&
-                                     (full[si / 36U] & (1UL << (si % 36U))) == 0UL))
+                                     (nl_refs[nl_ref_words + si / 36U] & (1UL << (si % 36U))) == 0UL))
                                         continue;
                                 rc = try_extract(name);
                                 if (rc < 0)
@@ -457,15 +531,15 @@ resolve_archives(void)
         } while (changed);
         for (oi = 0U; oi < nl_object_count; ++oi) {
                 if (load_local(oi) != 0 ||
-                    load_references(oi, uses, full) != 0)
+                    load_references(oi) != 0)
                         return -1;
                 for (si = 0U; si < nl_local_count; ++si)
-                        if (nl_local[si].kind == ND_SYM_UNDEF &&
-                            (uses[si / 36U] &
+                        if ((nl_local[si] & 07UL) == ND_SYM_UNDEF &&
+                            (nl_refs[si / 36U] &
                              (1UL << (si % 36U))) != 0UL &&
                             find_def(local_name(si)) < 0 &&
                             !(nl_relax && find_veneer(local_name(si)) != 0 &&
-                              (full[si / 36U] & (1UL << (si % 36U))) == 0UL)) {
+                              (nl_refs[nl_ref_words + si / 36U] & (1UL << (si % 36U))) == 0UL)) {
                                 (void)u_puts(2, "DLINK: UNDEFINED SYMBOL: ");
                                 (void)nd_put_name(2, local_name(si));
                                 (void)u_crlf(2);
@@ -669,6 +743,21 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
         return 0;
 }
 
+/* DOBJ1 preserves input order, including interleaved TEXT/DATA records.
+ * Return the next record for this section, skipping other sections. */
+static int
+next_section_reloc(int fd, const struct nd_obj *o, unsigned int sec,
+    unsigned int *ri, struct nd_reloc *rel)
+{
+        while (*ri < (unsigned int)o->reloc_count) {
+                if (nd_obj_reloc(fd, o, (*ri)++, rel) != 0)
+                        return -1;
+                if (rel->loc_sec == sec)
+                        return 1;
+        }
+        return 0;
+}
+
 static int
 stream_section(unsigned int oi, unsigned int sec, int outfd,
     int *text_write)
@@ -684,6 +773,7 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
         unsigned int n;
         unsigned int j;
         int have;
+        int unordered;
         int fd;
         int rfd;
 
@@ -692,6 +782,8 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
         section_off = sec == ND_SEC_TEXT ? o->text_off : o->data_off;
         global_base = sec == ND_SEC_TEXT ? nl_objects[oi].text_base :
             nl_objects[oi].data_base;
+        if (words == 0UL)
+                return 0;
         if (load_local(oi) != 0)
                 return -1;
         fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
@@ -703,13 +795,12 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
         }
         if (nd_seek(fd, section_off) != 0)
                 goto bad;
+        unordered = (o->unordered & (1U << sec)) != 0U;
         ri = 0U;
         have = 0;
-        while (ri < (unsigned int)o->reloc_count) {
-                if (nd_obj_reloc(rfd, o, ri, &rel) != 0)
-                        goto bad;
-                if (rel.loc_sec >= sec) { have = 1; break; }
-                ri++;
+        if (!unordered) {
+                have = next_section_reloc(rfd, o, sec, &ri, &rel);
+                if (have < 0) goto bad;
         }
         pos = 0UL;
         while (pos < words) {
@@ -717,30 +808,39 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
                     (unsigned int)(words - pos);
                 if (nd_read_exact(fd, buf, n) != 0)
                         goto bad;
-                for (j = 0U; j < n; ++j) {
-                        kword_t off = pos + (kword_t)j;
-                        while (have && rel.loc_sec == sec && rel.offset == off) {
-                                if (apply_reloc(oi, &rel, global_base + off,
-                                    &buf[j]) != 0)
-                                        goto bad;
-                                ri++;
-                                if (ri >= (unsigned int)o->reloc_count) {
-                                        have = 0;
-                                        break;
-                                }
-                                if (nd_obj_reloc(rfd, o, ri, &rel) != 0)
+                if (unordered) {
+                        /* Arbitrarily ordered DOBJ1 records: apply this
+                         * window in original order without a RAM-sized
+                         * relocation table. Normal objects need one scan. */
+                        ri = 0U;
+                        while ((have = next_section_reloc(rfd, o, sec,
+                            &ri, &rel)) > 0) {
+                                if (rel.offset >= pos && rel.offset - pos < n &&
+                                    apply_reloc(oi, &rel, global_base + rel.offset,
+                                    &buf[(unsigned int)(rel.offset - pos)]) != 0)
                                         goto bad;
                         }
-                        if (have && rel.loc_sec == sec && rel.offset < off)
+                        if (have < 0) goto bad;
+                } else {
+                        while (have && rel.offset - pos < n && rel.offset >= pos) {
+                                if (apply_reloc(oi, &rel, global_base + rel.offset,
+                                    &buf[(unsigned int)(rel.offset - pos)]) != 0)
+                                        goto bad;
+                                have = next_section_reloc(rfd, o, sec, &ri, &rel);
+                                if (have < 0) goto bad;
+                        }
+                        if (have && rel.offset < pos)
                                 goto bad;
-                        if (sec == ND_SEC_TEXT && definite_text_write(buf[j]))
-                                *text_write = 1;
                 }
+                if (sec == ND_SEC_TEXT)
+                        for (j = 0U; j < n; ++j)
+                                if (definite_text_write(buf[j]))
+                                        *text_write = 1;
                 if (nd_write_exact(outfd, buf, n) != 0)
                         goto bad;
                 pos += (kword_t)n;
         }
-        if (have && rel.loc_sec == sec)
+        if (have)
                 goto bad;
         if (dsys_close(fd) != 0 || dsys_close(rfd) != 0)
                 return -1;
@@ -950,9 +1050,16 @@ main(int argc, kword_t **argv)
                         return 1;
                 }
         }
-        if (resolve_archives() != 0 || layout() != 0 ||
-            write_dxr(out, pure_request, rt_required, mutable) != 0) {
-                (void)diag_path("LINK FAILED", 0);
+        if (resolve_archives() != 0) {
+                (void)diag_path("ARCHIVE RESOLUTION FAILED", 0);
+                return 1;
+        }
+        if (layout() != 0) {
+                (void)diag_path("LAYOUT FAILED", 0);
+                return 1;
+        }
+        if (write_dxr(out, pure_request, rt_required, mutable) != 0) {
+                (void)diag_path("DXR WRITE FAILED", out);
                 return 1;
         }
         if (map != 0 && write_map(map) != 0) {

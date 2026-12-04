@@ -15,7 +15,8 @@ extern void free(void *);
 
 #define MAKE_LINE_MAX       256U
 #define MAKE_NAME_MAX       103U
-#define MAKE_RECIPE_MAX     MAKE_LINE_MAX
+/* Expanded direct recipes may exceed a physical/logical source line. */
+#define MAKE_RECIPE_MAX     320U
 #define MAKE_MAX_LHS          8U
 #define MAKE_MAX_GOALS       16U
 #define MAKE_ARENA_INITIAL   8192U
@@ -121,6 +122,19 @@ static unsigned int make_var_capacity;
 /* One 36-bit word records newer status for 36 dependency links.  The
  * indices are stable after parsing and do not extend each link record. */
 static kword_t *make_dep_newer;
+/* Optional order-only flags: one bit per edge, allocated only when used.
+ * Both halfwords of make_link are already occupied by 18-bit indices. */
+static kword_t *make_dep_order;
+static unsigned int make_dep_order_capacity;
+
+static int
+make_order_only(unsigned int di)
+{
+        unsigned int wi = di / 36U;
+        return wi < make_dep_order_capacity &&
+            (make_dep_order[wi] & ((kword_t)1UL << (di % 36U))) != 0UL;
+}
+
 
 
 /* Smaller arena increments reduce peak RAM; the parser owns offsets,
@@ -205,7 +219,7 @@ static int make_any_var_all;
 
 static char make_line[MAKE_LINE_MAX + 1U];
 static char make_work[MAKE_LINE_MAX + 1U];
-static char make_expand_buf[MAKE_LINE_MAX + 1U];
+static char make_expand_buf[MAKE_RECIPE_MAX + 1U];
 /* Only materialize $^ when requested by a recipe or variable. */
 static char make_all_buf[MAKE_LINE_MAX + 1U];
 static char make_newer_small[MAKE_LINE_MAX + 1U];
@@ -831,19 +845,48 @@ make_get_rule(const char *name)
 }
 
 static int
-make_add_dep(unsigned int ri, const char *name)
+make_add_dep(unsigned int ri, const char *name, int order_only)
 {
         unsigned int di;
         unsigned int off;
 
-        if (ri >= make_rule_count ||
-            make_grow_graph((void **)&make_deps, &make_dep_capacity,
-                make_dep_count + 1U, sizeof(*make_deps), 64U) != 0)
+        if (ri >= make_rule_count)
                 return -1;
         off = make_dep_intern(name);
         if (off == MAKE_NONE)
                 return -1;
-        di = make_dep_count++;
+        /* A normal edge takes precedence over an order-only edge, even
+         * when the same prerequisite appears in separate declarations. */
+        if (order_only || make_dep_order != 0) {
+                for (di = make_rules[ri].dep_head; di != MAKE_NONE;
+                    di = MAKE_LINK_NEXT(make_deps[di])) {
+                        if (MAKE_LINK_TEXT(make_deps[di]) != off)
+                                continue;
+                        if (order_only)
+                                return 0;
+                        if (make_order_only(di)) {
+                                make_dep_order[di / 36U] &=
+                                    ~((kword_t)1UL << (di % 36U));
+                                return 0;
+                        }
+                }
+        }
+        if (make_grow_graph((void **)&make_deps, &make_dep_capacity,
+            make_dep_count + 1U, sizeof(*make_deps), 64U) != 0)
+                return -1;
+        di = make_dep_count;
+        if (order_only) {
+                unsigned int old = make_dep_order_capacity;
+                unsigned int i;
+                if (make_grow_graph((void **)&make_dep_order,
+                    &make_dep_order_capacity, di / 36U + 1U,
+                    sizeof(*make_dep_order), 2U) != 0)
+                        return -1;
+                for (i = old; i < make_dep_order_capacity; ++i)
+                        make_dep_order[i] = 0UL;
+                make_dep_order[di / 36U] |= (kword_t)1UL << (di % 36U);
+        }
+        ++make_dep_count;
         MAKE_LINK_INIT(make_deps[di], off);
         
         if (make_rules[ri].dep_tail == MAKE_NONE)
@@ -932,6 +975,7 @@ make_parse_rule(char *line)
         unsigned int lhs_count;
         unsigned int i;
         int ri;
+        int order_only = 0;
 
         /* Most dependency lines contain no variable references.  Parsing
          * them directly avoids a second scan and copy into the expansion
@@ -941,7 +985,7 @@ make_parse_rule(char *line)
                 ;
         if (line[i] == '$') {
                 if (make_expand(line, make_expand_buf,
-                    sizeof(make_expand_buf), 0, 0U) != 0)
+                    MAKE_LINE_MAX + 1U, 0, 0U) != 0)
                         return -1;
                 colon = make_expand_buf;
         } else
@@ -974,6 +1018,19 @@ make_parse_rule(char *line)
         make_current_count = lhs_count;
         p = rhs;
         while ((word = make_word(&p)) != 0) {
+                /* SIXBIT cannot encode the portable make separator '|'.
+                 * Native S6REC uses a standalone '!' in dependency lists.
+                 * Recipe and variable syntax are unchanged. */
+                if (make_streq(word, "!")) {
+                        if (order_only || make_streq(lhs, ".PHONY") ||
+                            make_streq(lhs, ".SUFFIXES") ||
+                            make_streq(lhs, ".PRECIOUS") ||
+                            make_streq(lhs, ".SILENT") ||
+                            make_streq(lhs, ".IGNORE"))
+                                return -1;
+                        order_only = 1;
+                        continue;
+                }
                 if (make_streq(lhs, ".PHONY")) {
                         ri = make_get_rule(word);
                         if (ri < 0)
@@ -983,7 +1040,7 @@ make_parse_rule(char *line)
                 }
                 if (make_streq(lhs, ".SUFFIXES")) {
                         ri = make_get_rule(".SUFFIXES");
-                        if (ri < 0 || make_add_dep((unsigned int)ri, word) != 0)
+                        if (ri < 0 || make_add_dep((unsigned int)ri, word, 0) != 0)
                                 return -1;
                         continue;
                 }
@@ -1000,7 +1057,7 @@ make_parse_rule(char *line)
                         continue;
                 }
                 for (i = 0U; i < lhs_count; ++i)
-                        if (make_add_dep(make_current[i], word) != 0)
+                        if (make_add_dep(make_current[i], word, order_only) != 0)
                                 return -1;
         }
         if (*rhs == 0 && make_streq(lhs, ".SILENT"))
@@ -1156,7 +1213,7 @@ make_parse_file_depth(const char *path, unsigned int include_depth)
                         char *inc = make_trim(rest);
                         struct make_result optional_file;
                         if (make_expand(inc, make_expand_buf,
-                            sizeof(make_expand_buf), 0, 0U) != 0 ||
+                            MAKE_LINE_MAX + 1U, 0, 0U) != 0 ||
                             make_expand_buf[0] == 0) {
                                 u_text_close(&reader);
                                 return -1;
@@ -1812,7 +1869,7 @@ make_build(const char *name, struct make_result *out, unsigned int depth)
                 for (di = rule->dep_head; di != MAKE_NONE;
                     di = MAKE_LINK_NEXT(make_deps[di])) {
                         depname = make_text(MAKE_LINK_TEXT(make_deps[di]));
-                        if (first == 0)
+                        if (first == 0 && !make_order_only(di))
                                 first = depname;
                         rc = make_build(depname, &dep, depth + 1U);
                         if (rc != 0) {
@@ -1821,8 +1878,9 @@ make_build(const char *name, struct make_result *out, unsigned int depth)
                                         goto fail;
                                 continue;
                         }
-                        make_mark_newer(di, dep.changed ||
-                            make_dep_requires_update(&dep, &target));
+                        make_mark_newer(di, !make_order_only(di) &&
+                            (dep.changed ||
+                            make_dep_requires_update(&dep, &target)));
                         if (make_is_newer(di))
                                 need = 1U;
                 }
@@ -1869,6 +1927,8 @@ make_build(const char *name, struct make_result *out, unsigned int depth)
                 if (rule != 0) {
                         for (di = rule->dep_head; di != MAKE_NONE;
                             di = MAKE_LINK_NEXT(make_deps[di])) {
+                                if (make_order_only(di))
+                                        continue;
                                 if (used != 0U && make_append(make_all_buf,
                                     sizeof(make_all_buf), &used, " ") != 0)
                                         goto fail;

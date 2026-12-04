@@ -949,7 +949,7 @@ out:
         return rc;
 }
 #ifdef DAIMOS_PBM_TERM_V1982
-/* Terminal only: word 0407 is no longer a user heap bound once a
+/* Terminal only: word 0507 is no longer a user heap bound once a
  * nonreturning finalizer owns TRANSITION. Retain the exact MM span
  * there across PREVM retry; word 067 RH remains the exit status.
  * Do not change either immutable backing identity before release. */

@@ -4,7 +4,7 @@
 #include "dsys.h"
 
 #define U_PATH_WORDS 18U
-#define U_MAX_ARGS 16U
+#define U_MAX_ARGS SYS_RUN_ARG_MAX
 #define U_ARG_WORDS 18U
 
 struct u_io {

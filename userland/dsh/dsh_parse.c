@@ -61,7 +61,7 @@ dsh_node_clear(struct dsh_node *n)
                 return;
         /* The PDP-6 node contains only word-sized scalar fields and
          * SIXBIT records.  Clear it in one linear pass, rather than
-         * invoking the seven-word SIXBIT clearer twenty-two times. */
+         * invoking separate SIXBIT and mask clearers for each field. */
         words = (kword_t *)n;
         for (i = 0U; i < sizeof(*n) / sizeof(*words); ++i)
                 words[i] = 0;
@@ -97,49 +97,49 @@ dsh_s6_kw(const struct dsh_s6 *s)
                 return 0U;
         switch (s->len) {
         case 2U:
-                if (dsh_s6_eq_packed(s, 2U, S6_P2('D','O'), 0))
+                if (s->words[0] == S6_P2('D','O'))
                         return DSH_K_DO;
-                if (dsh_s6_eq_packed(s, 2U, S6_P2('F','I'), 0))
+                if (s->words[0] == S6_P2('F','I'))
                         return DSH_K_FI;
-                if (dsh_s6_eq_packed(s, 2U, S6_P2('I','F'), 0))
+                if (s->words[0] == S6_P2('I','F'))
                         return DSH_K_IF;
-                if (dsh_s6_eq_packed(s, 2U, S6_P2('I','N'), 0))
+                if (s->words[0] == S6_P2('I','N'))
                         return DSH_K_IN;
-                if (dsh_s6_eq_packed(s, 2U, S6_P2('O','R'), 0))
+                if (s->words[0] == S6_P2('O','R'))
                         return DSH_K_OR;
                 return 0U;
         case 3U:
-                if (dsh_s6_eq_packed(s, 3U, S6_P3('A','N','D'), 0))
+                if (s->words[0] == S6_P3('A','N','D'))
                         return DSH_K_AND;
-                if (dsh_s6_eq_packed(s, 3U, S6_P3('D','E','F'), 0))
+                if (s->words[0] == S6_P3('D','E','F'))
                         return DSH_K_DEF;
-                if (dsh_s6_eq_packed(s, 3U, S6_P3('F','O','R'), 0))
+                if (s->words[0] == S6_P3('F','O','R'))
                         return DSH_K_FOR;
-                if (dsh_s6_eq_packed(s, 3U, S6_P3('N','O','T'), 0))
+                if (s->words[0] == S6_P3('N','O','T'))
                         return DSH_K_NOT;
-                if (dsh_s6_eq_packed(s, 3U, S6_P3('E','N','D'), 0))
+                if (s->words[0] == S6_P3('E','N','D'))
                         return DSH_K_END;
                 return 0U;
         case 4U:
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('D','O','N','E'), 0))
+                if (s->words[0] == S6_P4('D','O','N','E'))
                         return DSH_K_DONE;
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('E','L','S','E'), 0))
+                if (s->words[0] == S6_P4('E','L','S','E'))
                         return DSH_K_ELSE;
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('E','S','A','C'), 0))
+                if (s->words[0] == S6_P4('E','S','A','C'))
                         return DSH_K_ESAC;
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('C','A','S','E'), 0))
+                if (s->words[0] == S6_P4('C','A','S','E'))
                         return DSH_K_CASE;
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('T','H','E','N'), 0))
+                if (s->words[0] == S6_P4('T','H','E','N'))
                         return DSH_K_THEN;
-                if (dsh_s6_eq_packed(s, 4U, S6_P4('W','H','E','N'), 0))
+                if (s->words[0] == S6_P4('W','H','E','N'))
                         return DSH_K_WHEN;
                 return 0U;
         case 5U:
-                if (dsh_s6_eq_packed(s, 5U, S6_P5('B','E','G','I','N'), 0))
+                if (s->words[0] == S6_P5('B','E','G','I','N'))
                         return DSH_K_BEGIN;
-                if (dsh_s6_eq_packed(s, 5U, S6_P5('U','N','T','I','L'), 0))
+                if (s->words[0] == S6_P5('U','N','T','I','L'))
                         return DSH_K_UNTIL;
-                if (dsh_s6_eq_packed(s, 5U, S6_P5('W','H','I','L','E'), 0))
+                if (s->words[0] == S6_P5('W','H','I','L','E'))
                         return DSH_K_WHILE;
                 return 0U;
         default:
@@ -836,14 +836,12 @@ int
 dsh_parse_tokens_diag(const struct dsh_token *tokens, unsigned int ntokens, struct dsh_node *nodes, unsigned int max_nodes, unsigned int *root, unsigned int *used, struct dsh_parse_diag *diag)
 {
         struct dsh_parser p;
-        unsigned int i;
         int rc;
 
         if (tokens == 0 || nodes == 0 || root == 0)
                 return DSH_E_ARG;
         dsh_parse_diag_clear(diag);
-        for (i = 0; i < max_nodes; i++)
-                dsh_node_clear(&nodes[i]);
+        /* dsh_alloc_node clears each used node exactly once. */
         p.tokens = tokens;
         p.ntokens = ntokens;
         p.pos = 0;
@@ -874,32 +872,4 @@ dsh_parse_tokens(const struct dsh_token *tokens, unsigned int ntokens, struct ds
 {
         return dsh_parse_tokens_diag(tokens, ntokens, nodes, max_nodes,
             root, used, 0);
-}
-
-int
-dsh_parse_s6_line_diag(const struct dsh_line *line, struct dsh_node *nodes, unsigned int max_nodes, unsigned int *root, unsigned int *used, int *errpos, struct dsh_parse_diag *diag)
-{
-        struct dsh_token tokens[DSH_LEX_MAX_TOKENS];
-        unsigned int ntokens;
-        int rc;
-
-        rc = dsh_lex_s6_line(line, tokens, DSH_LEX_MAX_TOKENS,
-            &ntokens, errpos);
-        if (rc != DSH_OK) {
-                if (diag != 0) {
-                        diag->code = rc;
-                        diag->token = 0;
-                        diag->expect = DSH_PE_NONE;
-                }
-                return rc;
-        }
-        return dsh_parse_tokens_diag(tokens, ntokens, nodes, max_nodes,
-            root, used, diag);
-}
-
-int
-dsh_parse_s6_line(const struct dsh_line *line, struct dsh_node *nodes, unsigned int max_nodes, unsigned int *root, unsigned int *used, int *errpos)
-{
-        return dsh_parse_s6_line_diag(line, nodes, max_nodes, root, used,
-            errpos, 0);
 }

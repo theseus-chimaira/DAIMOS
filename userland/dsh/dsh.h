@@ -4,11 +4,11 @@
 #include "u.h"
 
 #define DSH_S6_CHARS_PER_WORD 6U
-#define DSH_S6_MAX_CHARS      36U
-#define DSH_S6_MAX_WORDS       6U
+#define DSH_S6_MAX_CHARS      64U
+#define DSH_S6_MAX_WORDS      11U
 #define DSH_LINE_MAX_CHARS    180U
 #define DSH_LINE_MAX_WORDS     30U
-#define DSH_MAX_ARGS           20U
+#define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
 #define DSH_MAX_JOBS            4U
@@ -32,11 +32,21 @@ struct dsh_s6 {
         kword_t words[DSH_S6_MAX_WORDS];
 };
 
+/* Two 32-bit lanes in native 36-bit words. Shift counts stay below
+ * 32 on both native and hosted builds, including character 63. */
+struct dsh_mask {
+        kword_t bits[2];
+};
+
+void dsh_mask_clear(struct dsh_mask *m);
+void dsh_mask_set(struct dsh_mask *m, unsigned int pos);
+int dsh_mask_test(const struct dsh_mask *m, unsigned int pos);
+
 struct dsh_token {
         int type;
         struct dsh_s6 text;
-        kword_t literal_mask;
-        kword_t quote_mask;
+        struct dsh_mask literal_mask;
+        struct dsh_mask quote_mask;
 };
 
 struct dsh_line {
@@ -95,8 +105,6 @@ int dsh_s6_append(struct dsh_s6 *s, int ch);
 int dsh_s6_get(const struct dsh_s6 *s, unsigned int pos);
 int dsh_s6_copy(struct dsh_s6 *dst, const struct dsh_s6 *src);
 int dsh_s6_eq_text(const struct dsh_s6 *s, const char *text);
-int dsh_s6_eq_packed(const struct dsh_s6 *s, unsigned int len,
-    kword_t word0, kword_t word1);
 int dsh_s6_pack(const struct dsh_s6 *s, kword_t *dst, unsigned int words);
 int dsh_s6_from_counted(struct dsh_s6 *dst, const kword_t *src);
 int dsh_s6_put(int fd, const struct dsh_s6 *s);
@@ -111,16 +119,16 @@ const struct dsh_s6 *dsh_var_get(const struct dsh_state *st,
     const struct dsh_s6 *name);
 int dsh_var_at(const struct dsh_state *st, unsigned int slot,
     struct dsh_s6 *name, struct dsh_s6 *value);
-int dsh_expand(const struct dsh_state *st, const struct dsh_s6 *in,
-    struct dsh_s6 *out);
 int dsh_expand_mask(const struct dsh_state *st, const struct dsh_s6 *in,
-    kword_t literal_mask, struct dsh_s6 *out);
+    const struct dsh_mask *literal_mask, struct dsh_s6 *out);
 int dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
-    kword_t literal_mask, kword_t quote_mask, struct dsh_s6 *out,
-    kword_t *out_quote_mask);
+    const struct dsh_mask *literal_mask,
+    const struct dsh_mask *quote_mask, struct dsh_s6 *out,
+    struct dsh_mask *out_quote_mask);
 int dsh_complete_external(struct dsh_state *st, int mode,
     const struct dsh_s6 *word, struct dsh_s6 *match);
-int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line);
+int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
+    struct dsh_script *script);
 int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);
 void dsh_script_init(struct dsh_script *script);
 void dsh_script_workspace_set(struct dsh_script *script);

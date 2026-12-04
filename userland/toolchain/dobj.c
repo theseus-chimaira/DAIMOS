@@ -206,6 +206,8 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         unsigned int len;
         int extended;
         kword_t prev;
+        kword_t last[2];
+        unsigned int sec;
         unsigned int used;
 
         if (nd_read_at(fd, base, h, 5U) != 0)
@@ -214,6 +216,7 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         if (!extended && h[0] != nd_magic("DOBJ1 "))
                 return -1;
         obj->base = base;
+        obj->unordered = 0U;
         obj->text_words = nd_lh(h[1]);
         obj->data_words = nd_rh(h[1]);
         obj->bss_words = nd_lh(h[2]);
@@ -244,6 +247,7 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                 if (nd_seek(fd, off) != 0)
                         return -1;
                 prev = 0UL;
+                last[0] = last[1] = 0UL;
                 used = 0U;
                 for (i = 0U; i < (unsigned int)obj->reloc_count; ++i) {
                         kword_t site;
@@ -255,6 +259,15 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                             (len > ND_RELOC_SYMBOL_LH18 &&
                              !(extended && len == ND_RELOC_WORD36)))
                                 return -1;
+                        sec = (unsigned int)((nd_lh(h[0]) >> 15) & 07UL);
+                        if (sec != ND_SEC_TEXT && sec != ND_SEC_DATA)
+                                return -1;
+                        if (nd_rh(h[0]) >= (sec == ND_SEC_TEXT ?
+                            obj->text_words : obj->data_words))
+                                return -1;
+                        if (nd_rh(h[0]) < last[sec - 1U])
+                                obj->unordered |= 1U << sec;
+                        last[sec - 1U] = nd_rh(h[0]);
                         if (!extended)
                                 continue;
                         if (!nd_word36_valid(obj, h))

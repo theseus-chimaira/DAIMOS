@@ -1,3 +1,1034 @@
+## 2026-12-04: repository consolidation and native bootstrap checkpoint
+
+Retain the native source fixes and testkit diagnostics recorded below.
+The full two-generation self-host gate remains OPEN; this is a source
+checkpoint, not a new installed native-toolchain release. Fresh focused
+checks: DAS literal buffer and negative control, D6FS allocation on
+PDP-6/KA10, formatter FCB reserve, 24-character filename boundary,
+KCC host build and four assignment-result execution configurations,
+53 native phase-graph module/define checks. The graph oracle now checks
+the shorter guest CHAIN-GEN-V67C/CHAIN-PARSE-V63Y names. No full
+PDP-6 compiler sweep or guest image installation. Prior run evidence
+and recovery versions remain available; old session/PID references
+below describe historical runs, not live processes. Evidence:
+HOME/tmp/repo-consolidate-v51.iz6B5jNA.
+
+## 2026-12-03 11:50: extent allocator and FCB capacity; Gen2 recovery
+
+Gen1 completed all 60 units and five linked executables (134 PASS).
+All five installed into the guest and compared before native Gen2.
+Gen2 stopped 10:57 at CCGEN2-GEN.S, KIR graph write nodes 211,
+types=47 symbols=93 nodes=230 ferror=1. Subsequent undefined-static
+messages are consequences of early parser termination. Stopped
+root disk 546/696 FCBs used, 149805/179196 free blocks, dirty only.
+Analysis HOME/tmp/daimos-gen2-kir-analysis-v1.1gkqmo extracted and
+compared all 93 Gen2 outputs (40 S,40 DOBJ,11 DARC,2 DXR): exact.
+156 free runs, largest14439 blocks,29 runs <=8 blocks. Private
+replay of original stopped media confirmed executive PC044745
+(physical D6FS base043516 + extent-limit branch01227), AC14=7,
+AC15=1, rollback045133 during KIR write. User-mode coincident PC
+traps filtered by FLAGS; executive FLAGS017000 prove real rejection.
+Replay failed with same KIR flush error. Original disk preserved.
+
+User approved adequate-run/maximum-run fallback and increased file
+capacity. Production d6fs_provider_alloc_run searches first adequate
+run in cursor order, otherwise largest, handles initial cursor split
+and physical wrap, fails I/O errors. Read-only selector, no BSS,
++2 saved AC words and one temporary return word. No change to seven
+inline extents, geometric growth, contiguous extension or media ABI.
+Native production extraction test 12 cases PDP6+KA10 PASS evidence
+HOME/tmp/daimos-d6fs-alloc-run-v1.VcC7Jt; prior selector negative
+fails first case, evidence .6hYhdB. Private corrected boot and host
+formatter HOME/tmp/daimos-d6fs-best-run-v1.QMtoSS. D6FS folded
+image 004567/BSS0 vs004570/0 (one word smaller); KCORE025337/0420
+unchanged. DXR checks and full256 boot pass.
+
+Default mkd6fs free-FCB reserve 512 (was64), native KCC fresh and
+recovery images reserve2048. Explicit --free-fcbs COUNT retained.
+Formatter boundary tests default/64/2048 PASS, evidence
+HOME/tmp/daimos-mkd6fs-fcb-reserve-v1.j1fjUr; empty volume free
+519/71/2055. Default disk cost +56 blocks, no resident RAM.
+
+Gen2 recovery HOME/tmp/daimos-native-kcc-gen2-resume-v1.lZS2vy,
+session12822 SIMH PID31204. Extracted 144 Gen1 files, all five actual
+installed phases exact to Gen1, 93 Gen2 completed files exact to G1.
+All 60 Gen1 objects,19 archives,5 DXRs independently reproduced
+with host DAS -C/DARC/DLINK and compared. No hosted outputs seeded
+as native outputs. Fresh disk retains both generations, installed
+Gen1 compiler, original MAKE320, DSH36 and frozen staged source
+bytes with previously authorized filename correction. 2600 FCBs,
+2054 free after seeding, 152180 free blocks at 11:49. 5 installed
+phase comparisons and timestamp setup before dry-run and native
+resume at CCGEN2-GEN.S. Final 5 DXR/60 S comparisons retained.
+The real fragmented historical disk replay with corrected allocator
+has not been performed; focus tests cover the underlying mechanism.
+Documentation updated, no installed tools replaced or commit/push.
+
+## 2026-12-03 08:18: D6FS FCB exhaustion repaired; KCC recovery
+
+Native run GBVkvh reached 53/60 assembled units, KPARSE and KGEN
+linked, then stopped at 07:52 on BOOT-BACKEND-V64V.DOBJ, DAS D27364
+(store_init phase-1 scratch-file creation). Stopped disk passed
+read-only d6fsck except DIRTY. Capacity audit: 440 FCBs, 438 used,
+2 free; 179196 blocks, 160229 free. Default 64-FCB format reserve
+insufficient; DAS needs several simultaneous scratch files. Not
+an assembler algorithm failure, filename issue or block shortage.
+
+Host mkd6fs now accepts --free-fcbs COUNT (decimal), default 64
+unchanged. Reject invalid/overflowing counts and unrepresentable
+reserve; round to whole FCB blocks. No format/kernel change or
+RAM allocation increase. Private formatter and checker built in
+HOME/tmp/daimos-fcb-capacity-v1.hcXKlo/tools/host. Testkit
+mkd6fs-fcb-reserve-v1 default/256/512 and malformed-count tests
+PASS, evidence daimos-mkd6fs-fcb-reserve-v1.hkyvdg. Fresh full256
+runner builds only the necessary host formatter/checker and requests
+512 free FCBs. Recovery requests 256 additional slots after seeding.
+
+Recovery daimos-native-kcc-fcb-resume-v1.Cyy5Pw, session 12651,
+SIMH PID 19151. All 126 completed files extracted by absolute path:
+54 assemblies (including pending backend), 53 objects, 16 archives,
+3 DXRs. Every object matches hosted unoptimized DAS, all archives
+and KCPP/KPARSE/KGEN exactly match independent host DARC/DLINK;
+three DXR checks pass. No host-generated artifact used as native
+output. Retain the renamed frozen staged sources and bootstrap,
+MAKE320, DSH36, corrected DAS and PI-safe kernel. No reference
+files required in the guest. New disk has 696 FCB slots (262 free
+at 08:16). Restore timestamps and run fail-closed dry-run before
+resuming the remaining seven units. Full generation2 and 60 exact
+assembly comparisons still attached. At 08:18 all 131 setup probes PASS, including native dry-run
+which skips all retained targets. Actual MAKE NATIVE started. No installed tools replaced.
+No commit/push. Documentation updated for completed formatter fix.
+
+## 2026-12-03 06:43: native chain module filename correction
+
+User approved shortening the native generated chain filenames. The
+DAIMOS.MK build outputs now use CHAIN-PARSE-V63Y and CHAIN-GEN-V67C
+with .S and .DOBJ suffixes; source RUNTIME/DAIMOS-CHAIN.C, phase
+macros, archive dependencies and ordering are unchanged apart from
+these names. The authoritative kcc/daimos.mk is corrected; hosted
+native.mk/common.mk output names need not change. The staging script
+rejects overlong BUILD components including implicit .DOBJ names.
+Testkit filename-limit-v1 PASS at 24/25 characters and continued
+prerequisite lines. All 163 generated names fit D6FS.
+
+Recovery daimos-native-kcc-filename-resume-v1.GBVkvh, session 12467,
+SIMH PID 8220. First recovery 1yZC6t stopped at dry-run because
+seeded BUILD directory had zero mtime; runner now creates/removes
+a marker and verifies the directory timestamp before child TOUCH. Extracted 63 native artifacts by exact BUILD paths:
+27 assembly/object pairs, eight archives, KCPP.DXR. Previously
+verified artifacts rechecked; new CCVLA-PARSE object and KPARSE5
+archive match independent hosted references. The only modified
+staged file of 148 is DAIMOS.MK, with the two basename substitutions.
+Original bootstrap, C/header bytes, MAKE320, DSH36 and corrected DAS
+and kernel retained; no order-only prerequisite conversion deployed.
+All 137 probes fit the frozen shell's 36-character token limit,
+and generation-2 closure still contains 60 assembly comparisons.
+Fresh private media prepared; boot and timestamp setup underway.
+Dry-run must skip all retained targets before compilation continues.
+Full self-host proof pending.
+No installed-tool change or commit/push.
+
+## 2026-12-03 06:35: DSH 64-character words and native KCC status
+
+User explicitly requested raising DSH token capacity from 36 to 64.
+DSH uses eleven SIXBIT payload words, two 32-bit lanes per literal/
+quote mask, and seven-bit name/value lengths in the packed variable
+metadata. Variable descriptors remain two words; payload storage
+continues to allocate only used words. DSHCOMP, counted string I/O,
+expansion, globbing and substitution use the new capacity. Incoming
+exported name=value records are split directly, respecting the RUN
+ABI's independent 102-character record limit. Command line 180,
+argv 24, RUN block 192 words and filesystem component 24 unchanged.
+-C/-S now share the existing script token/AST workspace; removed
+unused line-parser wrappers and redundant clearing, direct packed
+keyword comparisons. Alias/glob wide arrays use temporary shared
+heap storage; literal path components are consumed iteratively.
+No stack enlargement, no kernel changes. First live run failed
+status after long glob (large temporary frames); corrected. Second
+run failed a test using invalid alias syntax; corrected probe.
+Final private build HOME/tmp/daimos-dsh64-v1.sQVSbx, DSH image
+035635/BSS002751 octal (old 035702/002063): -37 image, +438 BSS,
++401 static words. DSHCOMP image 004524/BSS000055. The unchanged
+036000 image ceiling passes. Historical 001763 BSS regression ceiling
+was already stale before this change; current measured BSS bound
+is 002751. Hosted lexer/parser and bracket expansion, native SIXBIT
+64 positions and negative word-boundary mutant, fixed resource
+contract PASS. Full256 isolated guest daimos-dsh64-live-v1.5oSAvT
+24/24 PASS including 64-char literal, 65 reject, variables/export,
+-C and substitution, 64-char file operations and quoted/unquoted
+glob, alias, external TRUE. Broader shell suite, interactive tab
+completion and deeply branching wildcard stress not rerun.
+Manual and pdp10-doc updated. Not installed into the KCC guest.
+
+Native recovery 6WHhAz independently completed all seven archive
+comparisons and corrected KCPP exact CMP, full dry-run passed.
+NATIVE advanced through CCVLA-PARSE.S/.DOBJ and KPARSE5.DARC but
+stopped on kopt cannot create BUILD/DAIMOS-CHAIN-PARSE-V63Y.S.
+139 PASS/1 FAIL. Frozen makefile has three invalid components:
+DAIMOS-CHAIN-PARSE-V63Y.S (25), corresponding .DOBJ (28), and
+DAIMOS-CHAIN-GEN-V67C.DOBJ (26). DSH's new 64 token capacity does
+not change the D6FS directory-entry 24-character component limit.
+The frozen staged graph and existing MAKE remain untouched at user
+request. Retain all verified native objects, archives and completed
+CCVLA outputs; a minimal output-name correction is needed before
+further native self-build. No commit/push or installed-tool changes.
+
+## 2026-12-03 06:18: recover verified DAS objects and fix probe namespace
+
+Recovery cHgsV9 completed all 22 native reassemblies and 25 exact
+object comparisons (48 PASS). Stopped at 00:53 on the final CMP,
+DSH: SYNTAX, before archives. The argument
+/CONFIG/DOBJREF/CCKIRWRITE-PARSE.DOBJ has 37 characters; DSH's
+intentional SIXBIT token limit is 36 (one word per quote mask).
+This is a test-harness namespace error, not a DSH parser defect.
+Shorten the reference-only directory to /CONFIG/REF, retaining
+all production filenames and existing DSH, MAKE and staged KCC.
+No shell or kernel RAM growth. Added preflight validation of
+unquoted generated probes against the existing DSH line, token
+length and token count constants. Original 37-character case
+rejected, all 255 corrected original probes pass lexical preflight.
+
+Offline d6fsck of the stopped disk reports dirty only. New testkit
+path-aware extraction tool tools/d6fs-extract-path-v1.c traverses
+actual directory entries from root; never extract by basename
+because /CONFIG/DOBJREF contains independent hosted references.
+Extracted BUILD/CCKIRWRITE-PARSE.DOBJ from FCB 372, distinct from
+reference FCB 321; both exact. Extracted all 26 native packed
+assembly sources and all 26 native DOBJ files by absolute BUILD
+path, compared each source to its preserved original and each
+object to the independent hosted unoptimized reference; 52 exact.
+All 52 retained artifacts hashed. No hosted reference imported
+as a BUILD output and no assembly or C recompilation required.
+
+Testkit daimos-native-kcc-archive-resume-v1.sh, session 12346,
+HOME/tmp/daimos-native-kcc-archive-resume-v1.6WHhAz. The original
+stopped disk is preserved. Fresh full256 media seeded using the
+52 verified native artifacts, corrected DAS, PI-safe kernel,
+original MAKE and frozen candidate sources. Remaining 208 probes
+pass lexical preflight. Boot started 06:17. At 06:18 final CCKIRWRITE CMP and first
+KCPP1 archive creation/CMP PASS (4/4); KCPP2 archive executing.
+Remaining: reconstruct/compare seven archives, restore dependency
+timestamps, link/compare KCPP, dry-run NATIVE and continue gen1/gen2. No
+production installation, commit or push. Earlier strict DAS image
+size targets remain open. Full native self-host still unproven.
+
+## 2026-12-02 23:53: DAS private paths and literal/output queue repair
+
+Resumed PI-stack-corrected build afwYHM stopped 23:33 at
+CCKIRWRITE-PARSE.DOBJ, diagnostic D27433 (source line 12059,
+phase-file fopen). All 25 preceding assembled units and the new
+CCKIRWRITE-PARSE.S (12946 packed words, 4616 lines) preserved.
+D6FS offline check: dirty only, no structural errors. Exact inputs
+and all 58 original completed artifacts are hashed in
+HOME/tmp/daimos-das-cckirwrite-v1.XoIBDR.
+
+DAS scratch path bug: output basename CCKIRWRITE-PARSE.DOBJ
+is 21 characters; appended .D2R makes 25, exceeding VFS's 24.
+The shared private_path_make_v1 now substitutes standard .DOBJ
+with .Oxx and .DXR with .Dxx (phase and all spill suffixes),
+without increasing filename length or conflating the two families.
+Nonstandard output names retain the historic append behavior,
+including explicit .D2R; they still need room for the suffix.
+Both native phase-basename tests, 24-character component and
+102-character full path boundaries, scratch cleanup tests, and
+host phase-name test PASS. First host test lacked das2; building
+that target resolved the test setup. Private native build
+ das-native-private-path-v1.CpmkJg.
+
+The first exact-input replay Pe1pVS assembled successfully but
+CMP failed. Both objects use DOBJ1. Hosted -F has optimizer
+changes; hosted -C matches the native optimizer-disabled layout.
+Against the latter reference, 304 image words differ and all
+header, symbol and relocation words agree. Differences are
+literal-expression text at the beginning of 64-word output runs.
+Root cause: lit_find_text() uses das_native_output_buffer during
+live phase-2 emission. Reuse das_native_phase_line only after
+its packed line was decoded; do not allocate another buffer.
+Both private phases rebuilt in das-native-literal-buffer-v1.KMjLYC.
+The additional alias repair leaves image and BSS sizes unchanged.
+Combined path repair image growth: DAS1 034753 -> 035010 (+29
+words), DAS2 032057 -> 032112 (+27 words); BSS unchanged
+001503/001175. Previous strict DAS1/DAS2 image budgets remain open.
+Focused literal buffer regression passes, old alias mutant rejects
+(exit 4), evidence das-native-literal-buffer-test-v1.shUkW2.
+Full256 exact-input replay vTYd3F PASS 2/2 (native DAS and CMP to
+hosted unoptimized DAS). Extracted 7756-word native object SHA256
+f2c5f2f2ed95c387ad5fffa6425ef2fe0c3df71aa67e42eeaa6dcf092eead7f7.
+
+Independent audit daimos-native-dobj-audit-v1.wlnQIY compared all
+25 existing native objects to hosted -C of the identical packed
+ASCII7 sources. Three byte-identical (CCDATA-CPP, CCDATA-PARSE,
+CCDBUG-PARSE); 22 differ in image data, not the object headers.
+CCNODE-PARSE has 3 DATA words, and its symbol/relocation tail also
+matches. Earlier KCPP link CMP was only valid as a test of linker
+identity for those exact inputs, NOT as compiler-code correctness.
+Do not install that old KCPP or retain its dependent archives.
+No C recompilation required for the 26 saved assembly sources.
+
+Recovery session 12168, HOME/tmp/daimos-native-kcc-resume-das-buffer-v1.cHgsV9,
+uses corrected kernel, corrected native DAS and unchanged MAKE
+and KCC staged sources. Seed 26 assemblies, three exact old native
+objects and the verified new CCKIRWRITE native object. Reassemble
+22 affected objects using native DAS, CMP every one of the 26
+against independent hosted references, reconstruct and compare
+seven archives in graph order, restore timestamps, link and CMP
+new KCPP, restore timestamps again, dry-run and resume NATIVE.
+Host reference KCPP hash 396b4cc561193561813663ba9b6fcef6d5728be0559f5d21305b7c043ed0df1c.
+No hosted object is seeded as a BUILD output. Gen2/five DXR/60
+assembly comparisons are attached. At 23:53 guest boot and CD
+passed, native DAIMOS-DRIVER.DOBJ reassembly executing. No new
+kernel change, no installed tools replaced, no commit/push.
+
+## 2026-12-02 22:36: PI stack ownership repair and native resume
+
+The exact corrupting instruction is captured in
+HOME/tmp/daimos-kcpp-code-write-watch-v1.aukpXW/run/simh.log,
+lines 439740 onward: user UUO055 enters through executive 041,
+then PI6 interrupts at mach_syscall+2 before AC17 is switched.
+Saved PI6 PC 340000023324, logical AC17 000051024213, correct
+mach_kernel_sp 056421. The clock handler PUSHJ at 026552 writes
+340000026553 into physical KCORE instruction 024214. This proves
+that processor mode alone cannot identify stack ownership.
+
+Production repair: packed mach_stack_state_v1 tracks logical AC17
+(bit 0) and saved ownership per PI level (bits 1..7). All seven
+ordinary PI entries select the physical stack before changing the
+state; return restores ownership before restoring AC17. The bitmap
+update is one instruction. Syscall/KA10 unassigned entry, syscall
+return, initial user entry, EXEC and PI6 scheduler/fault return
+update the same state. The dedicated stackless DPY PI7 path needs
+no stack access; existing nested PI7 scheduling exclusion remains.
+Private full256 kernel at HOME/tmp/daimos-pi-stack-state-v1.dCQOjj/boot:
+image 025337, BSS 0420 (octal), +58 image and +1 BSS words.
+No per-process RAM growth. Existing 269-word stack retained.
+
+Testkit pi-stack-state-v1: PDP6/KA10 real PI5/PI6 nested entry/return
+and injected transition windows PASS; pre-fix prologue rejected on
+both. Evidence daimos-pi-stack-regression-v1.Qo4xR1. Real monitor
+UUO entry/return with deliberately injected PI6 PASS on both CPUs,
+including production non-injected controls; evidence
+ daimos-pi-syscall-regression-v1.LR1nTC. Exact full256 native KCPP
+link replay daimos-kcpp-pi-stack-replay-v1.3aGPwE PASS 29/29 with
+normal return and native CMP. Recovered 35235-word KCPP.DXR matches
+host SHA256 695763867c454986838e484495c87b2d0c48db5e857d06991e5e92540deb3c47.
+Physical snapshot shows all 72 vm_space_destroy and 91
+vm_space_startup image words unchanged, private stack highwater
+0305/0415, invalid UUO fields zero; D6FS offline check dirty only.
+Broader full self-build and regression suite remain pending.
+
+Resume runner daimos-native-kcc-resume-pi-stack-v1.sh uses corrected
+kernel, existing MAKE, unchanged candidate staged sources, and 30
+SHA256-checked artifacts in kcc-pi-stack-resume-fixtures-v1.HOb3FS:
+24 completed corrected KCPP/driver outputs plus six parser files
+previously selected by unchanged host assembly/object comparison.
+First preparation GxRfoX rejected KCPP.DXR due to old inventory
+extension assertion; corrected to accept that exact filename.
+New guest HOME/tmp/daimos-native-kcc-resume-pi-stack-v1.afwYHM,
+session 11973, full boot, inventory, timestamp restoration and dry-run
+PASS 65/65. Dry-run skipped all 30 recovered targets; actual NATIVE
+started at 22:37 and must skip all 24
+KCPP/driver targets. Existing MAKE has known directory-mtime
+behavior, so three retained parser units may be rebuilt when earlier
+parser outputs are created; do not deploy the new order-only MAKE
+until the self-build is proven, as requested. Gen2 installation,
+fresh build, five DXR comparisons and 60 exact assembly comparisons
+are included. No installed bootstrap replaced. No commit/push.
+
+## 2026-12-02 21:39: ECHO startup record corrupts process table
+
+Focused exact-input replay v3 hZ6IhL (old MAKE, 269-word stack)
+failed at link command with prompt lacking STATUS and HALT PC0.
+Full 256K physical snapshot captured. Snapshot decoder accepts
+one known PTY ^E echo preceding an address, still requires every
+word. Slot5 descriptor 051113 contains 000002000005 (argc2/envc5),
+VM word 000000004011, SRUN scheduler word. MM retains u-area055621
+328 words owner01005 and PROCESS extents610000 (21504 words),
+762000 (3072 words), both owner5, unpinned; owner6 also has PROCESS
+extent544000 (18432 words). No EXEC reservation list. Current slot5,
+AC17/mach_kernel_sp zero, no invalid UUO, watermark197/269.
+Decoded physical words starting at 051124: ECHO, STATUS:0, HOME=/,
+PATH=/SYSTEM/EXEC:/OPTION/BASE/EXEC, USER=ROOT, LOGNAME=ROOT,
+SHELL=/SYSTEM/EXEC/DSH. This is the exact RUN/EXEC startup record,
+not random corruption. Expected new VM startup at 766000 is zero.
+No proof yet of actual bad store instruction or causal chain.
+
+Watch v1 HY1vmX failed with missing STATUS, exact bad value not
+observed. v2 PUnOYc false-positive pre-init boot write PC010034.
+v3 kCjlOW stopped on user logical DPB at006557, logical051113,
+physical slot5 descriptor remained valid 055621401005. SIMH write
+breakpoint may match logical addresses, so cannot infer physical
+corruption from breakpoint alone. v4 v8xW0c session11762 filters
+exact process table base and actual descriptor UAREA flag/zero,
+plus known legitimate write PCs. All timestamps and dry-run PASS;
+actual link executing. Full snapshot/history on abnormal stop.
+Native startup metadata store runtime PC024370, MOVEM3,(11),
+located in exact kcore.dxr; useful next conditional breakpoint if
+v4 does not reproduce. Reusable testkit watch script
+ daimos-kcpp-finalize-watch-v1.sh syntax checked; same filter as v4,
+not independently run. No production changes, no compiler rebuild,
+new MAKE remains undeployed. Earlier completed KCPP exact output
+and all 24 artifacts preserved in kcpp-link-state-v2.2CbQ7z.
+
+## 2026-12-02 21:23: focused finalization replay
+
+Preserved 24 completed KCPP files and host comparison in
+HOME/tmp/kcpp-link-state-v2.2CbQ7z. No production changes. Fresh
+replay v2 Dga62m stopped before linker at TOUCH CCOUT-CPP.DOBJ:
+DSH prompt returned without STATUS output, 15 PASS/1 FAIL. This
+is not proof of the earlier deferred-finalization fault. New
+harness opt-in DAIMOS_HARNESS_CAPTURE_STOP sends Ctrl-E after
+probe completion/failure and allows post-GO monitor commands
+before cleanup. Replay v3 hZ6IhL session 11709 uses old MAKE,
+original staged KCC, 269-word stack, all 23 pre-link files; all
+timestamp restoration and MAKE -N BUILD/KCPP.DXR PASS. Only
+KCPP.DXR scheduled. Actual link started around 21:23. Monitor
+captures complete 256K memory on stop via EXAMINE, with markers
+SNAPSHOT-BEGIN-V2 and SNAPSHOT-END-V2. Testkit decoder
+ daimos-finalization-snapshot-v1.py checks snapshot completeness,
+reads exact kcore.map, and reports slots, u-area/VM ownership,
+finalize flags, pin counts and EXEC reservation list. Decoder
+syntax checked, not yet tested on complete actual snapshot.
+If replay stalls again, stop with Ctrl-E and decode; if it passes,
+compare exact binary and resume with recovered KCPP and old MAKE.
+Do not deploy order-only MAKE or recompile completed units.
+
+## 2026-12-02 21:17: corrected KCPP linked, deferred finalization stall
+
+Original corrected native self-build dtZiKd (session 11552, old MAKE,
+269-word stack) compiled all ten KCPP/driver units and three archives.
+KCPP.DXR exists and validates, but no next recipe, status or disk
+activity since 21:00:44. Read-only extraction of exact nine inputs
+and native output into HOME/tmp/kcpp-link-state-v2.2CbQ7z followed by
+host DLINK --daimos-uuo-relax -b 020 yields byte-identical KCPP.DXR
+(35235 words, image 102747 octal, BSS 006647, reloc 001671).
+SHA256 both 695763867c454986838e484495c87b2d0c48db5e857d06991e5e92540deb3c47.
+All 24 completed outputs extracted with SHA256 manifest in completed-v1;
+original retained parser files and old snapshots still available.
+Stopped the stalled simulator deliberately via Ctrl-E at 21:17:22.
+PC 020634 CAMGE 1,3 is proc_idle_loop deferred-finalization retry
+interval comparison, not DLINK. FLAGS 001000, current slot/ptr zero,
+invalid UUO word/PC both zero, watermark 0305 = 197 of 0415 = 269
+private stack words. AC2 401000207036 encodes pending flag and capped
+01000-octal (512 tick) retry delay, AC1 035 elapsed ticks, AC3 01000.
+No evidence of stack exhaustion or invalid UUO in this stop. Deferred
+cleanup or reconciliation owner remains pending; precise owner and
+refusal reason not captured by current monitor script. Need capture
+process slots, u-area markers, MM ownership/pins and failure returns
+in isolated replay of exact inputs under old MAKE. Do not infer the
+specific refusing provider from idle PC alone. D6FS offline check
+only dirty shutdown, no structural errors. No compiler units need
+recompilation to diagnose or resume. New order-only MAKE remains
+undeployed as requested; full self-build and gen2 acceptance pending.
+
+## 2026-12-02: native MAKE order-only prerequisites (not deployed)
+
+User explicitly requested keeping the existing MAKE and staged KCC
+sources in use until native KCC self-build is proven. Implemented
+native order-only prerequisite separator `!` (standalone token in
+S6REC dependency lists); host KCC daimos.mk uses GNU `|`, translated
+by scripts/stage-kcc-sources-v1.sh because SIXBIT cannot encode `|`.
+Converted 69 explicit assembly rules. Normal directory prerequisites
+still have ordinary timestamp semantics. Order-only edges build and
+propagate failures/cycles but do not invalidate dependent targets;
+excluded from $<, $^, $?. Normal edge wins when both classes occur.
+Packed links remain one word, no spare halfword bits. Optional lazy
+bitmap one bit/edge, 2 extra static BSS words; +200 image words
+(024603/01606 -> 025113/01610 image/BSS octal). No new automatic
+variable. No graph-format or filesystem change.
+Private candidate HOME/tmp/make-order-only-v1.WUCwhb/userland/make.dxr
+and make.block.dxr, matching staged-v1/DAIMOS.MK. Candidate validates
+with dxrcheck. Isolated full256 replay daimos-make-order-only-v1.MwMxCY
+passes 21/21, including dry/actual agreement, missing directory,
+no-op, phony order-only edges, normal precedence both orders,
+automatic variables, missing prerequisite/cycle, normal directory
+control and full KCC graph dry-run preserving recovered CCDATA-CPP.
+Phase graph check PASS 53 ordered modules/defines plus runtime.
+Testkit run-order-only-v1.sh and fixtures; docs USER/NATIVE-MAKE-RAM-V1054.MD.
+No installed binaries replaced, no active guest changes, no rebuild
+of KCC with this MAKE. Deployment deferred until explicit approval
+after KCC self-build acceptance. Existing session 11552 dtZiKd still
+uses the previous MAKE and original staged DAIMOS.MK. Its known
+unnecessary-rebuild assertion will fail at end of first generation;
+resume gen2 from verified generation1 without rebuilding everything.
+
+## 2026-12-02: MAKE dry-run versus actual directory dependency
+
+Corrected compiler native build dtZiKd session 11552 remains active.
+Unexpectedly rebuilt CCDATA-CPP and CCOUT-CPP despite dry-run skip.
+Root cause confirmed: 69 explicit assembly rules in kcc/daimos.mk
+use BUILD as an ordinary timestamp-bearing prerequisite. Creating
+new outputs updates D6FS directory mtime. MAKE make_build() in
+userland/exec/make.c re-stats DONE rules, and ordinary dependency
+comparison sees BUILD newer than recovered files. Dry-run has no
+namespace writes. This is a dependency-graph issue, not incorrect
+D6FS timestamps or proof of a compiler problem.
+Isolated full256 guest q7yyJi reproduced the difference: BUILD mtime
+023301236213, OLD 023301236214; dry-run schedules NEW only, actual
+creates NEW and unnecessarily rebuilds OLD. Final BUILD/OLD mtimes
+023301236217. All 11 diagnostic probes PASS. Fixtures preserved in
+ daimos-testkit/tests/validation/make-directory-dependency-v1.
+Proper solution: explicit order-only prerequisites, with normal
+prerequisite semantics preserved and no additional word per graph
+edge if packed flag feasible. Native MAKE does not implement this yet.
+No production changes during investigation. Active build untouched.
+Important: active resume-native-build-v1 probe forbids rebuilding the
+13 retained artifacts; even a successful MAKE NATIVE will fail that
+assertion at command completion and fail-fast will stop before gen2.
+Preserve and validate completed generation-1 outputs then resume the
+second-generation test without repeating successful work.
+
+## 2026-12-02: KGEN assignment-result compiler defect fixed
+
+KCC cctype.c nisnull() checks the operand, not result, type of
+(void *)integer-constant. KCC ccgen2.c gassign() simple register
+assignment stores RHS into the preserved destination and returns
+its independent RHS VREG, rather than returning an alias bound to
+the destination physical register. This fixes general destructive
+casts/arithmetic, not just the observed dropsout()/after() loop.
+No workaround in those functions and no kernel stack increase.
+
+New native execution regression daimos-kcc-assignment-result-v1.sh
+passes PDP6/KA10 -O/-O0 (four tests). Old compiler fails raw pointer
+check (exit 7), earlier regression version fails integer arithmetic
+(exit 5). Candidate host KCC private at kcc-assignment-result-v1.pK3qjH;
+all five private native bootstrap DXRs built and format checked.
+Exact native CCEVAL KIR standalone replay v2 hKzDBP replaces only
+KGEN, returns STATUS:0, STAT 212547 words, 14646 complete KP2 records
+including module end, one trailing zero byte; 2 PASS, 0 FAIL. Previous
+113920-word stalled output eliminated. D6FS offline check dirty only.
+Broader hosted phase identity gate PASS, including 24/24 identifier
+and 24/24 UCN linkage profiles, 180 exact constraint diagnostics,
+40 translation-limit diagnostics. Installed host compiler and
+installed bootstrap unchanged.
+
+Original stalled full native guest q3otzt stopped after verifying all
+38 completed artifacts; final PC 014761, user FLAGS 017200, stack
+watermark 0305 of 0415. Old KCPP DXR and full snapshots retained.
+Old/new host cross-assembly comparison: 12 of 53 phase units unchanged,
+41 changed; all five bootstrap DXRs changed. Of 17 completed native
+units, six have unchanged hosted assembly AND object output:
+CCDATA-CPP, CCOUT-CPP, CCSRC, CCDATA-PARSE, CCDBUG-PARSE, CCERR-PARSE.
+Retain their 12 native files and KCPP3.DARC provisionally, with
+SHA256 inventory at candidate/resume-fixtures-v1. Recompile 11 other
+completed units and relink KCPP, since compiler output changed;
+no old KCPP installed as corrected generation-1 output. Native gen2
+identity gate is final verification of all retained units.
+
+Staged candidate source and matching bootstrap: changed source files
+ccgen2.c/cctype.c, ABI syscall.h/u.h, BOOT/BOOT.DOBJ only. Clean media
+with 269-word stack and fixed linker/MAKE. First preparation failures
+(directory arguments misclassified, inventory length typo) corrected.
+Next run pmnUGG stopped at MAKE dry-run because seeded BUILD directory
+mtime was zero, scheduling every retained file. Runner now creates
+and removes temporary BUILD/RESUME.V1 before touching retained files;
+valid directory mtime required. New session 11552 dtZiKd: full MAKE -N NATIVE PASS, skips all 13
+retained files. Actual MAKE NATIVE starting at 20:22 CET. Second gen
+install/CMP/build, all five DXR and 60 assembly comparisons attached.
+DAS native rebuild remains pending. Documentation of focused fix at
+pdp10-doc/TOOLCHAIN/KCC-ASSIGNMENT-RESULT-20261202-V1.MD.
+
+## 2026-12-02: native KGEN stall reproduced and traced to pointer codegen
+
+Isolated exact-KIR replay e8IMIM reached the same 113920-word partial
+KP2 length (not byte-identical; first difference byte 113). Stopped
+only the isolated replay via CTY Ctrl-E at 20:08:49. Original full
+build remains untouched. SIMH history captures repeated user-mode
+PCs 0110366..0110461 and 014730..014767, corresponding to dropsout()
+and after() in exact bootstrap KGEN.map. after() receives AC1 =
+331100154667, a byte pointer to codes[0], although its PCODE* is a
+word pointer. ADDI 10,6 followed by CAMG against word address 155461
+wraps it to codes[0]; Pop = 01506, unconditional skip. dropsout()
+then repeats after() and tail-jumps back to itself. No progress.
+Original cccode-gen.s and ccjskp-gen.s prove the bad native code:
+following PUSHJ after, MOVE 10,1; SKIPE 10,10; HRLI 10,0331100;
+compare against zero; MOVE 1,10 passes re-encoded pointer to after.
+Source dropsout() compares two assignments p=after(p) with NULL,
+self/include/stddef.h defines NULL ((void *)0). Source cctype.c
+nisnull() erroneously tests tisinteg(n->Ntype) inside its void-pointer
+branch, rather than the cast operand type; this rejects the standard
+null-pointer-constant form. Backend conversion/register reuse also
+needs a regression: assignment result must not mutate stored p
+when comparing via void*. Do not work around in dropsout()/after()
+or relax optimizer or kernel stack. Fix KCC, rebuild affected phase(s)
+and replay exact CCEVAL KIR, then resume native build. No new compiler
+fix applied in this investigation. Host replay passes exact KIR;
+17 completed units and 38 intermediate files plus verified KCPP
+remain preserved; no completed unit recompiled.
+
+## 2026-12-02: incremental build stalled in native KGEN on CCEVAL.C
+
+Resume-build-v3 q3otzt reached 17 of 60 completed native DOBJ units
+(10 preserved KCPP units plus 7 new units), including KPARSE1.DARC.
+Current target CCEVAL-PARSE.S started before 19:46; last console
+output 19:46:36 and disk writes 19:47:40. At 20:08 simulator still
+uses approximately one CPU, no reported exception or recipe failure.
+No original process interrupted. Read-only snapshots inspect-v1/v2
+show identical KIR 514630 words and KP2 113920 words. KIR KIRM/v14
+has 231 EXTDEFs, 15646 complete records and valid module-end, one
+padding octet. KP2 KPCODED/v33 has 7533 complete records followed by
+33 bytes of a partial symbol record; last named function evalcast,
+case label $576 (possibly additional buffered writes). No assembly
+file. Native KGEN, not KPARSE/DAS, is the stalled phase. No disk or
+drum writes and unchanged payloads; exact internal PC not available
+because normal host debugger attach denied by ptrace policy. No
+attempt to change permissions. Root cause still unknown.
+
+Hosted split KGEN compiled from matching private bootstrap source
+(kgen-cceval-host-replay-v1.Mjrv4z) accepts exact native KIR and
+emits 852547 bytes, status zero using -Pgnu99 -x=pdp6 -m=gas -O.
+The initial -T invocation failed as unsupported; corrected invocation
+passes. Host output is not claimed byte-identical to native. Isolated
+native KGEN exact KIR replay e8IMIM, session 11502, uses fresh full256K
+media, original bootstrap and 269-word kernel stack, with instruction
+history enabled for a controlled stop. Running standalone rather than
+normal parser EXEC chain; address layout may affect reproduction.
+New testkit runner daimos-native-kgen-cceval-replay-v1.sh.
+
+All 15 additional completed files (7 .S, 7 .DOBJ, KPARSE1.DARC)
+extracted to q3otzt/completed-parse-v1 with SHA256 manifest; previous
+23 recovered files and verified native KCPP retained. Read-only D6FS
+check only reports expected DIRTY flag. No rebuild needed for these
+38 files plus KCPP.DXR. Continue by reproducing and identifying native
+KGEN stall, preserving complete artifacts and exact failing input.
+
+## 2026-12-02: expanded native MAKE recipe capacity
+
+Resume-build-v2 znwBCz passes the 23 file STATs, 24 TOUCHs, KCPP
+copy/CMP and then skips every recovered artifact on MAKE -N NATIVE.
+Fails deterministically at KPARSE.DXR recipe expansion before execution:
+KPARSE command 268 characters, KGEN 269, MAKE_RECIPE_MAX was 256.
+Increase expanded recipe capacity to 320 and enlarge only shared
+expansion buffer; source parsing and include expansion remain bounded
+at 256. Host rebuild passes DXR validation: same image 024603 octal,
+BSS 01566 -> 01606 (+16 words). Full graph -N regression added to
+native KCC dry-only test. Resume-build-v3 q3otzt, session 11426, seeds
+clean 256K media using the new MAKE plus verified native KCPP and 23
+recovered files. All resume timestamps restored; full dry-run PASS (STATUS:0),
+including both long linker recipes, and all 24 recovered/verified
+outputs skipped. Actual MAKE NATIVE started BOOT-PARSE-V63W.S at
+19:21 CET. No completed compiler unit has been rebuilt.
+No compiler unit was recompiled in v1/v2 recovery attempts.
+
+## 2026-12-02: enlarged stack validated, incremental native build resumed
+
+Full 256K v9 replay 7rMyCp passed all eight probes including all four
+DLINK resource boundaries, native KCPP STATUS:0, STAT 35195 words,
+and guest CMP STATUS:0. Independently extracted KCPP-native-v9.DXR
+matches host reference SHA256 6af4885f94f62b36e35dc0dcf04526b87ca4a7ac467c85bdcf8657b2eefa7953.
+D6FS check reports only expected dirty shutdown. KCORE remains 025245
+image + 0417 BSS = 11188 decimal static words, not 11108 as previously
+reported. Stack enlargement is accepted for continuation, but the prior
+intermittent failure is not conclusively diagnosed. Additional source-
+linked BRK reclaim v1696, lowmem EXEC v1720, u-area ownership v956,
+and impossible BRK v1260 all PASS. Full historical matrix not rerun.
+
+Resume-build-v1 vUxMr8 copied halted v9 media and failed boot ?RT;
+no compiler commands ran. Preserve that disk; root cause unconfirmed.
+Resume-build-v2 znwBCz instead seeds a clean disk from original boot
+payload, the 23 SHA256-checked native artifacts, and the verified native
+KCPP image. Same enlarged stack and updated DSH/MAKE/XARGS/DLINK.
+Boot succeeds; guest CP and exact CMP of KCPP into BUILD pass. STAT
+all 23 files before touching in dependency order (mkd6fs mtime zero).
+MAKE -N NATIVE must not schedule any recovered artifact or KCPP.DXR;
+then MAKE NATIVE continues remaining phases, with identical prohibition.
+Harness opt-in DAIMOS_HARNESS_FAIL_FAST=1 stops on first failed probe.
+Generation 2 install/CMP/build, five DXR comparisons and all 60
+assembly comparisons are attached. Session 11414 active, dry-run gate
+pending. No compiler units rebuilt so far. Native DAS remains pending.
+
+## 2026-12-02: private kernel stack increased to 0415 words
+
+User requested larger kernel stack after full 0315-word watermark and
+intermittent native DLINK executive fault. Increase by 0100 words:
+private stack 0315 -> 0415 (205 -> 269 decimal); stable u-area 0410 ->
+0510 (264 -> 328 decimal). Stack base remains 070; last legal push
+0505, backing 0506, BRK 0507. Idle stack unchanged. Update production
+C/assembler consumers, swap, EXEC, RUN, BRK, SYSINFO and injected
+assembler definitions. KCORE image/BSS unchanged (025245/0417).
+Tests using explicit old u-area geometry migrated; v1239 exact bounds
+and two mutants PASS, v1243 RUN canaries and old mutant PASS, v1999
+PDP6/KA10 gap/bounds PASS. Broader regression suite not yet run.
+V8 uIpdeP with original stack passed all eight probes including
+native KCPP status 0 and guest CMP, so failure is intermittent;
+stack saturation alone does not establish cause. V9 7rMyCp replay
+with enlarged stack and EXEC argument limit fix now running, same
+23 recovered compiler artifacts. No compiler units rebuilt.
+Cost: 64 words per live process, no static KCORE increase; 1536 words
+at 24 fully allocated u-areas (additional maximum, not reserved).
+
+## 2026-12-02: native DLINK boundary tests, RUN argument admission
+
+Native DLINK v2 and v3 both produce the exact host-linked KCPP image
+(35195 words, SHA256 6af4885f94f62b36e35dc0dcf04526b87ca4a7ac467c85bdcf8657b2eefa7953),
+but large-link process return faults in executive mode. First v4 run
+passed 512/513 global definition tests; archive tests were rejected by
+RUN's 16-argument ceiling (status 126), not DLINK. User selected hard
+limits 512 definitions and 16 archives, allocated on demand.
+RUN maximum raised to 24 and DSH parser/argument tables aligned with
+SYS_RUN_ARG_MAX. MAKE and XARGS rebuilt with new constant; no compiler
+units rebuilt. EXEC V1 argc validation also aligned (not yet tested).
+Kernel image/BSS unchanged (025245/0417); DSH 035702/02063, below
+036000 image gate. Old DSH 035704/01763. Native production replay v5
+BSvvHY passes 512 accepted / 513 rejected and 16 accepted / 17 rejected.
+All staged compiler inputs and 23 completed build artifacts preserved.
+V5 then faults on KCPP replay: UUO 000000000000 340000032511,
+HALT PC 000001, recorded process stack high-water 0315 (205/205).
+Post-diagnostic state slot/ptr zero, so earlier root-cause attribution
+is not established. Prior v4 saved PC 340000051117. Do not equate
+saturated watermark with proven overwrite beyond stack. Diagnostic
+v6 UrJ27y uses private HALT-before-console kernel (one-word folding
+size change) and SIMH instruction history, without logical-PC
+breakpoints which collided with user addresses. V6 completed a byte-identical KCPP but lost normal shell output;
+subsequent STAT/CMP probes had no status. V7 write watchpoint first
+triggered during boot initialization. V8 uIpdeP filters the exact
+executive instruction after the saved invalid-UUO PC store and uses
+SIMH history without changing the production boot image.
+No production stack increase. Need identify corrupt continuation and
+rerun exact native link with status 0 and byte identity before resume.
+
+## 2026-12-02: native DLINK recovery, interleaved DOBJ1 relocations
+
+Full256 v3 xYthqE completed 10 C-to-assembly-to-DOBJ units, all three
+KCPP archives, then failed BUILD/KCPP.DXR with DLINK: LINK FAILED.
+D6FS check found only the expected DIRTY flag, no directory/hash/FCB
+inconsistency. Earlier v2 u6YqGz had failed KCPP2.DARC with directory
+corruption (FCB 0463 slot 0 invalid hash, child 0474, orphan 0465).
+DARC exact-input replay passed; namespace create and rename now reject
+scan errors instead of treating -1 as a free slot. Source-linked scan
+regression passes the fix, fails the baseline. Causality for original
+corruption is not proven. The instrumented kernel reported high-water
+0305 of 0315 words, but breakpoint/register behavior was ambiguous.
+
+All 23 completed files extracted from preserved v3 media, SHA256 verified
+at $HOME/tmp/daimos-native-dlink-kcpp-replay-v1.FXWmDi/completed-v1.
+Exact nine linker inputs link successfully with host DLINK, DXR image
+0102700, BSS 06101, relmap 01670, total 35195 words. Native DLINK
+had only 96 local symbols per object (actual 117, 141 and 114).
+Dynamic packed local records (one word, formerly four), name workspace
+and reference bitmaps; sequential load_local. Rebuilt only DLINK.
+Native replay aw5Oi2 passes all three probes, correct DXR header and
+size, but differs from host reference in 8666 words: 8170 otherwise
+identical words have a zero RH. BOOT.DOBJ, CC-CPP, CCDATA-CPP and CCPP
+have interleaved TEXT/DATA relocations. Native stream_section assumed
+all TEXT before DATA, silently skipped relocations. Do NOT install
+this first native-linked image.
+
+KGEN also needs 435 global symbols and nine archives, beyond previous
+384/8 limits. Native DLINK now grows object, archive, global-def and
+name tables dynamically. Native object reader records out-of-order
+within-section offsets, validates section/location, preserves DOBJ3
+strict order. DLINK filters other-section records, and for arbitrary
+within-section order scans each fixed 64-word window in input order.
+No whole-image allocation. Added header dependency for native DOBJ
+consumers. Candidate link-build-v2/userland/dlink.dxr validates (image
+015101, BSS 005363). Exact native KCPP replay qCdqSL is executing;
+no byte-identity claim yet. Need regression for interleaved and reverse
+DOBJ1, >384 defs, >8 archives, >48 objects. All artifacts preserved;
+only linker and private media rebuilt, no completed compiler units
+recompiled. Resume MAKE after verified link and restored valid mtimes;
+seeded files have zero mtime and native MAKE otherwise rebuilds them.
+Generation 1/2 identity and DAS native selfhost still pending.
+
+## 2026-12-02: native DAS large scratch extent exhaustion
+
+KPARSE stack correction passed the hosted phase identity suite (including
+24 UCN profiles), native guarded chain P9XSat (STACK-GUARD: PASS, status
+0), and normal MAKE CCPP.S compilation I7wsjF. The latter advanced to
+DAS but failed at D06117, symbol scratch write failed (das.c:3151).
+Exact CCPP.S recovered from I7wsjF: 51115 packed ASCII7 words, 17658
+lines. Host DAS accepted it. The native DSY scratch is 65531 words,
+seven extents (8,8,16,32,64,128,256 blocks); D1R is 65564 words,
+seven extents (8,8,16,32,64,128,257). Thus the earlier doubling
+reservation policy runs out of inline extent slots even on fresh
+large media. No assembler syntax failure or new DAS source change.
+
+D6FS new-run allocation now requests max(3*old allocated capacity,
+pending demand, 8), still capped at 0200000 blocks per run. Adds one
+IMULI to prior fix. In ideal interleaved growth, capacity quadruples
+per new extent, increasing seven-slot capacity from 512 to 32768
+blocks. Contiguous extension remains exact; small files' initial
+reservation unchanged. This trades more disk reservation and zeroing
+for fewer extents; genuinely fragmented media can still fail ENOSPC.
+No new stack/static data or disk format change. No online relocation.
+
+Started new testkit daimos-d6fs-fragmented-growth-v3 (four files
+of 131072 words each, exact readback) in
+$HOME/tmp/daimos-d6fs-fragmented-growth-v3.atuCd7. Started exact
+DAS replay daimos-native-das-large-replay-v1.sh on 256K full
+disk/drum guest at $HOME/tmp/daimos-native-das-large-replay-v1.uoZ6At.
+Both tests executing; DAS replay had occupied DCS/GE ports but
+booted via CTY with DSK270/DRM236 OK. No network test claimed.
+Permanent D6FS documentation awaits verification. New full native
+G1/G2 build started with the parser-stack candidate and new D6FS
+allocation policy (unvalidated) at /home/theseus/tmp/daimos-native-kcc-selfhost-full256-v2.MuFrbM.
+The new guest uses separate available DCS/GE ports 33117/47117.
+Full native linking and identity comparisons still pending.
+Changes uncommitted; installed compiler and assembler unchanged.
+
+## 2026-12-02: native KPARSE stack overflow confirmed
+
+Unmodified standalone KPARSE replay of the exact native CCPP KPT
+passed (JT49NT); instrumented normal MAKE CCPP.DOBJ failed (iEd6ZY).
+The affected calls are void functions such as pptresize and error;
+the shared void type has corrupted flags and size, not a missing ABI.
+Private stack-witness build zcNqlN captured initial BRK before argv
+allocation, wrote 16 sentinel words at its upper stack boundary,
+and checked them on the first invalid call. Normal MAKE replay cdUJt8
+and direct KPT-to-assembly EXEC-chain replay uXfR5B both report at
+CCPP.C line 4738: floor 162000 octal, guard 161760, all 16 words
+changed, voidtype 162107 (in heap), size 350000001227. Guard contains
+saved return-PC words. Native 1024-word startup stack overflows into
+heap; standalone manifest/allocation layout masks this defect.
+Replay testkit now supports KCC_REPLAY_CHAIN_KPT_V1=1 (-X/-Y chain).
+Simulator banner changed to 9e45c87d+uncommitted-changes in new runs;
+previously cec54367. No simulator edits made here.
+
+Production ccstmt.c refactor moves the 27-word temporary SYMBOL
+into implicit_function_decl_v1, only needed for implicit declarations,
+not every recursive primary expression. Same diagnostic and symbol
+construction; native primary frame ADD 17 decreases 30 to 3 words.
+No global stack-size change, no language limitation added. Candidate
+$HOME/tmp/kcc-parser-stack-v1.xZJjxg/bootstrap-v1 builds and validates;
+normal full256 CCPP.DOBJ test I7wsjF launched. Hosted phase identity
+suite running, phase-identity-v1.log in candidate work directory.
+Separate guarded candidate $HOME/tmp/kcc-parser-stack-guard-v2.drLr25/
+bootstrap-v2 checks sentinel before KGEN EXEC. Chained replay launched.
+All candidates private. Stack fix not yet accepted: require successful
+normal compilation and intact guard, then full two-generation build.
+General stack bounds protection is still absent; a smaller frame is
+not a source-independent stack safety guarantee. No commits or installs.
+
+## 2026-12-02: full native build blocked by function return type error
+
+The full generation-1/2 runner O6b8c6 finished generation 1 with
+status 1 at BUILD/CCPP.S. The six previous units compiled and assembled;
+KCPP1.DARC was created. KCPP completed the new CPP-defined CCPP.C
+stream, but native KPARSE reported 18 postexpr: Fn retval too large
+internal errors around mdefinp (lines 4738-4860). No DXR link completed.
+Generation 2 was blocked; subsequent missing-file CMP failures are
+not actual reproducibility measurements. All 60 ASM and five DXR
+identity comparisons remain acceptance requirements.
+Evidence $HOME/tmp/daimos-native-kcc-selfhost-full256-v2.O6b8c6.
+Exact recovered KPT (83894 words) is ccpp-failed-v1.words. Decoded
+stream ccpp-failed-v1.kpt parses in hosted KPARSE with status 0,
+ccpp-host-v1.kir 4688699 octets. No correction to return-type handling
+has been applied. A private native KPARSE with added return type/name
+logging was built in $HOME/tmp/kcc-native-ret-type-v1.J0mMGW; it
+passes standalone exact KPT replay on 256K (report in
+$HOME/tmp/daimos-native-kcc-kpt-replay-v1.Zi7YR6). It differs from
+normal chained invocation and cannot establish a fix. New testkit
+runner daimos-native-kcc-kpt-replay-v1.sh supports standalone replay
+and optional original MAKE CCPP.DOBJ recipe. Further controls started
+with uninstrumented standalone and instrumented normal chain, with
+separate fresh media and ports. No production compiler changes or
+installation in this step. Full bootstrap must be restarted only
+with a verified repair, not with diagnostic-only layout changes.
+
+## 2026-12-02: KCPP identifier allocation and native phase flags
+
+Exit trace on original KCC confirmed the requester BRK physical OOM
+path: proc_fatal_close_current AC1=1, saved user PC 004002 matches
+return from dsys_brk at 003777. APR LH 604000 represents 199680
+allocated words including the 02000 quantum. The KPT prefix remains
+valid. Original trace: $HOME/tmp/daimos-native-kcc-ccpp-exit-trace-v1.ZX9g4D.
+
+Split preprocessor findident previously called symfind(cp,1) and
+allocated SC_UNDEF symbols for ordinary identifiers. Its lookup skips
+SC_UNDEF entries, so repeated references accumulated additional
+records. ccpp.c now uses pp_findident_v1 for split CPP only; ccsym.c
+shares lookup logic and preserves length diagnostics without creating
+ordinary symbols. Integrated compiler and macro-definition lookup
+unchanged. Host testkit daimos-kcc-pp-symbol-v1.sh passes four exact
+KPT/status/diagnostic comparisons: macro expansion/shadow/redefinition,
+40000 repeated ordinary identifiers, overlength identifier (status 1),
+and original staged CCPP.C (status 0). Evidence:
+$HOME/tmp/daimos-kcc-pp-symbol-v1.XRZtVo.
+
+First native candidate built but reproduced identical OOM at 34560
+output words: inspection of generated ccpp.s found that native.mk and
+daimos.mk had omitted KCC_PHASE_CPP on CCPP.C. Fixed native.mk,
+common.mk dependency inventory and native daimos.mk recipe to compile
+with KCC_PHASE_CPP=1 and KCC_NATIVE_MERGED_V64J=1. Added an explicit
+phase-graph invariant so matching omissions cannot pass. All 53
+ordered module checks and runtime/ASCII7 checks pass. Second candidate
+all five DXRs link and validate; actual ccpp.s calls pp_findident_v1.
+Candidate $HOME/tmp/kcc-pp-symbol-v2.QlJYrI/bootstrap-v2, full256
+native trace $HOME/tmp/daimos-native-kcc-ccpp-exit-trace-v1.nbAwhi.
+Native full256 trace PASS 3/3: CCPP.C standalone KCPP completed
+status 0, 83936 output words, 52698 records preceding valid EOF,
+last source line 6854; final padding checked. APR LH 170000 means
+62464 allocated process words, compared to 199680 at prior OOM
+(68.7% lower observed end mapping, not independently measured peak).
+Verified source/memory defect fixed without changing OOM policy.
+New complete two-generation runner launched using bootstrap-v2 at
+/home/theseus/tmp/daimos-native-kcc-selfhost-full256-v2.O6b8c6.
+Original installed bootstrap unchanged, fixes uncommitted. Full G1/G2
+and 60 ASM comparisons not yet completed.
+
+## 2026-12-02: native KPT failure and validated parser rejection
+
+KCC v67f self-host remains blocked in KCPP, not in the later phases.
+Three recovered KPT files have identical common byte prefixes and no
+terminal EOF record. Chain: 28032 words, CCPP.C line 2025; standalone
+/SCRATCH: 39040 words, line 3115, shell status 47141; /CONFIG: 43392
+words, line 3493, status 1. Both paths are on the root D6FS in this
+boot (confirmed directory parents 2 and 29); no disk-versus-drum
+comparison was established. Each file has one extent and size is a
+multiple of the native 128-word stdio output buffer. This is not
+proof of a filesystem or allocator bug. No first-generation DXR.
+The original v1 diagnostic stopped at the parser timeout. Evidence:
+$HOME/tmp/daimos-native-kcc-ccpp-diagnostic-v1.VQRyYY, including
+ccpp-{chain,scratch,root}-v2.words. The older ambiguous basename
+extraction ccpp-disk-v1.words actually contains the scratch stream.
+
+KCC ccppin.c now uses fatal() at all 14 irrecoverable KPT errors.
+The private KCC-built candidate changes only KPARSE; other four DXRs
+match the installed bootstrap byte for byte. Native full256 parser
+regression tests/validation/daimos-native-kcc-kpt-fatal-v1.sh passed
+8/8 (valid KPT/KIR, five malformed fixtures, real scratch truncation).
+Evidence $HOME/tmp/daimos-native-kcc-kpt-fatal-v1.3NW6Bi/report.md.
+Candidate $HOME/tmp/kcc-kpt-fatal-v1.54pv0j/bootstrap-v1; installed
+bootstrap not changed. Fix uncommitted. No claim that every malformed
+record variant or native self-host is tested.
+
+New focused testkit daimos-native-kcc-ccpp-exit-trace-v1.sh uses
+SIMH breakpoints on proc_exit_current and proc_fatal_close_current_v879
+without changing production code. Logs AC1, SP, slot, descriptor pointer,
+user SP, saved trap PC, APR and invalid-UUO snapshot. Guest run started
+on fresh full256 media at /home/theseus/tmp/daimos-native-kcc-ccpp-exit-trace-v1.ZX9g4D. No trace result yet.
+
+## 2026-12-02: isolated native CCPP.C diagnostic
+
+Added testkit tests/validation/daimos-native-kcc-ccpp-diagnostic-v1.sh.
+The script creates fresh private full-profile 256K PDP-6 disk/drum media
+and records DAIMOS/KCC revisions, source diffs and installed bootstrap
+hashes. It runs the original MAKE BUILD/CCPP.S recipe first, inspects
+scratch, then generates independent KPT streams on scratch and root disk
+with the original compiler flags. Native CMP checks their exact words;
+standalone KPARSE, KGEN and KOPT retain KIR/KP2/assembly artifacts on
+root disk, with individual statuses and STAT. The final assembly is
+compared against the normal chained compiler output. A failed earlier
+stage invalidates downstream phase conclusions; the separate probes are
+for diagnosis, not a change to the production compiler chain.
+Shell syntax, 15 generated probes and the 180-character DSH command
+limit passed (maximum 167). Launched normally through Devspace; fresh
+image build underway at 00:17 CET. Artifacts:
+$HOME/tmp/daimos-native-kcc-ccpp-diagnostic-v1.VQRyYY.
+No runtime result or root cause established yet. No compiler or kernel
+change in this step; generation-1/2 acceptance still pending.
+
+## 2026-12-01: native bootstrap assembly reproducibility gate
+
+The two-generation test now compares every reachable BUILD/*.S as exact
+packed ASCII7 word streams with native CMP, including comments and final
+padding; no normalization is allowed for acceptance. Inventory is derived
+from the actual staged DAIMOS.MK NATIVE dependency closure, including all
+phase/runtime variants. 60 unique assembly outputs (53 phase modules and
+7 runtime modules) are required. The new testkit assembly-probe generator
+produces identical probes from host and staged makefiles, rejects a missing
+CCPP.S rule, and is wired into the v2 full256 runner. Syntax and phase-graph
+checks pass. No second-generation compiler/assembly output exists yet.
+
+Read-only extraction of all six completed native generation-1 assembly
+files and recompilation with installed host KCC using decoded staged C-SIX
+sources/headers and matching optimization/phase flags: 0/6 raw text
+identities; CCASMB and CCOUT-CPP match after removing comment-only/blank
+lines and stripping leading/trailing whitespace. CC-CPP, CCDATA-CPP,
+CCERR-CPP and DAIMOS-DRIVER retain instruction-level differences (e.g.
+TRZ versus AND immediate-mask form, SETZB versus multi-instruction null
+pointer assignment, register choice for SUBI). All six extracted DOBJ
+streams differ from host-assembled objects; this is a cross-environment
+comparison, not proof of semantic bugs or failed same-native-generation
+reproducibility. Compiler versions/host versus split optimizers may
+contribute; exact cause remains unverified. Evidence:
+$HOME/tmp/daimos-kcc-asm-compare-v1.8TTERo/compare-staged-v1.tsv and
+*.staged-host.diff, original packed assembly and extracted objects.
+No code-generation or assembler change, no new compiler installed.
+Generation 1 remains blocked on CCPP.C; no G1/G2 comparison can yet run.
+
+## 2026-12-01: native bootstrap generation-1 CCPP failure; generation-2 gate
+
+Full 256K disk/drum MAKE NATIVE now passes the previous D24610 failure:
+DAIMOS-DRIVER, CC-CPP, CCASMB, CCDATA-CPP, CCERR-CPP and CCOUT-CPP
+compiled and assembled; KCPP1.DARC was built. Exact CC-CPP replay also
+passed native DAS phase 1/2 with STATUS:0. New failure: CCPP.C ->
+BUILD/CCPP.S returned nonzero without a compiler diagnostic, before
+any complete phase DXR. MAKE returned 1; LS confirmed no compiler DXRs.
+Disk-root d6fsck reports only DIRTY from simulator termination; scratch
+root is a separate drum layout, not checked by this d6fsck invocation.
+Do not infer another extent failure or a RAM limit without evidence.
+The next compiler investigation should isolate CCPP.C preprocessing
+(KPT output) and the phase-chain return status on a fresh full guest.
+
+Second-generation acceptance requires installing all five new DXRs
+at their canonical guest paths, comparing them word for word, renaming
+BUILD to BUILD-G1 and invoking MAKE NATIVE with an absolute KCC path.
+Compare the five resulting DXRs against generation 1 separately.
+Opt-in v2 testkit runner supports this gate and a longer per-build
+timeout. The active v1 run had the original gate appended but gen1
+failed before any phase executable existed; no second build took place.
+First gate-only fixture exposed DSH's shared eight-node function limit;
+revised gate uses one function for install and comparison. Corrected
+fixture passed function definition, missing KPARSE rejection (status 1)
+and restore. All five installed DXRs independently extracted and matched
+against their bootstrap bytes. The 120-second full-size gate smoke probe
+timed out before native CMP/rename/dry-run completion; smoke runner now
+allows 600 seconds. Full transition remains unverified. Gate fixtures
+retained in $HOME/tmp/daimos-native-kcc-generation2-gate-v1.sMxMdz and
+$HOME/tmp/daimos-native-kcc-generation2-gate-v1.my2kcB. Actual second-
+generation acceptance remains blocked on CCPP.C.
+Evidence: $HOME/tmp/daimos-native-kcc-selfhost-full256-v1.sRMmDj/run/simh.log
+and report.md. No installed host bootstrap changes; uncommitted.
+
+## 2026-12-01: D6FS interleaved scratch growth fix
+
+Native DAS D24610 reproduced with the extracted 5586-line CC-CPP.S;
+host DAS assembled the exact source. Diagnostic DAS1 preserved its
+scratch files. IR spill stopped at 9344 words = 73 blocks in seven
+extents (8,21,8,8,8,8,12); final extent starts at 9152 and adjacent
+block 9164 belongs to DSY. Root cause: fixed eight-block reservations
+exhausted extent slots during interleaved writes, not KCC syntax/RAM.
+D6FS now requests max(old allocated capacity, pending growth, eight)
+when allocating a new extent, capped by the existing run limit. No
+format change, static data, or stack growth; MRES image 004563 ->
+004565 octal (+2 words). Contiguous extension and logical EOF unchanged.
+New testkit daimos-d6fs-fragmented-growth-v2 passes on full 256K
+PDP-6 disk/drum: four files x 12288 words, exact readback, five extents
+(8,8,16,32,64) each; d6fsck reports only expected DIRTY superblock.
+Exact native DAS replay crossed the old failure boundary and reached
+28624 IR words in five extents (complete input stream); phase export
+started, with 14419 D2R words observed; driver assembly passed. Full native
+MAKE NATIVE restarted with the corrected D6FS and KCC phase graph,
+reached CC.C CPP variant. Neither full build nor rebuilt compiler
+execution is yet accepted. Artifacts under $HOME/tmp:
+  daimos-das-scratch-v1.suWu4l (diagnostic baseline)
+  daimos-das-scratch-v2.AzCXwG (exact replay)
+  daimos-d6fs-fragmented-growth-v2.aslQRR (passing test)
+  daimos-native-kcc-selfhost-full256-v1.sRMmDj (full build)
+Permanent D6FS allocation documentation updated in pdp10-doc.
+No commits or installed bootstrap changes.
+
+## 2026-12-01: 256K full disk/drum native KCC self-host attempt
+
+PDP-6 FULL, 256K words, D6FS disk root, four disks and four drums:
+boot and ROOT login passed. Installed KCC v67f native bootstrap and
+native DAS used; no cross compilation in guest MAKE NATIVE recipes.
+Initial build compiled DAIMOS-DRIVER.C but DAS D25441 rejected the
+packed ASCII7 assembly as default S6REC. KCC daimos.mk now passes -A;
+retry assembled DAIMOS-DRIVER.DOBJ and compiled CC.C (CPP variant).
+DAS D24610 (das.c:10632, cannot retain expanded phase stream) then
+failed assembling CC-CPP.S; MAKE returned 1 and no phase DXRs exist.
+Root cause inside scratch append/seek/write is not yet isolated.
+Not a completed self-host or a proven RAM exhaustion failure.
+KCC guest graph additionally aligned to host CPP/GEN phase defines,
+ordered modules and v67c GEN runtime. Static phase-graph test passes
+53 module checks; revised graph not yet exercised in a full guest run.
+New opt-in full256 testkit runner is syntax checked, not yet run as a
+standalone script. Logs and private media retained at
+$HOME/tmp/daimos-selfhost-256k-v1.k5wHCr (report-headless-v3/v4.md).
+Headless video disabled for host startup; disk/drum configuration intact.
+No kernel changes or bootstrap replacement. Changes uncommitted.
+
 ## 2026-12-01: protected-prefix installation and PDP-10-only GCC
 
 All 15 repository build scripts now use the same privilege-aware

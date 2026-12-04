@@ -16,18 +16,20 @@ static int
 dsh_split_env(const kword_t *record, struct dsh_s6 *name,
     struct dsh_s6 *value)
 {
-        struct dsh_s6 all;
+        unsigned int len;
         unsigned int i;
         int ch;
         int seen;
 
-        if (dsh_s6_from_counted(&all, record) != 0)
+        len = (unsigned int)(record[0] & 0777777UL);
+        if (len > SYS_RUN_ARG_MAX_CHARS)
                 return -1;
         dsh_s6_clear(name);
         dsh_s6_clear(value);
         seen = 0;
-        for (i = 0U; i < all.len; ++i) {
-                ch = dsh_s6_get(&all, i);
+        for (i = 0U; i < len; ++i) {
+                ch = (int)((record[1U + i / 6U] >>
+                    (30U - (i % 6U) * 6U)) & 077UL) + 040;
                 if (!seen && ch == '=') {
                         seen = 1;
                         continue;
@@ -130,8 +132,9 @@ dsh_var_get_range(const struct dsh_state *st, const struct dsh_s6 *in,
 
 int
 dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
-    kword_t literal_mask, kword_t quote_mask, struct dsh_s6 *out,
-    kword_t *out_quote_mask)
+    const struct dsh_mask *literal_mask,
+    const struct dsh_mask *quote_mask, struct dsh_s6 *out,
+    struct dsh_mask *out_quote_mask)
 {
         const struct dsh_s6 *value;
         unsigned int begin;
@@ -144,18 +147,16 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
 
         dsh_s6_clear(out);
         if (out_quote_mask != 0)
-                *out_quote_mask = 0;
+                dsh_mask_clear(out_quote_mask);
         for (i = 0U; i < in->len;) {
                 ch = dsh_s6_get(in, i++);
-                quoted = (quote_mask & ((kword_t)1 << (i - 1U))) != 0;
-                if (ch != '$' || (literal_mask & ((kword_t)1 << (i - 1U))) ||
+                quoted = dsh_mask_test(quote_mask, i - 1U);
+                if (ch != '$' || dsh_mask_test(literal_mask, i - 1U) ||
                     i >= in->len) {
                         begin = out->len;
                         if (dsh_s6_append(out, ch) != 0)
                                 return -1;
-                        if (quoted && out_quote_mask != 0)
-                                *out_quote_mask |= (kword_t)1 << begin;
-                        continue;
+                        goto mark_quotes;
                 }
                 begin = out->len;
                 ch = dsh_s6_get(in, i);
@@ -170,28 +171,19 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                                 value = 0;
                         if (value != 0 && dsh_append_s6(out, value) != 0)
                                 return -1;
-                        if (quoted && out_quote_mask != 0)
-                                for (n = begin; n < out->len; ++n)
-                                        *out_quote_mask |= (kword_t)1 << n;
-                        continue;
+                        goto mark_quotes;
                 }
                 if (ch == '?') {
                         ++i;
                         if (dsh_append_uint(out, st->status) != 0)
                                 return -1;
-                        if (quoted && out_quote_mask != 0)
-                                for (n = begin; n < out->len; ++n)
-                                        *out_quote_mask |= (kword_t)1 << n;
-                        continue;
+                        goto mark_quotes;
                 }
                 if (ch == '#') {
                         ++i;
                         if (dsh_append_uint(out, st->argc) != 0)
                                 return -1;
-                        if (quoted && out_quote_mask != 0)
-                                for (n = begin; n < out->len; ++n)
-                                        *out_quote_mask |= (kword_t)1 << n;
-                        continue;
+                        goto mark_quotes;
                 }
                 if (ch == '$') {
                         int pid;
@@ -201,10 +193,7 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                         if (pid < 0 ||
                             dsh_append_uint(out, (unsigned int)pid) != 0)
                                 return -1;
-                        if (quoted && out_quote_mask != 0)
-                                for (n = begin; n < out->len; ++n)
-                                        *out_quote_mask |= (kword_t)1 << n;
-                        continue;
+                        goto mark_quotes;
                 }
                 if (ch == '@') {
                         unsigned int a;
@@ -217,10 +206,7 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                                 if (dsh_append_s6(out, &st->args[a]) != 0)
                                         return -1;
                         }
-                        if (quoted && out_quote_mask != 0)
-                                for (n = begin; n < out->len; ++n)
-                                        *out_quote_mask |= (kword_t)1 << n;
-                        continue;
+                        goto mark_quotes;
                 }
                 if (ch == '[') {
                         ++i;
@@ -250,23 +236,17 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                 value = dsh_var_get_range(st, in, first, last);
                 if (value != 0 && dsh_append_s6(out, value) != 0)
                         return -1;
+mark_quotes:
                 if (quoted && out_quote_mask != 0)
                         for (n = begin; n < out->len; ++n)
-                                *out_quote_mask |= (kword_t)1 << n;
+                                dsh_mask_set(out_quote_mask, n);
         }
         return 0;
 }
 
 int
 dsh_expand_mask(const struct dsh_state *st, const struct dsh_s6 *in,
-    kword_t literal_mask, struct dsh_s6 *out)
+    const struct dsh_mask *literal_mask, struct dsh_s6 *out)
 {
         return dsh_expand_quoted(st, in, literal_mask, 0, out, 0);
-}
-
-int
-dsh_expand(const struct dsh_state *st, const struct dsh_s6 *in,
-    struct dsh_s6 *out)
-{
-        return dsh_expand_mask(st, in, 0, out);
 }

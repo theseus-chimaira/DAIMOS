@@ -159,7 +159,7 @@ swap_term_return_v1666:
         .equ    PROC_FINALIZE_MARK_LH,0400000
         .equ    PROC_SWAP_RETRY_LH,040000
         .equ    PROC_TIMER_CLOCK_MASK,0377777
-        .equ    PROC_SWAP_BACKING_OFFSET,0406
+        .equ    PROC_SWAP_BACKING_OFFSET,0506
         .equ    MM_TYPE_PROCESS,1
         .equ    MM_ALLOC_HIGH,1
         .equ    VM_PDP6_ALIGN_WORDS,02000

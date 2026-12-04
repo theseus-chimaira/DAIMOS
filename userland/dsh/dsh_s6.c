@@ -36,7 +36,7 @@ dsh_s6_append(struct dsh_s6 *s, int ch)
         if (s == 0 || ch < 040 || ch > 0137 ||
             s->len >= DSH_S6_MAX_CHARS)
                 return -1;
-        /* There are at most six SIXBIT words.  Repeated subtraction uses
+        /* There are at most eleven SIXBIT words.  Repeated subtraction uses
          * no general unsigned divide or temporary double-word register. */
         rem = s->len;
         wi = 0U;
@@ -101,19 +101,6 @@ dsh_s6_eq_text(const struct dsh_s6 *s, const char *text)
 }
 
 int
-dsh_s6_eq_packed(const struct dsh_s6 *s, unsigned int len,
-    kword_t word0, kword_t word1)
-{
-        if (s == 0 || s->len != len)
-                return 0;
-        if (s->words[0] != word0)
-                return 0;
-        if (len > DSH_S6_CHARS_PER_WORD && s->words[1] != word1)
-                return 0;
-        return 1;
-}
-
-int
 dsh_s6_pack(const struct dsh_s6 *s, kword_t *dst, unsigned int words)
 {
         unsigned int i;
@@ -171,4 +158,31 @@ dsh_line_get(const struct dsh_line *line, unsigned int pos)
         wi = pos / DSH_S6_CHARS_PER_WORD;
         sh = 30U - (pos % DSH_S6_CHARS_PER_WORD) * 6U;
         return (int)(((line->words[wi] >> sh) & 077UL) + 040U);
+}
+
+/* Masks are optional for unquoted input. Guard the lexer at the rejected
+ * 65th character as well as every ordinary mask access. */
+void
+dsh_mask_clear(struct dsh_mask *m)
+{
+        m->bits[0] = 0;
+        m->bits[1] = 0;
+}
+
+void
+dsh_mask_set(struct dsh_mask *m, unsigned int pos)
+{
+        kword_t *lane;
+
+        if (pos >= DSH_S6_MAX_CHARS)
+                return;
+        lane = &m->bits[pos >> 5U];
+        *lane |= (kword_t)1 << (pos & 31U);
+}
+
+int
+dsh_mask_test(const struct dsh_mask *m, unsigned int pos)
+{
+        return m != 0 && pos < DSH_S6_MAX_CHARS &&
+            (m->bits[pos >> 5U] & ((kword_t)1 << (pos & 31U))) != 0;
 }

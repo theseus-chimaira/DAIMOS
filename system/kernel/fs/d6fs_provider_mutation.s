@@ -285,11 +285,19 @@ d6fs_resize_new_run:
         jumpe   015,d6fs_resize_publish
         cail    014,7
         jrst    d6fs_resize_rollback
-        ; A new extent is scarce (only seven fit in an FCB).  Reserve at
-        ; least eight blocks so several interleaved incremental writers do
-        ; not consume one extent slot per 128-word append.  The validator
-        ; already defines SIZE_WORDS <= extent capacity, so this is purely an
-        ; allocation policy and does not change the D6FS V2 disk format.
+        ; A new extent is scarce (only seven fit in an FCB).  When adjacency
+        ; is blocked, grow capacity geometrically: request at least the old
+        ; capacity times three, the outstanding demand, or eight blocks,
+        ; whichever is greatest.  In the absence of short free runs this
+        ; gives fourfold capacity growth, preserving scarce extent slots
+        ; for large interleaved scratch streams. The allocator searches
+        ; for a sufficient run before falling back to the largest one.
+        ; Genuinely fragmented media can still exhaust the seven slots.
+        ; Contiguous extension above remains exact; EOF is never inflated.
+        ; Reuse the saved capacity, with no new stack or resident data.
+        move    1,-3(17)
+        imuli   1,3
+        camge   1,015
         move    1,015
         caige   1,010
         movei   1,010

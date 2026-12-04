@@ -29,8 +29,8 @@ dsh_token_clear(struct dsh_token *t)
                 return;
         t->type = DSH_T_EOF;
         dsh_s6_clear(&t->text);
-        t->literal_mask = 0;
-        t->quote_mask = 0;
+        dsh_mask_clear(&t->literal_mask);
+        dsh_mask_clear(&t->quote_mask);
 }
 
 static int
@@ -78,16 +78,12 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
                                             next == '$') {
                                                 ch = next;
                                                 pos += 2U;
-                                                t->literal_mask |=
-                                                    (kword_t)1 << t->text.len;
-                                                t->quote_mask |=
-                                                    (kword_t)1 << t->text.len;
+                                                dsh_mask_set(&t->literal_mask, t->text.len);
+                                                dsh_mask_set(&t->quote_mask, t->text.len);
                                         } else {
                                                 pos++;
-                                                t->literal_mask |=
-                                                    (kword_t)1 << t->text.len;
-                                                t->quote_mask |=
-                                                    (kword_t)1 << t->text.len;
+                                                dsh_mask_set(&t->literal_mask, t->text.len);
+                                                dsh_mask_set(&t->quote_mask, t->text.len);
                                                 rc = dsh_s6_append(&t->text,
                                                     '\\');
                                                 if (rc != DSH_OK)
@@ -96,11 +92,9 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
                                         }
                                 } else {
                                         pos++;
-                                        t->quote_mask |=
-                                            (kword_t)1 << t->text.len;
+                                        dsh_mask_set(&t->quote_mask, t->text.len);
                                         if (quote == '\'')
-                                                t->literal_mask |=
-                                                    (kword_t)1 << t->text.len;
+                                                dsh_mask_set(&t->literal_mask, t->text.len);
                                 }
                                 rc = dsh_s6_append(&t->text, ch);
                                 if (rc != DSH_OK)
@@ -118,8 +112,8 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
                         if (ch == 0)
                                 return DSH_E_CHAR;
                         pos++;
-                        t->literal_mask |= (kword_t)1 << t->text.len;
-                        t->quote_mask |= (kword_t)1 << t->text.len;
+                        dsh_mask_set(&t->literal_mask, t->text.len);
+                        dsh_mask_set(&t->quote_mask, t->text.len);
                         rc = dsh_s6_append(&t->text, ch);
                         if (rc != DSH_OK)
                                 return rc;

@@ -16,7 +16,7 @@
 #define MAX_NAME_CHARS          24U
 #define MAX_PATH_CHARS          255U
 #define FCB_WORDS               020U
-#define FCB_FREE_RESERVE        64U
+#define FCB_FREE_RESERVE        512U
 #define SUPER_WORDS             020U
 #define DIRENT_WORDS            6U
 #define BITS_PER_MAP_BLOCK      (BLOCK_WORDS * 36U)
@@ -877,7 +877,7 @@ static void initialize_badmap(void)
                         die("cannot clear D6FS bad-block table");
 }
 
-static void format_fs(unsigned super_a, unsigned super_b)
+static void format_fs(unsigned super_a, unsigned super_b, unsigned free_reserve)
 {
         unsigned total, fcb_count, fcb_blocks, freemap_blocks, summary_blocks;
         unsigned fcb_start, freemap_start, summary_start, data_cursor;
@@ -891,15 +891,14 @@ static void format_fs(unsigned super_a, unsigned super_b)
         /*
          * A writable image must retain object slots after image creation.
          * DAS alone needs several simultaneous scratch/output files, and a
-         * self-host build needs substantially more.  Reserving one historical
-         * 64-FCB slab costs only eight 0200-word filesystem blocks and avoids
-         * making runtime create capacity depend on node_count modulo eight.
+         * self-host build needs substantially more.  The default 512-FCB
+         * reserve costs 64 0200-word blocks. Larger workloads can request
+         * a minimum number of free slots without changing the disk format.
          */
         need = node_count;
-        if (need <= HALF_MASK + 1U - FCB_FREE_RESERVE)
-                need += FCB_FREE_RESERVE;
-        else
-                need = HALF_MASK + 1U;
+        if (need > HALF_MASK + 1U - free_reserve)
+                die("FCB reserve exceeds addressable table");
+        need += free_reserve;
         fcb_count = (need + (BLOCK_WORDS / FCB_WORDS) - 1U) /
             (BLOCK_WORDS / FCB_WORDS) * (BLOCK_WORDS / FCB_WORDS);
         if (fcb_count < 64U)
@@ -1036,7 +1035,7 @@ static void usage(void)
 {
         fprintf(stderr,
             "usage: mkd6fs -n members -d diskdir "
-            "[-D PATH:MODE] [-f PATH:HOST:MODE:dxr|words|binwords] "
+            "[--free-fcbs COUNT] [-D PATH:MODE] [-f PATH:HOST:MODE:dxr|words|binwords] "
             "[-l PATH:TARGET:MODE] [...]\n");
         exit(2);
 }
@@ -1048,6 +1047,7 @@ int main(int argc, char **argv)
         const char **specs;
         const char **links;
         unsigned ndir, nspec, nlink, n, super_a, super_b, i;
+        unsigned free_reserve = FCB_FREE_RESERVE;
         int a;
 
         dir = NULL;
@@ -1072,6 +1072,18 @@ int main(int argc, char **argv)
                         n = (unsigned)strtoul(argv[++a], NULL, 0);
                 else if (strcmp(argv[a], "-d") == 0 && a + 1 < argc)
                         dir = argv[++a];
+                else if (strcmp(argv[a], "--free-fcbs") == 0 && a + 1 < argc) {
+                        const char *arg = argv[++a];
+                        char *end;
+                        unsigned long count;
+
+                        errno = 0;
+                        count = strtoul(arg, &end, 10);
+                        if (*arg < '0' || *arg > '9' || *end != 0 ||
+                            errno != 0 || count > HALF_MASK)
+                                die("invalid free FCB count");
+                        free_reserve = (unsigned)count;
+                }
                 else if (strcmp(argv[a], "-D") == 0 && a + 1 < argc) {
                         dirs[ndir++] = argv[++a];
                 } else if (strcmp(argv[a], "-f") == 0 && a + 1 < argc) {
@@ -1090,7 +1102,7 @@ int main(int argc, char **argv)
         for (i = 0U; i < nlink; ++i)
                 parse_symlink_spec(links[i]);
         open_members(dir, n, &super_a, &super_b);
-        format_fs(super_a, super_b);
+        format_fs(super_a, super_b, free_reserve);
         for (i = 0U; i < member_count; ++i)
                 if (fclose(members[i].fp) != 0)
                         die_path(members[i].path);

@@ -391,76 +391,84 @@ d6fs_free_run_done:
         .globl  d6fs_provider_alloc_run
 ; int d6fs_provider_alloc_run(max_blocks, startp, blocksp)
 ;
-; Selection only: this routine never changes the free map.  It is provider
-; private: the provider call operates on the currently selected mount reader.
-; STARTP/BLOCKSP are scratch outputs while scanning and are undefined on error.
+; Select the first adequate run in cursor order, otherwise the largest
+; contiguous run. Never join across the physical end of the volume.
+; STARTP/BLOCKSP hold the best completed run; AC15/16 hold the current
+; length/start. A run crossing the initial cursor is finished after the
+; first scan, so a split at that cursor cannot hide an adequate run.
+; Selection is read-only and uses two additional saved ACs, no static RAM.
 d6fs_provider_alloc_run:
-        jumpe   1,kret_neg1
+        jumple  1,kret_neg1
         jumpe   2,kret_neg1
         jumpe   3,kret_neg1
-        add     17,kconst_5_5
-        movei   0,-4(17)
+        add     17,kconst_7_7
+        movei   0,-6(17)
         hrli    0,010
         blt     0,(17)
-        move    011,1                    ; max_blocks
-        move    012,2                    ; startp
-        move    013,3                    ; blocksp
-        move    4,d6fs_active_reader   ; active reader
-        move    2,(4)                    ; normalized alloc_cursor
-        caml    2,3(4)
+        move    011,1                    ; requested length
+        move    012,2                    ; best startp
+        move    013,3                    ; best blocksp
+        move    4,d6fs_active_reader
+        jumpe   4,d6fs_provider_alloc_run_fail
+        move    014,(4)                  ; physical cursor
+        move    010,3(4)                 ; blocks left in first scan
+        caml    014,010
         jrst    d6fs_provider_alloc_run_fail
-        setz    010,                     ; scanned
-        setzm   (013)                    ; running count / blocksp
+        setz    015,                     ; current run length
+        setzm   (013)                    ; no best run yet
 
 d6fs_provider_alloc_run_loop:
-        move    4,d6fs_active_reader
-        caml    010,3(4)
-        jrst    d6fs_provider_alloc_run_end
-        move    2,(4)
-        add     2,010                    ; logical = cursor + scanned
-        caml    2,3(4)
-        sub     2,3(4)                   ; one wrap is sufficient
-        move    014,2                    ; preserve current across helper
+        jumpg   010,d6fs_provider_alloc_run_scan
+        jumpe   015,d6fs_provider_alloc_run_end
+        ; Only finish an active run after crossing the starting cursor.
+d6fs_provider_alloc_run_scan:
+        move    2,014
         move    1,d6fs_active_reader
         pushj   17,d6fs_freemap_state
         jumpl   1,d6fs_provider_alloc_run_fail
         jumpn   1,d6fs_provider_alloc_run_used
-        move    2,(013)                  ; running count
-        jumpn   2,d6fs_provider_alloc_run_continue
-        movem   014,(012)                ; first free logical block
-        jrst    d6fs_provider_alloc_run_add
-d6fs_provider_alloc_run_continue:
-        move    3,(012)
-        add     3,2
-        came    014,3                    ; current must be contiguous
-        jrst    d6fs_provider_alloc_run_restart
-d6fs_provider_alloc_run_add:
-        aos     (013)
-        move    2,(013)
-        caml    2,011
-        jrst    d6fs_provider_alloc_run_success
-        aoja    010,d6fs_provider_alloc_run_loop
-d6fs_provider_alloc_run_restart:
-        movem   014,(012)
-        movei   2,1
-        movem   2,(013)
-        caml    2,011
-        jrst    d6fs_provider_alloc_run_success
-        aoja    010,d6fs_provider_alloc_run_loop
+        skipn   015
+        move    016,014                  ; start of new run
+        aoj     015,
+        caml    015,011
+        jrst    d6fs_provider_alloc_run_full
+        jrst    d6fs_provider_alloc_run_advance
+
 d6fs_provider_alloc_run_used:
-        skipn   (013)
-        aoja    010,d6fs_provider_alloc_run_loop
-        jrst    d6fs_provider_alloc_run_success
+        jumpe   015,d6fs_provider_alloc_run_advance
+        pushj   17,d6fs_provider_alloc_run_remember
+
+d6fs_provider_alloc_run_advance:
+        soj     010,
+        aoj     014,
+        move    4,d6fs_active_reader
+        camge   014,3(4)
+        jrst    d6fs_provider_alloc_run_loop
+        ; Physical wrap ends the run even if block zero is free.
+        pushj   17,d6fs_provider_alloc_run_remember
+        setz    014,
+        jrst    d6fs_provider_alloc_run_loop
+
+d6fs_provider_alloc_run_remember:
+        camg    015,(013)                ; retain earlier run on ties
+        jrst    d6fs_provider_alloc_run_clear
+        movem   016,(012)
+        movem   015,(013)
+d6fs_provider_alloc_run_clear:
+        setz    015,
+        popj    17,
+
+d6fs_provider_alloc_run_full:
+        movem   016,(012)
+        movem   015,(013)
 d6fs_provider_alloc_run_end:
         skipn   (013)
         jrst    d6fs_provider_alloc_run_fail
-d6fs_provider_alloc_run_success:
         setz    1,
-        jrst    d6fs_provider_alloc_run_done
+        jrst    d6fs_restore7
 d6fs_provider_alloc_run_fail:
         seto    1,
-d6fs_provider_alloc_run_done:
-        jrst    d6fs_restore5
+        jrst    d6fs_restore7
 
 ; Internal: return 1 if map block has a free valid bit, 0 if full, -1 error.
 ; Scan whole 36-bit words instead of testing as many as 4608 individual bits.

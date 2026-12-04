@@ -151,7 +151,10 @@ d6fs_provider_create_object:
         movei   3,(17)                 ; slot
         setz    4,
         pushj   17,d6fs_provider_scan_slot
-        jumpe   1,d6fs_create_fail
+        ; Only a successful no-match scan supplies an insertion slot.
+        ; A failed scan leaves the slot undefined; never publish an entry.
+        caie    1,1
+        jrst    d6fs_create_fail
         movei   1,-1(17)               ; FCB index
         pushj   17,d6fs_provider_free_fcb
         jumpn   1,d6fs_create_fail
@@ -386,7 +389,8 @@ d6fs_provider_rename:
         movei   3,-010(17)             ; temporary fi.flags word = newslot
         setz    4,
         pushj   17,d6fs_provider_scan_slot
-        jumpe   1,d6fs_rename_fail     ; destination already exists
+        caie    1,1                    ; reject existing name or scan failure
+        jrst    d6fs_rename_fail
         move    015,-010(17)           ; insertion/end slot
         move    016,-042(17)           ; child_fcb
 

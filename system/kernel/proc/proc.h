@@ -106,7 +106,8 @@
  * consumes that value and repurposes the same half-word as the stable u-area
  * physical base; the three-word process descriptor therefore does not grow.
  */
-#define PROC_UAREA_WORDS        0410UL
+/* 269-word private executive stack; two tail metadata words. */
+#define PROC_UAREA_WORDS        0510UL
 /*
  * One compact control word precedes cwd/file state.  Descriptors 0..15 are
  * ordinary two-word FILE records. UID9, GID9 and UMASK9 fit in the one
@@ -229,8 +230,8 @@
         (PROC_ZOMB_SESSION_MASK | \
         (PROC_ZOMB_DOMAIN_MASK << PROC_ZOMB_DOMAIN_SHIFT))
 #define PROC_SWAP_BACKING_OFFSET \
-        0406UL
-#define PROC_BRK_OFFSET          0407UL
+        0506UL
+#define PROC_BRK_OFFSET          0507UL
 /*
  * The PDP-6 PUSH instruction increments the kernel SP before storing.
  * With the SP based at PROC_USTACK_BASE, the last legal pushed word is

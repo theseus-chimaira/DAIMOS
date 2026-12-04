@@ -15,6 +15,25 @@ if [ ! -f "$repo/cc.c" ] || [ ! -f "$repo/cc.h" ]; then
         echo "KCC source tree missing: $repo" >&2
         exit 1
 fi
+# D6FS stores four SIXBIT words per component. Check every explicit
+# BUILD dependency/target and the implicit .S -> .DOBJ output before
+# spending time staging sources. Host runtime output names are separate.
+awk '
+    /^[^#\t]/ {
+        for (i = 1; i <= NF; ++i) {
+            name = $i
+            sub(/:$/, "", name)
+            if (name !~ /^BUILD\//) continue
+            sub(/^BUILD\//, "", name)
+            if (name ~ /\.S$/) sub(/\.S$/, ".DOBJ", name)
+            if (length(name) > 24) {
+                print "Native KCC filename exceeds 24 characters: " name > "/dev/stderr"
+                bad = 1
+            }
+        }
+    }
+    END { exit bad }
+' "$repo/daimos.mk"
 mkdir -p "$out/runtime" "$out/self/include/sys" "$out/ABI" "$out/BOOT"
 for src in "$repo"/*.[chs] "$repo"/runtime/*.[cs] \
         "$repo"/self/include/*.h "$repo"/self/include/sys/*.h; do
@@ -47,6 +66,9 @@ rm -f "$out/MAKEFILE.ascii"
 awk '
     /^\t-@/ { print "> -!" substr($0, 4); next }
     /^\t@/ { print "> !" substr($0, 3); next }
+    # The native S6REC dependency separator is !, not ASCII |.
+    /^[^#\t].*:/ { deps = 1 }
+    deps { gsub(/ [|] /, " ! "); deps = ($0 ~ /\\$/) }
     { print }
 ' "$repo/daimos.mk" | tr '[:lower:]' '[:upper:]' > "$out/DAIMOS.MK.ascii"
 "$s6text" --encode "$out/DAIMOS.MK.ascii" "$out/DAIMOS.MK"

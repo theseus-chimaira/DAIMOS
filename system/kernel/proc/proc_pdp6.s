@@ -58,9 +58,10 @@
         .equ    PROC_FILE_TABLE_OFFSET,026
         .equ    PROC_CRED_OFFSET,066
         .equ    PROC_USTACK_BASE,070
-        .equ    PROC_KSTACK_WORDS,0315
+        .equ    PROC_KSTACK_WORDS,0415
         .equ    KERNEL_IDLE_STACK_WORDS,0400
 
+        .equ    PI6_SAVED_LOGICAL_V1,0100
         .equ    CTX_PC,020
         .equ    CTX_KSP,021
         .equ    CTX_M_USER_SP,022
@@ -114,6 +115,7 @@
         .globl  mach_pi_restore
         .globl  proc_exit_finish
         .globl  mach_kernel_sp
+        .globl  mach_stack_state_v1
         .globl  mach_user_sp
         .globl  mach_syscall_save
         .globl  file_table
@@ -4034,6 +4036,8 @@ proc_restore_pi_common:
 proc_restore_user_tail:
         move    1,CTX_PC(2)
         movem   1,pdp10_pi_level6
+        movei   1,PI6_SAVED_LOGICAL_V1
+        iorm    1,mach_stack_state_v1  ; selected return uses logical AC17
         move    1,CTX_KSP(2)
         movem   1,mach_kernel_sp
         pushj   17,vm_activate_current
@@ -4047,6 +4051,8 @@ proc_restore_user_tail:
 proc_restore_kernel_tail:
         move    1,CTX_PC(2)
         movem   1,pdp10_pi_level6
+        movei   1,PI6_SAVED_LOGICAL_V1
+        andcam  1,mach_stack_state_v1  ; selected return is physical
         setzm   CTX_PC(2)
         move    1,CTX_M_USER_SP(2)
         movem   1,mach_user_sp
@@ -4094,6 +4100,8 @@ proc_restore_idle:
         setzm   file_table
         movei   1,proc_idle_loop
         movem   1,pdp10_pi_level6
+        movei   1,PI6_SAVED_LOGICAL_V1
+        andcam  1,mach_stack_state_v1
         move    1,mach_kernel_stack_base
         movem   1,pdp10_pi_sp_save+012
         movem   1,mach_kernel_sp
@@ -4111,6 +4119,15 @@ proc_sched_pi_resched:
         coni    0004,1
         trne    1,000400               ; CONI PI: PIH level 7 = bit 0400
         popj    17,
+        ; A logical AC17 with an executive saved PC is an unfinished
+        ; user/kernel transition, not a suspendable kernel continuation.
+        move    1,mach_stack_state_v1
+        trnn    1,PI6_SAVED_LOGICAL_V1
+        jrst    proc_sched_resched_safe_v1
+        move    1,pdp10_pi_level6
+        tlnn    1,010000
+        popj    17,
+proc_sched_resched_safe_v1:
         move    1,proc_current_slot
         jumpn   1,proc_sched_resched_save
         ; Slot 0 is also used while KINIT still owns the bootstrap executive
@@ -4225,6 +4242,9 @@ proc_sched_timer_save_user:
 proc_sched_tick_fast_return:
         popj    17,
 proc_sched_exec_tick:
+        move    1,mach_stack_state_v1
+        trne    1,PI6_SAVED_LOGICAL_V1
+        popj    17,                    ; do not suspend a stack transition
         move    1,proc_current_slot
         jumpe   1,proc_sched_select
         pushj   17,proc_slot_ptr

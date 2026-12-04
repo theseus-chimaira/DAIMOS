@@ -461,7 +461,7 @@ ${BUILD}/proc_swap.s: ${VM_SWAP_C} ${DAIMOS_VM_SWAP_SOURCE} ${DAIMOS_VM_BACKING_
 	    ${INCLUDES} -S ${VM_SWAP_C} -o $@.c
 	{ cat $@.c; printf '%s\n' '.equ PROC_SWAP_TEXT_SHIFT,026' \
 	  '.equ PROC_SWAP_TEXT_MASK,037777' '.equ PROC_SWAP_MOUNT_SHIFT,022' \
-	  '.equ PROC_SWAP_BACKING_OFFSET,0406' '.equ EXEC_DXR_F_COMPRESSED,0100000' \
+	  '.equ PROC_SWAP_BACKING_OFFSET,0506' '.equ EXEC_DXR_F_COMPRESSED,0100000' \
 	  '.equ EXEC_USER_ORIGIN,020'; \
 	  cat ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s; } > $@
 	rm -f $@.c

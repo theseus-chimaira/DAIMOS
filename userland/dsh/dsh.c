@@ -673,7 +673,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                         if (capture && u_text_sink_attach(1) != 0)
                                 return DSH_ERROR;
                         rc = dsh_execute_line(&dsh_main_state,
-                            &dsh_input_line);
+                            &dsh_input_line, &script_workspace);
                         if (capture && u_text_sink_detach() != 0)
                                 return DSH_ERROR;
                         return dsh_main_state.exit_requested ?

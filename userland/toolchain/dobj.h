@@ -33,6 +33,7 @@ struct nd_obj {
         kword_t symbol_off;
         kword_t reloc_off;
         kword_t object_words;
+        unsigned int unordered; /* Bit per section with decreasing offsets. */
 };
 
 struct nd_symbol {

@@ -20,6 +20,7 @@
         .globl mach_return_to_kernel_request
         .globl exec_native_syscall
         .globl mach_kernel_sp
+        .globl mach_stack_state_v1
         .globl proc_deferred_term_check_v926
         .globl proc_fatal_close_current_v879
         .globl file_table
@@ -38,6 +39,7 @@ mach_unassigned_save:
         jrst .-1
 mach_unassigned_user:
         move 17,mach_kernel_sp
+        sos mach_stack_state_v1       ; physical stack now selected
         movei 1,0400001
         jrst proc_fatal_close_current_v879
         .endif
@@ -63,6 +65,7 @@ mach_syscall:
         subi 5,040
         movem 17,mach_user_sp
         move 17,mach_kernel_sp
+        sos mach_stack_state_v1       ; clear logical ownership after switch
         ; A malformed monitor trap must never index the packed native
         ; dispatcher outside its 040..077 opcode range.  In particular,
         ; opcode zero would otherwise use a negative table index and XCT
@@ -85,6 +88,9 @@ mach_syscall:
         ; a deferred fatal event here, never on a foreign executive stack.
         pushj 17,proc_deferred_term_check_v926
 
+        ; The private stack is empty at this boundary. Mark it logical
+        ; before restoring AC17 so an intervening PI uses mach_kernel_sp.
+        aos mach_stack_state_v1
         move 17,mach_user_sp
         jrst 2,@mach_syscall_save
 

@@ -49,7 +49,7 @@ static int dsh_s6_same(const struct dsh_s6 *a, const struct dsh_s6 *b);
 static void dsh_s6_swap(struct dsh_s6 *a, struct dsh_s6 *b);
 static int dsh_s6_from_text(struct dsh_s6 *s, const char *text);
 static int dsh_wild_match(const struct dsh_s6 *value,
-    const struct dsh_s6 *pattern, kword_t quote_mask);
+    const struct dsh_s6 *pattern, const struct dsh_mask *quote_mask);
 static int dsh_job_store(struct dsh_state *st, unsigned int pgrp,
     unsigned int last_pid, unsigned int remaining, unsigned int status,
     unsigned int state, unsigned int tty_mode, const struct dsh_s6 *command);
@@ -993,7 +993,7 @@ dsh_s6_same(const struct dsh_s6 *a, const struct dsh_s6 *b)
  * suppresses wildcard meaning for the corresponding pattern character. */
 static int
 dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
-    kword_t quote_mask)
+    const struct dsh_mask *quote_mask)
 {
         unsigned int vi;
         unsigned int pi;
@@ -1008,13 +1008,13 @@ dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
         while (vi < value->len) {
                 if (pi < pattern->len) {
                         pc = dsh_s6_get(pattern, pi);
-                        if ((quote_mask & ((kword_t)1 << pi)) == 0 &&
+                        if (!dsh_mask_test(quote_mask, pi) &&
                             pc == '*') {
                                 star = pi++;
                                 retry = vi;
                                 continue;
                         }
-                        if (((quote_mask & ((kword_t)1 << pi)) == 0 &&
+                        if ((!dsh_mask_test(quote_mask, pi) &&
                             pc == '?') || pc == dsh_s6_get(value, vi)) {
                                 ++pi;
                                 ++vi;
@@ -1027,16 +1027,16 @@ dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
                 vi = ++retry;
         }
         while (pi < pattern->len && dsh_s6_get(pattern, pi) == '*' &&
-            (quote_mask & ((kword_t)1 << pi)) == 0)
+            !dsh_mask_test(quote_mask, pi))
                 ++pi;
         return pi == pattern->len;
 }
 
 static int
 dsh_alias_expand(struct dsh_state *st, struct dsh_s6 *argv,
-    kword_t *quote_masks, unsigned int *argcp)
+    struct dsh_mask *quote_masks, unsigned int *argcp,
+    struct dsh_s6 *repl)
 {
-        struct dsh_s6 repl[DSH_MAX_ARGS];
         unsigned int replc;
         unsigned int rest;
         unsigned int i;
@@ -1080,7 +1080,7 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_s6 *argv,
         }
         for (i = 0U; i < replc; ++i) {
                 (void)dsh_s6_copy(&argv[i], &repl[i]);
-                quote_masks[i] = 0;
+                dsh_mask_clear(&quote_masks[i]);
         }
         *argcp += replc - 1U;
         return 0;
@@ -1101,7 +1101,7 @@ dsh_alias_needed(const struct dsh_state *st, const struct dsh_s6 *command)
 }
 
 static int
-dsh_has_wild(const struct dsh_s6 *s, kword_t quote_mask)
+dsh_has_wild(const struct dsh_s6 *s, const struct dsh_mask *quote_mask)
 {
         unsigned int i;
         int ch;
@@ -1109,7 +1109,7 @@ dsh_has_wild(const struct dsh_s6 *s, kword_t quote_mask)
         for (i = 0U; i < s->len; ++i) {
                 ch = dsh_s6_get(s, i);
                 if ((ch == '*' || ch == '?') &&
-                    (quote_mask & ((kword_t)1 << i)) == 0)
+                    !dsh_mask_test(quote_mask, i))
                         return 1;
         }
         return 0;
@@ -1121,10 +1121,8 @@ dsh_path_join(struct dsh_s6 *out, const struct dsh_s6 *prefix,
 {
         unsigned int i;
 
-        dsh_s6_clear(out);
-        for (i = 0U; i < prefix->len; ++i)
-                if (dsh_s6_append(out, dsh_s6_get(prefix, i)) != 0)
-                        return -1;
+        if (out != prefix)
+                *out = *prefix;
         if (prefix->len != 0U &&
             !(prefix->len == 1U && dsh_s6_get(prefix, 0U) == '/') &&
             dsh_s6_append(out, '/') != 0)
@@ -1136,7 +1134,7 @@ dsh_path_join(struct dsh_s6 *out, const struct dsh_s6 *prefix,
 }
 
 static int
-dsh_glob_walk(const struct dsh_s6 *pattern, kword_t quote_mask,
+dsh_glob_walk(const struct dsh_s6 *pattern, const struct dsh_mask *quote_mask,
     unsigned int pos, const struct dsh_s6 *prefix, int saw_wild,
     struct dsh_s6 *out, unsigned int max_out, unsigned int *countp)
 {
@@ -1146,13 +1144,16 @@ dsh_glob_walk(const struct dsh_s6 *pattern, kword_t quote_mask,
         struct dsh_s6 dir;
         struct vfs_dirent ent;
         struct vfs_stat stbuf;
-        kword_t component_mask;
+        struct dsh_mask component_mask;
         kword_t record[U_PATH_WORDS];
         unsigned int bit;
         int wildcard;
         int fd;
         int rc;
 
+        dir = *prefix;
+        prefix = &dir;
+next_component:
         while (pos < pattern->len && dsh_s6_get(pattern, pos) == '/')
                 ++pos;
         if (pos >= pattern->len) {
@@ -1170,33 +1171,30 @@ dsh_glob_walk(const struct dsh_s6 *pattern, kword_t quote_mask,
         }
 
         dsh_s6_clear(&component);
-        component_mask = 0;
+        dsh_mask_clear(&component_mask);
         bit = 0U;
         while (pos < pattern->len && dsh_s6_get(pattern, pos) != '/') {
                 if (dsh_s6_append(&component,
                     dsh_s6_get(pattern, pos)) != 0)
                         return -1;
-                if ((quote_mask & ((kword_t)1 << pos)) != 0)
-                        component_mask |= (kword_t)1 << bit;
+                if (dsh_mask_test(quote_mask, pos))
+                        dsh_mask_set(&component_mask, bit);
                 ++bit;
                 ++pos;
         }
-        wildcard = dsh_has_wild(&component, component_mask);
+        wildcard = dsh_has_wild(&component, &component_mask);
         if (!wildcard) {
-                if (dsh_path_join(&next, prefix, &component) != 0)
+                if (dsh_path_join(&dir, &dir, &component) != 0)
                         return -1;
-                return dsh_glob_walk(pattern, quote_mask, pos, &next,
-                    saw_wild, out, max_out, countp);
+                goto next_component;
         }
 
         if (prefix->len == 0U) {
-                dsh_s6_clear(&dir);
-                if (dsh_s6_append(&dir, '.') != 0)
+                dsh_s6_clear(&next);
+                if (dsh_s6_append(&next, '.') != 0 ||
+                    dsh_s6_pack(&next, record, U_PATH_WORDS) != 0)
                         return -1;
-        } else if (dsh_s6_copy(&dir, prefix) != 0) {
-                return -1;
-        }
-        if (dsh_s6_pack(&dir, record, U_PATH_WORDS) != 0)
+        } else if (dsh_s6_pack(prefix, record, U_PATH_WORDS) != 0)
                 return 0;
         fd = dsys_open(record, SYS_O_RDONLY);
         if (fd < 0)
@@ -1208,7 +1206,7 @@ dsh_glob_walk(const struct dsh_s6 *pattern, kword_t quote_mask,
                 if (u_s6_from_dirent(record, U_PATH_WORDS, &ent) != 0 ||
                     dsh_s6_from_counted(&name, record) != 0)
                         continue;
-                if (!dsh_wild_match(&name, &component, component_mask))
+                if (!dsh_wild_match(&name, &component, &component_mask))
                         continue;
                 if (dsh_path_join(&next, prefix, &name) != 0 ||
                     dsh_glob_walk(pattern, quote_mask, pos, &next, 1,
@@ -1222,10 +1220,9 @@ dsh_glob_walk(const struct dsh_s6 *pattern, kword_t quote_mask,
 }
 
 static int
-dsh_glob_argv(struct dsh_s6 *argv, kword_t *quote_masks,
-    unsigned int *argcp)
+dsh_glob_argv(struct dsh_s6 *argv, struct dsh_mask *quote_masks,
+    unsigned int *argcp, struct dsh_s6 *expanded)
 {
-        struct dsh_s6 expanded[DSH_MAX_ARGS];
         struct dsh_s6 prefix;
         unsigned int outc;
         unsigned int matches;
@@ -1234,7 +1231,7 @@ dsh_glob_argv(struct dsh_s6 *argv, kword_t *quote_masks,
 
         outc = 0U;
         for (i = 0U; i < *argcp; ++i) {
-                if (!dsh_has_wild(&argv[i], quote_masks[i])) {
+                if (!dsh_has_wild(&argv[i], &quote_masks[i])) {
                         if (outc >= DSH_MAX_ARGS ||
                             dsh_s6_copy(&expanded[outc], &argv[i]) != 0)
                                 return -1;
@@ -1249,7 +1246,7 @@ dsh_glob_argv(struct dsh_s6 *argv, kword_t *quote_masks,
                         j = 1U;
                 }
                 matches = outc;
-                if (dsh_glob_walk(&argv[i], quote_masks[i], j, &prefix, 0,
+                if (dsh_glob_walk(&argv[i], &quote_masks[i], j, &prefix, 0,
                     expanded, DSH_MAX_ARGS, &outc) != 0)
                         return -1;
                 if (outc == matches) {
@@ -1262,7 +1259,7 @@ dsh_glob_argv(struct dsh_s6 *argv, kword_t *quote_masks,
         for (i = 0U; i < outc; ++i) {
                 if (dsh_s6_copy(&argv[i], &expanded[i]) != 0)
                         return -1;
-                quote_masks[i] = 0;
+                dsh_mask_clear(&quote_masks[i]);
         }
         *argcp = outc;
         return 0;
@@ -1391,7 +1388,7 @@ dsh_capture_subst(struct dsh_state *st, const struct dsh_s6 *command,
         struct u_text_reader reader;
         struct dsh_s6 path;
         struct dsh_s6 argv[3];
-        kword_t rec[DSH_S6_MAX_CHARS / 6U + 1U];
+        kword_t rec[DSH_REC_WORDS];
         kword_t pair;
         kword_t status;
         unsigned int used;
@@ -1426,7 +1423,7 @@ dsh_capture_subst(struct dsh_state *st, const struct dsh_s6 *command,
         trim = 0U;
         (void)u_text_open_fd(&reader, readfd);
         while ((n = u_text_gets6(&reader, rec,
-            DSH_S6_MAX_CHARS / 6U + 1U)) >= 0) {
+            DSH_REC_WORDS)) >= 0) {
                 unsigned int i;
 
                 while (trim != 0U) {
@@ -1464,8 +1461,9 @@ static int
 dsh_expand_node_argv(struct dsh_state *st, const struct dsh_node *n,
     struct dsh_s6 *argv, unsigned int *argcp)
 {
-        kword_t quote_masks[DSH_MAX_ARGS];
-        int need_glob;
+        struct dsh_mask quote_masks[DSH_MAX_ARGS];
+        struct dsh_s6 *scratch;
+        int rc;
         unsigned int i;
 
         if (n->argc > DSH_MAX_ARGS)
@@ -1476,25 +1474,38 @@ dsh_expand_node_argv(struct dsh_state *st, const struct dsh_node *n,
                         if (dsh_capture_subst(st, &n->words[i],
                             &argv[i]) != 0)
                                 return -1;
-                        quote_masks[i] = 0;
+                        dsh_mask_clear(&quote_masks[i]);
                 } else if (dsh_expand_quoted(st, &n->words[i],
-                    n->literal_mask[i], n->quote_mask[i], &argv[i],
+                    &n->literal_mask[i], &n->quote_mask[i], &argv[i],
                     &quote_masks[i]) != 0)
                         return -1;
         }
         *argcp = n->argc;
-        if (*argcp != 0U && dsh_alias_needed(st, &argv[0]) &&
-            dsh_alias_expand(st, argv, quote_masks, argcp) != 0)
-                return -1;
-        need_glob = 0;
-        for (i = 0U; i < *argcp; ++i)
-                if (dsh_has_wild(&argv[i], quote_masks[i])) {
-                        need_glob = 1;
-                        break;
-                }
-        if (!need_glob)
-                return 0;
-        return dsh_glob_argv(argv, quote_masks, argcp);
+        scratch = 0;
+        rc = 0;
+        if (*argcp != 0U && dsh_alias_needed(st, &argv[0])) {
+                scratch = (struct dsh_s6 *)dsh_heap_alloc(
+                    DSH_MAX_ARGS * sizeof(*scratch) / sizeof(kword_t));
+                if (scratch == 0)
+                        return -1;
+                rc = dsh_alias_expand(st, argv, quote_masks, argcp, scratch);
+                if (rc != 0)
+                        goto done;
+        }
+        for (i = 0U; i < *argcp; ++i) {
+                if (!dsh_has_wild(&argv[i], &quote_masks[i]))
+                        continue;
+                if (scratch == 0)
+                        scratch = (struct dsh_s6 *)dsh_heap_alloc(
+                            DSH_MAX_ARGS * sizeof(*scratch) / sizeof(kword_t));
+                if (scratch == 0)
+                        return -1;
+                rc = dsh_glob_argv(argv, quote_masks, argcp, scratch);
+                break;
+        }
+done:
+        dsh_heap_free((kword_t *)scratch);
+        return rc;
 }
 
 static int
@@ -1568,7 +1579,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, const struct dsh_node *n,
 /* The common case needs no more than four argument records.  Keeping the
  * large expansion arena out of the nested evaluator's frame prevents a
  * deeply nested SOURCE/function command from exhausting the PDP-6 stack.
- * Alias and wildcard expansion retain the full 20-argument fallback. */
+ * Alias and wildcard expansion retain the full RUN argument fallback. */
 static int
 dsh_exec_simple_large(struct dsh_state *st, const struct dsh_node *n,
     int basein, int baseout, int launch_only, unsigned int pgrp_mode,
@@ -1604,16 +1615,16 @@ dsh_exec_simple_small(struct dsh_state *st, const struct dsh_node *n,
     unsigned int pgrp, int *pidp)
 {
         struct dsh_s6 argv[4];
-        kword_t quote;
+        struct dsh_mask quote;
         unsigned int i;
 
         if (n->argc > 4U || (n->flags & DSH_SUBST_ARG) != 0U)
                 return DSH_SIMPLE_LARGE_NEEDED;
         for (i = 0U; i < n->argc; ++i) {
-                if (dsh_expand_quoted(st, &n->words[i], n->literal_mask[i],
-                    n->quote_mask[i], &argv[i], &quote) != 0)
+                if (dsh_expand_quoted(st, &n->words[i], &n->literal_mask[i],
+                    &n->quote_mask[i], &argv[i], &quote) != 0)
                         return DSH_ERROR;
-                if (dsh_has_wild(&argv[i], quote))
+                if (dsh_has_wild(&argv[i], &quote))
                         return DSH_SIMPLE_LARGE_NEEDED;
         }
         if (n->argc != 0U && dsh_alias_needed(st, &argv[0]))
@@ -2107,7 +2118,7 @@ dsh_emit_record(struct dsh_emit *out)
  * suppressed.  Empty words are explicitly quoted. */
 static int
 dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
-    kword_t literal_mask, kword_t quote_mask)
+    const struct dsh_mask *literal_mask, const struct dsh_mask *quote_mask)
 {
         unsigned int i;
         int quoted;
@@ -2118,7 +2129,7 @@ dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
         quoted = 0;
         for (i = 0U; i < word->len; ++i) {
                 ch = dsh_s6_get(word, i);
-                if ((literal_mask & ((kword_t)1 << i)) != 0) {
+                if (dsh_mask_test(literal_mask, i)) {
                         if (quoted) {
                                 if (dsh_emit_char(out, '"') != 0)
                                         return -1;
@@ -2129,7 +2140,7 @@ dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
                                 return -1;
                         continue;
                 }
-                if ((quote_mask & ((kword_t)1 << i)) != 0) {
+                if (dsh_mask_test(quote_mask, i)) {
                         if (!quoted) {
                                 if (dsh_emit_char(out, '"') != 0)
                                         return -1;
@@ -2188,8 +2199,8 @@ dsh_emit_simple(struct dsh_emit *out, const struct dsh_node *n)
         for (i = 0U; i < n->argc; ++i) {
                 if (i != 0U && dsh_emit_char(out, ' ') != 0)
                         return -1;
-                if (dsh_emit_word(out, &n->words[i], n->literal_mask[i],
-                    n->quote_mask[i]) != 0)
+                if (dsh_emit_word(out, &n->words[i], &n->literal_mask[i],
+                    &n->quote_mask[i]) != 0)
                         return -1;
         }
         if ((n->flags & DSH_REDIR_IN) != 0U) {
@@ -2215,8 +2226,8 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
         unsigned int i;
 
         if (dsh_emit_text(out, "CASE ") != 0 ||
-            dsh_emit_word(out, &n->words[0], n->literal_mask[0],
-            n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN ") != 0)
+            dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
+            &n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN ") != 0)
                 return -1;
         index = n->left;
         while (index != DSH_NONE) {
@@ -2228,7 +2239,7 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
                         if (i != 0U && dsh_emit_char(out, ' ') != 0)
                                 return -1;
                         if (dsh_emit_word(out, &arm->words[i],
-                            arm->literal_mask[i], arm->quote_mask[i]) != 0)
+                            &arm->literal_mask[i], &arm->quote_mask[i]) != 0)
                                 return -1;
                 }
                 if (dsh_emit_text(out, " DO ") != 0 ||
@@ -2288,13 +2299,13 @@ dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
                 return dsh_emit_text(out, " FI");
         case DSH_N_FOR:
                 if (dsh_emit_text(out, "FOR ") != 0 ||
-                    dsh_emit_word(out, &n->words[0], n->literal_mask[0],
-                    n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN") != 0)
+                    dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
+                    &n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN") != 0)
                         return -1;
                 for (i = 1U; i < n->argc; ++i)
                         if (dsh_emit_char(out, ' ') != 0 ||
                             dsh_emit_word(out, &n->words[i],
-                            n->literal_mask[i], n->quote_mask[i]) != 0)
+                            &n->literal_mask[i], &n->quote_mask[i]) != 0)
                                 return -1;
                 if (dsh_emit_text(out, " DO ") != 0 ||
                     dsh_emit_node(out, nodes, n->left) != 0)
@@ -2318,8 +2329,8 @@ dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
                 return dsh_emit_text(out, " END");
         case DSH_N_DEF:
                 if (dsh_emit_text(out, "DEF ") != 0 ||
-                    dsh_emit_word(out, &n->words[0], n->literal_mask[0],
-                    n->quote_mask[0]) != 0 || dsh_emit_text(out, " DO ") != 0 ||
+                    dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
+                    &n->quote_mask[0]) != 0 || dsh_emit_text(out, " DO ") != 0 ||
                     dsh_emit_node(out, nodes, n->left) != 0)
                         return -1;
                 return dsh_emit_text(out, " DONE");
@@ -2573,7 +2584,7 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
         const struct dsh_node *n;
         struct dsh_s6 value;
         struct dsh_s6 pattern;
-        kword_t pattern_quote;
+        struct dsh_mask pattern_quote;
         unsigned int arm;
         unsigned int i;
         int status;
@@ -2617,7 +2628,7 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                 status = 0;
                 for (i = 1U; i < n->argc; ++i) {
                         if (dsh_expand_mask(st, &n->words[i],
-                            n->literal_mask[i], &value) != 0 ||
+                            &n->literal_mask[i], &value) != 0 ||
                             dsh_var_set(st, &n->words[0], &value, 0) != 0)
                                 return DSH_ERROR;
                         status = dsh_exec_node(st, nodes, n->left);
@@ -2632,7 +2643,7 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
         case DSH_N_CASE:
                 if (n->argc != 1U ||
                     dsh_expand_mask(st, &n->words[0],
-                    n->literal_mask[0], &value) != 0)
+                    &n->literal_mask[0], &value) != 0)
                         return DSH_ERROR;
                 arm = n->left;
                 while (arm != DSH_NONE) {
@@ -2643,11 +2654,11 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                                 return DSH_ERROR;
                         for (i = 0U; i < a->argc; ++i) {
                                 if (dsh_expand_quoted(st, &a->words[i],
-                                    a->literal_mask[i], a->quote_mask[i],
+                                    &a->literal_mask[i], &a->quote_mask[i],
                                     &pattern, &pattern_quote) != 0)
                                         return DSH_ERROR;
                                 if (dsh_wild_match(&value, &pattern,
-                                    pattern_quote))
+                                    &pattern_quote))
                                         return dsh_exec_node(st, nodes,
                                             a->left);
                         }
@@ -2726,17 +2737,11 @@ dsh_script_depth(struct dsh_script *script, const struct dsh_token *tokens,
 void
 dsh_script_init(struct dsh_script *script)
 {
-        kword_t *words;
-        unsigned int i;
-
         if (script == 0)
                 return;
-        /* Every token field is word-sized on PDP-6, including the SIXBIT
-         * record.  Zero the complete workspace instead of clearing each
-         * token by a separate nested call. */
-        words = (kword_t *)script;
-        for (i = 0U; i < sizeof(*script) / sizeof(*words); ++i)
-                words[i] = 0;
+        /* Lexer initializes each token before use. Unused slots are dead. */
+        script->ntokens = 0U;
+        script->depth = 0U;
 }
 
 static int
@@ -2859,64 +2864,23 @@ dsh_script_finish(struct dsh_state *st, struct dsh_script *script,
         return dsh_script_execute(st, script, status);
 }
 
+/* -C and -S share the interactive script's one token arena and the
+ * same AST allocator. No second 32-token array on the user stack. */
 int
-dsh_execute_line(struct dsh_state *st, const struct dsh_line *line)
+dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
+    struct dsh_script *script)
 {
-        struct dsh_node *arena;
-        unsigned int base;
-        unsigned int root;
-    unsigned int used;
-    unsigned int capacity;
-    unsigned int remaining;
-    int inline_arena;
-        int errpos;
         int status;
         int rc;
 
-        base = dsh_nodes_active;
-        if (base >= DSH_PARSE_MAX_NODES)
-                return DSH_ERROR;
-        remaining = DSH_PARSE_MAX_NODES - base;
-        capacity = 1U;
-        for (;;) {
-                inline_arena = (capacity == 1U && !dsh_inline_busy);
-                if (inline_arena) {
-                        arena = &dsh_inline_node;
-                        dsh_inline_busy = 1U;
-                } else {
-                        arena = (struct dsh_node *)dsh_heap_alloc(
-                            (unsigned int)(capacity * sizeof(struct dsh_node) /
-                            sizeof(kword_t)));
-                }
-                if (arena == 0)
-                        return DSH_ERROR;
-                rc = dsh_parse_s6_line(line, arena, capacity,
-                    &root, &used, &errpos);
-                if (rc != DSH_E_OVERFLOW || capacity == remaining)
-                        break;
-                if (inline_arena)
-                        dsh_inline_busy = 0U;
-                else
-                        dsh_heap_free((kword_t *)arena);
-                capacity = capacity * 2U;
-                if (capacity > remaining)
-                        capacity = remaining;
-        }
-        if (rc != DSH_OK) {
-                if (inline_arena)
-                        dsh_inline_busy = 0U;
-                else
-                        dsh_heap_free((kword_t *)arena);
-                (void)u_puts(2, "DSH: SYNTAX");
-                (void)u_crlf(2);
-                return DSH_ERROR;
-        }
-        dsh_nodes_active = base + used;
-        status = dsh_exec_node(st, arena, root);
-        dsh_nodes_active = base;
-        if (inline_arena)
-                dsh_inline_busy = 0U;
-        else
-                dsh_heap_free((kword_t *)arena);
-        return status;
+        dsh_script_init(script);
+        rc = dsh_lex_s6_line(line, script->tokens, DSH_SCRIPT_MAX_TOKENS,
+            &script->ntokens, 0);
+        if (rc == DSH_OK)
+                rc = dsh_script_execute(st, script, &status);
+        if (rc == DSH_OK)
+                return status;
+        (void)u_puts(2, "DSH: SYNTAX");
+        (void)u_crlf(2);
+        return DSH_ERROR;
 }

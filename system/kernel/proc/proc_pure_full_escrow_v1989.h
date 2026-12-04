@@ -6,7 +6,7 @@
 /* Staged directory FULL only. While TRANSITION excludes the owner:
  * 067 LH: unchanged source sector, both kind bits, retry tag.
  *     RH: phase (3 bits), exact encoded length (15 bits).
- * 0407 LH: original APR-aligned BRK floor, plus version bit and
+ * 0507 LH: original APR-aligned BRK floor, plus version bit and
  *          target APR index (8 bits); one reserved bit must be zero.
  *      RH: original current BRK, completely unchanged.
  * The maximum PURE skip is 040000 words (14-bit text + origin).

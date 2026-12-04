@@ -4,7 +4,7 @@
 #include "dsh.h"
 
 #define DSH_PARSE_MAX_NODES     16U
-#define DSH_PARSE_MAX_WORDS     20U
+#define DSH_PARSE_MAX_WORDS     DSH_MAX_ARGS
 
 #define DSH_N_EMPTY              0
 #define DSH_N_SIMPLE             1
@@ -63,8 +63,8 @@ struct dsh_node {
         struct dsh_s6 redir_in;
         struct dsh_s6 redir_out;
         struct dsh_s6 words[DSH_PARSE_MAX_WORDS];
-        kword_t literal_mask[DSH_PARSE_MAX_WORDS];
-        kword_t quote_mask[DSH_PARSE_MAX_WORDS];
+        struct dsh_mask literal_mask[DSH_PARSE_MAX_WORDS];
+        struct dsh_mask quote_mask[DSH_PARSE_MAX_WORDS];
 };
 
 void    dsh_node_clear(struct dsh_node *n);
@@ -77,12 +77,5 @@ int     dsh_parse_tokens(const struct dsh_token *tokens,
             unsigned int ntokens, struct dsh_node *nodes,
             unsigned int max_nodes, unsigned int *root,
             unsigned int *used);
-int     dsh_parse_s6_line_diag(const struct dsh_line *line,
-            struct dsh_node *nodes, unsigned int max_nodes,
-            unsigned int *root, unsigned int *used, int *errpos,
-            struct dsh_parse_diag *diag);
-int     dsh_parse_s6_line(const struct dsh_line *line,
-            struct dsh_node *nodes, unsigned int max_nodes,
-            unsigned int *root, unsigned int *used, int *errpos);
 
 #endif /* DAIMON_DSH_PARSE_H */

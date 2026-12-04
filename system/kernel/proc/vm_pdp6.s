@@ -45,6 +45,7 @@
         .globl  proc_slot_ptr
         .globl  proc_record_kernel_sp
         .globl  mach_kernel_sp
+        .globl  mach_stack_state_v1
         .globl  kret_zero
 
 /**
@@ -144,7 +145,7 @@ vm_space_brk_current:
         hlrz    13,1(11)                ; old allocated words
         jumpe   13,vm_brk_fail
         hlrz    12,(11)                 ; stable u-area base
-        move    4,0407(12)              ; PROC_BRK_OFFSET: floor,,current
+        move    4,0507(12)              ; PROC_BRK_OFFSET: floor,,current
         hlrz    5,4
         movem   5,-005(17)
         jumpn   10,vm_brk_set
@@ -179,7 +180,7 @@ vm_brk_set:
 vm_brk_publish_only:
         hrlz    4,-005(17)
         hrr     4,10
-        movem   4,0407(12)
+        movem   4,0507(12)
         move    1,10
         jrst    vm_brk_return
 
@@ -415,7 +416,7 @@ vm_brk_commit:
         movem   4,1(11)
         hrlz    5,-005(17)
         hrr     5,10
-        movem   5,0407(12)
+        movem   5,0507(12)
 
         ; Prepare caller-visible result, APR word, and prior PI state in AC1-3.
         move    1,10
@@ -999,6 +1000,7 @@ vm_enter_initial_user_start:
 
         move 7,2
         setzi 16,0
+        aos mach_stack_state_v1       ; before publishing logical AC17
         move 17,3
         move 1,4
         move 2,5
@@ -1029,13 +1031,13 @@ proc_exec_enter:
         pushj 17,vm_activate_current
         move 1,proc_current_ptr
         hlrz 5,(1)                  ; stable u-area base
-        move 17,5
-        addi 17,070                 ; PROC_USTACK_BASE
+        movei 17,070(5)              ; atomic PROC_USTACK_BASE selection
         movem 17,000021(5)
         movem 17,mach_kernel_sp
         setz 0,
         move 1,010
         move 2,011
         move 3,012
+        aos mach_stack_state_v1       ; empty kernel stack, then user AC17
         move 17,6
         jrst 1,(7)

@@ -937,7 +937,7 @@ $(SWAP_MRES_OBJ_V481): $(BUILD)/proc_swap_mres_v481.dobj $(BUILD)/backstore_mres
 $(BUILD)/pure-terminal-v1666.dobj: $(KERNEL_DIR)/$(DAIMOS_VM_PURE_DETACH_SOURCE) | $(BUILD)
 	{ printf '%s\n' '.equ PROC_SWAP_TEXT_SHIFT,026' \
 	  '.equ PROC_SWAP_TEXT_MASK,037777' \
-	  '.equ PROC_SWAP_BACKING_OFFSET,0406' \
+	  '.equ PROC_SWAP_BACKING_OFFSET,0506' \
 	  '.equ EXEC_USER_ORIGIN,020'; \
 	  cat $<; } > $(BUILD)/pure-terminal-v1666.s
 	$(DAS) $(DASFLAGS) -C -O $@ $(BUILD)/pure-terminal-v1666.s
