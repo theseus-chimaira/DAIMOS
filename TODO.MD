@@ -1,3 +1,14 @@
+## Verification policy (2026-12-04)
+
+Physical PDP-6/PDP-10 hardware is unavailable. Physical-hardware
+verification, testing, timing measurement and calibration are not
+project acceptance steps for any processor. Use documentation,
+emulator/device models, independent software oracles and focused
+regressions. Historical references to physical hardware tests are
+superseded as requirements; they remain evidence limitations, not
+open tasks. Real guest/device-model execution and injected error
+coverage remain required where specified, not physical equipment.
+
 # RAW PURE Git histories consolidated on main v1809
 
 The RAW PURE and testkit histories are now fast-forwarded to
