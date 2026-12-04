@@ -1,3 +1,17 @@
+## 2026-12-04: Gen2 self-hosting completion evidence reconciled
+
+Gen2 CLOSED. The successful Dec 3 recovery report at
+HOME/tmp/daimos-native-kcc-gen2-resume-v1.lZS2vy/report.md and
+run/results.tsv records 169/169 PASS, all five Gen1/Gen2 DXRs and all
+60 assembly outputs identical. The prior v51 open status below was
+stale. KCC a4d8d2b committed the existing compiler fixes; all six
+changed C files re-encode byte-identically to the frozen staged Gen2
+sources. The current native DAIMOS.MK differs in order-only directory
+prerequisites and comments; every recipe command is identical. No new
+C-source change or self-host rerun is required merely for consolidation.
+This verifies source equivalence of the six changed units, not a fresh
+build of all current DAIMOS inputs. Evidence HOME/tmp/pdp6-transition-v53.orhikvYg.
+
 ## 2026-12-04: repository consolidation and native bootstrap checkpoint
 
 Retain the native source fixes and testkit diagnostics recorded below.
