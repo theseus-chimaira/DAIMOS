@@ -113,6 +113,8 @@ static void dump_header(const struct dobj_object *obj)
     printf("sections: text=%lu data=%lu bss=%lu symbols=%lu relocs=%lu\n",
            obj->text_words, obj->data_words, obj->bss_words,
            obj->symbol_count, obj->reloc_count);
+    if (obj->integer_abi != DOBJ_ABI_UNSPECIFIED)
+        printf("integer ABI: %d\n", obj->integer_abi);
     if (obj->data_words >= 3UL &&
         word_equal(obj->data[0], sixbit_word("MRES1 "))) {
         unsigned long initialized = obj->data[1].lh & HALF_MASK;

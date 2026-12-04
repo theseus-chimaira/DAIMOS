@@ -54,6 +54,7 @@ struct global_def {
 };
 
 struct linker {
+    int integer_abi;
     unsigned long image_base;
     int extended;
     unsigned long extended_bases[4];
@@ -182,6 +183,17 @@ static struct dobj_word sixbit_word(const char *s)
 static int add_object(struct linker *l, struct dobj_object *obj,
                       const char *source_name)
 {
+    /* Check every selected root and archive member before relocation. */
+    if (obj->integer_abi != DOBJ_ABI_UNSPECIFIED) {
+        if (l->integer_abi != DOBJ_ABI_UNSPECIFIED &&
+            l->integer_abi != obj->integer_abi) {
+            fprintf(stderr, "dlink: integer ABI mismatch: expected %d, got %d (%s)\n",
+                    l->integer_abi, obj->integer_abi,
+                    source_name != NULL ? source_name : "archive member");
+            return -1;
+        }
+        l->integer_abi = obj->integer_abi;
+    }
     if (!l->extended && obj->format == DOBJ_FORMAT_ADDR30) {
         fprintf(stderr, "dlink: DOBJ2 requires --extended\n");
         return -1;
@@ -574,6 +586,7 @@ static int try_extract(struct linker *l, const char *name)
             return -1;
         }
         if (add_object(l, &obj, NULL) != 0) {
+            fprintf(stderr, "dlink: archive member for %s rejected\n", name);
             dobj_free(&obj);
             return -1;
         }
@@ -1439,6 +1452,7 @@ static int write_mres_object(const char *name, const char *package_symbol,
         return -1;
     }
     memset(&out, 0, sizeof(out));
+    out.integer_abi = l->integer_abi;
     out.data_words = pw;
     out.data = (struct dobj_word *)calloc((size_t)pw, sizeof(*out.data));
     out.symbol_count = 1UL;
@@ -1579,8 +1593,8 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
-                    "       dlink --extended text data bss -o out.p10x [-M map] inputs...\n");
+    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+                    "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
 
 int main(int argc, char **argv)
@@ -1638,6 +1652,16 @@ int main(int argc, char **argv)
             }
             l.extended = 1;
             first += 4;
+        } else if (strcmp(argv[first], "--integer-abi=71") == 0 ||
+                   strcmp(argv[first], "--integer-abi=72") == 0) {
+            int abi = strcmp(argv[first], "--integer-abi=72") == 0 ?
+                      DOBJ_ABI_RAW72 : DOBJ_ABI_NATIVE71;
+            if (l.integer_abi != DOBJ_ABI_UNSPECIFIED && l.integer_abi != abi) {
+                fprintf(stderr, "dlink: conflicting integer ABI options\n");
+                return 1;
+            }
+            l.integer_abi = abi;
+            first++;
         } else if (strcmp(argv[first], "--pure") == 0) {
             purity_request = PURITY_PURE;
             first++;

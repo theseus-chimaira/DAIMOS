@@ -48,7 +48,13 @@ struct dobj_reloc {
     struct dobj_word addend;
 };
 
+/* A-suffixed DOBJ variants carry integer ABI in header word 3 RH. */
+#define DOBJ_ABI_UNSPECIFIED 0
+#define DOBJ_ABI_NATIVE71 71
+#define DOBJ_ABI_RAW72 72
+
 struct dobj_object {
+    int integer_abi;
     int format; /* 0: DOBJ1; 2: DOBJ2; 3: DOBJ3 */
     unsigned long text_words;
     unsigned long data_words;
