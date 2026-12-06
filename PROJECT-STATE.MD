@@ -1,3 +1,218 @@
+## 2026-12-06: V14 release with corrected KCC
+
+User authorized commit, push and installation of DAS and KCC.
+V14 replaces V11 as the standard native source build. Clean main
+KCC rebuild and regular DAS rebuild match the qualified private
+compiler and V14 DAS/DOVL02 exactly. V14 114/114 SIMH/D6FS,
+51 observed exits; KCC 8/8 corrected aggregate ABI probes.
+Retain 1024 stack words and 15688 direct physical peak.
+Native KCC bootstrap/KGEN and shared runtime libraries are not
+changed by this host compiler release. No TSFS/DTFS test or
+KCORE change. Separate DSH/GCC work excluded.
+
+## 2026-12-06: DAS V12-V14 compact state / startup qualification
+
+V12 final 104/104, 46 observed exits, max 718 stack.
+V13 compact frames/buckets/cache/counters/literal input:
+logical 14634 (-143), 104/104, 46 exits, max stack 727.
+V14 SIXBIT include paths and phase-dead record/line reuse:
+image 2466, BSS 11082, window 10544, tail 273, logical
+14588 (-46 vs V13, -189 vs V12); 15360 VM +328 U-area =
+15688 direct peak. 114/114 SIMH/D6FS, 51 exits, bad=0.
+Ordinary max 726, runtime growth 674. Startup probes with
+0/4/8/12/16 max-length env entries: total stack
+705/782/858/934/1010, growth always 674. Fixed 768 total
+unsafe. Candidate general per-image runtime 704 + actual
+startup yields 14K VM for ordinary command, 15K for long env;
+no new ABI or allocation implemented. Preserve monitorfs/swap
+startup base, VM floor, RUN/EXEC admission and failure semantics.
+Current 1024 unchanged. V11 remains normal while installed KCC
+old; corrected KCC source and V14 review patch preserved.
+No KCORE change, TSFS/DTFS test, shared install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-EXPRESSION-PARSER-20261206-V12.MD,
+DAS-COMPACT-FRAMES-20261206-V13.MD,
+DAS-SIXBIT-PATH-LIFETIME-20261206-V14.MD.
+
+## 2026-12-06: KCC dynamic aggregate ABI fixed; DAS V12 candidate
+
+KCC VLA function aggregate returns used AC17 rather than fixed AC14
+for result slots/hidden argument. Corrected ccgen1/ccgen2 adopted in
+KCC source; eight pinned old failures, eight new -O/-n cases pass.
+Shared installed KCC unchanged; native KGEN/full ABI replay open.
+Documentation: pdp10-doc/TOOLCHAIN/KCC-VLA-AGGREGATE-RETURN-20261206-V1.MD.
+
+DAS V12 fixed private compiler, nonrecursive expression parser,
+fixed-frame evaluator, compact native scratch packing/unpacking
+and direct immutable expression parsing. Candidate-v5/build-v10
+uses window 10528, image 2483, BSS 11254, stack 1024, origin 16:
+14777 logical, VM 15360, direct peak 15688. Max payload 10512.
+Deep expression 18/18, independent 86-value arithmetic 2/2,
+installed regression 21/21, stress 63/63 PASS (final 104/104 total, 46 observed exits).
+FORWARD high-water 718 vs V11 772; deep expressions 568, mixed
+arithmetic 573. All recorded observers bad=0. V11 remains normal
+build pending coordinated KCC installation and V12 deployment. See DAS-EXPRESSION-PARSER-20261206-V12.MD.
+768 reserve would leave 14521 logical, 185 above 14336 boundary.
+Startup ABI allows up to 762 words of argv/env data theoretically;
+verify actual admission and max valid inputs before smaller reserve.
+No KCORE change, TSFS/DTFS test or commit.
+Evidence: /home/theseus/tmp/das-stack-20261206-v1.tuIWyp; review-v12-v1/v12.patch, candidate-v5, build-v10,
+direct-* guest logs, kcc-aggregate-v1/new/kcc. Testkit:
+kcc-vla-aggregate-20261206-v1 and das-stack-20261206-v1.
+
+## 2026-12-06: DAS V11 stack lifetime and expression blocker
+
+V11 reuses packed literal append storage after lookup, reuses
+SET token/result and short bounded snapshot name, resolves SET
+in place. Frame sizes 132->68, 95->57, 17->5. Window 10368
+(-32), image 2483, BSS 11094, logical 14617, VM 15360,
+direct peak 15688. 63/63 observed stress, 21/21 observed
+regression, 36 exits, bad=0; stress stack max 643, SET 673,
+FORWARD 772. Exact final pair, host binary unchanged.
+New expression stress reveals preexisting V10 overflow at
+eight parentheses (SP 15380, VM 15360); V11 also fails deep
+parentheses and long unary chains. No smaller stack reservation
+yet. V12 nonrecursive expression prototype isolated, initial
+layout/emit size gate fails; test-only 10800 window fits
+unchanged 15K allocation gate. Not production. Hypothetical
+V11 with 768 stack logical 14361, 25 above 14336 boundary.
+Clean kernel plus prior packaging; no KCORE change, TSFS/DTFS
+test, commit or shared prefix install. Evidence:
+pdp10-doc/TOOLCHAIN/DAS-STACK-LIFETIME-20261206-V11.MD.
+
+## 2026-12-06: DAS V10 prepared iterator values (SIMH/D6FS PASS)
+
+IRP/IRPC value records prepared once in cold op 0, layout reads
+headers directly, removes repeated ops 1/2. 25 frames shrink
+250 -> 175 words. Layout 10015, cold 10001, emit 10379. Image
+2483, BSS 11126, logical 14649, VM 15360, direct peak 15688.
+Six paired workloads: loads 188 -> 148, seeks 170 -> 130,
+reads 14209 -> 11009, words 1781803 -> 1376078; stack 775/1024.
+13/13 trace, 63/63 stress, 11/11 edge; V9 edge also 11/11.
+Final native pair matches tested bytes. No TSFS/DTFS test.
+313 logical words to next allocation boundary. Investigate
+768 stack reservation separately; no global KCORE reduction.
+Clean kernel plus prior packaging, no commit/shared install.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-ITERATOR-BATCH-20261206-V10.MD.
+
+## 2026-12-06: DAS smaller stack reservation investigation (OPEN)
+
+User accepts a measured stack high-water above 640 (including
+roughly 10% more); investigate 768-word reservation with validated
+headroom. V10 candidate observed 775/1024. Hypothetical 256-word
+reservation reduction leaves 14393 logical words, 57 above next
+VM allocation boundary. Fixed DXR stack reservation is currently
+part of EXEC admission/startup/swap; no global reduction or ABI
+change made. Optimize actual stack and investigate compatible
+per-image sizing first. SIMH/D6FS qualification only.
+
+## 2026-12-06: DAS V9 macro batch (SIMH/D6FS PASS)
+
+Fuse macro preparation/materialization (cold op 7+8 -> 7).
+Layout -57, cold +16; bundle -41 words. Logical 14724,
+VM 15360, direct peak 15688 unchanged; observed stack 777/1024.
+Six paired workloads: cold 94 -> 79, loads 218 -> 188,
+seeks 200 -> 170, reads 16702 -> 14209, words 2086965 -> 1781803.
+Both trace suites 13/13, V9 stress 63/63. Initial parallel
+host timeout at 120 s; fresh repeat with 300 s host timeout
+passes both outputs and cleanup, unchanged guest limits.
+Literal fast-path prototype failed size gate (emit 10406/10400);
+not merged. Next preparse iterator values, reduce substitution
+reloads, still need 388 words to next RAM allocation step.
+Regular native pair byte-identical to tested V9; host unchanged.
+Clean 5ddb81d3 plus prior packaging, no TSFS/DTFS test, KCORE
+change, shared prefix install or commit. Evidence:
+pdp10-doc/TOOLCHAIN/DAS-MACRO-BATCH-20261206-V9.MD.
+
+## 2026-12-06: DAS V8 sequential overlay bundle (SIMH/D6FS PASS)
+
+DOVL02 physical order 5,0,1,2,3,4; inline per-payload record and
+cursor-aware loads. Existing record/length/checksum/failure checks
+preserved, generic DOVL01 reference mode retained. Six paired actual
+SIMH workloads: seeks 442 -> 200, backwards 218 -> 100; read calls
+16702, words 2086965 and loads 218 unchanged. Simple 11 -> 2 seeks;
+MACROS 79 -> 36, SETMIX 63 -> 28, PACKMIX 139 -> 66.
+Image 2483 (+7), BSS 11201, logical 14724, rounded VM 15360,
+direct peak 15688, max stack 778/1024, 388 words to next boundary.
+V8 63/63 stress, 21/21 installed regression, 13/13 trace probes,
+8 loader CPU fault cases and 4 packer negatives. V7 comparisons
+21/21 and 13/13. Production pair exact. Current boot packaging
+uses DOVL02, manual updated. Clean 5ddb81d3 plus packaging only.
+No KCORE change, TSFS/DTFS test, commit or shared prefix install.
+Next: reduce cold calls, not just seeks. Evidence:
+pdp10-doc/TOOLCHAIN/DAS-OVERLAY-STREAM-20261206-V8.MD.
+
+## 2026-12-06: DAS V7 compact expansion and record storage (SIMH/D6FS PASS)
+
+Packed 25 frame headers (400 -> 250 words), 64-word include work
+buffer in protected 272-word tail, shared packed repetition/IR/
+literal scratch (64 words saved); output separate. BSS -278 vs
+V6, image 2476, BSS 11201, logical 14717, VM 15360. 381 logical
+words remain to next page boundary; actual direct peak 15688.
+63/63 stress, 28/28 installed regression, 9/9 packed mixed
+DXR/DOBJ tests; 18 observed exits, max stack 778/1024, bad=0.
+V6/V7 mixed outputs byte-identical to freshly built host pair.
+Original installed host oracle had a SIXBIT NUL-padding bug
+already repaired in repository; preserved failing evidence,
+reproduced correct oracle and reran guest. No shared prefix
+install; coordinate old host replacement with ongoing GCC work.
+Final V7 pair matches tested bytes. Clean 5ddb81d3 plus prior
+packaging; no KCORE change or commit. See
+pdp10-doc/TOOLCHAIN/DAS-COMPACT-FRAMES-20261206-V7.MD.
+
+User requirement: prefer sequential overlay processing and fewer
+bundle accesses, for sequential-media suitability and D6FS speed.
+Measure and minimize reloads and backward seeks in SIMH/D6FS only.
+TODO covers execution-order placement, manifest verification,
+cursor-aware reads and elimination of hot child reloads without
+increasing RAM or weakening checks. No new loader implementation.
+
+## 2026-12-06: DAS V6 phase-live RAM reuse (SIMH/D6FS PASS)
+
+MIDAS-inspired reuse: 208-word protected layout/cold overlay tail
+holds eight include paths; 64-word output queue aliases dead
+400-word expansion array only after layout returns. Packer build
+and verify enforce tail bounds; two negative checks pass.
+Image 2476, BSS 11479 (-296), logical 14995, allocated VM 15360,
+direct owned peak 15688, max stack 778/1024 (14 observed exits).
+63/63 stress, 28/28 installed regression, 28/28 poison regression.
+Production native pair byte-identical to tested pair; host DAS
+binary unchanged. 659 more logical words needed for 14336 user
+extent; no actual rounded RAM reduction yet. Clean 5ddb81d3 plus
+existing packaging change, SIMH/D6FS only. No commit or shared
+prefix install. Evidence: pdp10-doc/TOOLCHAIN/DAS-LIFETIME-REUSE-20261206-V6.MD.
+
+## 2026-12-06: DAS historical RAM optimization TODO audit
+
+Compared both historical assembler source reports against accepted V5
+TODO. Expanded P2 with concrete MIDAS phase-live storage/ASSEM1,
+compact symbols and packed cache, MACRO sorted/packed lookup and
+literal records, FAIL encoded macro parameters and recyclable fixups,
+bounded one-pass experiments and measured RAM/I/O gates. Next
+allocation-boundary experiment: save at least 955 logical words
+from V5 15291 to 14336 user words, not a mandatory new cap.
+SIMH/D6FS only for acceptance; preserve exact names, DXR/DOBJ,
+nesting and 16K hard limit. Source unchanged. No new benchmarks.
+
+## 2026-12-06: V5 native DAS overlay acceptance (SIMH/D6FS PASS)
+
+DAS is one native process with six overlays and explicit expansion
+frames. Startup fd ordering fixed; 13 FILE slots support all eight
+nested includes. Combined 8+8+8 depth, eight iterators, 18 conditionals,
+limit failures, concurrency and reader resumption pass.
+48/48 plain stress, 63/63 observed stress, 25/25 regression, 28/28
+installed command probes; seven loader CPU fault tests also pass.
+53 observed DAS process exits, directly owned peak 15688 words,
+max stack 778/1024; no bad observation. Linked image 2476, BSS
+11775, stack 1024, origin 16 = 15291, rounded VM 15360.
+make native now publishes matching das.dxr and DOVL01. DAIMOS D6FS
+root installs the public image and bundle, no DAS1/DAS2. Published
+pair byte-identical to the accepted V5 candidate.
+Guest basis clean 5ddb81d3 plus packaging-only change; current
+DAIMOS has concurrent DSH work, not requalified here. TSFS/DTFS and
+MEMFS excluded by user. Host phase pair and explicit legacy native
+reference targets retained. No shared prefix installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-ACCEPTANCE-20261206-V5.MD.
+
 ## 2026-12-06: GCC PDP-6 test ownership checkpoint (G5, v221a)
 
 44 missing manual roots, six actual helper owners and 12 companion
