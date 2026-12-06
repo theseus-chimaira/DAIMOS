@@ -1,3 +1,18 @@
+## 2026-12-06: DAS V14 / KCC installation verified
+
+Source release commits: DAS 5dc7929, KCC e10e46f,
+testkit 04683e3, docs f5f1cd2, DAIMOS packaging 6949909d.
+All pushed to origin/main. Host KCC and DAS tools/manual
+installed in PDP10_PREFIX; exact rebuilt native DAS/DOVL02
+match V14 qualified bytes. Fresh SIMH/D6FS image with installed
+toolchain on 5ddb81d3 plus packaging: 21/21 PASS, including
+public DAS and DXR/DOBJ word comparisons. The clean current
+DAIMOS commit 6949909d full image is blocked independently
+by DSH image 036533 > 036000 (octal); no gate relaxation.
+No claim of a fully qualified current DAIMOS image. Native
+KCC bootstrap/KGEN and shared runtime libraries unchanged.
+Stack remains 1024 words. No TSFS/DTFS or KCORE changes.
+
 ## 2026-12-06: V14 release with corrected KCC
 
 User authorized commit, push and installation of DAS and KCC.
