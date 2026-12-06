@@ -515,21 +515,32 @@ int dobj_archive_write(FILE *out, struct dobj_object *objects,
     unsigned long index_words;
     unsigned long member_base;
     unsigned long member_off;
+    unsigned long last_indexed;
     unsigned long i, j;
     struct dobj_word h;
 
+    last_indexed = 0UL;
     index_count = 0UL;
     index_words = 0UL;
     for (i = 0UL; i < count; i++) {
         for (j = 0UL; j < objects[i].symbol_count; j++) {
             if (objects[i].symbols[j].kind != DOBJ_SYM_DEF)
                 continue;
+            last_indexed = i + 1UL;
             index_count++;
             index_words += 1UL + name_words((unsigned long)strlen(objects[i].symbols[j].name));
         }
     }
     if (index_count > HALF_MASK || count > HALF_MASK)
         return -1;
+    /* Check every encoded length and index offset before writing. */
+    member_off = 2UL + index_words;
+    for (i = 0UL; i < count; i++) {
+        unsigned long words = object_word_count(&objects[i]);
+        if (words > HALF_MASK || (i < last_indexed && member_off > HALF_MASK))
+            return -1;
+        member_off += 1UL + words;
+    }
     if (dobj_write_word(out, sixbit_word(DARC_MAGIC_TEXT)) != 0 ||
         dobj_write_word(out, dobj_word_halves(count, index_count)) != 0)
         return -1;
@@ -560,6 +571,8 @@ int dobj_archive_open(FILE *f, struct dobj_archive *ar)
 {
     struct dobj_word h0, h1;
     unsigned long i;
+    unsigned long off, end;
+    long pos;
 
     memset(ar, 0, sizeof(*ar));
     if (fseek(f, 0L, SEEK_SET) != 0 || dobj_read_word(f, &h0) != 0 ||
@@ -568,6 +581,7 @@ int dobj_archive_open(FILE *f, struct dobj_archive *ar)
         return -1;
     ar->file = f;
     ar->index_count = h1.rh;
+    ar->member_count = h1.lh;
     ar->index = (struct dobj_archive_index *)xarray(ar->index_count, sizeof(*ar->index));
     if (ar->index_count && !ar->index)
         return -1;
@@ -577,8 +591,29 @@ int dobj_archive_open(FILE *f, struct dobj_archive *ar)
         if (dobj_read_word(f, &ih) != 0) goto bad;
         ar->index[i].member_offset = ih.lh;
         len = ih.rh;
-        if (read_name(f, ar->index[i].name, len) != 0) goto bad;
+        if (len == 0UL || read_name(f, ar->index[i].name, len) != 0)
+            goto bad;
     }
+    pos = ftell(f);
+    if (pos < 0L || pos % 8L != 0L || fseek(f, 0L, SEEK_END) != 0)
+        goto bad;
+    ar->member_base = (unsigned long)(pos / 8L);
+    pos = ftell(f);
+    if (pos < 0L || pos % 8L != 0L)
+        goto bad;
+    end = (unsigned long)(pos / 8L);
+    off = ar->member_base;
+    /* The member headers, not index pointers, define the framing. */
+    for (i = 0UL; i < ar->member_count; ++i) {
+        struct dobj_word mh;
+        if (off >= end || fseek(f, (long)(off * 8UL), SEEK_SET) != 0 ||
+            dobj_read_word(f, &mh) != 0 || mh.lh != 0UL ||
+            mh.rh < 5UL || mh.rh > end - off - 1UL)
+            goto bad;
+        off += 1UL + mh.rh;
+    }
+    if (off != end || (ar->member_count == 0UL && ar->index_count != 0UL))
+        goto bad;
     return 0;
 bad:
     dobj_archive_close(ar);
@@ -611,9 +646,25 @@ int dobj_archive_read_member(const struct dobj_archive *ar,
                              struct dobj_object *obj)
 {
     struct dobj_word mh;
+    unsigned long i, off;
     long pos;
-    pos = (long)member_offset * 8L;
-    if (fseek(ar->file, pos, SEEK_SET) != 0 || dobj_read_word(ar->file, &mh) != 0)
-        return -1;
-    return dobj_read(ar->file, obj);
+    /* Only a real member boundary may be selected by the index. */
+    off = ar->member_base;
+    for (i = 0UL; i < ar->member_count && off <= member_offset; ++i) {
+        if (fseek(ar->file, (long)(off * 8UL), SEEK_SET) != 0 ||
+            dobj_read_word(ar->file, &mh) != 0 || mh.lh != 0UL || mh.rh < 5UL)
+            return -1;
+        if (off == member_offset) {
+            if (dobj_read(ar->file, obj) != 0)
+                return -1;
+            pos = ftell(ar->file);
+            if (pos < 0L || (unsigned long)pos != (off + 1UL + mh.rh) * 8UL) {
+                dobj_free(obj);
+                return -1;
+            }
+            return 0;
+        }
+        off += 1UL + mh.rh;
+    }
+    return -1;
 }

@@ -1,3 +1,1519 @@
+## 2026-12-06: GCC PDP-6 test ownership checkpoint (G5, v221a)
+
+44 missing manual roots, six actual helper owners and 12 companion
+source owners added. Both static audits clean: 1003 scripts, 851
+special entries, 2706 matrix sources, 101 companions, zero issues.
+No new guest runs. v221 compiler/runtime/host evidence unchanged.
+Manifest: PDP6-GCC-TEST-OWNERSHIP-20261206-V221A.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 runtime and host DAS rebind (G5, v221)
+
+Unchanged v220b compiler, private V4 host DAS. All 20 rebuilt
+archives/263 member instances identical, 220 libgcc objects exact;
+72 G3 driver objects and six tables unchanged. Fast suite 16/16.
+Concurrent native descriptor fix proved host-neutral by exact
+preprocessing and rebuilt binaries in both phases. 263 runtime
+traces, 201 G3 fixture objects, 669 distinct natural objects,
+924 natural and 126 floating image/map replays exact; 14 hook
+objects unchanged. 2253 current forms: 2141 retained bounded
+policies, 100 pending v219, 12 new. 112 joins open. Two final
+reports identical. No new guest runs, no install; native DAS
+separate. Synthetic and observer rebind, source coverage, G2/G5-G7
+remain open. Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-REBIND-20261206-V221.MD.
+Manifest: PDP6-GCC-RUNTIME-REBIND-FINAL-20261206-V221.json.
+Prefix: HOME/tmp/gcc-runtime-v221.7VFGSCf8/prefix-v221.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 split-pair frame repair (G5, v220b)
+
+46 distinct compiler identities isolate the regression to v140.
+pdp10_expand_dmove now uses two independent word pseudos for a split
+MEM/MEM source; preserve metadata, pointer evaluation and full read
+before write. Mixed-op O0 frame 22->12 words. All 48 F115 stack
+observations return to F119; 36 TEXT and 44 tick improvements vs
+v205a, none worse. Eight O0 cells retain +13 TEXT vs F119. Both
+private builds: 392 targeted guest passes each, identical F115
+images/maps/results; raw RTL dumps not byte-identical. v220b
+924 natural recompiles (844 identical, 80 changed), 160 changed
+AAP/SIMH guest passes and exact object/image/map replays. 48 changed
+images shrink up to60 words, 28 same, four O2 +1 word. All 80
+supplementary assemblies, 156 F77 assemblies, 16 hook traces/384
+checks unchanged. 552 final candidate fresh guest results, 392
+experimental. Parallel DAS V4 scratch changes freeze v218 source
+and host tools; current DAS requires requalification. Retained
+20 archives exact, rebuild and G3, synthetic/observer rebind, current
+form ledger and G2/G5-G7 remain open. No install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FRAME-REPAIR-20261206-V220B.MD.
+Manifest: PDP6-GCC-FRAME-REPAIR-FINAL-20261206-V220B.json.
+Prefix: HOME/tmp/gcc-frame-v220.5RpypukQ/prefix-v220b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 floating evidence rebind (G5, v219)
+
+Unchanged v205a/current v218 host DAS. Four libgcc variants match F.
+156 F77 assembly TUs and 78 retained paired links exact; 156 old
+results retained with historical SIMH identities. 48 current composed
+programs freshly run, 96 AAP/SIMH passes. 126 paired exact DXR/map
+replays, 426 root objects, 16 hook traces/384 controls match F120.
+Supplemental 678 forms: 575 v217 matches, 83 new nonfloating,
+18 rounded FP model candidates and 2 FADRI 0 sequence forms.
+Union 2252, 103 new shape joins pending; other producers remain open.
+F115 vs F119: 36 TEXT increases (max33 words), 44 observed stack
+increases (max12 words), 44 model tick increases (max7258701).
+O0 mixed-op stack increment 12->22 already at v196a, unchanged
+through v205a; exact source cause unproven. Prioritize RAM regression
+investigation without reverting correctness fixes. Two audit reports
+identical. No compiler/assembler change, full sweep, install or commit.
+Native DAS separate; G2/G5-G7 remain open.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FLOATING-REBIND-20261206-V219.MD.
+Manifest: PDP6-GCC-FLOATING-REBIND-FINAL-20261206-V219.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 current host DAS requalification (G5, v218)
+
+Current V3 overlay-development DAS sources bound for host use only.
+Old builds reproduce retained hashes; two new builds identical;
+DAS2 unchanged. 669 compiler/startup, 263 runtime and 201 G3
+relocation objects byte-identical; 932 exact instruction trace logs.
+72 current v205a old/new DAS driver object pairs identical; all four
+CPU/ABI driver selections exact. 24 differ from older G3 compiler,
+not from current DAS change. Full fast suite 16/16 after fixing
+stale native WORD36 mock section precondition; old/new mocks pass.
+No assembler semantic or compiler change. Current host DAS bounded
+requalification complete; native overlay acceptance separate. Prior
+v217 evidence preserved, new private prefix HOME/tmp/gcc-das-host-v218.qWzTNH9h/prefix-v218.
+Native floating, remaining source families, outside-domain policy,
+G2/G5-G7 remain open. No guest sweep, install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-HOST-REQUALIFICATION-20261206-V218.MD.
+Manifest: PDP6-GCC-DAS-HOST-REQUALIFICATION-FINAL-20261206-V218.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 consolidated price ledger (G5, v217 evidence)
+
+Retained v205a; all 2149 v208 forms individually bound, 440 direct
+sample-class, 1676 bounded formula, 32 conditional relocation,
+one terminal. 464786 retained isolated rows, eight regenerated exact
+vector hashes, direct alias model rechecked. Nine chained final,
+19 detail and 14 historical manifests, source/tool/archive bindings
+verified. Five negative controls reject, two final reports identical.
+Explicit bounded-domain and outside-domain policies; no exact cost
+extrapolation or new cost table changes. Current DAS source freeze
+retained, current host/native qualification still open. v208 per-form
+ledger complete, G2/G5 source paths, native floating, other unobserved
+producers, policy applicability, G6/G7 remain open. No new guest sweep,
+installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PRICE-LEDGER-20261206-V217.MD.
+Manifest: PDP6-GCC-PRICE-LEDGER-FINAL-20261206-V217.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 relocation price join (G5, v216 evidence)
+
+Retained v205a compiler. All 32 ordinary context-relocation forms
+joined to existing conditional direct word formulas. 611 RH18 sites
+in 93 archive member instances replay against 336 retained G4 links
+(137 distinct DXRs); 5004 linked instances exact, all in 16K core.
+51570 isolated timing/result/PC probes exact including actual G4
+addresses and all fast ACs/operand aliases. Three negative timing
+controls reject; two runs byte-identical. Further concurrent DAS
+native changes recorded separately, old source hashes preserved.
+All 1663 v208 contextual forms have bounded formula membership;
+remaining v208 contextual forms zero. This does not close G5 or
+source acceptance. Consolidated ledger/out-of-fixture policy,
+current host/native DAS requalification, native floating and other
+source families, G2/G5-G7 remain open. No compiler/runtime change,
+guest sweep, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RELOCATION-PRICE-20261206-V216.MD.
+Manifest: PDP6-GCC-RELOCATION-PRICE-FINAL-20261206-V216.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 stack instruction price join (G5, v215 evidence)
+
+Retained v205a compiler. All nine emitted stack forms (4 PUSHJ,
+3 PUSH, 1 POP, 1 POPJ) joined to existing transfer/EA schedule.
+21180 isolated timing/result/PC/flag probes exact, 1765 LH counter
+wrap/PDL overflow cases, 2352 operand/top aliases; full executive
+PUSHJ saved return word checked. 5442 historical rows revalidated,
+three negative controls reject, two final runs bit-identical.
+Concurrent DAS stage partition changed Makefile, das.c and native
+runtime header. Exact old copies verified; retained source hashes
+not rebound to new sources. Current DAS requalification open.
+All 886 v208 context-family forms assigned bounded formulas;
+32 unlinked relocation forms remain. RH wrap, interrupt delivery,
+SP aliases and other contexts outside fixture. Out-of-fixture policy,
+native floating and other source families, G2/G5-G7 remain open.
+No compiler/runtime change, guest sweep, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-STACK-PRICE-20261206-V215.MD.
+Manifest: PDP6-GCC-STACK-PRICE-FINAL-20261206-V215.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 BLT instruction price join (G5, v214 evidence)
+
+Unchanged v205a compiler. All ten emitted BLT AC/X forms joined
+to the existing full-width EA and transfer schedule. 22408 isolated
+IT0/result/PC probes exact, 649189 word transfers, 22376 indexed,
+6788 overlap and 6674 fast/core crossing cases. Index can lie in
+source/destination; control AC outside block, final AC unspecified.
+5442 historical transfer and 16128 callee-save rows revalidated.
+Three negative controls reject; two executions bit-identical.
+No compiler/model defect or source drift. Nonwrapping blocks up to
+100 sampled words, no interrupts or code/control-AC overlap.
+Remaining v208 contextual forms: 9 stack, 32 relocation (41 total).
+Out-of-fixture policy, native DAS, native floating and other source
+families, G2/G5-G7 remain open. No compiler/runtime change, guest
+sweep, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-BLT-PRICE-20261206-V214.MD.
+Manifest: PDP6-GCC-BLT-PRICE-FINAL-20261206-V214.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 multiply/divide price join (G5, v213 evidence)
+
+Unchanged v205a compiler. All 45 emitted multiply/divide forms
+(4 IMULI, 9 MUL, 13 MULI, 3 IDIV, 10 DIV, 6 DIVI) joined to
+bounded Booth/non-restoring division and EA formulas. 28030 isolated
+IT0/result/PC checks exact, 14590 multiply and 13440 divide cases,
+2245 indexed and 9208 AC+1 operand aliases. Historical 16344
+mul/div and 5376 additional wide division samples replay exactly;
+three negative controls reject, two runs bit-identical. Concurrent
+DAS Makefile native loader-only addition reconciled by old/new hash.
+Exceptional arithmetic, minimum negative input and flags outside
+new fixture. Remaining v208 contextual forms: 10 BLT, 9 stack,
+32 relocation (51 total). Out-of-fixture policy, native DAS,
+native floating and other source families, G2/G5-G7 remain open.
+No compiler/runtime change, guest sweep, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-MULDIV-PRICE-20261206-V213.MD.
+Manifest: PDP6-GCC-MULDIV-PRICE-FINAL-20261206-V213.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 byte instruction price join (G5, v212a evidence)
+
+Unchanged v205a compiler. All 70 v208 byte forms (5 IBP, 34 LDB,
+31 DPB) joined to bounded byte/EA components. Initial v212 result
+probes passed but 26580 timing comparisons failed due to fixed
+inner index carry calibration. v212a uses actual inner unit-index
+carry and outer EA delay with original memory overlap floor.
+145758 isolated IT0/result/PC checks exact, 266400 historical
+samples and 400 components revalidated. Three negative controls
+reject; two runs yield identical reports, vectors and samples.
+Fixed GCC cost tables unchanged. IBP even Y only; arbitrary inner
+index, deeper indirection, carry/wrap and invalid fields outside
+new fixture. Remaining v208 contextual forms: 45 multiply/divide,
+10 BLT, 9 stack, 32 relocation (96 total). Out-of-fixture policy,
+native DAS requalification, native floating, other source families,
+G2/G5-G7 remain open. No compiler/runtime change, guest sweep,
+installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-BYTE-PRICE-20261206-V212A.MD.
+Manifest: PDP6-GCC-BYTE-PRICE-FINAL-20261206-V212A.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 shift instruction price join (G5, v211 evidence)
+
+Unchanged v205a compiler. All 138 v208 shift forms (ASH/ROT/LSH/
+ASHC/LSHC) joined to the existing count/EA formula. 73208 isolated
+IT0/result/flag/PC checks exact, including 50718 indexed and 6548
+pair cases; 512 signed counts, all 16 flag seed classes. 24576
+historical shift samples revalidated. Three negative controls reject;
+two runs yield identical reports, vectors and samples. Independent
+DAS native changes reconciled: exact old source/Makefile hashes,
+DAS_HOST preprocessing differs only by braces, stripped host
+binaries identical, selected tools/archives unchanged. Native DAS
+requalification pending; no claim of native equivalence here.
+Remaining v208 contextual forms: 70 byte-pointer, 45 multiply/divide,
+10 BLT, 9 stack, 32 relocation (166 total). Out-of-fixture policy,
+native floating and other source families, G2/G5-G7 remain open.
+No compiler/runtime change, guest sweep, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SHIFT-PRICE-20261206-V211.MD.
+Manifest: PDP6-GCC-SHIFT-PRICE-FINAL-20261206-V211.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 control instruction price join (G5, v210 evidence)
+
+Unchanged v205a compiler. All 614 v208 control forms (613 decoded
+shapes, 56 opcodes) joined to bounded word/EA and jump formulas.
+83618 isolated IT0/result/PC checks exact, including 96 JFCL flag
+probes; 74 historical branch samples pass. Four negative controls
+reject; two runs yield identical reports, vectors and samples.
+Independent DAS.SIXMD manual change recorded by old/new hash;
+all executable sources and selected tools/archives unchanged.
+Remaining v208 contextual forms: 138 shift, 70 byte-pointer,
+45 multiply/divide, 10 BLT, 9 stack, 32 relocation (304 total).
+Out-of-fixture policy, native floating and other source families,
+G2/G5 consolidation, G6/G7 open. No compiler/runtime change,
+new guest sweep, production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-CONTROL-PRICE-20261206-V210.MD.
+Manifest: PDP6-GCC-CONTROL-PRICE-FINAL-20261206-V210.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 ordinary indexed word price join (G5, v209 evidence)
+
+Unchanged v205a compiler. All 745 v208 context-address forms (649
+unique decoded shapes, 44 opcodes, 39 index-AC forms) joined to the
+existing word/EA timing formula in a bounded fast-AC/single-bank
+fixture. 22790 isolated IT0/result checks exact, including final
+operand/AC/index aliases and one-level indexed indirection through
+nonaliasing fast/core pointers. Three negative controls reject; two
+runs yield identical reports, vectors and samples. Historical 62496
+word and 26853 EA intervals plus 26853 FT0 stages revalidated.
+Remaining v208 contextual forms: 886 family, 32 relocation (918).
+General out-of-fixture policy, native floating and other missing
+source families, G2/G5 consolidation, G6/G7 open. No compiler/runtime
+change, new guest sweep, production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-ADDRESS-PRICE-20261206-V209.MD.
+Manifest: PDP6-GCC-ADDRESS-PRICE-FINAL-20261206-V209.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 emitted instruction price join (G5, v208 evidence)
+
+Unchanged v205a compiler. Strict DAS reassembly of 667 distinct
+assembly/object pairs plus startup; exact selection, image/map
+replay of all 924 natural configurations; 263 runtime members
+mapped. 2149 normalized encoded forms, 140 linked/runtime union
+numeric opcodes including HALT; every nonterminal opcode has
+basic timing evidence. 440 fixed isolated sample classes and 45
+direct aliases; 16224 isolated alias timing/result probes match
+existing formula, three negative controls reject. 1663 contextual
+forms remain for bounded formula/policy joining (886 family,
+745 address, 32 unlinked relocation), not missing instructions.
+Independent EDCORE line editor and DSH image-size guard delta
+reconciled to exact prior Makefile hash; four runtime selections
+pass. Remaining native floating and other source families beyond
+the packed-access corpus, G2/G5 consolidation, G6/G7 open.
+No compiler/runtime change, physical timing, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-EMITTED-PRICE-20261206-V208.MD.
+Manifest: PDP6-GCC-EMITTED-PRICE-FINAL-20261206-V208.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 derived provenance and RH18 boundary (G5, v207 evidence)
+
+Unchanged v205a compiler. Trace all 844 main regression cells:
+13232 field calls, 672 nested, 64 reconstructions; no natural
+derived address, early split or AC0 store-source collision.
+All assemblies identical. Prior injection/emitter controls
+replayed with trace: 24 early splits and 42 derived calls,
+identical output; natural unreachability not asserted.
+Natural RH18 half-range boundary: 16 new links, 32 guest passes,
+word offsets 131071/131072/131073 plus byte selectors and pointer
+initializers. Signed displacement spelling correct modulo RH18.
+924 natural configurations / 1848 recorded guest results,
+1536 retained transaction intervals. Future candidates must
+rebind new offset grid and supplementary SCmode grids.
+Remaining instruction-price joining, explicit fallback and
+finite source coverage consolidation, G2/G5-G7 open.
+No compiler/runtime change, production install, commit or
+full cross-CPU sweep.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DERIVED-PROVENANCE-20261206-V207.MD.
+Manifest: PDP6-GCC-DERIVED-PROVENANCE-FINAL-20261206-V207.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 SCmode roots and scalar provenance (G5, v206 evidence)
+
+Unchanged v205a compiler. Static named and variable/fixed
+by-value parameter SCmode transaction grid: 48 configurations,
+96 fresh guest passes, 384 SCmode and 384 scalar intervals.
+296 provenance compilations exactly match existing assembly;
+1480 accepted calls at 16 sites, all scalar flag with integer
+VAR/PARM metadata and zero offset. Both synthetic frame trace
+controls pass; no natural fallback observed in bounded corpus.
+5832 VAR/PARM/RESULT metadata probes pass. Preserve fallbacks.
+908 natural configurations / 1816 recorded guest results
+including both supplementary SCmode grids; 1536 transaction
+intervals. Future candidates must rebind these extra grids.
+Remaining general fallback/derived producer reachability, exact
+price joining and G2/G5-G7 open. No compiler/runtime change,
+production install, commit or full cross-CPU sweep.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SC-ROOT-SCALAR-20261206-V206.MD.
+Manifest: PDP6-GCC-SC-ROOT-SCALAR-FINAL-20261206-V206.json.
+Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 packed store cost admission (G5, v205a)
+
+Dynamic named SCmode whole-pair grid: 16 configurations, 32
+guest passes on v204c, 128 SCmode plus 128 scalar transaction
+intervals; 16 corrupted traces rejected. All new assemblies
+identical on v205a. Repair both cost hooks to reject unsplit
+crossing packed word stores as movsi recognition already does.
+288 synthetic records per compiler, 24 corrected admissions,
+264 unchanged, recognition unchanged. All 844 historical and
+24 injected assemblies identical, retain 1688 + 48 guest
+results and 512 earlier intervals; new SCmode evidence retained.
+20 archives / 263 members rebuilt identically; all 72 G3 objects
+and six generated tables unchanged. Remaining static/parameter
+SCmode transaction variants, scalar metadata/frame, natural
+derived reachability, exact price joining and G2/G5-G7 open.
+No production install, commit or full cross-CPU sweep.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PRICE-20261206-V205A.MD.
+Manifest: PDP6-GCC-PACKED-PRICE-FINAL-20261206-V205A.json.
+Candidate: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 embedded packed element addresses (G5, v204c)
+
+Repair local packed-record dynamic ADDR_EXPR stride scaling
+and extend existing SCmode packed coordinate/parameter paths.
+3/7/11-byte ordinary address regression plus two derived
+existing SCmode fixtures: 48 new configurations, 96 guest passes,
+eight expected old failures. All 796 historical and 24 injected
+assemblies identical; retain 1592 + 48 guest results and 512
+prior pulse intervals. All 20 archives / 263 members rebuilt
+identically; 72 G3 objects and six generated tables unchanged.
+Independent EDCORE v1-to-v3 include dependency delta checked
+against prior exact hash; four archive selection queries pass.
+Remaining SCmode-specific volatile whole-pair store/transaction
+provenance, scalar metadata/frame, derived reachability, exact
+pricing and G2/G5-G7 open. No fair RAM/speed comparison with
+incorrect baseline, full DAIMOS integration claim, production
+install, commit or full cross-CPU sweep.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ELEMENT-ADDRESS-20261206-V204C.MD.
+Manifest: PDP6-GCC-PACKED-ELEMENT-FINAL-20261206-V204C.json.
+Candidate: HOME/tmp/gcc-packed-ctor-v204.pRbldIFR/prefix-v204c.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 dynamic packed wide bitfields (G5, v203a)
+
+Repair partial DImode field coordinates and native71/raw72
+arithmetic conversion with contiguous physical payload. Signed/
+unsigned 37/45/52/53/70/71-bit grid, 48 new fixture plus 32
+existing v60b configurations; 160 fresh guest passes and four
+expected old failures. 16 new AAP traces / 256 partial-wide
+intervals match exact physical requests, 256 earlier intervals
+retained. All 716 historical and 24 injected assemblies identical;
+1432 + 48 retained guest results. All 20 archives / 263 members
+rebuilt identically, 72 G3 objects and six tables unchanged.
+Independent EDCORE Makefile changes reconciled by exact previous
+hash and four archive selection queries; no full integration claim.
+Remaining SCmode/pair and volatile families, scalar metadata/frame,
+derived reachability, exact pricing and G2/G5-G7 open.
+No fair RAM/speed comparison with incorrect baseline, production
+install, commit or full cross-CPU sweep. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-WIDE-FIELDS-20261206-V203A.MD.
+Manifest: PDP6-GCC-PACKED-WIDE-FINAL-20261206-V203A.json.
+Candidate: HOME/tmp/gcc-packed-width-v203.iNo9d35x/prefix-v203a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 dynamic packed scalar transactions (G5, v202a)
+
+Repair extra aligned full-word read in dynamic scalar store.
+16 modeled AAP request traces / 256 marked scalar and DI intervals
+match physical word sequence; old extra read reproduced.
+716 natural configurations (548 retained, 152 changed, 16 new),
+336 fresh guest passes, 1096 retained; 24 prior synthetic
+configurations identical (48 retained). All 20 archives / 263
+members rebuilt identically, 60 G3 objects identical, 12 changed
+independently replayed / 24 guest passes. Six tables unchanged.
+Focused O2 TEXT 395 -> 398, DATA/BSS unchanged, AAP instructions
+12764 -> 12760; correctness justifies extra three TEXT words.
+Remaining SCmode/pair and volatile families, natural late split/
+derived reachability, exact pricing and G2/G5-G7 open.
+No physical timing claim, production install, commit or full
+cross-CPU sweep. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SCALAR-TRANSACTIONS-20261206-V202A.MD.
+Manifest: PDP6-GCC-PACKED-SCALAR-FINAL-20261206-V202A.json.
+Candidate: HOME/tmp/gcc-packed-scalar-v202.KLHQL5us/prefix-v202a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 signed symbolic packed word addresses (G5, v201a)
+
+Repair signed RH18 displacement normalization and common local
+word address printing. Old symbol+0777777 rejected by checked
+relocation; corrected symbol-1 links. 12 synthetic configurations,
+48 variants each / 24 fresh AAP/SIMH guest passes; one old rejected
+link. 700 natural and 12 previous injected assemblies identical;
+retain 1424 verified guest results. All 20 archives / 263 members
+rebuilt identically, 72 G3 objects and six generated tables identical.
+Exact price joining deferred for the reproduced compiler bug.
+Natural late split/derived producer reachability, remaining pair
+and volatile domains and G2/G5-G7 open. No RAM/speed claim,
+production install, commit or full cross-CPU sweep. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SYMBOL-20261206-V201A.MD.
+Manifest: PDP6-GCC-PACKED-SYMBOL-FINAL-20261206-V201A.json.
+Candidate: HOME/tmp/gcc-packed-symbol-v201.EWt3mEDi/prefix-v201a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 early packed word store splitting (G5, v200b)
+
+Repair the former late AC0-source/pointer collision by moving local
+packed full-word splitting into explicit pre-reload RTL. Snapshot
+memory-held address once, retain volatile physical slices and reject
+invalid residual local SETs. Actual synthetic producer injection:
+12 candidate configurations / 24 variants each / 24 guest passes;
+v199b final-output negative control fails on both models as expected.
+Natural producer reachability remains unproven. 700 historical
+assemblies identical, retain 1400 verified guest results. Rebuilt
+20 archives / 263 members and 72 G3 objects identical; three of 568
+MD definitions changed, six generated tables reproduced, three changed.
+Symbolic selector control, exact price joining, remaining pair and
+volatile domains and G2/G5-G7 open. No RAM/speed claim, production
+install, commit or full cross-CPU sweep. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SPLIT-20261206-V200B.MD.
+Manifest: PDP6-GCC-PACKED-SPLIT-FINAL-20261206-V200B.json.
+Candidate: HOME/tmp/gcc-packed-split-v200.r7JJNpjJ/prefix-v200b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 packed integer pairs (G5, v199b)
+
+Repair packed DImode physical-coordinate lowering in expr.c for
+native71/raw72, mixed strides, volatile roots, memory-home parameters,
+local constructors and assignment conversion. Reuse v198b pair helper
+without normalizing raw limbs. 32 new configurations / 64 fresh
+AAP/SIMH guest passes, four old controls / eight expected failures,
+32 fixed assembly/RTL access checks. All 668 historical assemblies
+identical; retain 1336 verified guest results through artifact origins.
+Rebuilt 20 runtime archives / 263 members, 72 G3 objects and six
+generated tables identical. Mixed-stride SCmode, other pair layouts,
+dynamic volatile bus-level qualification, natural AC0/derived
+reachability and G2/G5-G7 open. No RAM/speed claim, production install,
+commit or full cross-CPU sweep. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-DI-20261206-V199B.MD.
+Manifest: PDP6-GCC-PACKED-DI-FINAL-20261206-V199B.json.
+Candidate: HOME/tmp/gcc-packed-di-v199.XueslEgu/prefix-v199b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 shared-word packed pair accesses (G5, v198b)
+
+Repair common packed two-word lowering in expr.c: one middle-word
+read or full write, boundary preservation, aligned two-word path.
+16 new and 76 changed historical configurations plus 32 existing
+SCmode configurations: 248 fresh AAP/SIMH guest passes. 544 identical
+historical assemblies retain 1088 verified guest results. Four
+v197b O2 controls reproduce duplicate middle references; 32 old
+and 32 new fixed assembly/RTL function checks. All 20 archives /
+263 members, 72 G3 objects and six generated tables identical.
+New O2 PDP-6 regression TEXT saves 61 words, DATA/BSS unchanged.
+Mixed-stride SCmode, other pair layouts, dynamic volatile bus-level
+qualification, natural AC0/derived reachability and G2/G5-G7 open.
+No production install, commit or full cross-CPU sweep.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PAIR-ACCESS-20261206-V198B.MD.
+Manifest: PDP6-GCC-PACKED-PAIR-ACCESS-FINAL-20261206-V198B.json.
+Candidate: HOME/tmp/gcc-packed-pair-v198.FRBL3kd1/prefix-v198b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 packed SF and full-width RTL constants (G5, v197b)
+
+Repair packed SFmode physical-coordinate lowering in expr.c and the
+32-bit truncation/incorrect decoding of SF constants in real.c and
+emit-rtl.c. 48 new configurations, 96 fresh AAP/SIMH runs PASS; three
+v196a links and six expected failures. Recompiled 572 historical
+assemblies byte-identically; retained 1144 verified guest results.
+Source-rebuilt all 20 archives / 263 members identically; 72 G3 objects
+and six generated compiler tables unchanged. Remaining packed pair
+modes, volatile transaction semantics, nested AC0/derived reachability
+and G2/G5-G7 open. No RAM/speed claim, full cross-CPU sweep, production
+install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SF-20261206-V197B.MD.
+Manifest: PDP6-GCC-PACKED-SF-FINAL-20261206-V197B.json.
+Candidate: HOME/tmp/gcc-packed-sf-v197.nauzWRgi/prefix-v197b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 volatile and memory-home D-format pairs (G5a3d5m, v196a)
+
+Fix volatile and memory-home DFmode root acceptance and static
+pair MEM volatility in expr.c. 572 candidate links, 1144 AAP/SIMH
+runs PASS; six old controls, twelve expected failures.
+540 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. Sixteen volatile raw-word cells, twenty final RTL
+volatility checks, 128 new traced emitter calls without late split
+or derived reconstruction. Two matching audits; 568 definitions,
+563 rows, 64 profiles, six tables unchanged. Shared middle-word
+access optimization, mixed-stride SCmode, other pair layouts,
+natural nested AC0 collision and derived reachability, remaining
+scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed change,
+full cross-CPU sweep, production install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-VOLATILE-PAIR-20261206-V196A.MD.
+Manifest: PDP6-GCC-PACKED-VOLATILE-PAIR-FINAL-20261206-V196A.json.
+Candidate: HOME/tmp/gcc-task-g5-volatile-pair-v196.RCR84OqQ/prefix-v196a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 mixed-stride D-format pair fields (G5a3d5l, v195b)
+
+Fix mixed-stride DFmode coordinates in expr.c. 540 candidate links,
+1080 AAP/SIMH runs PASS; three old controls, six expected failures.
+508 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. Independent 24-word oracle passes in 16 configurations.
+64 new traced emitter calls, no nested/derived/late split calls.
+Two matching audits; 568 definitions, 563 rows, 64 profiles,
+six tables unchanged. SCmode mixed strides, volatile/memory-home
+pair fields, natural nested AC0 collision and derived reachability,
+remaining scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed
+change, full cross-CPU sweep, production install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-PAIR-20261206-V195B.MD.
+Manifest: PDP6-GCC-PACKED-MIXED-PAIR-FINAL-20261206-V195B.json.
+Candidate: HOME/tmp/gcc-task-g5-mixed-pair-v195.ygrXOtFC/prefix-v195b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 combined packed word/byte strides (G5a3d5k, v194)
+
+Unchanged v193a cc1. 32 new exact links, 64 AAP/SIMH runs PASS;
+combined dynamic strides, signed/unsigned narrow fields, byte-aligned
+parameter updates. 116 emitter calls in byte fixture, dynamic
+grid uses ordinary word operations. No nested/derived reconstruction
+or late scratch store. Sixteen O2 function checks and two matching
+audits. Retain 476 previous links and 952 guest results without
+rerun; 508 distinct configurations overall. No new defect established.
+Mixed-stride pair fields, natural nested AC0 collision and derived
+reachability, remaining scalar/alias/pair and G2/G5-G7 open.
+No implementation change, runtime rebuild, measured RAM/speed,
+production install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-GRID-20261205-V194.MD.
+Manifest: PDP6-GCC-PACKED-MIXED-GRID-FINAL-20261205-V194.json.
+Candidate: HOME/tmp/gcc-task-g5-mixed-stride-v193.D4Kn96qw/prefix-v193a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 packed byte-stride subobjects of word roots (G5a3d5j, v193a)
+
+Fix mixed-stride packed scalar coordinates in expr.c. 476 candidate
+links, 952 AAP/SIMH runs PASS; three old controls, six expected failures.
+460 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. 36 old/0 new late split calls, 32 new traced emitter
+calls; two matching audits. 568 definitions, 563 rows, 64 profiles,
+six tables unchanged. Natural nested split-store AC0 collision and
+derived-address reachability, mixed dynamic strides, narrower fields,
+remaining scalar/alias/pair and G2/G5-G7 open. Correct dynamic field
+code is longer than the old incorrect code; no measured RAM/speed
+improvement, full cross-CPU sweep, production install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-STRIDE-20261205-V193A.MD.
+Manifest: PDP6-GCC-PACKED-MIXED-STRIDE-FINAL-20261205-V193A.json.
+Candidate: HOME/tmp/gcc-task-g5-mixed-stride-v193.D4Kn96qw/prefix-v193a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 packed union root qualification (G5a3d5i, v192)
+
+Unchanged v191a cc1. 32 new exact links, 64 AAP/SIMH runs PASS;
+700 traced emitter calls, zero nested/derived reconstruction,
+late split or AC0-source stores. Twenty O2 selector/function
+checks, two matching audits. Retain 428 prior links and 856 guest
+results without rerun; 460 distinct configurations overall.
+No new compiler defect established. Natural nested split-store
+AC0 collision and derived-address reachability, remaining
+scalar/alias/pair and G2/G5-G7 open. No implementation change,
+runtime rebuild, measured RAM/speed change, install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-UNION-20261205-V192.MD.
+Manifest: PDP6-GCC-PACKED-UNION-FINAL-20261205-V192.json.
+Candidate: HOME/tmp/gcc-task-g5-indirect-root-v191.xJho5gAd/prefix-v191a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 packed indirect and parameter enclosing roots (G5a3d5h, v191a)
+
+Fix word-addressed enclosing indirect and memory-home parameter
+scalar coordinates in expr.c. 428 candidate links, 856 AAP/SIMH
+runs PASS; four old controls, eight expected failures.
+396 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. 22 old/0 new late split calls, 368 new traced emitter
+calls; two matching audits. 568 definitions, 563 rows, 64 profiles,
+six tables unchanged. Natural nested split-store AC0 collision
+and derived-address reachability, remaining scalar/alias/pair
+and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
+sweep, production install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-INDIRECT-ROOT-20261205-V191A.MD.
+Manifest: PDP6-GCC-PACKED-INDIRECT-ROOT-FINAL-20261205-V191A.json.
+Candidate: HOME/tmp/gcc-task-g5-indirect-root-v191.xJho5gAd/prefix-v191a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 packed subobjects of named enclosing aggregates (G5a3d5g, v190a)
+
+Fix volatile packed scalar guard for named word-addressed enclosing
+records and unions in expr.c. 396 candidate links, 792 AAP/SIMH runs
+PASS; three old controls, six expected failures.
+380 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. 12 old/0 new late split calls, 224 new traced emitter
+calls; 32 assignment deposit checks. Two matching audits.
+568 definitions, 563 rows, 64 profiles, six tables unchanged.
+Natural nested split-store AC0 collision and derived-address
+reachability, remaining scalar/alias/pair and G2/G5-G7 open.
+No measured RAM/speed change, full cross-CPU sweep, production
+install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-NESTED-ROOT-20261205-V190A.MD.
+Manifest: PDP6-GCC-PACKED-NESTED-ROOT-FINAL-20261205-V190A.json.
+Candidate: HOME/tmp/gcc-task-g5-nested-root-v190.89o7BPl1/prefix-v190a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 dynamic packed parameter subobjects (G5a3d5f, v189a)
+
+Fix dynamic subscript acceptance for memory-home continuous packed
+parameter scalar roots in expr.c. 380 candidate links, 760 AAP/SIMH
+runs PASS; three old controls, six expected failures.
+364 historical assemblies, 72 G3 objects, 20 archives/263 members
+unchanged. 12 old/0 new late split calls, 172 new traced emitter
+calls; two matching retained-evidence audits. 568 definitions,
+563 rows, 64 profiles, six tables unchanged. Natural nested
+split-store AC0 collision and derived-address reachability,
+remaining scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed
+change, full cross-CPU sweep, production install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PARAM-ARRAY-20261205-V189A.MD.
+Manifest: PDP6-GCC-PACKED-PARAM-ARRAY-FINAL-20261205-V189A.json.
+Candidate: HOME/tmp/gcc-task-g5-param-array-v189.cDz1WP8S/prefix-v189a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 volatile packed array and parameter lowering (G5a3d5e, v188a)
+
+Fix volatile continuous-record array and memory-home parameter
+guard in expr.c. 364 candidate links, 728 AAP/SIMH runs PASS;
+five old controls, ten expected failures. 316 historical
+assemblies, 72 G3 objects, 20 archives/263 members unchanged.
+36 old/0 new late split calls; 32 constant-index assignment
+functions have exact field deposits without reread.
+568 definitions, 563 rows, 64 profiles, six tables unchanged;
+two matching audits. Natural nested split-store AC0 collision
+and derived-address reachability, remaining scalar/alias/pair
+and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
+sweep, production install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-VOLATILE-ARRAY-20261205-V188A.MD.
+Manifest: PDP6-GCC-PACKED-VOLATILE-ARRAY-FINAL-20261205-V188A.json.
+Candidate: HOME/tmp/gcc-task-g5-volatile-array-v188.nLJBW3G3/prefix-v188a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 named packed scalar lowering (G5a3d5d, v187c)
+
+Fix named volatile continuous records and memory-resident by-value
+packed parameter scalar lowering in expr.c. Both prior defects
+reproduced; 316 candidate links, 632 AAP/SIMH runs PASS; six old/
+intermediate controls, 12 expected failures. 284 historical
+assemblies, 72 G3 objects, 20 archives/263 members unchanged.
+54 old/18 intermediate/0 new actual late split calls; 48
+volatile assignment functions have exact destination accesses.
+568 definitions, 563 rows, 64 profiles, six tables unchanged;
+two matching audits. Natural nested split-store AC0 collision
+and derived-address reachability, remaining scalar/alias/pair
+and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
+sweep, production install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-NAMED-20261205-V187C.MD.
+Manifest: PDP6-GCC-PACKED-NAMED-FINAL-20261205-V187C.json.
+Candidate: HOME/tmp/gcc-task-g5-split-v187.2h2wI2TG/prefix-v187c.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 AC0 field reconstruction provenance (G5a3d5c, v186)
+
+Current v185a cc1; 200 exact prior assembly replays and 84
+additional exact links, 168 AAP/SIMH runs PASS. 3508 actual
+field emitter calls, 548 nested, 44 reconstructions (36 loads,
+8 stores), all nonzero data registers; no derived address.
+Actual emitter control confirms synthetic AC0-source collision,
+five valid alias/control cases on both models. No natural
+split-store collision established. Two matching audits.
+Natural split-store AC0 and derived-address reachability,
+remaining scalar/alias/pair and G2/G5-G7 open. No implementation
+change, runtime rebuild, measured RAM/speed, install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-AC0-PROVENANCE-20261205-V186.MD.
+Manifest: PDP6-GCC-AC0-FINAL-20261205-V186.json.
+Candidate: HOME/tmp/gcc-task-g5-selector-v185.hubMx1VS/prefix-v185a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 displaced field selector repair (G5a3d5b, v185a)
+
+Negative ADDI offset can carry into pointer I/X; confirmed
+old TLO corrupts neighbour on both PDP-6 models. HRLI replaces
+the complete selector half after nonzero offsets, retaining
+zero-offset TLO. No extra instruction or register. 189 stores
+and 189 readbacks per emulator pass, including wrap/guards.
+Minimal old/new controls confirm failure/success. V184 legality
+fix retained: 4320 probes per compiler, 20 invalid prices removed,
+4300 unchanged. 120 ordinary exact links, 240 guest runs PASS;
+120 semantic and 72 G3 objects, 20 archives/263 members unchanged.
+568 definitions, 563 rows, 64 profiles, six tables unchanged.
+Two matching audits. Natural derived-address reachability and
+AC0 alias/interference, other scalar/metadata/pair/RTL and
+G2/G5-G7 open. No measured RAM/speed change, install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SELECTOR-20261205-V185A.MD.
+Manifest: PDP6-GCC-SELECTOR-FINAL-20261205-V185A.json.
+Candidate: HOME/tmp/gcc-task-g5-selector-v185.hubMx1VS/prefix-v185a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 indirect field reconstruction (G5a3d5a, v183a)
+
+Correct HRRZ pointer-fetch overlap; admit proven full-word
+declaration-backed indirect field stores. 10584 probes per
+compiler: 80 new, 48 corrected store and 36 corrected load
+prices, 10420 unchanged. 62496 word samples, 400 byte
+components, 176 EA bounds. Actual emitter fragments execute
+72 preserving stores and 72 readbacks on each emulator.
+120 ordinary exact links, 240 AAP/SIMH runs PASS; 120 prior
+semantic objects, 72 G3 objects, all 20 archives and 263
+members unchanged. 568 definitions, 563 rows, 64 profiles
+and six tables unchanged. Two matching audits. Optional ADDI
+reconstruction, unrecognized anonymous cost domain, natural
+producer reachability and other G2/G5-G7 open. No measured
+speed/RAM change, new v176a/v177 replay, install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBUILD-FIELD-20261205-V183A.MD.
+Manifest: PDP6-GCC-REBUILD-FIELD-FINAL-20261205-V183A.json.
+Candidate: HOME/tmp/gcc-task-g5-rebuild-field-v183.bVRLVwlp/prefix-v183a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 symbolic indexed stores (G5a3d4, v182b)
+
+Share symbolic indexed local word guard and unknown-Y timing
+for six store templates. 1080 probes per compiler, 140 corrected
+and 940 unchanged; 62496 word samples, 400 byte components,
+336 EA bounds. V182b corrects the expected unflagged narrow
+frame fallback; v182a compiler unchanged. 120 exact links,
+240 AAP/SIMH runs PASS; 120 semantic objects, 72 G3 objects,
+20 archives and 263 members unchanged. 568 definitions, 563
+rows, 64 profiles and six generated tables unchanged. Two
+matching audits. Indirect reconstruction, excluded scalar
+forms and metadata, fallback reachability, G2/G5-G7 open.
+No measured speed/RAM change, dedicated symbolic EA guest
+matrix, v176a/v177 replay, install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SYMBOL-INDEX-20261205-V182B.MD.
+Manifest: PDP6-GCC-SYMBOL-INDEX-FINAL-20261205-V182B.json.
+Candidate: HOME/tmp/gcc-task-g5-symbol-index-v182.9g7JEj9s/prefix-v182a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 indexed preserving field stores (G5a3d3, v181a)
+
+Reuse explicit-field price for bounded indexed masked QI and
+QI/HI subreg preserving stores. DPB 14578, HRRM 8216-8296 ticks.
+1392 probes per compiler, 96 corrected and 1296 unchanged;
+62496 word samples, 400 byte components and 128 EA checks.
+120 exact links, 240 AAP/SIMH runs PASS; 120 prior semantic
+objects, 72 G3 objects, all 20 archives and 263 members
+unchanged. 568 definitions, 563 rows, 64 profiles and six
+tables unchanged. Two matching audits. Remaining symbolic
+indexed/indirect and uncertain metadata domains, fallback
+reachability, other G2/G5-G7 open. No measured speed/RAM
+change, new v176a/v177 replay, install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FIELD-INDEX-20261205-V181A.MD.
+Manifest: PDP6-GCC-FIELD-INDEX-FINAL-20261205-V181A.json.
+Candidate: HOME/tmp/gcc-task-g5-field-index-v181.a5tnl84O/prefix-v181a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 indexed narrow scalar stores (G5a3d2, v180a)
+
+Proven indexed scalar QI MOVEM/HI HRRM use ordinary word EA
+overlap model instead of byte pricing or unknown. 2112 probes
+per compiler, 48 corrected and 2064 unchanged; 62496 word
+samples and 192 EA bounds pass. 120 exact links, 240 AAP/SIMH
+runs PASS; all 120 semantic objects, 72 G3 objects, 20 archives
+and 263 member bytes unchanged. 568 definitions, 563 rows,
+64 profiles and six generated tables unchanged. Two matching
+audits. Next G5a3d3 indexed preserving field stores; other
+excluded scalar forms and fallback reachability, G2/G5-G7
+open. No measured RAM/speed improvement, new v176a/v177
+replay, install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-NARROW-INDEX-20261205-V180A.MD.
+Manifest: PDP6-GCC-NARROW-INDEX-FINAL-20261205-V180A.json.
+Candidate: HOME/tmp/gcc-task-g5-narrow-index-v180.fW240mdt/prefix-v180a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 indexed and indirect HRRZM pricing (G5a3d1, v179b)
+
+Extend HRRZM to bounded indexed and indirect ordinary word EAs
+using binary-read core overlap. 1512 probes per compiler,
+40 corrected and 1472 unchanged; 62496 word samples and 224
+EA checks pass. 120 exact links, 240 AAP/SIMH runs PASS;
+120 semantic objects, 72 G3 objects, 20 archives and 263
+member bytes unchanged. 568 definitions, 563 rows, 64
+profiles and six tables unchanged. Two matching audits.
+V179b corrects unaligned probe construction, compiler remains
+v179a. Remaining narrow/field indexed store prices, uncertain
+metadata, symbolic indexed/other excluded forms, fallback
+reachability and G2/G5-G7 open. No measured speed/RAM change,
+production installation or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-INDEX-STORE-20261205-V179B.MD.
+Manifest: PDP6-GCC-INDEX-STORE-FINAL-20261205-V179B.json.
+Candidate: HOME/tmp/gcc-task-g5-index-store-v179.k6AtUcWc/prefix-v179a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 preserving field-store pricing (G5a3c, v178a)
+
+Three direct full-word field-store forms explicitly priced:
+masked QI and QI subreg DPB 13167, HI subreg HRRM 8216
+nominal ticks. 480 probes per compiler, 12 corrected and
+468 unchanged; word/byte timing models validated. 120 exact
+links, 240 AAP/SIMH runs PASS; 120 semantic objects, 72 G3
+objects, all 20 archives and 263 member bytes unchanged.
+568 definitions, 563 rows, 64 profiles and six generated
+tables retained; two matching audits. Remaining indexed/
+indirect and uncertain-metadata pricing, general fallback
+provenance and other G2/G5-G7 open. No new v176a/v177 replay,
+measured speed/RAM change, installation or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FIELD-PRICE-20261205-V178A.MD.
+Manifest: PDP6-GCC-FIELD-PRICE-FINAL-20261205-V178A.json.
+Candidate: HOME/tmp/gcc-task-g5-field-price-v178.nPdMOz2l/prefix-v178a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 scalar provenance (G5a3b2b, v177)
+
+Current v175a cc1, 200 distinct v175a/v176a caller replays;
+all assembly hashes match. 1444 accepted predicate calls at
+15 branch/caller sites, all scalar flag, no frame fallback
+observed. Every accepted operand has integer VAR/PARM metadata,
+known zero offset. All 88 gen_movhi acceptances have 18-bit
+declarations. Both fallback trace positive controls pass.
+Two retained audits match each report. No new implementation
+change or guest replay. General fallback and other unobserved
+producer/consumer domains, remaining scalar/standalone and
+indexed/indirect pricing, G2/G5-G7 open. No production install
+or commit; DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-PROVENANCE-20261205-V177.MD.
+Manifest: PDP6-GCC-SCALAR-PROVENANCE-FINAL-20261205-V177.json.
+Candidate: HOME/tmp/gcc-task-g5-scalar-metadata-v175.FZ2Z5ozH/prefix-v175a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 scalar metadata and frame qualification (G5a3b2a, v176a)
+
+Actual v175a cc1: 240 metadata shapes, 12 profiles, 2880 probes;
+8 narrow-slot, 113 general-only, 119 rejected. 96 exact links,
+192 AAP/SIMH guest results PASS; new volatile local pointer,
+scalar and record-array guard fixture. Two matching audit passes
+per report. No new compiler defect established or implementation
+change. Broad-only producer/consumer provenance, general frame
+fallback and remaining pricing open (G5a3b2b); G2/G5-G7 open.
+No new runtime rebuild, measured speed/RAM change, production
+installation or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-METADATA-20261205-V176A.MD.
+Manifest: PDP6-GCC-SCALAR-METADATA-FINAL-20261205-V176A.json.
+Candidate: HOME/tmp/gcc-task-g5-scalar-metadata-v175.FZ2Z5ozH/prefix-v175a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 scalar field insert repair (G5a3b1, v175a)
+
+Confirmed destructive low-nine-bit insert into full SI word:
+old MOVEM loses upper 27 bits; use DPB when narrow declaration
+proof absent. Three MD definitions changed, general predicate
+unchanged. 120 exact links, 240 AAP/SIMH runs PASS; 104 previous
+semantic and 72 G3 objects unchanged; all 20 archives/263
+members rebuilt identically. 568 definitions, 563 rows,
+64 profiles, six regenerated tables verified; two matching
+semantic/rebase audit passes. General metadata/frame fallback
+and remaining store pricing open; G2/G5-G7 open. No measured
+speed/RAM change, full cross-CPU replay, install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-FIELDS-20261205-V175A.MD.
+Manifest: PDP6-GCC-SCALAR-FIELDS-FINAL-20261205-V175A.json.
+Candidate: HOME/tmp/gcc-task-g5-scalar-metadata-v175.FZ2Z5ozH/prefix-v175a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 direct scalar-store pricing (G5a3a, v174a)
+
+Three recognized direct-symbol store templates now explicitly
+priced in both hooks: QI MOVEM 5650, HI HRRM 8216, HI-to-SI
+HRRZM 8216 model ticks. 444 before/after probes: six corrected,
+438 unchanged; 62496 word samples validated. 104 exact links,
+208 guest runs PASS, all prior 104 assemblies/objects/images/maps
+unchanged. All 20 archives/263 members rebuilt byte-identically.
+72 G3 objects, 568 MD definitions, 563 rows, 64 profile states,
+six generated tables unchanged. Two identical cost/semantic/rebase
+audits. General scalar predicate, metadata/frame fallback and
+remaining standalone store forms open; G2/G5-G7 open.
+No measured speed or RAM improvement, production install or
+commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-PRICE-20261205-V174A.MD.
+Manifest: PDP6-GCC-SCALAR-PRICE-FINAL-20261205-V174A.json.
+Candidate: HOME/tmp/gcc-task-g5-store-price-v174.Cq0jVXly/prefix-v174a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 compiler evidence rebase (G5a2, v173)
+
+Corrected v172a cc1: 568 unchanged MD definitions, 563 generated
+rows, 64 profiles, six identical regenerated tables; 577 output
+paths and 104 lowering root identities retained. 72 recompiled
+G3 objects, 60 identical and 12 changed byte-pointer torture
+configurations, 12 exact links and 24 guest runs PASS.
+7004 relocations vs 7068, unchanged relocation form domain.
+20 archive identities and G3 source/tool hashes verified.
+Two identical audits, three rejected negative controls.
+G1/G3 bounded rebase done; G2 semantic parent and scalar/store
+pricing plus other G5-G7 obligations open. No v173 implementation
+change, full historical replay, production install or commit.
+DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-DOMAIN-REBASE-20261205-V173.MD.
+Manifest: PDP6-GCC-SCALAR-DOMAIN-REBASE-20261205-V173.json.
+Candidate: HOME/tmp/gcc-task-g5-scalar-v172.hmeqK0bG/prefix-v172a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 named record array selector repair (G5a1, v172a)
+
+Confirmed old direct dynamic right-half array bug on AAP/SIMH:
+reads preceding member 01234 instead of 1. Correct shared
+native-ref eligibility for named word-addressed records with
+dynamic member subscript; private cc1 rebuilt. 104 exact links,
+208 candidate guest results, two identical evidence audits.
+All 20 archives/263 member bytes rebuilt exactly with new cc1.
+G4 member identities retained; G1-G3 compiler-wide source,
+driver and corpus rebase pending. General scalar predicate and
+standalone-store pricing not closed. G2 parent/G5-G7 open.
+No production install or commit; DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-DOMAIN-20261205-V172A.MD.
+Manifest: PDP6-GCC-SCALAR-DOMAIN-REPAIR-20261205-V172A.json.
+Candidate: HOME/tmp/gcc-task-g5-scalar-v172.hmeqK0bG/prefix-v172a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 optional runtime semantics and G4 closure (v171a)
+
+102 exact links, 204 AAP/SIMH guest runs, all 15 remaining
+optional member instances/identities. Heap, math/errno, stdio,
+callback and mock WRITECHAR semantics. Two genuine console
+veneer links and two missing-veneer controls. All 263 instances
+and 150 distinct objects accounted for: 235/136 guest evidence,
+28/14 static or excluded. 566 cumulative semantic links,
+1132 guest executions; two identical final G4 ledgers.
+G4 bounded scope closed. No booted console syscall or complete
+dynamic path/pricing proof. Next G5 semantic/pricing and G2
+reconciliation; G6-G7 open. No implementation change or repeat
+full guest matrix. DAS size deferred; no install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-OPTIONAL-FINAL-20261205-V171A.MD.
+Manifest: PDP6-GCC-RUNTIME-FINAL-20261205-V171A.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 core libc and ctype semantics (G4c3b1, v170a)
+
+74 exact links, 148 AAP/SIMH guest results, 25 additional member
+instances (13 identities). Core memory, string, packed-byte and
+native C-locale exports covered; 960 bounded string-search cases
+per profile; ctype 512 characters plus EOF. Initial Cartesian
+search stopped for simulator cost; 42 completed non-search
+cells retained and validated, 32 new final cells. Two audit-only
+manifests equal execution. Cumulative 248/263 instances and
+135/150 identities with dispositions, not all executed.
+Next G4c3b2: 15 optional instances/identities (heap, math/errno,
+stdio v1/v2/v3, native console). G2 parent and G5-G7 open.
+No implementation change or repeated full execution matrix.
+DAS size deferred; no production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-CORE-20261205-V170A.MD.
+Manifest: PDP6-GCC-RUNTIME-CORE-20261205-V170A.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 libgcc independent repeat qualification (v169)
+
+Additional independently versioned remaining-runtime test and ledger
+corroborate the concurrent v169 compatibility checkpoint below.
+Two full runs of 80 exact links and 160 guest executions each;
+68 terminal links and 1072 local table endpoints per run. All
+corresponding inputs/images/maps and guest results agree. Three
+raw SIMH post-HALT PC-zero disassembly strings differ; both raw
+hashes retained. Two identical validation ledgers. All 220 libgcc
+instances accounted for, 40 optional instances remain. These
+overlapping test matrices are not summed as new coverage.
+No implementation change, install or commit. DAS size deferred.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-REMAINING-20261205-V169.MD.
+Ledger: PDP6-GCC-RUNTIME-REMAINING-REBASE-20261205-V169.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 libgcc compatibility and termination (G4c3a, v169)
+
+88 exact links, 176 AAP/SIMH runs, 76 terminal links (72 overflow,
+four direct abort), 2144 local byte-pointer table endpoint checks.
+All four libgcc profiles; __main, __gcc_bcmp, __clear_cache pass.
+28 compatibility/data instances classified separately. Every export
+of all 220 libgcc instances accounted for; cumulative 223/263
+instances, 122/150 identities with dispositions, not all executed.
+Two audit-only manifests match execution. Next G4c3b: 40 optional
+instances (28 distinct objects), core libc, ctype, heap, math,
+stdio and console. G2 parent and G5-G7 open. No implementation
+change or repeat full execution matrix. DAS size deferred; no install
+or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-COMPAT-20261205-V169.MD.
+Manifest: PDP6-GCC-RUNTIME-COMPAT-20261205-V169.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 floating runtime semantics (G4c2, v168)
+
+All 23 floating/conversion libgcc exports across four profiles,
+ten native-only KCC conversion exports with both arch selections:
+112 exact image/map links, 224 AAP/SIMH runs, 20352 oracle calls.
+75 member instances, 47 object identities. Cumulative v167/v168:
+159/263 directly exercised instances, 91/150 object identities;
+302 links, 604 runs, 53704 calls. Two identical revalidation
+ledgers. Bounded witnesses, not full historical F replay.
+G4c3 terminal/table/compatibility and remaining libc/optional
+semantics open. No implementation changes or second execution
+matrix. G2 parent, G5-G7 open. DAS size deferred; no install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-FLOAT-20261205-V168.MD.
+Ledger: PDP6-GCC-RUNTIME-FLOAT-REBASE-20261205-V168.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 integer runtime semantics (G4c1, v167)
+
+All four libgcc profiles: 190 exact image/map links, 380 AAP/SIMH
+guest runs, 33352 direct integer oracle calls PASS. 96 helper
+profiles, 84 member instances, 44 distinct object identities.
+Initial unsigned native71 oracle sign-copy assumption corrected
+to established v59m ABI; final complete matrix passes. Two
+identical independent revalidation ledgers; all 263 member statuses
+bound. G4c2 float/conversion, G4c3 terminal/table/compatibility and
+libc/optional semantic evidence remain open. No implementation
+change or second full execution replay. G2 parent, G5-G7 open.
+DAS size deferred. No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-INTEGER-20261205-V167.MD.
+Ledger: PDP6-GCC-RUNTIME-INTEGER-REBASE-20261205-V167.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 runtime dependency and operand review (G4b2, v166)
+
+263 member roots, 306 architecture/ABI profiles, 612 exact
+image/map links with independent relocation oracle; four negative
+external console controls. 19 imported names, all transitive
+extraction edges, 3646 local and 227 symbolic control sites.
+464 calls (333 local, 127 imported, four callbacks), 496 returns,
+26 never-branch AOJ, four HALT. 177 semantic operand/address
+categories; 121 numeric opcodes and ordinary candidate sample
+keys covered by existing finite samples. Two identical manifests.
+G4c semantic evidence remains open; G2 parent and G5-G7 open.
+No new guest execution or implementation changes. Synthetic
+console service address, no dynamic operand or timing proof.
+DAS size deferred; no production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-DEPENDENCIES-20261205-V166.MD.
+Manifest: PDP6-GCC-RUNTIME-DEPENDENCIES-20261205-V166.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 runtime stored-word provenance (G4b1, v165)
+
+All 263 runtime instances strict-base reassembled byte-identically
+with private instrumented DAS; no production assembler change.
+19726 TEXT words: 19021 instructions, 377 literals, 328 inline data.
+121 instruction opcodes, 193 comparable address classes (214 with
+relocation distinction); all 4667 relocation records classified.
+3646 examined direct local targets in code. 15 optimizer rewrites
+traced; two identical manifests. G4b2 dependency/control/address
+review and G4c semantic evidence open. G2 parent, G5-G7 open.
+No new guest execution or dynamic reachability proof.
+DAS size deferred; no production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-WORDS-20261205-V165.MD.
+Manifest: PDP6-GCC-RUNTIME-WORDS-20261205-V165.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 runtime build provenance (G4a, v164)
+
+All 20 runtime archives independently source-rebuilt byte-identically:
+220 libgcc and 43 optional member instances (263 total, 150 distinct).
+All retained assembly inputs independently reassemble exactly.
+Two identical rebuild manifests bind actual recipes, source/header
+and tool identities. Initial stored-TEXT candidate inventory:
+19726 words, 161 numeric opcodes, 239 address classes, not a
+reachability proof. G4a closed; G4b executable/data classification
+and semantic/extraction coverage open. G2 parent, G5-G7 open.
+No implementation change or fresh guest execution. DAS size deferred.
+No production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-BUILD-20261205-V164.MD.
+Manifest: PDP6-GCC-RUNTIME-BUILD-20261205-V164.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 DARC index semantics and G3 closure (v163)
+
+Host/native DLINK require selected archive member to export requested
+symbol; first-match selection and lazy extraction retained.
+12 host, 48 resident index, 320 historical native UUO, 16 complete
+resident writer and 24 sparse preflight cases PASS. Prior linker
+replays pass; 1398 images, 72 GCC objects, 20 archives unchanged.
+Two identical rebases and final inventories. G3 bounded compiler-facing
+scope closed: 15 source families, 20 replay identities, 11 suites.
+Original v161 malformed probes rejected. Native DLINK image 7210
+(+7), BSS 2803 unchanged. Next G4 member-body/build-input/semantic
+coverage (263 instances, 150 distinct objects); G5-G7 open.
+G2 parent coverage unchanged. DAS size deferred; no install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DARC-INDEX-G3-FINAL-20261205-V163.MD.
+Manifest: PDP6-GCC-RELOCATION-INVENTORY-FINAL-20261205-V163.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 DARC framing (G3c3d2a, v162a)
+
+Host/native readers validate member count, framing and selected
+length; writers guard encoded lengths and indexed offsets.
+Large unindexed tails preserved. 36 host and 72 resident cases
+PASS; 22 old host failures reproduced. All 20 archives rebuilt
+from 263 member instances byte-identically. 1398 previous
+images, 72 GCC objects unchanged; two identical rebases.
+Native DLINK 7203 image (+153), BSS unchanged 2803.
+G3c3d2b index/member semantic review, native writer qualification,
+historical native reference replay and final G3 reconciliation open.
+G4-G7 open. DAS size work deferred. No production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DARC-FRAMING-20261205-V162A.MD.
+Ledger: PDP6-GCC-DARC-FRAMING-REBASE-20261205-V162A.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 relocation inventory (G3c3d1, v161)
+
+15 source families, seven relocation kinds, 17 replay identities,
+11 suite identities mapped. Parsed 201 fixture and 72 GCC objects,
+263 member instances (150 distinct) in 20 runtime archives;
+11916 relocation records. Five companion tools rebuild identical.
+Two identical inventories. Confirmed v160a accepts malformed DARC
+zero member count and zero member length; G3c3d2 repair open.
+G4 initial structural inventory available, member-body coverage
+and G5-G7 open. No implementation changes in v161.
+DAS size deferred. No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RELOCATION-INVENTORY-20261205-V161.MD.
+Manifest: PDP6-GCC-RELOCATION-INVENTORY-20261205-V161.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 DXR extent validation (G3c3c2c, v160a)
+
+Host DLINK rejects BSS truncation and fixed-base extent overflow;
+native DLINK rejects empty images. Large unmarked host DXR2
+compatibility retained. 120 DXR and 33 XIP cases PASS, 30 old
+incorrect host acceptances. Native layout/header tests pass.
+Prior linker/archive replays pass; 1398 images, 72 GCC objects
+and 20 archive hashes unchanged; two identical rebases.
+Native DLINK image 7050 (+3), BSS unchanged 2803.
+Final relocation inventory and G4-G7 open. DAS size work deferred.
+No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-DXR-LIMITS-20261205-V160A.MD.
+Ledger: PDP6-GCC-DLINK-DXR-LIMITS-REBASE-20261205-V160A.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 paired UUO relocations (G3c3c2b2, v159)
+
+Host/native DLINK require exclusive relocation ownership for a
+whole-instruction rewrite. 224 host and 124 resident candidate
+cases PASS; 36 old host and 98 old native incorrect results.
+All 29 existing veneer entries checked, including legacy 065.
+Prior host reference, PURE/WORD36, linker/archive replays pass.
+1398 prior images, 72 GCC objects and 20 archives unchanged.
+Two identical rebases. Native image 7047 (+161), BSS 2803 unchanged.
+Remaining optional image modes, relocation inventory and G4-G7 open.
+DAS size work deferred. No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-UUO-PAIRED-20261205-V159.MD.
+Ledger: PDP6-GCC-DLINK-UUO-PAIRED-REBASE-20261205-V159.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 resident UUO references (G3c3c2b1, v158)
+
+Native DLINK archive resolution and relocation share exact direct-call
+predicate; noncall references retain real definitions. 124 host and
+320 resident candidate cases PASS, 52 old incorrect results.
+PURE and native WORD36 replays pass; unchanged host qualification
+inherited by exact identities. Two identical rebases.
+Resident DLINK image 6886 (+98), BSS unchanged 2803.
+G3c3c2b1 closed in bounded scope; paired halfword/veneer table,
+remaining optional modes, inventory and G4-G7 open.
+DAS size work deferred. No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-UUO-REFERENCES-20261205-V158.MD.
+Ledger: PDP6-GCC-DLINK-UUO-REFERENCES-REBASE-20261205-V158.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 relocation-aware PURE check (G3c3c2a, v157)
+
+Host/native DLINK now distinguish relocated low TEXT offsets from
+unmarked AC addresses using the existing RH bitmap. 1728 host
+policy/image cases, 20 old missed writes, 416 resident candidate
+cases PASS. Old PURE-marked reproducer modifies TEXT in SIMH.
+Prior linker/WORD36/XIP/archive suites pass; 1398 images, 72 GCC
+objects and 20 archive hashes unchanged. Two identical rebases.
+Resident DLINK 6788 image words (+28), BSS unchanged 2803.
+DAS size work deferred. G3c3c2a closed in bounded scope; remaining
+optional image/UUO audit, inventory and G4-G7 open.
+No production installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-PURE-20261205-V157.MD.
+Ledger: PDP6-GCC-DLINK-PURE-REBASE-20261205-V157.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 absolute import maps (G3c3c1, v156)
+
+Host DLINK -A validates complete unsigned-octal address map tokens,
+retaining the 18-bit address-only contract. 240 valid maps, 20 MRES
+cases, 17 malformed controls PASS; 12 old incorrect acceptances.
+Prior fold, WORD36, LH18, DOBJ, driver, integration, archive and XIP
+suites pass. 1398 prior images, 72 GCC objects and 20 archive hashes
+unchanged; two identical source-bound rebases. Native DLINK unchanged.
+DAS size optimization deferred. G3c3c1 closed in bounded scope.
+Optional image/UUO audit, remaining inventory and G4-G7 open.
+No production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-ABSOLUTE-MAP-20261205-V156.MD.
+Ledger: PDP6-GCC-DLINK-ABSOLUTE-MAP-REBASE-20261205-V156.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 named TEXT fold addends (G3c3b, v155)
+
+Host DLINK maps original symbolic TEXT target offset including addend.
+336 fold cells, 56 MRES, 160 old failures, 12 guest comparisons PASS.
+Existing fold contract updated for v149 LH18 rules. Prior LH18,
+WORD36, DOBJ and archive tests pass. 1398 prior images, 72 GCC objects,
+20 archives unchanged; two identical source-bound rebases.
+Native DLINK image unchanged. DAS size optimization deferred.
+G3c3b closed in bounded scope; remaining output/relocation inventory
+and G4-G7 open. No production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-FOLD-ADDEND-20261205-V155.MD.
+Ledger: PDP6-GCC-DLINK-FOLD-ADDEND-REBASE-20261205-V155.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 imported absolute WORD36 (G3c3a, v154)
+
+Host/native DLINK preserve full 36-bit absolute WORD36 anchors, modular
+addition and map values. 224 DXR, 14 MRES, 136 old failures, four
+negative host controls, 32 AAP/SIMH comparisons PASS. Resident
+PDP-6 file-API harness: 112 positive and 20 negative cases PASS.
+Previous LH18/DOBJ/WORD36/driver/archive tests pass; 1398 linked
+images, 72 GCC objects, 201 linker fixtures and 20 archive hashes
+unchanged. Two identical source-bound canonical rebases.
+Native DLINK image 6760 (+29), BSS 2803, process 10587. DAS size
+work deferred. Booted native guest acceptance outstanding.
+G3c3a closed in bounded scope; remaining G3c3 and G4-G7 open.
+No production install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-WORD36-ABSOLUTE-20261205-V154.MD.
+Ledger: PDP6-GCC-DLINK-WORD36-ABSOLUTE-REBASE-20261205-V154.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 forward assignment identity (G3c2c2, v153)
+
+Private forward anchors resolved against final local symbol table;
+true imports retain identity, EQU chains and SET literal snapshots
+preserved. 288 assignment cells, 212 linked images, 174 old failures,
+30 guest comparisons PASS. All eight prior G3 replays pass. 201
+link fixtures, 72 GCC objects, 20 archives unchanged; two identical
+rebases. Native DAS1/DAS2 process 18196/15842 words. Size optimization
+deferred; native guest acceptance outstanding.
+G3c2c2 closed in bounded scope; multi-base deferred expressions
+replay at their assignment, not earlier layout. Remaining G3c/G4-G7
+open. No production install, commit or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-FORWARD-ASSIGNMENT-20261205-V153.MD.
+Ledger: PDP6-GCC-DAS-FORWARD-ASSIGNMENT-REBASE-20261205-V153.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 direct DXR RH18 validation (G3c2c1, v152)
+
+Explicit relocatable effective addresses and RH fields checked before
+masking resolved image-relative values. 315 direct cells PASS, 90 old
+failures; nine compatibility controls and all previous G3 replays pass.
+201 link fixtures, 72 GCC objects and 20 archives unchanged; two
+identical source-bound rebases. Native DAS1/DAS2 process 17710/15591
+words. Size optimization deferred, native guest acceptance outstanding.
+G3c2c1 closed; G3c2c2 forward local EQU still fails; G3c/G4-G7 open.
+No production install, commit or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-DIRECT-RH18-20261205-V152.MD.
+Ledger: PDP6-GCC-DAS-DIRECT-RH18-REBASE-20261205-V152.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 DAS relocation addends (G3c2b, v151)
+
+Exact DOBJ RH18/LH18 addend validation; external EQU/SET import
+identity retained in spill-backed symbols; omitted-half stale
+relocations removed. 348 object and 26 assignment/link cells PASS,
+116 old failures; G3a/G3b and dot replays pass. 201 prior linker
+fixtures, 72 GCC objects and all 20 archive hashes unchanged.
+Native images validate; DAS1/DAS2 process 17710/15551 words.
+Native DAS size optimization deferred by project owner. No gate
+relaxation or native guest execution.
+G3c2b closed in bounded DOBJ scope. G3c2c next: direct DXR address
+overflow and forward local EQU classification; G3c/G4-G7 open.
+No production installation, commit or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOC-ADDENDS-20261205-V151.MD.
+Ledger: PDP6-GCC-DAS-RELOC-REBASE-20261205-V151.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-05: GCC PDP-6 DAS dot section identity (G3c2a, v150a)
+
+Explicit dot section and raw leading-dot parsing repaired. Original
+multi-object result 01000 -> 01003. 242 object cells (186 old
+failures), 246 relocations, 1186 linked images, 60 candidate guest
+comparisons. Prior G3a/G3b replays pass; 201 v149 linker fixture
+objects, 72 GCC objects and 20 archives unchanged. Native DAS1/DAS2
+process savings 44/64 words; DAS1 17595, 1211 over 16K.
+G3c2b addend truncation and external EQU identity defects confirmed.
+Remaining G3c and G4-G7 open. No production install, commit or
+DAIMOS implementation change this step.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-DOT-SECTION-20261205-V150A.MD.
+Ledger: PDP6-GCC-DAS-DOT-REBASE-20261205-V150A.json.
+
+## 2026-12-05: GCC PDP-6 DXR LH18 representability (G3c1, v149)
+
+Integrated host/native DLINK corrected: reject relative LH18 in DXR
+rather than silently lose load relocation. Fixed-base and absolute
+LH18 unchanged; MRES two-bit map unchanged, paired invalid DXR
+companion rejected. 378 link cells, 72 old losses rejected, 306
+identical valid images, six guest comparisons. DOBJ1/DOBJ3/RH18
+suites pass; 80 archive configurations, 40 negative links and four
+relocated GCC links pass. Native DLINK +4 image words, BSS unchanged;
+native guest execution outstanding. DAS1 native gate unchanged.
+G3c2 confirmed dot section identity defect: DATA .-1 wrongly binds
+TEXT. Remaining G3c and G4-G7 open. No production install/commit.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-LH18-20261205-V149.MD.
+Ledger: PDP6-GCC-DLINK-LH18-REBASE-20261205-V149.json.
+
+## 2026-12-05: GCC PDP-6 DAS mixed literal fields (G3b2c2, v148c)
+
+G3b2c2 and G3b2 closed in bounded compiler-facing scope. Shared
+pair layout/emission and mutable symbol boundaries, macro arguments
+and template comment handling, exact reader field context. 180 mode
+controls pass (95 old failures), 2520 matrix words, 630 relocations,
+90 guest comparisons. Prior G3a/G3b2 replay passes; 72 GCC objects
+and 20 archives unchanged. Native DAS1 +343, DAS2 +211 words
+vs v147e; DAS1 process 17639, 1255 over 16K. Gates unchanged.
+G3c relocation/link next; G4-G7 open. No production install or
+DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-MIXED-LITERALS-20261205-V148C.MD.
+Ledger: PDP6-GCC-DAS-MIXED-REBASE-20261205-V148C.json.
+
+## 2026-12-05: GCC PDP-6 DAS quoted boundaries (G3b2c1, v147e)
+
+G3b2c1 closed in bounded scope. Shared delimiter recognition; reader
+raw text/C-comment protection; no phantom literals, WORD-wrapped
+SIXBIT, quoted punctuation and LONG field boundaries. 170 mode
+controls pass (95 old failures), 1415 matrix words, 315 literal
+relocations and 90 guest comparisons. G3a/G3b2a/G3b2b replay
+passes; 72 GCC objects and 20 archives unchanged. Native DAS1 +439,
+DAS2 +265 words vs v146b; DAS1 process 17296 (912 over 16K).
+Gates unchanged. G3b2c2 macro and mixed multiword field defects
+confirmed. G3c and G4-G7 open. No production install or DAIMOS
+implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-QUOTED-LITERALS-20261205-V147E.MD.
+Ledger: PDP6-GCC-DAS-QUOTED-REBASE-20261205-V147E.json.
+
+## 2026-12-05: GCC PDP-6 DAS mnemonic resolution (G3b2b, v146b)
+
+G3b2b closed in bounded scope. Exact mnemonic/directive keys, shared
+compact alias table, nested operator and mutable-symbol resolution,
+SIXBIT literal text protection and padding. 457 spellings, 8226
+unrestricted comparisons, 2742 strict checks per version, 457
+collision controls (35 old failures), 240 malformed mode rejections
+(180 old acceptances), 45 extra controls, 90 guest comparisons.
+G3a/G3b2a replays pass; 72 GCC objects and 20 archives unchanged.
+Native DAS1 +105, DAS2 +42 words vs v145b, 283 image words saved
+vs initial v146. DAS1 process 16857, 473 over 16K. Gates unchanged.
+G3b2c quoted bracket scanning defects confirmed. G3c and G4-G7
+remain open. No production install or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-MNEMONICS-20261205-V146B.MD.
+Ledger: PDP6-GCC-DAS-MNEMONIC-REBASE-20261205-V146B.json.
+
+## 2026-12-05: GCC PDP-6 DAS operand encoding (G3b2a, v145b)
+
+G3b2a closed in bounded scope. Shared bounded AC/index/device parser;
+literal X/I and suffix validation; nested POINT addresses and BYTE
+widths, no missing BYTE values. 4495 candidate matrix words, 512
+literal relocations, 145 invalid mode rejections (115 previously
+accepted), 50 candidate guest comparisons and 20 old mismatches.
+G3a/G3b1 replays pass; 72 GCC objects and 20 archives unchanged.
+Native DAS1 +37, DAS2 -37 words vs v144; DAS1 process 16752,
+368 over 16K. Existing gates unchanged. G3b2b exact mnemonic and
+alias/literal resolution defects confirmed. G3c and G4-G7 open.
+No production install or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-OPERANDS-20261205-V145B.MD.
+Ledger: PDP6-GCC-DAS-OPERAND-REBASE-20261205-V145B.json.
+
+## 2026-12-05: GCC PDP-6 DAS strict-profile encoding (G3b1, v144)
+
+G3b1 closed in bounded scope. Shared encoder validates standalone,
+WORD and literal mnemonics consistently. Later aliases, ADJSP/ADJBP,
+noncanonical IBP/XCT rejected in historical strict profile; explicit
+early JRST masks and raw numeric data retained. 457 spellings, 8226
+unrestricted comparisons, 2742 strict checks per version pass; 520
+old strict acceptances rejected. 72 GCC objects and 20 archives
+unchanged; G3a replay passes. Native DAS2 saves three resident words,
+existing native size failures remain. G3b2 operand parsing defects
+confirmed; G3c relocation/link and G4-G7 open. No production install
+or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-BASE-ENCODING-20261205-V144.MD.
+Ledger: PDP6-GCC-DAS-ENCODING-REBASE-20261205-V144.json.
+
+## 2026-12-05: GCC PDP-6 host DAS optimizer repair (G3a, v143)
+
+G3a closed in bounded scope. Correct signed immediate normalization,
+opaque data-word skip and standard I/O barriers. 23 result cases,
+five modes on both models: 230 candidate comparisons PASS, 108 old
+mismatches reproduced. 72 GCC -c objects byte-identical; v142d
+compiler and 20 archives unchanged. 48 optimizer functions and 22
+rewrite families inventoried; existing DAS suites pass after stale
+layout oracle correction. G3b strict-base encoding/aliases next
+(confirmed acceptance defects); G3c relocation/link review, G4-G7
+remain open. No production install or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-OPTIMIZER-20261205-V143.MD.
+Ledger: PDP6-GCC-DAS-OPTIMIZER-INVENTORY-20261205-V143.json.
+
+## 2026-12-05: GCC PDP-6 typed local pointer wrap repair (v142d)
+
+G2.3e and G2.3 closed in bounded scope. Isolate Y, preserve metadata,
+bounded quotient/remainder adjustment with zero-Y carrier; raw IBP
+semantics unchanged. Explicit local HRRI index constraint fixes the
+rejected v142b reload failure. 116856 repaired synthetic checks, ten
+old mismatch controls, 2352 direct constructors, 144 C guest checks,
+raw ADJBP and optional archive replays pass. 568 definitions, 563 rows,
+64 profiles, 577 output paths and 104 lowering roots reconciled.
+12 archives byte-identical; eight optional archives change. Final
+carrier saves 88 resident words across archive instances vs v142c.
+G3 DAS/link transformations next; G4-G7 open. No production install
+or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-TYPED-POINTER-WRAP-20261205-V142D.MD.
+Current ledger: PDP6-GCC-TYPED-WRAP-REBASE-20261205-V142D.json.
+
+## 2026-12-05: GCC PDP-6 signed constant ADJBP count repair (v141a)
+
+Task G2.3d closed in bounded scope. Full signed 36-bit constant counts,
+overflow-safe slot decomposition, canonical numeric and symbolic RTL.
+Nine old v140 fold failures and one rejected v141 numeric regression
+reproduced. 2116 fold, 412 constructor, 64 emission and 144 AAP/SIMH
+guest checks PASS. 72 assembly cells and 20 archives byte-identical;
+64 profiles, 576 output paths and 104 lowering roots mapped. Next G2.3e:
+typed pointer address wrap. G3-G7 remain open. No production install
+or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-ADJBP-COUNT-20261205-V141A.MD.
+Current ledger: PDP6-GCC-ADJBP-COUNT-REBASE-20261205-V141A.json.
+
+## 2026-12-05: GCC PDP-6 split pair memory repair (v140)
+
+Task G2.3 split DI/DF memory obligation closed in bounded scope.
+Preserve volatile reads, one pointer evaluation, source-before-store
+ordering and field-relative MEM metadata; correct store_field offset
+units. Eight old negative compiler cells, 136 repaired guest checks,
+160 additional field replay checks PASS. 20 archives byte-identical;
+64 profiles, 576 output paths and 104 lowering roots mapped. Task G
+remains open; next constant ADJBP count narrowing and typed pointer
+wrap. No production installation or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-VOLATILE-PAIR-20261205-V140.MD.
+Current reconciliation: PDP6-GCC-VOLATILE-PAIR-REBASE-20261205-V140A.json
+(same v140 compiler; both replay manifests and DOBJ size controls bound).
+
+## 2026-12-05: GCC PDP-6 assignment-combine repair (v139)
+
+Task G2.3 combined-assignment obligation closed in bounded scope.
+Changing-index EXCH miscompilation confirmed on AAP and SIMH, including
+volatile access. Guard EXCH/SETZB and both halfword address constructors;
+4/4 expected old failures, 80/80 repaired C checks, 252 direct compiler
+predicate/constructor checks and eight linked literal-pair guest checks
+PASS. 20 archives byte-identical; 64 profiles, 576 output paths and 104
+lowering roots mapped. Task G remains open. Next: split DI/DF MEM
+metadata, volatility and address semantics. No production installation
+or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-ASSIGNMENT-COMBINE-20261205-V139.MD.
+
+## 2026-12-04: GCC PDP-6 scalar-store peephole repair (v138)
+
+Task G2.3 scalar-store peephole obligation closed in its bounded scope.
+Four ordinary C live-result failures reproduced on AAP and SIMH;
+80/80 repaired guest checks and 8/8 expected old failures pass.
+Six unsafe rules replaced by three guarded post-reload rules.
+20/20 target archives unchanged, 64 profiles unchanged, 576 output
+paths and 104 lowering roots mapped. Task G still open; next is
+combined-assignment alias/liveness (v138 generated codes 536-539).
+No production installation or DAIMOS implementation change.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-STORE-20261204-V138.MD.
+
+## 2026-12-04: GCC PDP-6 Task F acceptance (v120)
+
+Task F closed within its supported bare canonical D-format scope.
+Fresh private GCC builds and strict relocated runtime lookup qualified;
+final v119 native/portable INIT and KCORE static links 4/4 PASS,
+actual Type166 SIMH boot and mixed formatter/console probes 11/11 PASS.
+No DAIMOS source change in F9; native71 remains the OS ABI. Production
+installation and Task G source-completeness gate remain open.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-TASK-F-ACCEPTANCE-20261204-V120.MD.
+
+## 2026-12-04: GCC PDP-6 library integration (F7 closed, v108)
+
+DAIMOS zero-precision floating formatter now supports its documented
+full unsigned 36-bit rounded magnitude, with carry-out rejection.
+Converter remains 95 TEXT words, no DATA/BSS growth. Nine native71
+KCC/GCC base/GCC PDP6 caller-library combinations and two optional GCC
+console adapter probes pass in a fresh SIMH guest. Existing formatter
+interfaces and default static architecture selection remain unchanged;
+no raw72 OS support or new shared-library facility claimed. Permanent
+qualification: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAIMOS-FORMAT-20261204-V108.MD.
+
 ## 2026-12-04: Gen2 self-hosting completion evidence reconciled
 
 Gen2 CLOSED. The successful Dec 3 recovery report at

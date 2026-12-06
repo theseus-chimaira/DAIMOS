@@ -133,7 +133,7 @@ main(int argc, kword_t **argv)
         kword_t archive_words;
         unsigned int first;
         unsigned int count;
-        unsigned int i;
+        unsigned int i, last_indexed;
         int fd;
         int outfd;
 
@@ -145,6 +145,7 @@ main(int argc, kword_t **argv)
                 return usage();
         index_count = 0UL;
         index_words = 0UL;
+        last_indexed = 0U;
         for (i = 0U; i < count; ++i) {
                 if (copy_s6(inputs[i].path, argv[first + i]) != 0)
                         return 1;
@@ -161,12 +162,17 @@ main(int argc, kword_t **argv)
                 if (nd_obj_each_symbol(fd, &inputs[i].obj,
                     count_def, &ctx) != 0 || dsys_close(fd) != 0)
                         return 1;
+                if (ctx.count != 0UL) last_indexed = i + 1U;
                 index_count += ctx.count;
                 index_words += ctx.words;
         }
         total_members = (kword_t)count;
         member_base = 2UL + index_words;
+        if (index_count > 0777777UL) return 1;
         for (i = 0U; i < count; ++i) {
+                if ((i < last_indexed && member_base > 0777777UL) ||
+                    inputs[i].obj.object_words > 0777777UL)
+                        return 1;
                 inputs[i].member_off = member_base;
                 member_base += 1UL + inputs[i].obj.object_words;
         }

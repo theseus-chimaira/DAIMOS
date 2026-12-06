@@ -76,6 +76,8 @@ struct dobj_archive_index {
 struct dobj_archive {
     FILE *file;
     unsigned long index_count;
+    unsigned long member_count;
+    unsigned long member_base;
     struct dobj_archive_index *index;
 };
 

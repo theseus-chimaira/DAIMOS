@@ -410,6 +410,53 @@ nd_arc_header(int fd, kword_t *members, kword_t *index_count)
         return 0;
 }
 
+/* Stream member framing without retaining an archive-sized table.
+ * A selected index offset must be a real member header. Reading the
+ * last word of each payload also detects truncated unselected members. */
+static int
+nd_arc_scan(int fd, kword_t selected)
+{
+        kword_t members, count, off, h, word;
+        unsigned int i, len;
+        int found;
+
+        if (nd_arc_header(fd, &members, &count) != 0 || nd_seek(fd, 2UL) != 0)
+                return -1;
+        off = 2UL;
+        for (i = 0U; i < (unsigned int)count; ++i) {
+                if (nd_read_at(fd, off, &h, 1U) != 0)
+                        return -1;
+                len = (unsigned int)nd_rh(h);
+                if (len == 0U || len > ND_NAME_MAX)
+                        return -1;
+                /* Names are not needed for framing; do not retain
+                 * a second name buffer under nd_arc_find. */
+                off += 1UL + nd_name_words(len);
+        }
+        if (members == 0UL && count != 0UL)
+                return -1;
+        found = selected == 0UL;
+        for (i = 0U; i < (unsigned int)members; ++i) {
+                if (nd_read_at(fd, off, &h, 1U) != 0 ||
+                    nd_lh(h) != 0UL || h < 5UL)
+                        return -1;
+                if (off == selected) found = 1;
+                off += 1UL + h;
+                if (nd_read_at(fd, off - 1UL, &word, 1U) != 0)
+                        return -1;
+        }
+        if (!found || nd_seek(fd, off) != 0 ||
+            dsys_read_words(fd, &word, 1U) != 0)
+                return -1;
+        return 0;
+}
+
+int
+nd_arc_validate(int fd)
+{
+        return nd_arc_scan(fd, 0UL);
+}
+
 int
 nd_arc_find(int fd, const char *name, kword_t *member_off)
 {
@@ -431,6 +478,8 @@ nd_arc_find(int fd, const char *name, kword_t *member_off)
                         return -1;
                 if (nd_streq(current, name)) {
                         *member_off = nd_lh(h);
+                        if (*member_off == 0UL || nd_arc_scan(fd, *member_off) != 0)
+                                return -1;
                         return 1;
                 }
         }

@@ -80,6 +80,7 @@ int nd_obj_reloc(int fd, const struct nd_obj *obj, unsigned int index,
 int nd_addend18(kword_t w, int *value);
 
 int nd_arc_header(int fd, kword_t *members, kword_t *index_count);
+int nd_arc_validate(int fd);
 int nd_arc_find(int fd, const char *name, kword_t *member_off);
 
 int nd_copy_words(int infd, kword_t inoff, int outfd, kword_t words);

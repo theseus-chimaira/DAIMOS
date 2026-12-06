@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <ctype.h>
 
 #define HALF_MASK 0777777UL
 #define DXR_BSS_MASK 0077777UL
@@ -11,7 +12,7 @@
 #define DXR_F_PURE   0200000UL
 #define DXR_F_RT_REQUIRED 0400000UL
 #define DXR_TX2_MUTABLE 0400000UL
-#define DXR_MUTABLE_MAX_IMAGE 0300000UL
+#define DXR_MAX_IMAGE_WORDS 0300000UL
 #define XIP_MAGIC_LH 054506UL
 #define XIP_HEADER_WORDS 020UL
 #define XIP_FILE_WORDS 04000UL
@@ -112,6 +113,7 @@ static int opcode_writes_ea(unsigned long op)
  * purity: computed/indirect stores and block/byte operations may write.
  */
 static int definite_text_write(const struct dobj_word *image,
+                               const struct dobj_word *relmap,
                                unsigned long image_base,
                                unsigned long text_words,
                                unsigned long *where)
@@ -123,9 +125,18 @@ static int definite_text_write(const struct dobj_word *image,
         indirect = (image[i].lh >> 4) & 1UL;
         index = image[i].lh & 017UL;
         ea = image[i].rh & HALF_MASK;
-        if (!indirect && index == 0UL && ea >= 020UL &&
-            ea >= image_base && ea - image_base < text_words &&
-            opcode_writes_ea(op)) {
+        if (!indirect && index == 0UL && opcode_writes_ea(op)) {
+            unsigned long bit = i % 36UL;
+            const struct dobj_word *m = &relmap[i / 36UL];
+            int relative = bit < 18UL ?
+                (m->lh & (1UL << (17UL - bit))) != 0UL :
+                (m->rh & (1UL << (35UL - bit))) != 0UL;
+            /* A marked RH is an image offset, not an AC address.
+             * The loader moves it with the image, including low offsets. */
+            if (relative ? ea >= text_words :
+                (ea < 020UL || ea < image_base ||
+                 ea - image_base >= text_words))
+                continue;
             if (where != NULL)
                 *where = i;
             return 1;
@@ -566,12 +577,12 @@ static int try_extract(struct linker *l, const char *name)
 {
     int ai;
     for (ai = 0; ai < l->archive_count; ai++) {
-        unsigned long off;
+        unsigned long off, si;
         struct dobj_object obj;
         if (!dobj_archive_find(&l->archives[ai].ar, name, &off))
             continue;
         if (archive_offset_loaded(&l->archives[ai], off))
-            return 0;
+            return -1; /* Requested definition is absent from loaded member. */
         if (l->archives[ai].loaded_count == l->archives[ai].loaded_cap) {
             void *p;
             p = grow_array(l->archives[ai].loaded_offsets,
@@ -583,6 +594,18 @@ static int try_extract(struct linker *l, const char *name)
         }
         if (dobj_archive_read_member(&l->archives[ai].ar, off, &obj) != 0) {
             fprintf(stderr, "dlink: bad archive member for %s\n", name);
+            return -1;
+        }
+        /* A selected index entry must name a definition in that
+         * member, not merely an object that happens to resolve another
+         * import. Keep archive extraction lazy. */
+        for (si = 0UL; si < obj.symbol_count; ++si)
+            if (obj.symbols[si].kind == DOBJ_SYM_DEF &&
+                strcmp(obj.symbols[si].name, name) == 0)
+                break;
+        if (si == obj.symbol_count) {
+            fprintf(stderr, "dlink: archive index has no definition for %s\n", name);
+            dobj_free(&obj);
             return -1;
         }
         if (add_object(l, &obj, NULL) != 0) {
@@ -656,6 +679,7 @@ static int direct_pushj17_reloc(const struct dobj_object *o,
 {
     const struct dobj_symbol *u;
     unsigned long lh;
+    unsigned long i;
     long add;
 
     if (r->loc_sec != DOBJ_SEC_TEXT || r->type != DOBJ_RELOC_SYMBOL_RH18 ||
@@ -673,6 +697,13 @@ static int direct_pushj17_reloc(const struct dobj_object *o,
         ((lh >> 4) & 1UL) != 0UL || (lh & 017UL) != 0UL ||
         o->text[r->offset].rh != 0UL)
         return 0;
+    /* Replacing a complete instruction must not discard another
+     * relocation at the same site, regardless of record order. */
+    for (i = 0UL; i < o->reloc_count; ++i)
+        if (&o->relocs[i] != r &&
+            o->relocs[i].loc_sec == DOBJ_SEC_TEXT &&
+            o->relocs[i].offset == r->offset)
+            return 0;
     return 1;
 }
 
@@ -881,6 +912,15 @@ static unsigned long section_base(const struct linker *l,
     return l->image_base + section_offset(o, sec);
 }
 
+/* Absolute symbol values are words, not necessarily addresses.
+ * Address consumers retain their own 18/30-bit range validation. */
+static const struct dobj_symbol *definition_symbol(const struct linker *l,
+                                                    int def_index)
+{
+    const struct global_def *d = &l->defs[def_index];
+    return &l->objects[d->object_index].obj.symbols[d->symbol_index];
+}
+
 static int symbol_address(struct linker *l, int def_index,
                           unsigned long *addr, int *relative)
 {
@@ -972,16 +1012,28 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
                 return -1;
             }
             if (r->type == DOBJ_RELOC_WORD36) {
+                struct dobj_word anchor;
                 unsigned long low;
                 if (r->target_sec == DOBJ_SEC_ABS) {
                     int di = find_def(l, lo->obj.symbols[r->symbol - 1UL].name);
-                    if (di < 0 || symbol_address(l, di, &target, &relative) != 0)
+                    const struct dobj_symbol *s;
+                    if (di < 0)
                         return -1;
+                    s = definition_symbol(l, di);
+                    if (s->sec == DOBJ_SEC_ABS) {
+                        anchor = s->value;
+                        relative = 0;
+                    } else {
+                        if (symbol_address(l, di, &target, &relative) != 0)
+                            return -1;
+                        anchor = dobj_word_halves(0UL, target);
+                    }
                 } else {
                     target = section_base(l, lo, r->target_sec) + r->symbol;
                     relative = 1;
                     if (target > HALF_MASK)
                         return -1;
+                    anchor = dobj_word_halves(0UL, target);
                 }
                 /* Existing load maps cannot propagate a carry between
                  * halves. Absolute symbols need no load-time fixup. */
@@ -989,8 +1041,9 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
                     fprintf(stderr, "dlink: WORD36 needs fixed-base linking\n");
                     return -1;
                 }
-                low = r->addend.rh + target;
-                image[loc] = dobj_word_halves(r->addend.lh + (low >> 18), low);
+                low = r->addend.rh + anchor.rh;
+                image[loc] = dobj_word_halves(r->addend.lh + anchor.lh +
+                                             (low >> 18), low);
                 continue;
             }
             if (dobj_word_addend18(r->addend, &add) != 0) {
@@ -1033,7 +1086,29 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
                     continue;
                 }
                 di = find_def(l, u->name);
-                if (di < 0 || symbol_address(l, di, &target, &relative) != 0)
+                if (di < 0)
+                    return -1;
+                /* Fold maps describe original TEXT offsets. A named
+                 * relocation with an addend must map the complete
+                 * original target, just as a local relocation does. */
+                if (l->fold_count != 0 &&
+                    definition_symbol(l, di)->sec == DOBJ_SEC_TEXT) {
+                    const struct global_def *d = &l->defs[di];
+                    const struct dobj_symbol *s = definition_symbol(l, di);
+                    long off = (long)s->value.rh + add;
+                    if (s->value.lh != 0UL || off < 0L ||
+                        (unsigned long)off >
+                            l->objects[d->object_index].obj.text_words) {
+                        fprintf(stderr,
+                            "dlink: cannot fold out-of-range symbolic TEXT addend\n");
+                        return -1;
+                    }
+                    if (text_address(l, d->object_index, (unsigned long)off,
+                                     &target) != 0)
+                        return -1;
+                    add = 0L;
+                    relative = 1;
+                } else if (symbol_address(l, di, &target, &relative) != 0)
                     return -1;
                 if (l->image_base != 0UL && relative)
                     relative = 0;
@@ -1054,6 +1129,13 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
             }
             if (r->type == DOBJ_RELOC_LOCAL_LH18 ||
                 r->type == DOBJ_RELOC_SYMBOL_LH18) {
+                /* DXR's one-bit load map can relocate only the RH.
+                 * Fixed-base and absolute-symbol LH relocations need
+                 * no load fixup; MRES has a separate two-bit map. */
+                if (relative && relmap != NULL) {
+                    fprintf(stderr, "dlink: LH18 relocation needs fixed-base DXR linking\n");
+                    return -1;
+                }
                 image[loc].lh = (unsigned long)((long)target + add) & HALF_MASK;
                 if (relative && mresmap != NULL)
                     set_mres_reloc(mresmap, loc, 2UL);
@@ -1243,12 +1325,20 @@ static int write_map(const char *name, struct linker *l)
         unsigned long addr;
         int relative;
 
-        if (symbol_address(l, i, &addr, &relative) != 0 ||
-            fprintf(f, "%-32s %06lo\n", l->defs[i].name, addr) < 0) {
-            fclose(f);
-            remove(name);
-            return -1;
-        }
+        const struct dobj_symbol *s = definition_symbol(l, i);
+
+        /* The map lists definitions, including full-word constants.
+         * Keep the existing address formatting for narrow values. */
+        if (!l->extended && s->sec == DOBJ_SEC_ABS && s->value.lh != 0UL) {
+            if (fprintf(f, "%-32s %06lo%06lo\n", l->defs[i].name,
+                        s->value.lh, s->value.rh) >= 0)
+                continue;
+        } else if (symbol_address(l, i, &addr, &relative) == 0 &&
+                   fprintf(f, "%-32s %06lo\n", l->defs[i].name, addr) >= 0)
+            continue;
+        fclose(f);
+        remove(name);
+        return -1;
     }
     if (fclose(f) != 0) {
         remove(name);
@@ -1300,7 +1390,16 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
     if (layout(l, &tw, &dw, &bw) != 0)
         return -1;
     iw = tw + dw;
-    if (mutable && iw > DXR_MUTABLE_MAX_IMAGE) {
+    /* Validate representability before encoding the 15-bit BSS
+     * field and the complete fixed-base extent. Large unmarked host
+     * images retain their legacy DXR2 TEXT-count interpretation.
+     * The DAIMOS mutable marker has the narrower loader limit. */
+    if (iw == 0UL || bw > DXR_BSS_MASK ||
+        l->image_base + iw + bw > HALF_MASK + 1UL) {
+        fprintf(stderr, "dlink: DXR image or BSS exceeds supported extent\n");
+        return -1;
+    }
+    if (mutable && iw > DXR_MAX_IMAGE_WORDS) {
         fprintf(stderr, "dlink: mutable-compressible image exceeds DAIMOS limit\n");
         return -1;
     }
@@ -1326,7 +1425,7 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
         free(image); free(relmap); return -1;
     }
     flags = rt_required ? DXR_F_RT_REQUIRED : 0UL;
-    if (definite_text_write(image, l->image_base, tw,
+    if (definite_text_write(image, relmap, l->image_base, tw,
                             &text_write_at)) {
         if (purity_request == PURITY_PURE) {
             fprintf(stderr,
@@ -1514,6 +1613,39 @@ static int write_mres_object(const char *name, const char *package_symbol,
     return rc;
 }
 
+/* Address imports are whitespace-delimited name/octal pairs. Consume
+ * the complete tokens, not a scanf prefix: a malformed suffix must not
+ * leave a partially accepted map. Accumulate within the target range
+ * so the result does not depend on host unsigned-long width. */
+static int read_abs_map_pair(FILE *f, char *sym, unsigned long *value)
+{
+    size_t n = 0;
+    int c;
+
+    do { c = fgetc(f); } while (c != EOF && isspace(c));
+    if (c == EOF)
+        return ferror(f) ? -1 : 0;
+    do {
+        if (c < 041 || c > 0176 || n == DOBJ_NAME_MAX)
+            return -1;
+        sym[n++] = (char)c;
+        c = fgetc(f);
+    } while (c != EOF && !isspace(c));
+    sym[n] = '\0';
+    do { c = fgetc(f); } while (c != EOF && isspace(c));
+    if (c < '0' || c > '7')
+        return -1;
+    *value = 0UL;
+    do {
+        if (c < '0' || c > '7' ||
+            *value > (HALF_MASK - (unsigned long)(c - '0')) / 8UL)
+            return -1;
+        *value = *value * 8UL + (unsigned long)(c - '0');
+        c = fgetc(f);
+    } while (c != EOF && !isspace(c));
+    return ferror(f) ? -1 : 1;
+}
+
 static int add_abs_map(struct linker *l, const char *name)
 {
     FILE *f;
@@ -1521,6 +1653,7 @@ static int add_abs_map(struct linker *l, const char *name)
     char sym[DOBJ_NAME_MAX + 1];
     unsigned long value;
     unsigned long cap;
+    int rc;
 
     memset(&obj, 0, sizeof(obj));
     cap = 0UL;
@@ -1529,14 +1662,8 @@ static int add_abs_map(struct linker *l, const char *name)
         perror(name);
         return -1;
     }
-    while (fscanf(f, "%63s %lo", sym, &value) == 2) {
+    while ((rc = read_abs_map_pair(f, sym, &value)) > 0) {
         struct dobj_symbol *nv;
-        if (value > HALF_MASK) {
-            fprintf(stderr, "dlink: absolute map symbol out of range: %s\n", sym);
-            fclose(f);
-            dobj_free(&obj);
-            return -1;
-        }
         if (obj.symbol_count == cap) {
             unsigned long ncap = cap == 0UL ? 32UL : cap * 2UL;
             nv = (struct dobj_symbol *)realloc(obj.symbols,
@@ -1558,7 +1685,8 @@ static int add_abs_map(struct linker *l, const char *name)
         obj.symbols[obj.symbol_count].value.rh = value;
         obj.symbol_count++;
     }
-    if (ferror(f)) {
+    if (rc < 0) {
+        fprintf(stderr, "dlink: invalid absolute address map: %s\n", name);
         fclose(f);
         dobj_free(&obj);
         return -1;

@@ -321,6 +321,14 @@ add_object(const kword_t *path, kword_t base)
                 if (fd >= 0) (void)dsys_close(fd);
                 return -1;
         }
+        if (base != 0UL) {
+                kword_t length;
+                if (nd_read_at(fd, base - 1UL, &length, 1U) != 0 ||
+                    length != nl_objects[oi].obj.object_words) {
+                        (void)dsys_close(fd);
+                        return -1;
+                }
+        }
         if (dsys_close(fd) != 0)
                 return -1;
         nl_object_count++;
@@ -333,8 +341,6 @@ static int
 add_archive(const kword_t *path)
 {
         int fd;
-        kword_t members;
-        kword_t index_count;
         void *p;
         if (nl_archive_count >= NL_MAX_ARCHIVES) return -1;
         p = reserve_array(nl_archives, &nl_archive_cap, nl_archive_count + 1U,
@@ -344,12 +350,10 @@ add_archive(const kword_t *path)
         if (s6_copy(nl_archives[nl_archive_count].path, path) != 0)
                 return -1;
         fd = dsys_open(nl_archives[nl_archive_count].path, SYS_O_RDONLY);
-        if (fd < 0 || nd_arc_header(fd, &members, &index_count) != 0) {
+        if (fd < 0 || nd_arc_validate(fd) != 0) {
                 if (fd >= 0) (void)dsys_close(fd);
                 return -1;
         }
-        (void)members;
-        (void)index_count;
         if (dsys_close(fd) != 0)
                 return -1;
         nl_archive_count++;
@@ -434,11 +438,68 @@ try_extract(const char *name)
                         return -1;
                 if (found > 0) {
                         if (object_loaded(nl_archives[ai].path, off + 1UL))
-                                return 0;
-                        return add_object(nl_archives[ai].path, off + 1UL);
+                                return -1;
+                        /* The requested name was unresolved before
+                         * extraction. It must now be defined by this
+                         * member. add_object does not alter local names. */
+                        if (add_object(nl_archives[ai].path, off + 1UL) != 1 ||
+                            find_def(name) < 0)
+                                return -1;
+                        return 1;
                 }
         }
     return 0;
+}
+
+/* Match the host's direct-call predicate for both archive resolution
+ * and relocation. DATA words and defined symbols are not call sites. */
+static int
+direct_veneer_call(unsigned int sec, unsigned int type, unsigned int si,
+    kword_t addend, kword_t word)
+{
+        kword_t lh;
+        if (sec != ND_SEC_TEXT || type != ND_RELOC_SYMBOL_RH18 ||
+            (nl_local[si] & 07UL) != ND_SYM_UNDEF || addend != 0UL)
+                return 0;
+        lh = nd_lh(word);
+        return ((lh >> 9) & 0777UL) == 0260UL &&
+            ((lh >> 5) & 017UL) == 017UL &&
+            ((lh >> 4) & 1UL) == 0UL && (lh & 017UL) == 0UL &&
+            nd_rh(word) == 0UL;
+}
+
+/* A whole-instruction rewrite owns both halves. Check adjacent TEXT
+ * records in ordered sections, scanning all records only for unordered
+ * DOBJ1 input. No image-sized ownership table is needed. The caller
+ * restores a sequential file position if required. */
+static int
+other_text_reloc(int fd, const struct nd_obj *o, unsigned int ri,
+    kword_t offset)
+{
+        unsigned int i;
+        unsigned int direction;
+        kword_t row;
+        int unordered;
+        unordered = (o->unordered & (1U << ND_SEC_TEXT)) != 0U;
+        for (direction = 0U; direction < (unordered ? 1U : 2U); ++direction) {
+                i = unordered ? 0U : (direction ? ri + 1U : ri);
+                while (direction || unordered ?
+                    i < (unsigned int)o->reloc_count : i != 0U) {
+                        if (!direction && !unordered) --i;
+                        if (i != ri) {
+                                if (nd_read_at(fd, o->reloc_off +
+                                    (kword_t)i * 3UL, &row, 1U) != 0)
+                                        return -1;
+                                if ((nd_lh(row) >> 15) == ND_SEC_TEXT) {
+                                        if (nd_rh(row) == offset)
+                                                return 1;
+                                        if (!unordered) break;
+                                }
+                        }
+                        if (direction || unordered) ++i;
+                }
+        }
+        return 0;
 }
 
 /* Reconstruct a bounded 36-bit use bitmap from the object's on-disk DOBJ1
@@ -486,8 +547,34 @@ load_references(unsigned int oi)
                 }
                 si = (unsigned int)nd_rh(row[1]) - 1U;
                 nl_refs[si / 36U] |= 1UL << (si % 36U);
-                if (type == ND_RELOC_WORD36)
+                /* The second bitmap marks any use requiring a real
+                 * definition. Inspect TEXT only for possible veneers;
+                 * resume the sequential relocation scan afterwards. */
+                if (nl_relax && find_veneer(local_name(si)) != 0) {
+                        kword_t word;
+                        unsigned int sec;
+                        sec = (unsigned int)((nd_lh(row[0]) >> 15) & 07UL);
+                        if (sec == ND_SEC_TEXT &&
+                            type == ND_RELOC_SYMBOL_RH18 && row[2] == 0UL &&
+                            (nl_local[si] & 07UL) == ND_SYM_UNDEF) {
+                                int conflict;
+                                if (nd_read_at(fd, o->text_off + nd_rh(row[0]),
+                                    &word, 1U) != 0) {
+                                        rc = -1;
+                                        break;
+                                }
+                                conflict = direct_veneer_call(sec, type, si,
+                                    row[2], word) ?
+                                    other_text_reloc(fd, o, ri, nd_rh(row[0])) : 1;
+                                if (conflict < 0 || nd_seek(fd, o->reloc_off +
+                                    (kword_t)(ri + 1U) * 3UL) != 0) {
+                                        rc = -1;
+                                        break;
+                                }
+                                if (!conflict) continue;
+                        }
                         nl_refs[nl_ref_words + si / 36U] |= 1UL << (si % 36U);
+                }
         }
         if (dsys_close(fd) != 0)
                 rc = -1;
@@ -569,7 +656,8 @@ layout(void)
                 nl_objects[i].bss_base = t + d + b;
                 b += nl_objects[i].obj.bss_words;
         }
-        if (t + d > NL_MAX_IMAGE_WORDS || b > NL_DXR_BSS_MASK ||
+        if (t + d == 0UL || t + d > NL_MAX_IMAGE_WORDS ||
+            b > NL_DXR_BSS_MASK ||
             nl_image_base + t + d + b > NL_HALF_MASK + 1UL)
                 return -1;
         nl_text_words = t;
@@ -640,7 +728,7 @@ opcode_writes_ea(unsigned int op)
 }
 
 static int
-definite_text_write(kword_t w)
+definite_text_write(kword_t w, kword_t off)
 {
         kword_t lh;
         kword_t ea;
@@ -651,6 +739,12 @@ definite_text_write(kword_t w)
             !opcode_writes_ea(op))
                 return 0;
         ea = nd_rh(w);
+        /* A marked RH is image-relative even below 020. Reuse the
+         * existing output bitmap rather than retaining another table. */
+        if (nl_image_base == 0UL &&
+            (nl_relmap[(unsigned int)(off / 36UL)] &
+             (1UL << (35U - (unsigned int)(off % 36UL)))) != 0UL)
+                return ea < nl_text_words;
         /* v1614: AC0..AC17 are registers, never writable user TEXT.
          * Keep the same absolute TEXT-base test as the host DLINK;
          * subtraction also avoids wrapping an 18-bit base+size sum. */
@@ -660,7 +754,7 @@ definite_text_write(kword_t w)
 
 static int
 apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
-    kword_t *word)
+    kword_t *word, int fd, unsigned int ri)
 {
         int add;
         kword_t target;
@@ -668,14 +762,20 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
         const char *name;
         const struct nl_veneer *v;
         int di;
-        kword_t lh;
 
         if (r->type == ND_RELOC_WORD36) {
                 if (r->target_sec == ND_SEC_ABS) {
                         if (r->symbol == 0UL || r->symbol > nl_local_count)
                                 return -1;
                         di = find_def(local_name((unsigned int)r->symbol - 1U));
-                        if (di < 0 || def_address((unsigned int)di,
+                        if (di < 0)
+                                return -1;
+                        /* WORD36 may consume an entire absolute word.
+                         * Leave address validation to the address paths. */
+                        if (nl_defs[di].sec == ND_SEC_ABS) {
+                                target = nl_defs[di].value;
+                                relative = 0;
+                        } else if (def_address((unsigned int)di,
                             &target, &relative) != 0)
                                 return -1;
                 } else {
@@ -704,12 +804,13 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                         return -1;
                 name = local_name((unsigned int)r->symbol - 1U);
                 v = nl_relax ? find_veneer(name) : 0;
-                if (v != 0 && r->type == ND_RELOC_SYMBOL_RH18 && add == 0) {
-                        lh = nd_lh(*word);
-                        if (((lh >> 9) & 0777UL) == 0260UL &&
-                            ((lh >> 5) & 017UL) == 017UL &&
-                            ((lh >> 4) & 1UL) == 0UL && (lh & 017UL) == 0UL &&
-                            nd_rh(*word) == 0UL) {
+                if (v != 0 && direct_veneer_call(r->loc_sec, r->type,
+                    (unsigned int)r->symbol - 1U, r->addend, *word)) {
+                        int conflict;
+                        conflict = other_text_reloc(fd, &nl_objects[oi].obj,
+                            ri, r->offset);
+                        if (conflict < 0) return -1;
+                        if (!conflict) {
                                 *word = nd_halves(((kword_t)v->opcode << 9) |
                                     (kword_t)v->index, 0UL);
                                 return 0;
@@ -734,6 +835,9 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                 return -1;
         if (r->type == ND_RELOC_LOCAL_LH18 ||
             r->type == ND_RELOC_SYMBOL_LH18) {
+                /* DXR has no load-time left-half relocation bit. */
+                if (relative)
+                        return -1;
                 *word = nd_halves((kword_t)((int)target + add), nd_rh(*word));
         } else {
                 *word = nd_halves(nd_lh(*word), (kword_t)((int)target + add));
@@ -817,14 +921,14 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
                             &ri, &rel)) > 0) {
                                 if (rel.offset >= pos && rel.offset - pos < n &&
                                     apply_reloc(oi, &rel, global_base + rel.offset,
-                                    &buf[(unsigned int)(rel.offset - pos)]) != 0)
+                                    &buf[(unsigned int)(rel.offset - pos)], rfd, ri - 1U) != 0)
                                         goto bad;
                         }
                         if (have < 0) goto bad;
                 } else {
                         while (have && rel.offset - pos < n && rel.offset >= pos) {
                                 if (apply_reloc(oi, &rel, global_base + rel.offset,
-                                    &buf[(unsigned int)(rel.offset - pos)]) != 0)
+                                    &buf[(unsigned int)(rel.offset - pos)], rfd, ri - 1U) != 0)
                                         goto bad;
                                 have = next_section_reloc(rfd, o, sec, &ri, &rel);
                                 if (have < 0) goto bad;
@@ -834,7 +938,7 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
                 }
                 if (sec == ND_SEC_TEXT)
                         for (j = 0U; j < n; ++j)
-                                if (definite_text_write(buf[j]))
+                                if (definite_text_write(buf[j], global_base + pos + j))
                                         *text_write = 1;
                 if (nd_write_exact(outfd, buf, n) != 0)
                         goto bad;
@@ -959,9 +1063,15 @@ write_map(const kword_t *path)
         }
         rc = 0;
         for (i = 0U; i < nl_def_count; ++i) {
-                if (def_address(i, &addr, &relative) != 0 ||
-                    nd_put_name(fd, def_name(i)) != 0 || u_putc(fd, ' ') != 0 ||
-                    nd_put_octal(fd, addr, 6U) != 0 || u_crlf(fd) != 0) {
+                if (nl_defs[i].sec == ND_SEC_ABS)
+                        addr = nl_defs[i].value;
+                else if (def_address(i, &addr, &relative) != 0) {
+                        rc = -1;
+                        break;
+                }
+                if (nd_put_name(fd, def_name(i)) != 0 || u_putc(fd, ' ') != 0 ||
+                    nd_put_octal(fd, addr, nd_lh(addr) ? 12U : 6U) != 0 ||
+                    u_crlf(fd) != 0) {
                         rc = -1;
                         break;
                 }
