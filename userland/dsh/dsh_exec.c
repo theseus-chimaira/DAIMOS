@@ -27,22 +27,19 @@ static struct dsh_s6 dsh_var_enum_name;
 static struct dsh_s6 dsh_var_enum_value;
 /* AST memory is acquired for the actual parse, not charged to every shell
  * process at EXEC time.  Nested evaluation retains its own live arena. */
-static struct dsh_node dsh_inline_node;
-static unsigned int dsh_inline_busy;
 static unsigned int dsh_nodes_active;
 static struct dsh_script *dsh_script_workspace;
 
 struct dsh_function_store {
         unsigned int used;
         struct dsh_s6 name;
-        unsigned int base;
+        struct dsh_node *nodes;
         unsigned int root;
         unsigned int used_nodes;
 };
 
 static struct dsh_function_store dsh_functions[DSH_MAX_FUNCS];
 /* Function definitions are optional: no persistent AST before first DEF. */
-static struct dsh_node *dsh_function_nodes;
 static unsigned int dsh_function_nodes_used;
 
 static int dsh_s6_same(const struct dsh_s6 *a, const struct dsh_s6 *b);
@@ -76,35 +73,54 @@ dsh_find_function(const struct dsh_s6 *name)
         return 0;
 }
 
-/* One bounded traversal serves the preflight count and the committed
- * copy.  The preflight never modifies a stored function on exhaustion. */
-static int
-dsh_walk_function_node(struct dsh_node *dst, unsigned int *usedp,
-    const struct dsh_node *src, unsigned int index, unsigned int *out)
+/* One allocation per AST, with the argument arena directly after the
+ * node array. Counts are bounded by the parser/function contracts.
+ */
+static struct dsh_node *
+dsh_ast_alloc(unsigned int nodes, unsigned int args)
 {
-        unsigned int here;
+        return (struct dsh_node *)dsh_heap_alloc((unsigned int)
+            (nodes * (sizeof(struct dsh_node) / sizeof(kword_t)) +
+            args * (sizeof(struct dsh_arg) / sizeof(kword_t))));
+}
+
+/* The preflight counts the subtree and its actual argument records.
+ * The copy pass remaps child indices and owns every argument independently
+ * of the temporary source AST. No live function is changed on failure.
+ */
+static int
+dsh_walk_function_node(struct dsh_node *dst, struct dsh_arg *args,
+    unsigned int *usedp, unsigned int *argp, const struct dsh_node *src,
+    unsigned int index, unsigned int *out)
+{
+        unsigned int here, i;
         int rc;
 
         if (index == DSH_NONE || index >= DSH_PARSE_MAX_NODES ||
             *usedp >= DSH_FUNC_MAX_NODES)
                 return DSH_E_OVERFLOW;
         here = (*usedp)++;
-        if (dst != 0)
+        if (dst != 0) {
                 dst[here] = src[index];
+                dst[here].args = args + *argp;
+                for (i = 0U; i < src[index].argc; ++i)
+                        dst[here].args[i] = src[index].args[i];
+        }
+        *argp += src[index].argc;
         if (src[index].left != DSH_NONE) {
-                rc = dsh_walk_function_node(dst, usedp, src,
+                rc = dsh_walk_function_node(dst, args, usedp, argp, src,
                     src[index].left, dst != 0 ? &dst[here].left : 0);
                 if (rc != DSH_OK)
                         return rc;
         }
         if (src[index].right != DSH_NONE) {
-                rc = dsh_walk_function_node(dst, usedp, src,
+                rc = dsh_walk_function_node(dst, args, usedp, argp, src,
                     src[index].right, dst != 0 ? &dst[here].right : 0);
                 if (rc != DSH_OK)
                         return rc;
         }
         if (src[index].extra != DSH_NONE) {
-                rc = dsh_walk_function_node(dst, usedp, src,
+                rc = dsh_walk_function_node(dst, args, usedp, argp, src,
                     src[index].extra, dst != 0 ? &dst[here].extra : 0);
                 if (rc != DSH_OK)
                         return rc;
@@ -114,30 +130,12 @@ dsh_walk_function_node(struct dsh_node *dst, unsigned int *usedp,
         return DSH_OK;
 }
 
-static void
-dsh_remove_function_nodes(unsigned int slot)
-{
-        unsigned int base;
-        unsigned int count;
-        unsigned int i;
-        unsigned int j;
-
-        base = dsh_functions[slot].base;
-        count = dsh_functions[slot].used_nodes;
-        for (i = base + count; i < dsh_function_nodes_used; ++i)
-                dsh_function_nodes[i - count] = dsh_function_nodes[i];
-        dsh_function_nodes_used -= count;
-        for (j = 0U; j < DSH_MAX_FUNCS; ++j)
-                if (j != slot && dsh_functions[j].used &&
-                    dsh_functions[j].base > base)
-                        dsh_functions[j].base -= count;
-}
-
 static int
 dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
     const struct dsh_node *n)
 {
-        unsigned int needed;
+        struct dsh_node *body;
+        unsigned int needed, args, used, copied, root;
         unsigned int old_count;
         unsigned int i;
         unsigned int slot;
@@ -151,14 +149,15 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
         slot = 0U;
         for (i = 0U; i < DSH_MAX_FUNCS; ++i)
                 if (dsh_functions[i].used &&
-                    dsh_s6_same(&dsh_functions[i].name, &n->words[0])) {
+                    dsh_s6_same(&dsh_functions[i].name, &n->args[0].text)) {
                         slot = i;
                         found = 1;
                         old_count = dsh_functions[i].used_nodes;
                         break;
                 }
-        needed = 0U;
-        if (dsh_walk_function_node(0, &needed, nodes, n->left, 0) != DSH_OK ||
+        needed = args = 0U;
+        if (dsh_walk_function_node(0, 0, &needed, &args, nodes,
+            n->left, 0) != DSH_OK ||
             dsh_function_nodes_used - old_count + needed >
             DSH_FUNC_MAX_NODES)
                 return DSH_ERROR;
@@ -173,30 +172,25 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
                         }
         if (!found)
                 return DSH_ERROR;
-        if (dsh_function_nodes == 0) {
-                dsh_function_nodes = (struct dsh_node *)dsh_heap_alloc(
-                    (unsigned int)(sizeof(struct dsh_node) *
-                    DSH_FUNC_MAX_NODES / sizeof(kword_t)));
-                if (dsh_function_nodes == 0)
-                        return DSH_ERROR;
+        body = dsh_ast_alloc(needed, args);
+        if (body == 0)
+                return DSH_ERROR;
+        used = copied = 0U;
+        rc = dsh_walk_function_node(body,
+            (struct dsh_arg *)(body + needed), &used, &copied,
+            nodes, n->left, &root);
+        if (rc != DSH_OK) {
+                dsh_heap_free((kword_t *)body);
+                return DSH_ERROR;
         }
         if (old_count != 0U)
-                dsh_remove_function_nodes(slot);
+                dsh_heap_free((kword_t *)dsh_functions[slot].nodes);
+        dsh_functions[slot].name = n->args[0].text;
+        dsh_functions[slot].nodes = body;
+        dsh_functions[slot].root = root;
+        dsh_functions[slot].used_nodes = used;
         dsh_functions[slot].used = 1U;
-        if (dsh_s6_copy(&dsh_functions[slot].name, &n->words[0]) != 0)
-                return DSH_ERROR;
-        dsh_functions[slot].base = dsh_function_nodes_used;
-        dsh_functions[slot].used_nodes = 0U;
-        dsh_functions[slot].root = DSH_NONE;
-        rc = dsh_walk_function_node(
-            &dsh_function_nodes[dsh_functions[slot].base],
-            &dsh_functions[slot].used_nodes, nodes, n->left,
-            &dsh_functions[slot].root);
-        if (rc != DSH_OK) {
-                dsh_functions[slot].used = 0U;
-                return DSH_ERROR;
-        }
-        dsh_function_nodes_used += dsh_functions[slot].used_nodes;
+        dsh_function_nodes_used = dsh_function_nodes_used - old_count + used;
         return 0;
 }
 
@@ -221,7 +215,7 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
         ++st->call_depth;
         st->return_requested = 0U;
         st->return_status = 0U;
-        status = dsh_exec_node(st, &dsh_function_nodes[fn->base], fn->root);
+        status = dsh_exec_node(st, fn->nodes, fn->root);
         if (st->return_requested) {
                 status = (int)st->return_status;
                 st->return_requested = 0U;
@@ -1471,12 +1465,12 @@ dsh_expand_node_argv(struct dsh_state *st, const struct dsh_node *n,
         for (i = 0U; i < n->argc; ++i) {
                 if ((n->flags & DSH_SUBST_ARG) != 0U &&
                     i == DSH_SUBST_INDEX(n->flags)) {
-                        if (dsh_capture_subst(st, &n->words[i],
+                        if (dsh_capture_subst(st, &n->args[i].text,
                             &argv[i]) != 0)
                                 return -1;
                         dsh_mask_clear(&quote_masks[i]);
-                } else if (dsh_expand_quoted(st, &n->words[i],
-                    &n->literal_mask[i], &n->quote_mask[i], &argv[i],
+                } else if (dsh_expand_quoted(st, &n->args[i].text,
+                    &n->args[i].literal_mask, &n->args[i].quote_mask, &argv[i],
                     &quote_masks[i]) != 0)
                         return -1;
         }
@@ -1621,8 +1615,8 @@ dsh_exec_simple_small(struct dsh_state *st, const struct dsh_node *n,
         if (n->argc > 4U || (n->flags & DSH_SUBST_ARG) != 0U)
                 return DSH_SIMPLE_LARGE_NEEDED;
         for (i = 0U; i < n->argc; ++i) {
-                if (dsh_expand_quoted(st, &n->words[i], &n->literal_mask[i],
-                    &n->quote_mask[i], &argv[i], &quote) != 0)
+                if (dsh_expand_quoted(st, &n->args[i].text, &n->args[i].literal_mask,
+                    &n->args[i].quote_mask, &argv[i], &quote) != 0)
                         return DSH_ERROR;
                 if (dsh_has_wild(&argv[i], &quote))
                         return DSH_SIMPLE_LARGE_NEEDED;
@@ -2069,7 +2063,7 @@ dsh_pipeline_label(const struct dsh_node *nodes, const unsigned int *stages,
                             dsh_s6_append(label, ' ') != 0)
                                 return;
                 }
-                word = &nodes[stages[i]].words[0];
+                word = &nodes[stages[i]].args[0].text;
                 for (j = 0U; j < word->len; ++j)
                         if (dsh_s6_append(label, dsh_s6_get(word, j)) != 0)
                                 return;
@@ -2199,8 +2193,8 @@ dsh_emit_simple(struct dsh_emit *out, const struct dsh_node *n)
         for (i = 0U; i < n->argc; ++i) {
                 if (i != 0U && dsh_emit_char(out, ' ') != 0)
                         return -1;
-                if (dsh_emit_word(out, &n->words[i], &n->literal_mask[i],
-                    &n->quote_mask[i]) != 0)
+                if (dsh_emit_word(out, &n->args[i].text, &n->args[i].literal_mask,
+                    &n->args[i].quote_mask) != 0)
                         return -1;
         }
         if ((n->flags & DSH_REDIR_IN) != 0U) {
@@ -2226,8 +2220,8 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
         unsigned int i;
 
         if (dsh_emit_text(out, "CASE ") != 0 ||
-            dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
-            &n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN ") != 0)
+            dsh_emit_word(out, &n->args[0].text, &n->args[0].literal_mask,
+            &n->args[0].quote_mask) != 0 || dsh_emit_text(out, " IN ") != 0)
                 return -1;
         index = n->left;
         while (index != DSH_NONE) {
@@ -2238,8 +2232,8 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
                 for (i = 0U; i < arm->argc; ++i) {
                         if (i != 0U && dsh_emit_char(out, ' ') != 0)
                                 return -1;
-                        if (dsh_emit_word(out, &arm->words[i],
-                            &arm->literal_mask[i], &arm->quote_mask[i]) != 0)
+                        if (dsh_emit_word(out, &arm->args[i].text,
+                            &arm->args[i].literal_mask, &arm->args[i].quote_mask) != 0)
                                 return -1;
                 }
                 if (dsh_emit_text(out, " DO ") != 0 ||
@@ -2299,13 +2293,13 @@ dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
                 return dsh_emit_text(out, " FI");
         case DSH_N_FOR:
                 if (dsh_emit_text(out, "FOR ") != 0 ||
-                    dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
-                    &n->quote_mask[0]) != 0 || dsh_emit_text(out, " IN") != 0)
+                    dsh_emit_word(out, &n->args[0].text, &n->args[0].literal_mask,
+                    &n->args[0].quote_mask) != 0 || dsh_emit_text(out, " IN") != 0)
                         return -1;
                 for (i = 1U; i < n->argc; ++i)
                         if (dsh_emit_char(out, ' ') != 0 ||
-                            dsh_emit_word(out, &n->words[i],
-                            &n->literal_mask[i], &n->quote_mask[i]) != 0)
+                            dsh_emit_word(out, &n->args[i].text,
+                            &n->args[i].literal_mask, &n->args[i].quote_mask) != 0)
                                 return -1;
                 if (dsh_emit_text(out, " DO ") != 0 ||
                     dsh_emit_node(out, nodes, n->left) != 0)
@@ -2329,8 +2323,8 @@ dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
                 return dsh_emit_text(out, " END");
         case DSH_N_DEF:
                 if (dsh_emit_text(out, "DEF ") != 0 ||
-                    dsh_emit_word(out, &n->words[0], &n->literal_mask[0],
-                    &n->quote_mask[0]) != 0 || dsh_emit_text(out, " DO ") != 0 ||
+                    dsh_emit_word(out, &n->args[0].text, &n->args[0].literal_mask,
+                    &n->args[0].quote_mask) != 0 || dsh_emit_text(out, " DO ") != 0 ||
                     dsh_emit_node(out, nodes, n->left) != 0)
                         return -1;
                 return dsh_emit_text(out, " DONE");
@@ -2627,9 +2621,9 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
         case DSH_N_FOR:
                 status = 0;
                 for (i = 1U; i < n->argc; ++i) {
-                        if (dsh_expand_mask(st, &n->words[i],
-                            &n->literal_mask[i], &value) != 0 ||
-                            dsh_var_set(st, &n->words[0], &value, 0) != 0)
+                        if (dsh_expand_mask(st, &n->args[i].text,
+                            &n->args[i].literal_mask, &value) != 0 ||
+                            dsh_var_set(st, &n->args[0].text, &value, 0) != 0)
                                 return DSH_ERROR;
                         status = dsh_exec_node(st, nodes, n->left);
                         if (st->exit_requested || st->return_requested)
@@ -2642,8 +2636,8 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                 return dsh_exec_loop(st, nodes, n, 1);
         case DSH_N_CASE:
                 if (n->argc != 1U ||
-                    dsh_expand_mask(st, &n->words[0],
-                    &n->literal_mask[0], &value) != 0)
+                    dsh_expand_mask(st, &n->args[0].text,
+                    &n->args[0].literal_mask, &value) != 0)
                         return DSH_ERROR;
                 arm = n->left;
                 while (arm != DSH_NONE) {
@@ -2653,8 +2647,8 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                         if (a->type != DSH_N_CASE_ARM)
                                 return DSH_ERROR;
                         for (i = 0U; i < a->argc; ++i) {
-                                if (dsh_expand_quoted(st, &a->words[i],
-                                    &a->literal_mask[i], &a->quote_mask[i],
+                                if (dsh_expand_quoted(st, &a->args[i].text,
+                                    &a->args[i].literal_mask, &a->args[i].quote_mask,
                                     &pattern, &pattern_quote) != 0)
                                         return DSH_ERROR;
                                 if (dsh_wild_match(&value, &pattern,
@@ -2750,13 +2744,8 @@ dsh_script_execute(struct dsh_state *st, struct dsh_script *script,
 {
         struct dsh_script *saved_workspace;
         struct dsh_node *arena;
-        unsigned int base;
-        unsigned int root;
-    unsigned int used;
-    unsigned int capacity;
-    unsigned int remaining;
-    int inline_arena;
-    int rc;
+        unsigned int base, root, used, capacity, remaining;
+        int rc;
 
         if (script->ntokens == 0U) {
                 *status = 0;
@@ -2766,51 +2755,30 @@ dsh_script_execute(struct dsh_state *st, struct dsh_script *script,
         if (base >= DSH_PARSE_MAX_NODES)
                 return DSH_E_OVERFLOW;
         remaining = DSH_PARSE_MAX_NODES - base;
-        capacity = 1U;
-        for (;;) {
-                inline_arena = (capacity == 1U && !dsh_inline_busy);
-                if (inline_arena) {
-                        arena = &dsh_inline_node;
-                        dsh_inline_busy = 1U;
-                } else {
-                        arena = (struct dsh_node *)dsh_heap_alloc(
-                            (unsigned int)(capacity * sizeof(struct dsh_node) /
-                            sizeof(kword_t)));
-                }
-                if (arena == 0)
-                        return DSH_E_OVERFLOW;
-                rc = dsh_parse_tokens(script->tokens, script->ntokens, arena,
-                    capacity, &root, &used);
-                if (rc != DSH_E_OVERFLOW || capacity == remaining)
-                        break;
-                if (inline_arena)
-                        dsh_inline_busy = 0U;
-                else
-                        dsh_heap_free((kword_t *)arena);
-                capacity = capacity * 2U;
-                if (capacity > remaining)
-                        capacity = remaining;
+        /* A separator can produce a background and a list node. Twice
+         * the token count is a safe upper bound; the global node limit
+         * remains unchanged. One argument record per token suffices.
+         */
+        capacity = script->ntokens * 2U;
+        if (capacity > remaining)
+                capacity = remaining;
+        arena = dsh_ast_alloc(capacity, script->ntokens);
+        if (arena == 0)
+                return DSH_E_OVERFLOW;
+        rc = dsh_parse_tokens(script->tokens, script->ntokens, arena,
+            capacity, (struct dsh_arg *)(arena + capacity), &root, &used);
+        if (rc == DSH_OK) {
+                dsh_script_init(script);
+                dsh_nodes_active = base + used;
+                saved_workspace = dsh_script_workspace;
+                dsh_script_workspace = script;
+                *status = dsh_exec_node(st, arena, root);
+                dsh_script_workspace = saved_workspace;
+                dsh_nodes_active = base;
+                st->status = (unsigned int)*status;
         }
-        if (rc != DSH_OK) {
-                if (inline_arena)
-                        dsh_inline_busy = 0U;
-                else
-                        dsh_heap_free((kword_t *)arena);
-                return rc;
-        }
-        dsh_script_init(script);
-        dsh_nodes_active = base + used;
-        saved_workspace = dsh_script_workspace;
-        dsh_script_workspace = script;
-        *status = dsh_exec_node(st, arena, root);
-        dsh_script_workspace = saved_workspace;
-        dsh_nodes_active = base;
-        if (inline_arena)
-                dsh_inline_busy = 0U;
-        else
-                dsh_heap_free((kword_t *)arena);
-        st->status = (unsigned int)*status;
-        return DSH_OK;
+        dsh_heap_free((kword_t *)arena);
+        return rc;
 }
 
 int

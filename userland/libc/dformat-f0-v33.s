@@ -44,7 +44,7 @@ df0_v33_absdone:
         ; Below one half, rounding to an integer is always zero.
         jumpl   6,df0_v33_zero
         move    7,6
-        subi    7,043
+        subi    7,044
         jumpg   7,df0_v33_error
         ; Choose which word contains the first discarded binary bit.
         move    7,6
@@ -86,7 +86,7 @@ df0_v33_low:
         jrst    df0_v33_store
 
 df0_v33_large:
-        ; 28 <= exponent <= 35.  Split the integer across both words.
+        ; 28 <= exponent <= 36.  Split the integer across both words.
         move    11,6
         subi    11,033
         move    10,5
@@ -114,7 +114,9 @@ df0_v33_large:
         jrst    df0_v33_store
 
 df0_v33_round:
-        aos     10
+        ; Rounding the largest unsigned magnitude may carry out of
+        ; the 36-bit word. Reject rather than returning a wrapped zero.
+        aoje    10,df0_v33_error
 df0_v33_store:
         movem   10,0(3)
         setz    1,

@@ -9,8 +9,8 @@ struct dsh_heap_block {
 };
 static struct dsh_heap_block *dsh_heap_free_list;
 
-kword_t *
-dsh_heap_alloc(unsigned int words)
+static kword_t *
+dsh_heap_get(unsigned int words, int optional)
 {
         struct dsh_heap_block **link;
         struct dsh_heap_block *block;
@@ -20,9 +20,10 @@ dsh_heap_alloc(unsigned int words)
         kword_t at;
 
         /* Every caller requests at least one payload word. */
-        if (words > 0777777U - 2U)
+        if (words == 0U || words > 0777777U - 2U)
                 return 0;
         need = words + 2U;
+retry:
         link = &dsh_heap_free_list;
         while ((block = *link) != 0) {
                 if (block->words >= need) {
@@ -42,8 +43,22 @@ dsh_heap_alloc(unsigned int words)
                 link = &block->next;
         }
         at = dsys_brk(0UL);
-        if (at == (kword_t)-1L || (kword_t)need > 0777777UL - at ||
-            dsys_brk(at + need) != at + need)
+        if (at == (kword_t)-1L || (kword_t)need > 0777777UL - at)
+                return 0;
+        /* Never ask the kernel for new physical pages for optional data.
+         * A true BRK NOMEM can terminate the requester. Mandatory data
+         * gets one chance to reclaim the cache before crossing a page.
+         */
+        if (need > ((0UL - at) & 01777UL)) {
+                if (optional == 1)
+                        return 0;
+                if (optional == 0) {
+                        dsh_history_discard();
+                        optional = 2;
+                        goto retry;
+                }
+        }
+        if (dsys_brk(at + need) != at + need)
                 return 0;
         block = (struct dsh_heap_block *)(unsigned long)at;
         block->words = need;
@@ -51,21 +66,36 @@ dsh_heap_alloc(unsigned int words)
         return (kword_t *)block + 2U;
 }
 
+kword_t *
+dsh_heap_alloc(unsigned int words)
+{
+        return dsh_heap_get(words, 0);
+}
+
+kword_t *
+dsh_heap_try(unsigned int words)
+{
+        return dsh_heap_get(words, 1);
+}
+
 void
 dsh_heap_free(kword_t *payload)
 {
         struct dsh_heap_block *block;
         struct dsh_heap_block *cur;
+        struct dsh_heap_block **link;
+        struct dsh_heap_block **prev_link;
         struct dsh_heap_block *prev;
 
         if (payload == 0)
                 return;
         block = (struct dsh_heap_block *)(payload - 2U);
         prev = 0;
-        cur = dsh_heap_free_list;
-        while (cur != 0 && cur < block) {
+        prev_link = link = &dsh_heap_free_list;
+        while ((cur = *link) != 0 && cur < block) {
                 prev = cur;
-                cur = cur->next;
+                prev_link = link;
+                link = &cur->next;
         }
         block->next = cur;
         if (cur != 0 && (kword_t *)block + block->words == (kword_t *)cur) {
@@ -75,9 +105,17 @@ dsh_heap_free(kword_t *payload)
         if (prev != 0 && (kword_t *)prev + prev->words == (kword_t *)block) {
                 prev->words += block->words;
                 prev->next = block->next;
-        } else if (prev != 0) {
-                prev->next = block;
+                block = prev;
+                link = prev_link;
         } else {
-                dsh_heap_free_list = block;
+                *link = block;
         }
+        /* Unlink only after successful shrink. The link itself is below
+         * the released range, and no released metadata is read again. */
+        if (block->next == 0 &&
+            (kword_t)(unsigned long)((kword_t *)block + block->words) ==
+            dsys_brk(0UL) &&
+            dsys_brk((kword_t)(unsigned long)block) ==
+            (kword_t)(unsigned long)block)
+                *link = 0;
 }

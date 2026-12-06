@@ -10,7 +10,14 @@ GCCFLAGS ?= -std=gnu99 -Os -march=pdp6 -mcpu=pdp6
 ifeq ($(COMPILER),gcc)
 override KCC = $(PDP10_GCC)
 override KCCFLAGS = $(GCCFLAGS)
-GCC_LINK_LIB != $(PDP10_GCC) -print-libgcc-file-name
+# Use the same architecture and integer ABI as the compilation.
+GCC_LINK_LIB != $(PDP10_GCC) $(GCCFLAGS) -print-libgcc-file-name
+ifeq ($(strip $(GCC_LINK_LIB)),)
+$(error Cannot locate GCC runtime for $(GCCFLAGS))
+endif
+ifeq ($(wildcard $(GCC_LINK_LIB)),)
+$(error Missing GCC runtime $(GCC_LINK_LIB))
+endif
 TARGET_LINK_LIBS = $(GCC_LINK_LIB)
 GCC_STARTUP_SRC = libc/gcc_startup.s
 else ifneq ($(COMPILER),kcc)
@@ -19,6 +26,7 @@ endif
 DAS ?= das
 DASFLAGS ?= -F
 DLINK ?= dlink
+DXRCHECK ?= dxrcheck
 DARC ?= darc
 P10FOLD ?= p10fold
 SIXMD_CHECK ?= sixmd-check
@@ -27,6 +35,7 @@ P10FOLD_TOOL_DEP != command -v "$(P10FOLD)" 2>/dev/null || echo "$(P10FOLD)"
 CPPFLAGS = -I$(PROJECT_ROOT)/system/kernel/boot -I$(PROJECT_ROOT)/system/kernel/core -I$(PROJECT_ROOT)/system/kernel/drivers -I$(PROJECT_ROOT)/system/kernel/fs -I$(PROJECT_ROOT)/system/kernel/mm -I$(PROJECT_ROOT)/system/kernel/modules -I$(PROJECT_ROOT)/system/kernel/proc -I$(PROJECT_ROOT)/system/kernel/storage -I$(PROJECT_ROOT)/userland/libc -I$(PROJECT_ROOT)/userland/exec -I$(PDP10_PREFIX)/include
 KCCFLAGS ?= -Pgnu99 -O -x=pdp6 -m=gas
 KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
+	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/exec/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/toolchain/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/dsh/*.h) \
@@ -46,7 +55,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
 CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
-CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s)
+CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
 
@@ -69,7 +78,7 @@ LOGIN_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/login/%.dobj)
 LOGIN_DXR = $(USERLAND_BUILD)/login.dxr
 LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
-DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c
+DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c edcore/edcore_s6.c edcore/edcore_line_s6.c
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_S_SRCS = $(COMMON_S_SRCS) dsh/dsh_var_pdp6.s
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
@@ -236,6 +245,9 @@ $(USERLAND_BUILD)/check/%.s: %.c
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $@
 
+$(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed_v3.inc
+$(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line_v1.inc
+
 $(USERLAND_BUILD)/init/%.dobj: %.c
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
@@ -298,10 +310,23 @@ $(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) Makefile
 
 # Shared parser/argument structure sizes are ABI within the shell build.
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
+$(filter %/dsh/dsh.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v3.inc edcore/edcore_line_v1.inc
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
 	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
+ifeq ($(COMPILER),gcc)
+	@set -e; report=`$(DXRCHECK) "$@"` || { rm -f "$@"; exit 1; }; \
+	image=`printf '%s\n' "$$report" | sed -n 's/^DXR image=\([0-7][0-7]*\).*/\1/p'`; \
+	bss=`printf '%s\n' "$$report" | sed -n 's/^.* bss=\([0-7][0-7]*\).*/\1/p'`; \
+	test -n "$$image" && test -n "$$bss" || { rm -f "$@"; exit 1; }; \
+	total=$$((0$$image + 0$$bss + 02020)); \
+	if test "$$total" -gt $$((040000)) || test "$$((0$$image))" -gt $$((036000)); then \
+		echo "DSH exceeds 16K initial VM or 036000 image limit: $$report, initial=$$total words" >&2; \
+		rm -f "$@"; exit 1; \
+	fi; \
+	echo "DSH GCC: $$total/16384 initial VM words (including editor, BSS and EXEC stack)"
+endif
 
 $(DSHCOMP_DXR): $(DSHCOMP_C_OBJS) $(DSHCOMP_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(DSHCOMP_MAP) $(DSHCOMP_S_OBJS) $(DSHCOMP_C_OBJS) $(TARGET_LINK_LIBS)

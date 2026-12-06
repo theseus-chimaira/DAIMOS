@@ -24,6 +24,7 @@ struct dsh_parser {
         struct dsh_node *nodes;
         unsigned int max_nodes;
         unsigned int used;
+        struct dsh_arg *args;
         struct dsh_parse_diag *diag;
 };
 
@@ -226,6 +227,7 @@ dsh_alloc_node(struct dsh_parser *p, int type, unsigned int *out)
         *out = p->used;
         dsh_node_clear(&p->nodes[p->used]);
         p->nodes[p->used].type = type;
+        p->nodes[p->used].args = p->args;
         p->used++;
         return DSH_OK;
 }
@@ -314,6 +316,9 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_WORD);
                         a = n->argc;
+                        dsh_s6_clear(&n->args[a].text);
+                        dsh_mask_clear(&n->args[a].literal_mask);
+                        dsh_mask_clear(&n->args[a].quote_mask);
                         n->flags |= DSH_SUBST_ARG |
                             (a << DSH_SUBST_SHIFT);
                         ++p->pos;
@@ -329,10 +334,10 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                         return dsh_mark_error(p,
                                             DSH_E_SYNTAX, DSH_PE_WORD);
                                 if (parts++ != 0U &&
-                                    dsh_s6_append(&n->words[a], ' ') != 0)
+                                    dsh_s6_append(&n->args[a].text, ' ') != 0)
                                         return DSH_E_OVERFLOW;
                                 for (j = 0U; j < t->text.len; ++j)
-                                        if (dsh_s6_append(&n->words[a],
+                                        if (dsh_s6_append(&n->args[a].text,
                                             dsh_s6_get(&t->text, j)) != 0)
                                                 return DSH_E_OVERFLOW;
                                 ++p->pos;
@@ -342,6 +347,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                     DSH_PE_RPAREN);
                         ++p->pos;
                         ++n->argc;
+                        ++p->args;
                         continue;
                 }
                 if (DSH_TOKEN_TYPE(&p->tokens[p->pos]) != DSH_T_WORD)
@@ -352,15 +358,16 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 if (n->argc >= DSH_PARSE_MAX_WORDS)
                         return dsh_mark_error(p, DSH_E_OVERFLOW,
                             DSH_PE_WORD);
-                rc = dsh_s6_copy(&n->words[n->argc],
+                rc = dsh_s6_copy(&n->args[n->argc].text,
                     &p->tokens[p->pos].text);
                 if (rc != DSH_OK)
                         return rc;
-                n->literal_mask[n->argc] =
+                n->args[n->argc].literal_mask =
                     p->tokens[p->pos].literal_mask;
-                n->quote_mask[n->argc] =
+                n->args[n->argc].quote_mask =
                     p->tokens[p->pos].quote_mask;
                 n->argc++;
+                ++p->args;
                 p->pos++;
         }
         if (n->argc == 0U)
@@ -423,12 +430,13 @@ dsh_parse_for(struct dsh_parser *p, unsigned int *out)
         if (rc != DSH_OK)
                 return rc;
         n = &p->nodes[node];
-        rc = dsh_s6_copy(&n->words[0], &p->tokens[p->pos].text);
+        rc = dsh_s6_copy(&n->args[0].text, &p->tokens[p->pos].text);
         if (rc != DSH_OK)
                 return rc;
-        n->literal_mask[0] = p->tokens[p->pos].literal_mask;
-        n->quote_mask[0] = p->tokens[p->pos].quote_mask;
+        n->args[0].literal_mask = p->tokens[p->pos].literal_mask;
+        n->args[0].quote_mask = p->tokens[p->pos].quote_mask;
         n->argc = 1U;
+        ++p->args;
         p->pos++;
         rc = dsh_expect_word(p, DSH_K_IN);
         if (rc != DSH_OK)
@@ -440,15 +448,16 @@ dsh_parse_for(struct dsh_parser *p, unsigned int *out)
                 if (n->argc >= DSH_PARSE_MAX_WORDS)
                         return dsh_mark_error(p, DSH_E_OVERFLOW,
                             DSH_PE_WORD);
-                rc = dsh_s6_copy(&n->words[n->argc],
+                rc = dsh_s6_copy(&n->args[n->argc].text,
                     &p->tokens[p->pos].text);
                 if (rc != DSH_OK)
                         return rc;
-                n->literal_mask[n->argc] =
+                n->args[n->argc].literal_mask =
                     p->tokens[p->pos].literal_mask;
-                n->quote_mask[n->argc] =
+                n->args[n->argc].quote_mask =
                     p->tokens[p->pos].quote_mask;
                 n->argc++;
+                ++p->args;
                 p->pos++;
         }
         rc = dsh_expect_word(p, DSH_K_DO);
@@ -509,12 +518,13 @@ dsh_parse_def(struct dsh_parser *p, unsigned int *out)
         rc = dsh_alloc_node(p, DSH_N_DEF, &node);
         if (rc != DSH_OK)
                 return rc;
-        rc = dsh_s6_copy(&p->nodes[node].words[0], &p->tokens[p->pos].text);
+        rc = dsh_s6_copy(&p->nodes[node].args[0].text, &p->tokens[p->pos].text);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].literal_mask[0] = p->tokens[p->pos].literal_mask;
-        p->nodes[node].quote_mask[0] = p->tokens[p->pos].quote_mask;
+        p->nodes[node].args[0].literal_mask = p->tokens[p->pos].literal_mask;
+        p->nodes[node].args[0].quote_mask = p->tokens[p->pos].quote_mask;
         p->nodes[node].argc = 1U;
+        ++p->args;
         p->pos++;
         rc = dsh_expect_word(p, DSH_K_DO);
         if (rc != DSH_OK)
@@ -548,12 +558,13 @@ dsh_parse_case(struct dsh_parser *p, unsigned int *out)
         rc = dsh_alloc_node(p, DSH_N_CASE, &node);
         if (rc != DSH_OK)
                 return rc;
-        rc = dsh_s6_copy(&p->nodes[node].words[0], &p->tokens[p->pos].text);
+        rc = dsh_s6_copy(&p->nodes[node].args[0].text, &p->tokens[p->pos].text);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].literal_mask[0] = p->tokens[p->pos].literal_mask;
-        p->nodes[node].quote_mask[0] = p->tokens[p->pos].quote_mask;
+        p->nodes[node].args[0].literal_mask = p->tokens[p->pos].literal_mask;
+        p->nodes[node].args[0].quote_mask = p->tokens[p->pos].quote_mask;
         p->nodes[node].argc = 1U;
+        ++p->args;
         p->pos++;
         rc = dsh_expect_word(p, DSH_K_IN);
         if (rc != DSH_OK)
@@ -575,15 +586,16 @@ dsh_parse_case(struct dsh_parser *p, unsigned int *out)
                             a->argc >= DSH_PARSE_MAX_WORDS)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_WORD);
-                        rc = dsh_s6_copy(&a->words[a->argc],
+                        rc = dsh_s6_copy(&a->args[a->argc].text,
                             &p->tokens[p->pos].text);
                         if (rc != DSH_OK)
                                 return rc;
-                        a->literal_mask[a->argc] =
+                        a->args[a->argc].literal_mask =
                             p->tokens[p->pos].literal_mask;
-                        a->quote_mask[a->argc] =
+                        a->args[a->argc].quote_mask =
                             p->tokens[p->pos].quote_mask;
                         a->argc++;
+                        ++p->args;
                         p->pos++;
                 }
                 if (a->argc == 0U)
@@ -833,12 +845,12 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 }
 
 int
-dsh_parse_tokens_diag(const struct dsh_token *tokens, unsigned int ntokens, struct dsh_node *nodes, unsigned int max_nodes, unsigned int *root, unsigned int *used, struct dsh_parse_diag *diag)
+dsh_parse_tokens_diag(const struct dsh_token *tokens, unsigned int ntokens, struct dsh_node *nodes, unsigned int max_nodes, struct dsh_arg *args, unsigned int *root, unsigned int *used, struct dsh_parse_diag *diag)
 {
         struct dsh_parser p;
         int rc;
 
-        if (tokens == 0 || nodes == 0 || root == 0)
+        if (tokens == 0 || nodes == 0 || args == 0 || root == 0)
                 return DSH_E_ARG;
         dsh_parse_diag_clear(diag);
         /* dsh_alloc_node clears each used node exactly once. */
@@ -848,6 +860,7 @@ dsh_parse_tokens_diag(const struct dsh_token *tokens, unsigned int ntokens, stru
         p.nodes = nodes;
         p.max_nodes = max_nodes;
         p.used = 0;
+        p.args = args;
         p.diag = diag;
         if (ntokens == 0U) {
                 rc = dsh_alloc_node(&p, DSH_N_EMPTY, root);
@@ -868,8 +881,8 @@ dsh_parse_tokens_diag(const struct dsh_token *tokens, unsigned int ntokens, stru
 }
 
 int
-dsh_parse_tokens(const struct dsh_token *tokens, unsigned int ntokens, struct dsh_node *nodes, unsigned int max_nodes, unsigned int *root, unsigned int *used)
+dsh_parse_tokens(const struct dsh_token *tokens, unsigned int ntokens, struct dsh_node *nodes, unsigned int max_nodes, struct dsh_arg *args, unsigned int *root, unsigned int *used)
 {
-        return dsh_parse_tokens_diag(tokens, ntokens, nodes, max_nodes,
+        return dsh_parse_tokens_diag(tokens, ntokens, nodes, max_nodes, args,
             root, used, 0);
 }

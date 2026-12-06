@@ -49,6 +49,23 @@ Manifest: PDP6-GCC-FRAME-REPAIR-FINAL-20261206-V220B.json.
 Prefix: HOME/tmp/gcc-frame-v220.5RpypukQ/prefix-v220b.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-06: DAS V4 configurable scratch (native guest PASS)
+
+-T > DAS_SCRATCH > /SCRATCH native default; provider independent,
+short eight-character process-slot names, stable file-kind values
+rather than overlay pointers. Host explicit configuration supported;
+unconfigured host and legacy native phase behavior retained.
+User decision: no MEMFS-specific work, 96K+ profile outside target.
+Setup overlay 1136 TEXT, resident stage 1742 TEXT, linked image
+2472 + BSS 11484 + stack 1024 + origin 16 = 14996, rounded 15360.
+330-word image reduction; strict 15K gate and DXR check pass.
+Clean 5ddb81d3 final guest 13/13 scratch probes, four exact word
+comparisons, cleanup pass. Host configured and fast tests pass.
+TSFS/DTFS, simultaneous jobs, stack/physical V4 trace, fatal
+cleanup and performance open. Native STAT/OPEN is not atomic
+exclusive create. No KCORE change, install or commit.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-SCRATCH-20261206-V4.MD.
+
 ## 2026-12-06: GCC PDP-6 floating evidence rebind (G5, v219)
 
 Unchanged v205a/current v218 host DAS. Four libgcc variants match F.
@@ -89,6 +106,43 @@ Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-HOST-REQUALIFICATION-20261206-V218.MD
 Manifest: PDP6-GCC-DAS-HOST-REQUALIFICATION-FINAL-20261206-V218.json.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-06: DAS TSFS compatibility requirement (OPEN)
+
+DAS must run from read-only TSFS, without mandatory disk/drum or
+/SCRATCH mount. Current V3 spills symbols, literals, replay/macro
+records and relocations to seekable writable files; TSFS cannot
+provide those files. Independent writable DTFS is supported by
+the OS and is flat (no MKDIR). Design provider-independent scratch
+placement and test TSFS-root plus writable tape output/spill.
+Scratch selection policy: explicit -T directory, exported DAS_SCRATCH,
+then /SCRATCH as default. The default may be overridden on TSFS-only
+deployments; no mandatory /SCRATCH mount and no silent fallback
+from an unusable selected location. Superseded by V4 implementation.
+User decision 2026-12-06: no MEMFS-specific restriction or
+optimization requirement for DAS; MEMFS belongs to 96K+ profiles.
+Native counted SIXBIT envp is used directly. TSFS-root and concurrent
+native qualification remain open.
+Investigate bounded in-process work storage separately. No new
+implementation or qualification in this entry. DAS TODO updated.
+
+## 2026-12-06: DAS overlay V3 (measured disk-backed workload)
+
+Cold SET/EQU and SET-sensitive literal canonicalization cut. Layout/
+prepare/emit/finish/cold TEXT 10271/1905/10379/8562/10004; window
+10512; linked image 2802, BSS 11484, stack 1024, origin 16:
+15326 logical, 15360 rounded. V3 strict 15K user gate, V2 rejected.
+34/34 host cells, 68 byte comparisons; host fast/manual pass.
+Clean DAIMOS 5ddb81d3 /WORK guest: five ordinary and seven
+instrumented assemblies plus independent word comparisons PASS.
+Committed MM traces and actual CPU observer: VM 15360 + u-area
+328 = 15688 direct owner peak; no new MM extent from active slot;
+696 budget remainder. Max observed user stack 753/1024.
+Default /TEMP is MEMFS, prior trace shows 1024-word scratch-related
+chunks; unrestricted physical 16K claim NOT accepted. Need disk
+scratch policy, worst-depth stack, shared/backing/fault attribution
+and performance. No KCORE/config/install/commit, dirty guest open.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-PHYSICAL-20261206-V3.MD.
+
 ## 2026-12-06: GCC PDP-6 consolidated price ledger (G5, v217 evidence)
 
 Retained v205a; all 2149 v208 forms individually bound, 440 direct
@@ -128,6 +182,25 @@ Manifest: PDP6-GCC-RELOCATION-PRICE-FINAL-20261206-V216.json.
 Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-06: DAS native overlay assembler V2 (functional reference)
+
+Five overlay payloads now fit one 11424-word window. Layout/prepare/
+emit/finish/cold TEXT 11292/1903/11280/9068/6390; resident stage
+2076, loader 517. Typed cold calls, resident reader callbacks,
+bounded one-level child and verified parent restore, exit 126 if
+restore fails. Final linked 2802 image + 12395 BSS + 1024 stack +
+16 origin = 16237, rounded 16384. Physical RAM/headroom open.
+make native-overlay-bundle-v2 passes strict packer/relink gate.
+Seven CPU loader cases, 26 host differential cells (52 compares),
+host fast/manual and legacy host loader tests pass. Clean DAIMOS
+5ddb81d3 full guest: five actual assemblies and five word compares
+PASS, including macro/iterator, ASCII7/S6REC, DXR/DOBJ3 and /TEMP.
+Final repo build identical to guest-tested pair. Legacy DAS1 image
++51 (16384, process 18247), direct image +55; not accepted as size
+improvements. Current dirty guest not qualified. No installation,
+KCORE change or commit. Next: physical/stack trace, reserve and speed.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-ASSEMBLER-20261206-V2.MD.
+
 ## 2026-12-06: GCC PDP-6 stack instruction price join (G5, v215 evidence)
 
 Retained v205a compiler. All nine emitted stack forms (4 PUSHJ,
@@ -148,6 +221,24 @@ Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-STACK-PRICE-20261206-V215.MD.
 Manifest: PDP6-GCC-STACK-PRICE-FINAL-20261206-V215.json.
 Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS native stage partition V1 (static split complete)
+
+Resident job/context and four sequential native stages implemented:
+layout/prepare/emit/finish. KCC requires explicit transitive source
+guards; shared resident routines and FILE/state ABI retained. Native
+optimizer-only operand prep removed, layout uses membership tables.
+TEXT 1776 resident, 14098 layout, 1903 prepare, 11643 emit, 1559 finish.
+Linked placeholder resident image/BSS/stack 2410/12747/1024,
+11776 window, 16384 rounded incl origin. No physical headroom claim.
+All four stage DXRs link TEXT-only with zero runtime relocations.
+Packer correctly rejects layout 2322 words beyond capacity.
+26/26 phase/direct/separate-stage host differential cells pass
+(52 byte comparisons), scratch cleanup and host fast suite pass.
+Legacy DAS2 14095 image (-82), DAS1 still 18196 incl stack.
+No actual DAS overlay bundle, guest run, physical peak or deployment.
+Next: cold layout cut, safe continuation/restoration if needed.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-STAGE-PARTITION-20261206-V1.MD.
 
 ## 2026-12-06: GCC PDP-6 BLT instruction price join (G5, v214 evidence)
 
@@ -188,6 +279,23 @@ Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-MULDIV-PRICE-20261206-V213.MD.
 Manifest: PDP6-GCC-MULDIV-PRICE-FINAL-20261206-V213.json.
 Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS fixed-address overlay loader V1
+
+Standalone DOVL01 loader and host packer implemented in DAS, no
+KCORE or syscall changes. Fixed logical DLINK addresses, one BSS
+window, checked manifest, streamed short reads, checksum before
+entry publication, resident return/busy guard. Loader TEXT 429
+words, state 5, manifest 4+4 per overlay. Host loader tests and
+6 packer negatives pass. Actual KCC/PDP-6 SIMH test: 6/6 including
+full 7168-word overlay and corrupted/truncated file controls.
+Full clean DAIMOS 5ddb81d3 guest with three overlays and real
+word-file I/O passes STATUS:0, probe image/BSS/stack 804/7169/1024,
+9216 rounded user words including origin. Static extent only.
+Current dirty guest build blocked by DSH 036571 > 036000; gate
+unchanged. Actual DAS segmentation and physical 16K high-water
+remain open. No installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-LOADER-20261206-V1.MD.
 
 ## 2026-12-06: GCC PDP-6 byte instruction price join (G5, v212a evidence)
 
@@ -232,6 +340,25 @@ Manifest: PDP6-GCC-SHIFT-PRICE-FINAL-20261206-V211.json.
 Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-06: DAS single-image reference and static overlay analysis (v1)
+
+Fresh KCC/DLINK build: launcher/DAS1/DAS2 process 1402/18196/15842
+words with 1024 stack. Restore existing native all-in-one path:
+disk-backed relocation and internal IR replay, shared context, DOBJ
+selection, no phase transport. New non-installable make target
+native-single-reference-v1: image/BSS/stack 21147/971/1024 = 23142.
+All four DXR formats validate; 26 mocked-native differential cells
+byte-identical to frozen phase pair, successful scratch cleanup.
+Host fast suite and 24 extended/390 phase1 membership checks pass.
+Fix preexisting host phase1 obj_extended reset guard. Historical
+v1877 policy oracle fails ADJBP identically on baseline/candidate;
+current policy changed in v144. 274 named regions, 919 reference
+edges; layout closure 14979 words, emission 12067, shared 7992.
+Naive complete-layout overlay exceeds 16K even before loader.
+Static data inventory recorded; dynamic lifetimes and physical
+peak open. No overlay loader, guest run, installation or commit.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-SINGLE-IMAGE-OVERLAY-ANALYSIS-20261206-V1.MD.
+
 ## 2026-12-06: GCC PDP-6 control instruction price join (G5, v210 evidence)
 
 Unchanged v205a compiler. All 614 v208 control forms (613 decoded
@@ -250,6 +377,23 @@ Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-CONTROL-PRICE-20261206-V210.MD.
 Manifest: PDP6-GCC-CONTROL-PRICE-FINAL-20261206-V210.json.
 Compiler: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS single-image overlay architecture (DECIDED, OPEN)
+
+Replace native DAS launcher/DAS1/DAS2 EXEC chaining with one program
+and bounded overlays; hard attributed physical peak 040000 words
+(16384 decimal), including stack, allocation rounding and transient
+overlay loading. Existing assembly passes may replay disk-backed
+records inside the same program; true single-source-pass conversion
+is a separate equivalence experiment. GAS and DXR/DOBJ remain
+compatible; MACRO-10 and MIDAS dialects follow core acceptance.
+Prior Dec 1 native sizes 16727/15122 words are historical, not
+current measurements. Overlay support is still a design task.
+Plan: das/TODO.md, overlay architecture 2026-12-06 v1.
+Updated authoritative das/DAS.SIXMD for current behavior, including
+host-only -P/-M/-L, DOBJ3, source examples and implementation limits.
+SIXMD validation and host example assembly/word checks pass.
+No native implementation, native peak certification or deployment.
 
 ## 2026-12-06: GCC PDP-6 ordinary indexed word price join (G5, v209 evidence)
 
@@ -400,6 +544,75 @@ Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-WIDE-FIELDS-20261206-V203A.MD.
 Manifest: PDP6-GCC-PACKED-WIDE-FINAL-20261206-V203A.json.
 Candidate: HOME/tmp/gcc-packed-width-v203.iNo9d35x/prefix-v203a.
 source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH discardable packed history and heap-tail release v5
+
+History now uses variable-sized SIXBIT records, at most 16 cached,
+with a conservative 512-word dynamic budget including allocator
+overhead. Optional allocations only use free blocks or already
+allocated APR-page slack; mandatory growth discards history once
+and retries before BRK. Free tail blocks return to the kernel,
+with failed shrink retaining the free-list entry. Persistent
+history is read on a cache miss, without a heap allocation;
+corrupt suffix leaves valid prefix recall intact.
+GCC history-on image 032727, BSS 002772, initial VM 16353 words
+(31 below 16K); history-off image 031650, BSS 002751, initial
+15777. Actual logical VM during PS fell 19456 -> 17408 words,
+still one APR page above strict runtime 16K. Native GCC allocator
+pressure tests SIMH/AAP PASS, host cache/failure tests PASS,
+resource and history contracts PASS. 29 mixed diagnostic DCS
+probes PASS with GCC DSH on existing KCC 96K fixture, including
+disk recall after forced cache eviction; D6FS CLEAN.
+No new compiler defect, no kernel change, no install or commit.
+Full-GCC pre-DSH root failure remains open and was not retested.
+See pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
+
+## 2026-12-06: GCC DSH with shared VI line editor v4
+
+User target GCC; DSH including editor <=16K words. Shared transcript
+line editor for SIXBIT/ASCII7, three caller-owned state words, ESC
+command mode, i/a/I/A, h/l, w/b, 0/$, x/X. Existing shell policy
+retained. GCC history-off image 031572 BSS 002751, history-on image
+032402 BSS 002770. Initial VM including EXEC stack and origin
+15731/16138 words respectively; GCC link gate <=040000 initial VM
+and unchanged <=036000 image. History-on actual logical VM during PS
+19456 words (APR rounding and dynamic heap); full runtime 16K NOT met.
+Host and GCC SIMH/AAP shared line tests PASS. Prebuilt KCC 96K
+kernel + GCC history-on DSH: 12 DCS probes PASS, clean D6FS;
+no KCC recompilation. Full GCC guest still halts before DSH at
+004367, KCORE identical to previous failing control. No confirmed
+compiler defect, no production workaround. New editor code and
+tests uncommitted; ED/EX disk engine still open. See
+pdp10-doc/USER/EDCORE-20261206-V4.MD.
+
+## 2026-12-06: EDCORE packed line editing v3
+
+Bit-count loop, masked replacement and shared DSH suffix repaint:
+KCC image 035766 -> 035652 (-76 words; 86 below unchanged 036000
+limit), GCC 031144 -> 031065 (-47), BSS unchanged 002751.
+Exhaustive host, native boundary, dirty-padding/invalid-request tests
+on KCC/GCC SIMH and AAP PASS. Full KCC 96K DCS six probes PASS;
+mixed KCC-kernel/GCC-history-DSH eight probes PASS, both CLEAN.
+Pure KCC history image 036525 exceeds limit by 341 words.
+Independent full GCC 96K candidate and original DSH control halt
+before DSH at ROOT failure PC 004367; KCORE/KINIT byte-identical.
+Compiler defect not proven. No policy relaxation, install or commit.
+See pdp10-doc/USER/EDCORE-20261206-V3.MD; live VI line modes and
+ED/EX engine remain open.
+
+## 2026-12-06: EDCORE packed line editing v1
+
+Native editor development is separate from unchanged Elvis reference
+35b4d52. Shared word-wise SIXBIT/ASCII7 insertion/deletion is implemented
+in userland/edcore; DSH links only SIXBIT and keeps its 31-word line
+and existing input policy. Exhaustive host oracle, native KCC/GCC SIMH
+boundary cases, six actual DSH host input cases and direct lexer/parser
+PASS. AAP GCC boundary fixture wall-timeout: no compiler defect proven.
+Matched KCC DSH image 035635 -> 035766 octal (+89 words, 10-word
+margin); GCC 031037 -> 031144 (+69). BSS unchanged 002751. More
+code reduction, live DCS/history guest acceptance, VI line modes and
+ED/EX engine remain open. No install or commit. See
+pdp10-doc/USER/EDCORE-20261206-V1.MD and versioned testkit fixtures.
 
 ## 2026-12-06: GCC PDP-6 dynamic packed scalar transactions (G5, v202a)
 

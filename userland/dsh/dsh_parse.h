@@ -53,6 +53,16 @@ struct dsh_parse_diag {
         unsigned int expect;
 };
 
+/* Arguments are stored once in a contiguous arena, not in every node.
+ * A structural node has no argument payload. The parser consumes at
+ * most one record per input token, including synthesized substitutions.
+ */
+struct dsh_arg {
+        struct dsh_s6 text;
+        struct dsh_mask literal_mask;
+        struct dsh_mask quote_mask;
+};
+
 struct dsh_node {
         int type;
         unsigned int left;
@@ -62,20 +72,21 @@ struct dsh_node {
         unsigned int flags;
         struct dsh_s6 redir_in;
         struct dsh_s6 redir_out;
-        struct dsh_s6 words[DSH_PARSE_MAX_WORDS];
-        struct dsh_mask literal_mask[DSH_PARSE_MAX_WORDS];
-        struct dsh_mask quote_mask[DSH_PARSE_MAX_WORDS];
+        struct dsh_arg *args;
 };
 
 void    dsh_node_clear(struct dsh_node *n);
+/* args must provide ntokens records (one dummy for an empty parse). */
 void    dsh_parse_diag_clear(struct dsh_parse_diag *diag);
 int     dsh_parse_tokens_diag(const struct dsh_token *tokens,
             unsigned int ntokens, struct dsh_node *nodes,
-            unsigned int max_nodes, unsigned int *root,
+            unsigned int max_nodes, struct dsh_arg *args,
+            unsigned int *root,
             unsigned int *used, struct dsh_parse_diag *diag);
 int     dsh_parse_tokens(const struct dsh_token *tokens,
             unsigned int ntokens, struct dsh_node *nodes,
-            unsigned int max_nodes, unsigned int *root,
+            unsigned int max_nodes, struct dsh_arg *args,
+            unsigned int *root,
             unsigned int *used);
 
 #endif /* DAIMON_DSH_PARSE_H */

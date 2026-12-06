@@ -1,5 +1,33 @@
 # DSH TODO
 
+## V5 DISCARDABLE HISTORY AND HEAP RECLAMATION (2026-12-06)
+
+Packed optional history and allocation-pressure eviction are implemented.
+The history cache never requests another APR page and retains the
+512-word ceiling including allocator overhead. The heap returns free
+tail space through BRK. Persistent history recall works without
+resident entries. GCC initial VM with history is 16353 words; logical
+VM during PS is 17408, down from 19456. The strict 16K runtime target
+still requires another page of savings. Prioritize AST/argv and code
+size, not removal of shell capabilities. See
+pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
+
+## V4 SHARED EDCORE AND 16K GCC TARGET (2026-12-06)
+
+The user selected GCC and a 16K-word DSH including the editor. GCC
+links now reject an initial logical VM larger than 040000 octal
+(image + BSS + EXEC's 02020 stack/origin reservation), while retaining
+the stricter 036000 image gate. History-off/on initial counts are
+15731/16138 decimal words. With history enabled, the actual logical
+VM reported by PS for its parent DSH is 19456 words after the live
+editing and external command probes. Thus the initial build fits,
+but a 16K maximum over execution is not established and this sample
+exceeds it. Preserve language and history limits; investigate
+temporary AST/argv heap high-water, safe heap reclamation and resident
+code size rather than changing the EXEC limit. Full GCC boot still
+fails independently before DSH starts. See EDCORE-20261206-V4.MD in
+pdp10-doc/USER.
+
 ## V528 KCC IMAGE FOLDING (2026-10-27)
 
 Production KCC DSH passed its `036000`-octal EXEC image limit after extending

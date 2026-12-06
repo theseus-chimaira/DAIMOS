@@ -408,9 +408,18 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 - [ ] **MonitorFS administration:** complete PS/FREE/DEVSTAT/MEMSTAT,
   clock/media diagnostics and other native admin utilities without
   reviving obsolete DAIMOSv1 SYSCTL/DEVIO interfaces.
-- [ ] **Elvis VI/EX:** port after native build tools and baseline
-  commands function; include required spelling/folding, not optional
-  visual syntax highlighting, colors or URL features.
+- [ ] **Native ED/EX/VI (Elvis reference):** EDCORE v4 shared transcript
+  editor integrated into GCC DSH, initial VI commands and history
+  pass live DCS with the previously accepted KCC kernel fixture.
+  V5 history is a discardable packed cache; heap tail is reclaimed.
+  GCC initial VM must remain <=16K words; measured logical runtime VM
+  fell from 19K to 17K with history and external execution. Reduce
+  AST/argv and static footprint; investigate independent full-GCC root failure.
+  Implement ED/EX
+  and disk-backed text management before fullscreen VI. Include spelling,
+  folding and optional syntax highlighting using abstract text attributes.
+  Target serial terminals, Type 340/342, III and Knight TV; no Tektronix
+  or URL features. See pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
 - [ ] **Host image-tool regressions:** add target-source-format and
   roundtrip tests for MKDT, MKSTREAM and WORDS2PT; keep current
   production grouped-codec Stage-1/DXR/TSFS format fully matched.
@@ -458,6 +467,21 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   self-hosted non-overlay programs and measured DSH/KCC/editor memory,
   experiment with safe opt-in overlays and PDP-6 shared execution
   areas without growing KCORE's permanent footprint.
+- [ ] **Runtime-selectable shared libraries (deferred):** design a
+  common shared-library ABI with processor-specific implementations,
+  initially the portable and optimized PDP-6 floating-point runtime.
+  Select a compatible library at load time using trusted system CPU
+  information (and the required integer ABI), then bind its exported
+  symbols once. Keep only the selected implementation resident; do
+  not link both bodies or add per-call CPU dispatch. Preserve the
+  canonical DF representation and existing native71/raw72 ABI boundary.
+  Reject incompatible libraries; permit an explicitly compatible
+  portable variant when appropriate. Measure loader/binding overhead,
+  shared code residency and per-process RAM before adoption; qualify
+  selection, relocation, ABI compatibility and execution in emulators.
+  Static architecture-specific linking remains the default until this
+  optional facility is independently qualified. No new permanent
+  KCORE machinery merely to support library selection.
 - [ ] **Type-340/344 runtime input:** implement minimal hardware-faithful
   light-pen coordinate, edge/stop, acknowledgement and resume support
   on AAP without burdening ordinary display refresh/PI7 handling.

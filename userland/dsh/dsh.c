@@ -1,6 +1,7 @@
 #include "dsh.h"
 #include "text.h"
 #include "dsh_heap.h"
+#include "../edcore/edcore.h"
 
 /* Keep the history implementation available but omit it from small-memory
  * builds until the interactive line editor is an explicit target. */
@@ -11,79 +12,37 @@
 static struct dsh_line dsh_input_line;
 static struct dsh_state dsh_main_state;
 
-/* Sixteen 31-word lines: 496 words, within the 512-word history budget. */
+/* Cache at most sixteen variable-sized records, without growing APR. */
 #define DSH_HISTORY_MAX 16U
 #if DSH_ENABLE_HISTORY
-#define DSH_HISTORY_WORDS (DSH_HISTORY_MAX * (DSH_LINE_MAX_WORDS + 1U))
+#define DSH_HISTORY_BUDGET 512U
 #define DSH_HISTORY_S6REC_TEXT (1UL << 30)
 
-/* Interactive history is unnecessary in noninteractive command shells.
- * Persistent heap ownership prevents nested SOURCE argv cleanup from
- * invalidating the records; the 16-entry contract is unchanged. */
-static struct dsh_line *dsh_history;
+/* Each cache record contains next, character count, and packed payload.
+ * The persistent file remains authoritative for evicted records.
+ */
+static kword_t *dsh_history;
 static unsigned int dsh_history_count;
+/* Charge the worst allocator overhead (two header and two slack words)
+ * in addition to the two record header words and the packed payload. */
+static unsigned int dsh_history_cost;
 static struct dsh_s6 dsh_history_path;
 static unsigned int dsh_history_persistent;
+static int dsh_history_disk_dirty;
 #endif
 
 static void dsh_put_prompt(struct dsh_state *st, unsigned int more);
 static int dsh_s6_literal(struct dsh_s6 *dst, const char *text);
 
-static void
-dsh_line_set(struct dsh_line *line, unsigned int pos, int ch)
+/* The caller supplies raw SIXBIT codes or EDCORE_ERASE. */
+static int
+dsh_input_edit(unsigned int pos, int code)
 {
-        unsigned int wi;
-        unsigned int sh;
-        kword_t mask;
-
-        if (line == 0 || pos >= DSH_LINE_MAX_CHARS)
-                return;
-        wi = pos / DSH_S6_CHARS_PER_WORD;
-        sh = 30U - (pos % DSH_S6_CHARS_PER_WORD) * 6U;
-        mask = (kword_t)077UL << sh;
-        line->words[wi] &= ~mask;
-        if (ch >= 040 && ch <= 0137)
-                line->words[wi] |= ((kword_t)(ch - 040) & 077UL) << sh;
+        return edcore_s6_edit(dsh_input_line.words, &dsh_input_line.len,
+            DSH_LINE_MAX_CHARS, pos, code);
 }
 
 #if DSH_ENABLE_HISTORY
-static void
-dsh_line_copy(struct dsh_line *dst, const struct dsh_line *src)
-{
-        *dst = *src;
-}
-#endif
-
-static int
-dsh_input_insert(unsigned int pos, int ch)
-{
-        unsigned int i;
-
-        if (pos > dsh_input_line.len ||
-            dsh_input_line.len >= DSH_LINE_MAX_CHARS)
-                return -1;
-        for (i = dsh_input_line.len; i > pos; --i)
-                dsh_line_set(&dsh_input_line, i,
-                    dsh_line_get(&dsh_input_line, i - 1U));
-        dsh_line_set(&dsh_input_line, pos, ch);
-        ++dsh_input_line.len;
-        return 0;
-}
-
-static void
-dsh_input_delete(unsigned int pos)
-{
-        unsigned int i;
-
-        if (pos >= dsh_input_line.len)
-                return;
-        for (i = pos + 1U; i < dsh_input_line.len; ++i)
-                dsh_line_set(&dsh_input_line, i - 1U,
-                    dsh_line_get(&dsh_input_line, i));
-        --dsh_input_line.len;
-        dsh_line_set(&dsh_input_line, dsh_input_line.len, 0);
-}
-
 static void
 dsh_echo_back(unsigned int n)
 {
@@ -91,7 +50,6 @@ dsh_echo_back(unsigned int n)
                 (void)u_putc(1, '\b');
 }
 
-#if DSH_ENABLE_HISTORY
 static void
 dsh_echo_to_end(unsigned int *cursor)
 {
@@ -113,33 +71,80 @@ dsh_echo_replace_line(const struct dsh_line *line, unsigned int *cursor)
         for (i = 0U; i < old_len; ++i)
                 (void)u_putc(1, ' ');
         dsh_echo_back(old_len);
-        dsh_line_copy(&dsh_input_line, line);
+        dsh_input_line = *line;
         for (i = 0U; i < dsh_input_line.len; ++i)
                 (void)u_putc(1, dsh_line_get(&dsh_input_line, i));
         *cursor = dsh_input_line.len;
 }
 
+/* Unlink before freeing: the heap may immediately return the tail. */
+static void
+dsh_history_evict(void)
+{
+        kword_t *p, *prev;
+
+        p = dsh_history;
+        if (p == 0)
+                return;
+        prev = 0;
+        while (p[0] != 0UL) {
+                prev = p;
+                p = (kword_t *)(unsigned long)p[0];
+        }
+        if (prev != 0)
+                prev[0] = 0;
+        else {
+                dsh_history = 0;
+                dsh_history_disk_dirty = 0;
+        }
+        --dsh_history_count;
+        dsh_history_cost -= (unsigned int)(((int)p[1] + 5) / 6) + 6U;
+        dsh_heap_free(p);
+}
+#endif
+
+/* Invoked by the mandatory heap path before requesting another APR page.
+ * No allocation, I/O, or references to a freed history record survive. */
+void
+dsh_history_discard(void)
+{
+#if DSH_ENABLE_HISTORY
+        kword_t *p;
+
+        while ((p = dsh_history) != 0) {
+                dsh_history = (kword_t *)(unsigned long)p[0];
+                dsh_heap_free(p);
+        }
+        dsh_history_count = 0U;
+        dsh_history_cost = 0U;
+        dsh_history_disk_dirty = 0;
+#endif
+}
+
+#if DSH_ENABLE_HISTORY
 static void
 dsh_history_remember(const struct dsh_line *line)
 {
-        unsigned int i;
+        kword_t *p;
+        unsigned int i, words;
 
         if (line->len == 0U)
                 return;
-        if (dsh_history == 0) {
-                dsh_history = (struct dsh_line *)dsh_heap_alloc(
-                    DSH_HISTORY_WORDS);
+        words = (unsigned int)(((int)line->len + 5) / 6);
+        while (dsh_history_count == DSH_HISTORY_MAX ||
+            dsh_history_cost > DSH_HISTORY_BUDGET - (words + 6U) ||
+            (p = dsh_heap_try(words + 2U)) == 0) {
                 if (dsh_history == 0)
                         return;
+                dsh_history_evict();
         }
-        i = dsh_history_count;
-        if (i >= DSH_HISTORY_MAX)
-                i = DSH_HISTORY_MAX - 1U;
-        for (; i != 0U; --i)
-                dsh_line_copy(&dsh_history[i], &dsh_history[i - 1U]);
-        dsh_line_copy(&dsh_history[0], line);
-        if (dsh_history_count < DSH_HISTORY_MAX)
-                ++dsh_history_count;
+        p[0] = (kword_t)(unsigned long)dsh_history;
+        p[1] = line->len;
+        for (i = 0U; i < words; ++i)
+                p[i + 2U] = line->words[i];
+        dsh_history = p;
+        ++dsh_history_count;
+        dsh_history_cost += words + 6U;
 }
 
 static void
@@ -180,41 +185,73 @@ dsh_history_path_init(struct dsh_state *st)
         dsh_history_persistent = 1U;
 }
 
-static void
-dsh_history_load(void)
+/* A cache miss scans the valid S6REC prefix, retaining only the offsets
+ * of the last sixteen nonempty records. No heap is needed for disk recall.
+ * Reopen the buffered reader at the selected record after seeking.
+ */
+static int
+dsh_history_get(unsigned int index, struct dsh_line *line)
 {
         struct u_text_reader reader;
-        struct dsh_line line;
         kword_t path[U_PATH_WORDS];
         kword_t rec[DSH_LINE_MAX_WORDS + 1U];
-        unsigned int i;
-        int fd;
-        int n;
+        kword_t offsets[DSH_HISTORY_MAX];
+        kword_t *p;
+        kword_t offset;
+        unsigned int i, words, count;
+        int fd, n;
 
-        if (!dsh_history_persistent ||
+        if (index >= DSH_HISTORY_MAX)
+                return 0;
+        p = dsh_history;
+        for (i = 0U; p != 0 && i < index; ++i)
+                p = (kword_t *)(unsigned long)p[0];
+        if (p != 0) {
+                dsh_line_clear(line);
+                line->len = (unsigned int)p[1];
+                words = (unsigned int)(((int)line->len + 5) / 6);
+                for (i = 0U; i < words; ++i)
+                        line->words[i] = p[i + 2U];
+                return 1;
+        }
+        if (!dsh_history_persistent || dsh_history_disk_dirty ||
             dsh_s6_pack(&dsh_history_path, path, U_PATH_WORDS) != 0)
-                return;
+                return 0;
         fd = dsys_open(path, SYS_O_RDONLY);
         if (fd < 0)
-                return;
+                return 0;
         (void)u_text_open_fd(&reader, fd);
+        offset = 0UL;
+        count = 0U;
         while ((n = u_text_gets6(&reader, rec,
             DSH_LINE_MAX_WORDS + 1U)) >= 0) {
-                if ((unsigned int)n > DSH_LINE_MAX_CHARS)
-                        break;
-                dsh_line_clear(&line);
-                line.len = (unsigned int)n;
-                for (i = 0U; i < DSH_LINE_MAX_WORDS; ++i)
-                        line.words[i] = rec[i + 1U];
-                dsh_history_remember(&line);
+                if (n != 0) {
+                        offsets[count & (DSH_HISTORY_MAX - 1U)] = offset;
+                        ++count;
+                }
+                offset += (kword_t)(1 + (n + 5) / 6);
         }
         if (n != U_TEXT_EOF) {
-                /* Preserve the valid prefix; never attempt an unlocked
-                 * truncate while another session may be appending. */
                 (void)u_puts(2, "DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
                 (void)u_crlf(2);
         }
+        n = -1;
+        if (index < count) {
+                offset = offsets[(count - index - 1U) &
+                    (DSH_HISTORY_MAX - 1U)];
+                if (dsys_seek(fd, offset, SYS_SEEK_SET) == offset) {
+                        (void)u_text_open_fd(&reader, fd);
+                        n = u_text_gets6(&reader, rec,
+                            DSH_LINE_MAX_WORDS + 1U);
+                }
+        }
         u_text_close(&reader);
+        if (n <= 0)
+                return 0;
+        line->len = (unsigned int)n;
+        for (i = 0U; i < DSH_LINE_MAX_WORDS; ++i)
+                line->words[i] = rec[i + 1U];
+        return 1;
 }
 
 static void
@@ -235,8 +272,10 @@ dsh_history_add(void)
             dsh_s6_pack(&dsh_history_path, path, U_PATH_WORDS) != 0)
                 return;
         fd = dsys_open(path, SYS_O_WRONLY | SYS_O_CREAT | SYS_O_APPEND);
-        if (fd < 0)
+        if (fd < 0) {
+                dsh_history_disk_dirty = dsh_history != 0;
                 return;
+        }
         count = 1U + (dsh_input_line.len + 5U) / 6U;
         rec[0] = DSH_HISTORY_S6REC_TEXT | (kword_t)dsh_input_line.len;
         for (i = 1U; i < count; ++i)
@@ -248,6 +287,7 @@ dsh_history_add(void)
         write_rc = u_write_words_all(fd, rec, count);
         close_rc = dsys_close(fd);
         if (write_rc != 0 || close_rc != 0) {
+                dsh_history_disk_dirty = dsh_history != 0;
                 (void)u_puts(2, "DSH: HISTFILE WRITE FAILED");
                 (void)u_crlf(2);
         }
@@ -308,7 +348,7 @@ dsh_complete_tab(struct dsh_state *st, unsigned int *cursorp, int list_ambiguous
                 return 0;
         for (i = word.len; i < match.len; ++i) {
                 ch = dsh_s6_get(&match, i);
-                if (dsh_input_insert(cursor, ch) != 0)
+                if (dsh_input_edit(cursor, ch - 040) != 0)
                         break;
                 (void)u_putc(1, ch);
                 ++cursor;
@@ -320,10 +360,7 @@ dsh_complete_tab(struct dsh_state *st, unsigned int *cursorp, int list_ambiguous
 static int
 dsh_getline_tty(struct dsh_state *st)
 {
-        unsigned int cursor;
-        unsigned int old_len;
-        unsigned int tail;
-        unsigned int i;
+        struct edcore_line line;
 #if DSH_ENABLE_HISTORY
         int history_pos;
 #endif
@@ -331,7 +368,9 @@ dsh_getline_tty(struct dsh_state *st)
         int ch;
 
         dsh_line_clear(&dsh_input_line);
-        cursor = 0U;
+        line.cursor = 0U;
+        line.command = 0;
+        line.fd = 1;
 #if DSH_ENABLE_HISTORY
         history_pos = -1;
 #endif
@@ -363,28 +402,15 @@ dsh_getline_tty(struct dsh_state *st)
                         (void)u_crlf(1);
                         return 1;
                 }
-                if (ch == 002) {        /* Ctrl-B: one character left */
-                        if (cursor != 0U) {
-                                --cursor;
-                                (void)u_putc(1, '\b');
-                        }
-                        continue;
-                }
-                if (ch == 006) {        /* Ctrl-F: one character right */
-                        if (cursor < dsh_input_line.len) {
-                                (void)u_putc(1,
-                                    dsh_line_get(&dsh_input_line, cursor));
-                                ++cursor;
-                        }
-                        continue;
-                }
 #if DSH_ENABLE_HISTORY
                 if (ch == 020) {        /* Ctrl-P: older history */
-                        if ((unsigned int)(history_pos + 1) <
-                            dsh_history_count) {
+                        struct dsh_line recalled;
+
+                        if (dsh_history_get((unsigned int)(history_pos + 1),
+                            &recalled)) {
                                 ++history_pos;
-                                dsh_echo_replace_line(
-                                    &dsh_history[history_pos], &cursor);
+                                dsh_echo_replace_line(&recalled, &line.cursor);
+                                line.command = 0;
                         }
                         continue;
                 }
@@ -398,7 +424,8 @@ dsh_getline_tty(struct dsh_state *st)
                 if (ch == '\t') {
                         int cr;
 
-                        cr = dsh_complete_tab(st, &cursor, tab_pending);
+                        cr = line.command ? 0 :
+                            dsh_complete_tab(st, &line.cursor, tab_pending);
                         if (cr == 2) {
                                 tab_pending = 1;
                                 continue;
@@ -408,34 +435,9 @@ dsh_getline_tty(struct dsh_state *st)
                                 (void)u_putc(1, 007);
                         continue;
                 }
-                if (ch == 010 || ch == 0177) {
-                        if (cursor != 0U) {
-                                --cursor;
-                                dsh_input_delete(cursor);
-                                (void)u_putc(1, '\b');
-                                for (i = cursor;
-                                    i < dsh_input_line.len; ++i)
-                                        (void)u_putc(1,
-                                            dsh_line_get(&dsh_input_line, i));
-                                (void)u_putc(1, ' ');
-                                dsh_echo_back(dsh_input_line.len - cursor + 1U);
-                        }
-                        continue;
-                }
-                if (ch >= 'a' && ch <= 'z')
-                        ch -= 'a' - 'A';
-                if (ch < 040 || ch > 0137)
-                        continue;
-                old_len = dsh_input_line.len;
-                if (dsh_input_insert(cursor, ch) != 0) {
+                if (edcore_s6_key(&line, dsh_input_line.words,
+                    &dsh_input_line.len, DSH_LINE_MAX_CHARS, ch) != 0)
                         (void)u_putc(1, 007);
-                        continue;
-                }
-                for (i = cursor; i < dsh_input_line.len; ++i)
-                        (void)u_putc(1, dsh_line_get(&dsh_input_line, i));
-                tail = old_len - cursor;
-                dsh_echo_back(tail);
-                ++cursor;
         }
 }
 
@@ -699,7 +701,6 @@ main(int argc, kword_t **argv, kword_t **envp)
         if (interactive) {
 #if DSH_ENABLE_HISTORY
                 dsh_history_path_init(&dsh_main_state);
-                dsh_history_load();
 #endif
         }
         if (interactive) {

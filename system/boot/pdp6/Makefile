@@ -86,6 +86,14 @@ ifneq ($(filter $(BOOT_PROFILE),full lowmem),$(BOOT_PROFILE))
 $(error unsupported BOOT_PROFILE=$(BOOT_PROFILE); expected full or lowmem)
 endif
 KINIT_STACK_RESERVE_WORDS ?= 0400
+KINIT_DCS_ENABLED ?= 1
+KINIT_GE_ENABLED ?= 1
+ifneq ($(filter $(KINIT_DCS_ENABLED),0 1),$(KINIT_DCS_ENABLED))
+$(error KINIT_DCS_ENABLED must be 0 or 1)
+endif
+ifneq ($(filter $(KINIT_GE_ENABLED),0 1),$(KINIT_GE_ENABLED))
+$(error KINIT_GE_ENABLED must be 0 or 1)
+endif
 ifeq ($(BOOT_PROFILE),lowmem)
 BOOT_CORE_WORDS ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),0200000,0100000)
 SIMH_CPU_KWORDS ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),64,32)
@@ -172,6 +180,9 @@ KINIT_TAPE_MODE_STAMP = $(BUILD)/.kinit-tape-v20-mode-$(KINIT_TAPE_BOOT)
 # changes; keep the diagnostic stack geometry and probes synchronized.
 KINIT_STACK_MODE_STAMP = $(BUILD)/.kinit-stack-v655-$(KINIT_STACK_RESERVE_WORDS)-$(KINIT_STACK_WATERMARK)
 PDP10_GCC ?= pdp10-dec-none-gcc
+# Match system/kernel/Makefile's GCC defaults. Command-line overrides
+# propagate through the recursive kernel build as before.
+GCCFLAGS ?= -std=gnu99 -Os -march=pdp6 -mcpu=pdp6
 # Switch v1611 PURE MRES on/off without reusing stale KINIT output.
 KINIT_PURE_MODE_STAMP = $(BUILD)/.kinit-pure-v1611-mode-$(DAIMOS_PURE_MRES_ENABLED)-$(DAIMOS_PBM_V1667)-$(DAIMOS_SWAPLESS_ONLY_V1668)-$(DAIMOS_PBM_DIRECTORY_V1983)-$(DAIMOS_PBM_IDLE_RECOVER_V1990)-$(DAIMOS_PBM_DIRTY_DROP_V1993)
 $(KINIT_PURE_MODE_STAMP): | $(BUILD)
@@ -515,6 +526,12 @@ ifeq ($(DAIMOS_MACHINE),ka10)
 # The KA10 DRM package uses native RC10/RM10 instead of Type 167/236.
 MRES_PACKAGE_OBJS := $(filter-out $(GE_MRES_OBJ),$(MRES_PACKAGE_OBJS))
 endif
+ifeq ($(KINIT_DCS_ENABLED),0)
+MRES_PACKAGE_OBJS := $(filter-out $(DCS_MRES_OBJ),$(MRES_PACKAGE_OBJS))
+endif
+ifeq ($(KINIT_GE_ENABLED),0)
+MRES_PACKAGE_OBJS := $(filter-out $(GE_MRES_OBJ),$(MRES_PACKAGE_OBJS))
+endif
 
 MINIT_TABLE_ASM = $(BUILD)/module-table-runtime.s
 MINIT_TABLE_OBJ = $(BUILD)/module-table-runtime.dobj
@@ -685,6 +702,8 @@ KCC_BOOT_ARGS = -D /OPTION/BASE/LIBEXEC/KCC:0755 \
 	$(foreach n,KCPP KPARSE KGEN KOPT,-f "/OPTION/BASE/LIBEXEC/KCC/$(n):$(KCC_BOOT_BUILD)/$(n).dxr:555:dxr")
 USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
 	$(PROJECT_ROOT)/userland/Makefile \
+	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.[ch]) \
+	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.inc) \
 	$(wildcard $(PROJECT_ROOT)/userland/toolchain/*.[ch]) \
 	$(PROJECT_ROOT)/userland/libc/crt0.s \
 	$(PROJECT_ROOT)/userland/libc/dsys.h \
@@ -1032,7 +1051,7 @@ $(KERNEL_ASM_OBJS): $(KINIT_ASM) $(KINIT_LATE_ASM) $(KCORE_FIXED_ASM) $(MRES_ASM
 force-minit-config:
 
 $(MINIT_TABLE_ASM): $(KERNEL_DIR)/modules/module_table.s force-minit-config | $(BUILD)
-	{ printf '%s\n' '$(DAIMOS_CPU_ASM_PREFIX)'; echo ".set KINIT_FULL,$(KINIT_FULL)"; echo ".set KINIT_DRM_ENABLED,$(KINIT_DRM_ENABLED)"; echo ".set KINIT_TAPE_BOOT,$(KINIT_TAPE_BOOT)"; echo ".set MONITORFS_MRES_ENABLED,$(MONITORFS_MRES_ENABLED)"; echo ".set KINIT_BADMAP,$(KINIT_BADMAP)"; echo ".set TAPE_FS_ENABLED,$(TAPE_FS_ENABLED)"; echo ".set D6FS_FS_ENABLED,$(D6FS_FS_ENABLED)"; echo ".set BLOCKSET_FS_ENABLED,$(BLOCKSET_FS_ENABLED)"; echo ".set DAIMOS_SWAPLESS_ONLY_V1668,$(DAIMOS_SWAPLESS_ONLY_V1668)"; cat $<; } > $@
+	{ printf '%s\n' '$(DAIMOS_CPU_ASM_PREFIX)'; echo ".set KINIT_FULL,$(KINIT_FULL)"; echo ".set KINIT_DCS_ENABLED,$(KINIT_DCS_ENABLED)"; echo ".set KINIT_GE_ENABLED,$(KINIT_GE_ENABLED)"; echo ".set KINIT_DRM_ENABLED,$(KINIT_DRM_ENABLED)"; echo ".set KINIT_TAPE_BOOT,$(KINIT_TAPE_BOOT)"; echo ".set MONITORFS_MRES_ENABLED,$(MONITORFS_MRES_ENABLED)"; echo ".set KINIT_BADMAP,$(KINIT_BADMAP)"; echo ".set TAPE_FS_ENABLED,$(TAPE_FS_ENABLED)"; echo ".set D6FS_FS_ENABLED,$(D6FS_FS_ENABLED)"; echo ".set BLOCKSET_FS_ENABLED,$(BLOCKSET_FS_ENABLED)"; echo ".set DAIMOS_SWAPLESS_ONLY_V1668,$(DAIMOS_SWAPLESS_ONLY_V1668)"; cat $<; } > $@
 
 $(MINIT_TABLE_OBJ): $(MINIT_TABLE_ASM) $(BUILD)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
@@ -1044,7 +1063,8 @@ $(KCORE_FOLD_PLAN): $(KCORE_FOLD_OBJS) $(P10FOLD_DEP)
 	$(P10FOLD) -m 2 -P $@ $(KCORE_FOLD_OBJS) >/dev/null
 
 $(KCORE_DXR): $(KCORE_FIXED_OBJS) $(KCORE_FOLD_PLAN) Makefile
-	libgcc=`$(PDP10_GCC) -print-libgcc-file-name`; \
+	libgcc=`$(PDP10_GCC) $(if $(filter gcc,$(COMPILER)),$(GCCFLAGS),-march=base) -print-libgcc-file-name` || exit 1; \
+	test -f "$$libgcc" || exit 1; \
 	$(DLINK) -b $(KCORE_BASE) --fold-plan $(KCORE_FOLD_PLAN) -o $@ -M $(KCORE_MAP) \
 	    $(KCORE_FIXED_OBJS) $$libgcc
 ifeq ($(DAIMOS_MACHINE),ka10)
