@@ -65,9 +65,7 @@ build stopped before simulator runtime because the DSH executable
 measures `036133` octal, exceeding the configured `036000` limit by
 `0133` octal (91 decimal words). The test is NOT a guest PASS.
 The source-linked CAT-only archive member is not part of DSH; its
-addition cannot explain this DSH limit. Do not raise the EXEC limit
-as a workaround. Investigate DSH source and folding against its actual
-build inputs before making a boot-policy change.
+addition cannot explain this DSH limit.
 
 The full historical v1413/v1414 self-hosting boot Makefile, optional
 staging script and native build Makefiles remain deliberately unmerged.

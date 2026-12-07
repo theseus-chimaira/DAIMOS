@@ -7,6 +7,7 @@
 
 #define DSH_REC_WORDS (DSH_S6_MAX_WORDS + 1U)
 #define DSH_RUN_WORDS 192U
+#define DSH_PIPE_MAX_STAGES ((DSH_PARSE_MAX_NODES + 1U) / 2U)
 
 #define DSH_JOB_STATUS_MASK      0377UL
 #define DSH_JOB_STATE_SHIFT      8U
@@ -21,7 +22,10 @@
 #define DSH_JOB_STOPPED           1U
 #define DSH_JOB_DONE              2U
 
-static kword_t dsh_run_block[DSH_RUN_WORDS];
+/* Short requests and synchronous path operations share fixed scratch.
+ * Wide RUN requests allocate only their preflight size, never 192 words
+ * unconditionally. No nested shell evaluation occurs while it is live. */
+#define dsh_run_block (dsh_transient_v43.run)
 /* Path syscalls and RUN consume their input synchronously. A path record
  * is never live while constructing the RUN request (path is an s6 value). */
 #define dsh_path_record dsh_run_block
@@ -31,10 +35,10 @@ static unsigned int dsh_nodes_active;
 static struct dsh_script *dsh_script_workspace;
 
 struct dsh_function_store {
-        unsigned int used;
-        struct dsh_s6 name;
+        /* The body owns the counted name at the end of its allocation.
+         * A null body denotes a free slot; the preorder root is zero. */
+        const kword_t *name;
         struct dsh_node *nodes;
-        unsigned int root;
         unsigned int used_nodes;
 };
 
@@ -42,7 +46,6 @@ static struct dsh_function_store dsh_functions[DSH_MAX_FUNCS];
 /* Function definitions are optional: no persistent AST before first DEF. */
 static unsigned int dsh_function_nodes_used;
 
-static int dsh_s6_same(const struct dsh_s6 *a, const struct dsh_s6 *b);
 static int dsh_s6_from_text(struct dsh_s6 *s, const char *text);
 static int dsh_wild_match(const struct dsh_s6 *value,
     const struct dsh_s6 *pattern, const struct dsh_mask *quote_mask);
@@ -57,6 +60,7 @@ static int dsh_builtin_fg(struct dsh_state *st, unsigned int argc,
     struct dsh_s6 *argv);
 static int dsh_builtin_bg(struct dsh_state *st, unsigned int argc,
     struct dsh_s6 *argv);
+static int dsh_execute_counted_file(struct dsh_state *st, kword_t *path);
 static int dsh_exec_node(struct dsh_state *st,
     const struct dsh_node *nodes, unsigned int node);
 
@@ -66,8 +70,8 @@ dsh_find_function(const struct dsh_s6 *name)
         unsigned int i;
 
         for (i = 0U; i < DSH_MAX_FUNCS; ++i)
-                if (dsh_functions[i].used &&
-                    dsh_s6_same(&dsh_functions[i].name, name))
+                if (dsh_functions[i].nodes != 0 &&
+                    dsh_s6_equal_record(name, dsh_functions[i].name))
                         return &dsh_functions[i];
         return 0;
 }
@@ -87,9 +91,10 @@ dsh_walk_function_node(struct dsh_node *dst, kword_t *args,
     unsigned int *usedp, unsigned int *wordp, const struct dsh_node *src,
     unsigned int index, unsigned int *out)
 {
-        unsigned int here, i, start;
+        unsigned int here, i, count;
         kword_t *record;
         const struct dsh_node *n;
+        struct dsh_node *target;
         int rc;
 
         if (index == DSH_NONE || index >= DSH_PARSE_MAX_NODES ||
@@ -97,41 +102,33 @@ dsh_walk_function_node(struct dsh_node *dst, kword_t *args,
                 return DSH_E_OVERFLOW;
         here = (*usedp)++;
         n = &src[index];
-        start = *wordp;
-        *wordp += n->argc;
-        if (dst != 0) {
-                dst[here] = *n;
-                dst[here].args = (dsh_record *)(args + start);
+        target = dst != 0 ? &dst[here] : 0;
+        count = n->argc;
+        if (target != 0) {
+                *target = *n;
+                target->args = (dsh_record *)(args + *wordp);
         }
-        for (i = 0U; i < n->argc; ++i) {
-                record = dst != 0 ? args + *wordp : 0;
-                if (dst != 0)
-                        dst[here].args[i] = record;
+        *wordp += count;
+        for (i = 0U; i < count; ++i) {
+                record = target != 0 ? args + *wordp : 0;
+                if (target != 0)
+                        target->args[i] = record;
                 *wordp += dsh_record_copy(n->args[i], record);
         }
         for (i = 0U; i < 2U; ++i) {
                 if (n->redir[i] == 0)
                         continue;
-                record = dst != 0 ? args + *wordp : 0;
-                if (dst != 0)
-                        dst[here].redir[i] = record;
+                record = target != 0 ? args + *wordp : 0;
+                if (target != 0)
+                        target->redir[i] = record;
                 *wordp += dsh_record_copy(n->redir[i], record);
         }
-        if (n->left != DSH_NONE) {
+        count = n->type == DSH_N_IF ? 3U : 2U;
+        for (i = 0U; i < count; ++i) {
+                if (n->child[i] == DSH_NONE)
+                        continue;
                 rc = dsh_walk_function_node(dst, args, usedp, wordp, src,
-                    n->left, dst != 0 ? &dst[here].left : 0);
-                if (rc != DSH_OK)
-                        return rc;
-        }
-        if (n->right != DSH_NONE) {
-                rc = dsh_walk_function_node(dst, args, usedp, wordp, src,
-                    n->right, dst != 0 ? &dst[here].right : 0);
-                if (rc != DSH_OK)
-                        return rc;
-        }
-        if (n->extra != DSH_NONE) {
-                rc = dsh_walk_function_node(dst, args, usedp, wordp, src,
-                    n->extra, dst != 0 ? &dst[here].extra : 0);
+                    n->child[i], target != 0 ? &target->child[i] : 0);
                 if (rc != DSH_OK)
                         return rc;
         }
@@ -146,22 +143,24 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
 {
         struct dsh_node *body;
         struct dsh_s6 name;
-        unsigned int needed, args, used, copied, root;
+        unsigned int needed, args, used, copied, name_words;
+        kword_t *saved_name;
         unsigned int old_count;
         unsigned int i;
         unsigned int slot;
         int found;
         int rc;
 
-        if (n->argc == 0U || n->left == DSH_NONE)
+        if (n->argc == 0U || n->child[DSH_CHILD_LEFT] == DSH_NONE)
                 return DSH_ERROR;
-        (void)dsh_s6_from_counted(&name, n->args[0]);
+        if (dsh_s6_from_counted(&name, n->args[0]) != 0)
+                return DSH_ERROR;
         found = 0;
         old_count = 0U;
         slot = 0U;
         for (i = 0U; i < DSH_MAX_FUNCS; ++i)
-                if (dsh_functions[i].used &&
-                    dsh_s6_same(&dsh_functions[i].name, &name)) {
+                if (dsh_functions[i].nodes != 0 &&
+                    dsh_s6_equal_record(&name, dsh_functions[i].name)) {
                         slot = i;
                         found = 1;
                         old_count = dsh_functions[i].used_nodes;
@@ -169,7 +168,7 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
                 }
         needed = args = 0U;
         if (dsh_walk_function_node(0, 0, &needed, &args, nodes,
-            n->left, 0) != DSH_OK ||
+            n->child[DSH_CHILD_LEFT], 0) != DSH_OK ||
             dsh_function_nodes_used - old_count + needed >
             DSH_FUNC_MAX_NODES)
                 return DSH_ERROR;
@@ -177,31 +176,35 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
                 return DSH_ERROR;
         if (!found)
                 for (i = 0U; i < DSH_MAX_FUNCS; ++i)
-                        if (!dsh_functions[i].used) {
+                        if (dsh_functions[i].nodes == 0) {
                                 slot = i;
                                 found = 1;
                                 break;
                         }
         if (!found)
                 return DSH_ERROR;
-        body = dsh_ast_alloc(needed, args);
+        name_words = 1U + (name.len + 5U) / 6U;
+        body = dsh_ast_alloc(needed, args + name_words);
         if (body == 0)
                 return DSH_ERROR;
         used = copied = 0U;
         rc = dsh_walk_function_node(body,
             (kword_t *)(body + needed), &used, &copied,
-            nodes, n->left, &root);
+            nodes, n->child[DSH_CHILD_LEFT], 0);
         if (rc != DSH_OK) {
+                dsh_heap_free((kword_t *)body);
+                return DSH_ERROR;
+        }
+        saved_name = (kword_t *)(body + needed) + args;
+        if (dsh_s6_pack(&name, saved_name, name_words) != 0) {
                 dsh_heap_free((kword_t *)body);
                 return DSH_ERROR;
         }
         if (old_count != 0U)
                 dsh_heap_free((kword_t *)dsh_functions[slot].nodes);
-        dsh_functions[slot].name = name;
+        dsh_functions[slot].name = saved_name;
         dsh_functions[slot].nodes = body;
-        dsh_functions[slot].root = root;
         dsh_functions[slot].used_nodes = used;
-        dsh_functions[slot].used = 1U;
         dsh_function_nodes_used = dsh_function_nodes_used - old_count + used;
         return 0;
 }
@@ -230,7 +233,7 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
         ++st->call_depth;
         st->return_requested = 0U;
         st->return_status = 0U;
-        status = dsh_exec_node(st, fn->nodes, fn->root);
+        status = dsh_exec_node(st, fn->nodes, 0U);
         if (st->return_requested) {
                 status = (int)st->return_status;
                 st->return_requested = 0U;
@@ -300,16 +303,16 @@ dsh_parse_octal(const struct dsh_s6 *s, unsigned int *vp)
 }
 
 static int
-dsh_parse_uint(const struct dsh_s6 *s, unsigned int *vp)
+dsh_parse_uint(const struct dsh_s6 *s, unsigned int first, unsigned int *vp)
 {
         unsigned int i;
         unsigned int v;
         int ch;
 
-        if (s->len == 0U)
+        if (first >= s->len)
                 return -1;
         v = 0U;
-        for (i = 0U; i < s->len; ++i) {
+        for (i = first; i < s->len; ++i) {
                 ch = dsh_s6_get(s, i);
                 if (ch < '0' || ch > '9')
                         return -1;
@@ -322,8 +325,7 @@ dsh_parse_uint(const struct dsh_s6 *s, unsigned int *vp)
 }
 
 static int
-dsh_builtin_source(struct dsh_state *st, unsigned int argc,
-    const struct dsh_s6 *path, kword_t **argv)
+dsh_builtin_source(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
         const struct dsh_s6 *saved_args;
         kword_t **saved_counted;
@@ -342,7 +344,7 @@ dsh_builtin_source(struct dsh_state *st, unsigned int argc,
                 st->counted_args = argv + 2U;
                 st->argc = argc - 2U;
         }
-        rc = dsh_execute_file(st, path);
+        rc = dsh_execute_counted_file(st, argv[1]);
         st->args = saved_args;
         st->counted_args = saved_counted;
         st->argc = savedc;
@@ -357,7 +359,7 @@ dsh_alias_find(const struct dsh_state *st, const struct dsh_s6 *name)
 
         for (i = 0U; i < DSH_MAX_ALIASES; ++i)
                 if (st->aliases[i] != 0 &&
-                    dsh_s6_same(&st->aliases[i]->name, name))
+                    dsh_s6_equal(name, &st->aliases[i]->name))
                         break;
         return i;
 }
@@ -417,7 +419,7 @@ dsh_builtin_id(const struct dsh_s6 *name)
 
 static int
 dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
-    int builtin, kword_t **counted)
+    int builtin)
 {
         struct dsh_s6 name;
         struct dsh_s6 value;
@@ -431,7 +433,7 @@ dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
                 if (argc > 2U)
                         return 2;
                 code = st->status;
-                if (argc == 2U && dsh_parse_uint(&argv[1], &code) != 0)
+                if (argc == 2U && dsh_parse_uint(&argv[1], 0U, &code) != 0)
                         return 2;
                 st->exit_requested = 1U;
                 st->exit_status = code & 0377U;
@@ -510,7 +512,7 @@ dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
                 if (argc > 2U)
                         return 2;
                 count = 1U;
-                if (argc == 2U && dsh_parse_uint(&argv[1], &count) != 0)
+                if (argc == 2U && dsh_parse_uint(&argv[1], 0U, &count) != 0)
                         return 2;
                 if (count > st->argc)
                         return 1;
@@ -545,14 +547,11 @@ dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
                 }
                 return dsh_var_set(st, &argv[1], &value, 0) != 0;
         }
-        if (builtin == DSH_BI_SOURCE ||
-            builtin == DSH_BI_DOT)
-                return dsh_builtin_source(st, argc, &argv[1], counted);
         if (builtin == DSH_BI_RETURN) {
                 if (st->call_depth == 0U || argc > 2U)
                         return 2;
                 code = st->status;
-                if (argc == 2U && dsh_parse_uint(&argv[1], &code) != 0)
+                if (argc == 2U && dsh_parse_uint(&argv[1], 0U, &code) != 0)
                         return 2;
                 st->return_requested = 1U;
                 st->return_status = code & 0377U;
@@ -614,20 +613,17 @@ dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
 }
 
 static int
-dsh_execute_file_with_script(struct dsh_state *st, const struct dsh_s6 *path,
+dsh_execute_file_with_script(struct dsh_state *st, kword_t *path,
     struct dsh_script *script)
 {
         struct u_text_reader reader;
-        struct dsh_line line;
         unsigned int need_more;
         int fd;
         int n;
         int rc;
         int status;
 
-        if (dsh_s6_pack(path, dsh_path_record, U_PATH_WORDS) != 0)
-                return 1;
-        fd = dsys_open(dsh_path_record, SYS_O_RDONLY);
+        fd = dsys_open(path, SYS_O_RDONLY);
         if (fd < 0)
                 return 1;
         if (u_text_open_fd(&reader, fd) != 0) {
@@ -638,16 +634,17 @@ dsh_execute_file_with_script(struct dsh_state *st, const struct dsh_s6 *path,
         rc = 0;
         status = 0;
         for (;;) {
-                n = u_text_getpacked(&reader, line.words, DSH_LINE_MAX_WORDS);
+                /* Feed copies the line into the token arena before any
+                 * evaluation. Nested SOURCE may reuse this input scratch. */
+                n = dsh_read_line(&reader);
                 if (n == U_TEXT_EOF)
                         break;
                 if (n < 0) {
                         rc = 1;
                         break;
                 }
-                line.len = (unsigned int)n;
                 need_more = 0U;
-                rc = dsh_script_feed(st, script, &line, &status,
+                rc = dsh_script_feed(st, script, &dsh_input_line, &status,
                     &need_more);
                 if (rc != DSH_OK) {
                         rc = DSH_ERROR;
@@ -670,15 +667,15 @@ dsh_execute_file_with_script(struct dsh_state *st, const struct dsh_s6 *path,
 }
 
 static int
-dsh_execute_file_outer(struct dsh_state *st, const struct dsh_s6 *path)
+dsh_execute_file_outer(struct dsh_state *st, kword_t *path)
 {
         struct dsh_script script = DSH_SCRIPT_INIT;
 
         return dsh_execute_file_with_script(st, path, &script);
 }
 
-int
-dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
+static int
+dsh_execute_counted_file(struct dsh_state *st, kword_t *path)
 {
         /* Parsing is complete before evaluation starts, so an executing
          * script's token arena is free while SOURCE runs.  Reuse that arena
@@ -690,22 +687,51 @@ dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
         return dsh_execute_file_outer(st, path);
 }
 
+int
+dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
+{
+        if (dsh_s6_pack(path, dsh_path_record, U_PATH_WORDS) != 0)
+                return 1;
+        return dsh_execute_counted_file(st, dsh_path_record);
+}
+
 void
 dsh_script_workspace_set(struct dsh_script *script)
 {
         dsh_script_workspace = script;
 }
 
+/* Append a plain counted record. Both ordinary commands and private
+ * DSH workers use the same argument representation. */
 static int
-dsh_append_record(kword_t *block, unsigned int *used,
-    const struct dsh_s6 *s)
+dsh_append_record(kword_t *block, unsigned int limit, unsigned int *used,
+    const kword_t *record)
 {
         unsigned int n;
 
-        n = 1U + (s->len + 5U) / 6U;
+        /* Records are already validated, plain counted SIXBIT values;
+         * the shared native copy uses BLT rather than a C word loop. */
+        n = dsh_record_words(record);
         if (*used + n > DSH_RUN_WORDS)
                 return -1;
-        if (dsh_s6_pack(s, &block[*used], n) != 0)
+        if (*used + n <= limit)
+                (void)dsh_record_copy(record, block + *used);
+        *used += n;
+        return 0;
+}
+
+/* A normal pathname is already a bounded SIXBIT value. Pack it directly
+ * into RUN, avoiding a second pathname buffer on the caller's stack. */
+static int
+dsh_append_path(kword_t *block, unsigned int limit, unsigned int *used,
+    const struct dsh_s6 *path)
+{
+        unsigned int n;
+
+        n = 1U + (unsigned int)(((int)path->len + 5) / 6);
+        if (*used + n > DSH_RUN_WORDS)
+                return -1;
+        if (*used + n <= limit && dsh_s6_pack(path, block + *used, n) != 0)
                 return -1;
         *used += n;
         return 0;
@@ -715,35 +741,42 @@ dsh_append_record(kword_t *block, unsigned int *used,
  * packed value is shifted into the name's final word; zero padding is
  * canonical in dsh_var_pdp6.s. Do not shift by a full machine word. */
 static int
-dsh_append_env_record(kword_t *block, unsigned int *used,
+dsh_append_env_record(kword_t *block, unsigned int limit, unsigned int *used,
     const struct dsh_var *var)
 {
         unsigned int nl, vl, nw, vw, words, i, pos, shift;
         kword_t *dst;
         const kword_t *src;
 
-        nl = (unsigned int)(var->meta & DSH_VAR_LENGTH_MASK);
+        nl = (unsigned int)((var->meta >> DSH_VAR_NAME_SHIFT) &
+            DSH_VAR_LENGTH_MASK);
         vl = (unsigned int)((var->meta >> DSH_VAR_VALUE_SHIFT) &
             DSH_VAR_LENGTH_MASK);
         if (nl > DSH_S6_MAX_CHARS || vl > DSH_S6_MAX_CHARS ||
             nl + 1U + vl > SYS_RUN_ARG_MAX_CHARS ||
-            nl + 1U + vl > (U_ARG_WORDS - 1U) * 6U || var->payload == 0)
+            nl + 1U + vl > (U_ARG_WORDS - 1U) * 6U || DSH_VAR_PAYLOAD(var) == 0)
                 return -1;
-        words = (nl + 1U + vl + 5U) / 6U;
+        /* The validated lengths fit signed int; no full-word unsigned
+         * division is needed for these nonnegative word counts. */
+        words = (unsigned int)(((int)nl + (int)vl + 6) / 6);
         if (*used + 1U + words > DSH_RUN_WORDS)
                 return -1;
+        if (*used + 1U + words > limit) {
+                *used += 1U + words;
+                return 0;
+        }
         dst = block + *used + 1U;
-        src = var->payload;
-        nw = (nl + 5U) / 6U;
-        vw = (vl + 5U) / 6U;
+        src = DSH_VAR_PAYLOAD(var);
+        nw = (unsigned int)(((int)nl + 5) / 6);
+        vw = (unsigned int)(((int)vl + 5) / 6);
         for (i = 0U; i < nw; ++i)
                 dst[i] = src[i];
         for (; i < words; ++i)
                 dst[i] = 0;
         dst[nl / 6U] |= (kword_t)('=' - 040) << (30U - 6U * (nl % 6U));
         src += nw;
-        pos = (nl + 1U) / 6U;
-        shift = 6U * ((nl + 1U) % 6U);
+        pos = (unsigned int)(((int)nl + 1) / 6);
+        shift = 6U * (unsigned int)(((int)nl + 1) % 6);
         for (i = 0U; i < vw; ++i) {
                 dst[pos] |= src[i] >> shift;
                 ++pos;
@@ -756,54 +789,80 @@ dsh_append_env_record(kword_t *block, unsigned int *used,
 }
 
 static int
-dsh_launch_path(struct dsh_state *st, const struct dsh_s6 *path,
-    unsigned int argc, struct dsh_s6 *argv, kword_t **counted, int infd, int outfd,
-    unsigned int pgrp_mode, unsigned int pgrp, int *pidp)
+dsh_build_run(kword_t *block, unsigned int limit, struct dsh_state *st, const struct dsh_s6 *path,
+    unsigned int argc, kword_t **counted, int infd, int outfd,
+    unsigned int pgrp_mode, unsigned int pgrp)
 {
         struct sys_run_v2 *run;
-        struct vfs_stat statbuf;
         unsigned int used;
         unsigned int envc;
         unsigned int i;
-        int pid;
 
         used = SYS_RUN_V2_FIXED_WORDS;
-        if (dsh_append_record(dsh_run_block, &used, path) != 0)
-                return DSH_ERROR;
-        for (i = 0U; i < argc; ++i) {
-                if (counted != 0) {
-                        unsigned int n, j;
-
-                        n = 1U + ((unsigned int)counted[i][0] + 5U) / 6U;
-                        if (used + n > DSH_RUN_WORDS)
-                                return DSH_ERROR;
-                        for (j = 0U; j < n; ++j)
-                                dsh_run_block[used++] = counted[i][j];
-                } else if (dsh_append_record(dsh_run_block, &used, &argv[i]) != 0)
-                        return DSH_ERROR;
-        }
+        if (dsh_append_path(block, limit, &used, path) != 0)
+                return -1;
+        for (i = 0U; i < argc; ++i)
+                if (dsh_append_record(block, limit, &used, counted[i]) != 0)
+                        return -1;
         envc = 0U;
         for (i = 0U; i < DSH_MAX_VARS; ++i) {
                 if ((st->vars[i].meta & DSH_VAR_EXPORTED) == 0UL)
                         continue;
-                if (dsh_append_env_record(dsh_run_block, &used,
+                if (dsh_append_env_record(block, limit, &used,
                     &st->vars[i]) != 0)
-                        return DSH_ERROR;
+                        return -1;
                 ++envc;
         }
         if (used + 3U > DSH_RUN_WORDS)
-                return DSH_ERROR;
-        dsh_run_block[used++] = SYS_RUN_FD_MAP(0U, (unsigned int)infd);
-        dsh_run_block[used++] = SYS_RUN_FD_MAP(1U, (unsigned int)outfd);
-        dsh_run_block[used++] = SYS_RUN_FD_MAP(2U, 2U);
-        run = (struct sys_run_v2 *)dsh_run_block;
+                return -1;
+        if (used + 3U > limit)
+                return (int)(used + 3U);
+        block[used++] = SYS_RUN_FD_MAP(0U, (unsigned int)infd);
+        block[used++] = SYS_RUN_FD_MAP(1U, (unsigned int)outfd);
+        block[used++] = SYS_RUN_FD_MAP(2U, 2U);
+        run = (struct sys_run_v2 *)block;
         run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, used);
         run->flags = pgrp_mode;
         run->pgrp = (kword_t)pgrp;
         run->fdmap_count = 3UL;
         run->argc = argc;
         run->envc = envc;
-        pid = dsys_run(run);
+        return (int)used;
+}
+
+
+static int
+dsh_launch_path(struct dsh_state *st, const struct dsh_s6 *path,
+    unsigned int argc, kword_t **counted, int infd, int outfd,
+    unsigned int pgrp_mode, unsigned int pgrp, int *pidp)
+{
+        struct vfs_stat statbuf;
+        kword_t *block;
+        int words, pid;
+
+        /* Pack into the short scratch in one pass. Once the running
+         * length exceeds its capacity, the builder only counts. The
+         * partial block is never submitted. A wide request is then
+         * packed exactly once into the full-sized allocation. */
+        block = dsh_run_block;
+        words = dsh_build_run(block, DSH_RUN_LOCAL_WORDS, st, path,
+            argc, counted, infd, outfd, pgrp_mode, pgrp);
+        if (words < 0)
+                return DSH_ERROR;
+        if ((unsigned int)words > DSH_RUN_LOCAL_WORDS) {
+                block = dsh_heap_alloc((unsigned int)words);
+                if (block == 0)
+                        return DSH_ERROR;
+                if (dsh_build_run(block, (unsigned int)words, st, path,
+                    argc, counted, infd, outfd, pgrp_mode, pgrp) != words) {
+                        dsh_heap_free(block);
+                        return DSH_ERROR;
+                }
+        }
+        /* RUN copies the request synchronously before returning a PID. */
+        pid = dsys_run((struct sys_run_v2 *)block);
+        if (block != dsh_run_block)
+                dsh_heap_free(block);
         if (pid < 0) {
                 /* RUN deliberately has one compact failure return.  Preserve
                  * the shell's 127=not-found / 126=found-but-not-runnable
@@ -862,7 +921,7 @@ dsh_launch_path_search(struct dsh_state *st, const struct dsh_s6 *pval,
                         continue;
                 if (dsh_make_path(&path, pval, start, i, name) != 0)
                         return DSH_ERROR;
-                rc = dsh_launch_path(st, &path, argc, 0, argv, infd, outfd,
+                rc = dsh_launch_path(st, &path, argc, argv, infd, outfd,
                     pgrp_mode, pgrp, pidp);
                 if (rc != DSH_NOT_FOUND)
                         return rc;
@@ -882,7 +941,7 @@ dsh_launch_external(struct dsh_state *st, unsigned int argc,
 
         for (i = 0U; i < name->len; ++i)
                 if (dsh_s6_get(name, i) == '/') {
-                        rc = dsh_launch_path(st, name, argc, 0, argv,
+                        rc = dsh_launch_path(st, name, argc, argv,
                             infd, outfd, pgrp_mode, pgrp, pidp);
                         return rc;
                 }
@@ -894,6 +953,34 @@ dsh_launch_external(struct dsh_state *st, unsigned int argc,
         return rc;
 }
 
+/* TTY mode changes must occur while the shell still owns foreground.
+ * A noninteractive worker must not seize its parent's foreground TTY. */
+static void
+dsh_tty_give(struct dsh_state *st, unsigned int pgrp, unsigned int mode)
+{
+        (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE, mode);
+        if (st->tty_attached)
+                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, pgrp);
+}
+
+static void
+dsh_tty_take(struct dsh_state *st)
+{
+        if (st->tty_attached)
+                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, st->shell_pgrp);
+        if (st->interactive)
+                (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE, SYS_TTY_MODE_RAW);
+}
+
+static unsigned int
+dsh_tty_mode(void)
+{
+        int mode;
+
+        mode = dsys_procctl(SYS_PROCCTL_TTY_GETMODE, 0U);
+        return mode < 0 ? DSH_JOB_TTY_NONE : (unsigned int)mode & 07U;
+}
+
 static int
 dsh_run_external(struct dsh_state *st, unsigned int argc,
     kword_t **argv, const struct dsh_s6 *name, int infd, int outfd)
@@ -901,7 +988,6 @@ dsh_run_external(struct dsh_state *st, unsigned int argc,
         kword_t status;
         unsigned int tty_mode;
         unsigned int kind;
-        int mode;
         int pid;
         int rc;
 
@@ -910,26 +996,13 @@ dsh_run_external(struct dsh_state *st, unsigned int argc,
         if (rc != 0)
                 return rc;
         if (st->interactive)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                    SYS_TTY_MODE_COOKED);
-        /* Pipe-fed/background DSH workers inherit a controlling TTY but
-         * must never claim its foreground process group. */
-        if (st->interactive && st->tty_attached)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG,
-                    (unsigned int)pid);
+                dsh_tty_give(st, (unsigned int)pid, SYS_TTY_MODE_COOKED);
         rc = dsys_wait((unsigned int)pid, &status, 0U);
         tty_mode = DSH_JOB_TTY_NONE;
-        if (rc == pid && st->tty_attached) {
-                mode = dsys_procctl(SYS_PROCCTL_TTY_GETMODE, 0U);
-                if (mode >= 0)
-                        tty_mode = (unsigned int)mode & 07U;
-        }
-        if (st->interactive && st->tty_attached)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG,
-                    st->shell_pgrp);
+        if (rc == pid && st->tty_attached)
+                tty_mode = dsh_tty_mode();
         if (st->interactive)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                    SYS_TTY_MODE_RAW);
+                dsh_tty_take(st);
         if (rc != pid)
                 return DSH_ERROR;
         kind = SYS_WAIT_STATUS_KIND(status);
@@ -944,82 +1017,9 @@ dsh_run_external(struct dsh_state *st, unsigned int argc,
         return DSH_ERROR;
 }
 
-#if DSH_ENABLE_COMPLETION
-int
-dsh_complete_external(struct dsh_state *st, int mode,
-    const struct dsh_s6 *word, struct dsh_s6 *match)
-{
-        struct dsh_s6 path;
-        struct dsh_s6 argv[3];
-        kword_t rec[DSH_REC_WORDS];
-        kword_t pair;
-        kword_t status;
-        unsigned int chars;
-        unsigned int words;
-        int readfd;
-        int writefd;
-        int pid;
-        int n;
-        int rc;
 
-        (void)dsh_s6_from_text(&path, "/SYSTEM/LIBEXEC/DSHCOMP");
-        (void)dsh_s6_from_text(&argv[0], "DSHCOMP");
-        dsh_s6_clear(&argv[1]);
-        (void)dsh_s6_append(&argv[1], mode);
-        (void)dsh_s6_copy(&argv[2], word);
-        if (mode == 'A' || mode == 'L') {
-                rc = dsh_launch_path(st, &path, 3U, argv, 0, 0, 1,
-                    SYS_RUN_PGRP_INHERIT, 0U, &pid);
-                if (rc != 0)
-                        return 0;
-                if (dsys_wait((unsigned int)pid, &status, 0U) != pid ||
-                    SYS_WAIT_STATUS_KIND(status) != SYS_WAIT_EXITED ||
-                    SYS_WAIT_STATUS_VALUE(status) != 0U)
-                        return 0;
-                return 1;
-        }
-        pair = dsys_pipe();
-        if (pair == (kword_t)-1)
-                return 0;
-        readfd = (int)((pair >> 18U) & 0777777UL);
-        writefd = (int)(pair & 0777777UL);
-        rc = dsh_launch_path(st, &path, 3U, argv, 0, 0, writefd,
-            SYS_RUN_PGRP_INHERIT, 0U, &pid);
-        (void)dsys_close(writefd);
-        if (rc != 0)
-                goto failed;
-        if (dsys_wait((unsigned int)pid, &status, 0U) != pid ||
-            SYS_WAIT_STATUS_KIND(status) != SYS_WAIT_EXITED ||
-            SYS_WAIT_STATUS_VALUE(status) != 0U)
-                goto failed;
-        n = dsys_read_words(readfd, rec, DSH_REC_WORDS);
-        if (n < 2)
-                goto failed;
-        chars = (unsigned int)(rec[0] & 0777777UL);
-        words = 1U + (chars + 5U) / 6U;
-        if (chars == 0U || chars > DSH_S6_MAX_CHARS ||
-            words != (unsigned int)n)
-                goto failed;
-        (void)dsys_close(readfd);
-        return dsh_s6_from_counted(match, rec) == 0 ? 1 : 0;
-failed:
-        (void)dsys_close(readfd);
-        return 0;
-}
-#endif
 
-static int
-dsh_s6_same(const struct dsh_s6 *a, const struct dsh_s6 *b)
-{
-        unsigned int i;
 
-        if (a == 0 || b == 0 || a->len != b->len)
-                return 0;
-        for (i = 0U; i < a->len; ++i)
-                if (dsh_s6_get(a, i) != dsh_s6_get(b, i))
-                        return 0;
-        return 1;
-}
 
 /* Match the deliberately small DSH wildcard language.  A quote-mask bit
  * suppresses wildcard meaning for the corresponding pattern character. */
@@ -1075,13 +1075,11 @@ struct dsh_argv {
 static void
 dsh_argv_init(struct dsh_argv *v)
 {
-        unsigned int i;
-
+        /* Insert/alias expansion initialize every live index before
+         * store can grow the arena. Unused slots need no initialization. */
         v->data = v->local;
         v->used = v->argc = 0U;
         v->capacity = DSH_ARGV_LOCAL_WORDS;
-        for (i = 0U; i < DSH_MAX_ARGS; ++i)
-                v->index[i] = 0;
 }
 
 static int
@@ -1091,7 +1089,7 @@ dsh_argv_store(struct dsh_argv *v, unsigned int slot,
         unsigned int n, need, i;
         kword_t *p;
 
-        n = 1U + (word->len + 5U) / 6U;
+        n = 1U + (unsigned int)(((int)word->len + 5) / 6);
         need = v->used + n;
         if (need > v->capacity) {
                 need = (need + 15U) & ~15U;
@@ -1103,7 +1101,7 @@ dsh_argv_store(struct dsh_argv *v, unsigned int slot,
                                 return -1;
                         for (i = 0U; i < v->used; ++i)
                                 p[i] = v->data[i];
-                        for (i = 0U; i < DSH_MAX_ARGS; ++i)
+                        for (i = 0U; i < v->argc; ++i)
                                 if (v->index[i])
                                         v->index[i] = p + (v->index[i] - v->data);
                         if (v->data != v->local)
@@ -1146,14 +1144,14 @@ dsh_argv_erase(struct dsh_argv *v, unsigned int slot)
         unsigned int i, n;
 
         p = v->index[slot];
-        n = 1U + ((unsigned int)p[0] + 5U) / 6U;
+        n = 1U + (unsigned int)(((int)p[0] + 5) / 6);
         end = v->data + v->used;
         for (q = p; q < end - n; ++q)
                 *q = q[n];
         v->used -= n;
         for (i = slot + 1U; i < v->argc; ++i)
                 v->index[i - 1U] = v->index[i];
-        v->index[--v->argc] = 0;
+        --v->argc;
         for (i = 0U; i < v->argc; ++i)
                 if (v->index[i] > p)
                         v->index[i] -= n;
@@ -1422,17 +1420,17 @@ dsh_open_node_fds(const struct dsh_node *n, int basein, int baseout,
 
         infd = basein;
         outfd = baseout;
-        if ((n->flags & DSH_REDIR_IN) != 0U) {
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_IN) != 0U) {
                 dsh_record_path(n->redir[DSH_PATH_IN]);
                 infd = dsys_open(dsh_path_record, SYS_O_RDONLY);
                 if (infd < 0)
                         return -1;
         }
-        if ((n->flags & DSH_REDIR_OUT) != 0U) {
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_OUT) != 0U) {
                 dsh_record_path(n->redir[DSH_PATH_OUT]);
                 outfd = dsys_open(dsh_path_record, SYS_O_WRONLY |
                     SYS_O_CREAT |
-                    ((n->flags & DSH_REDIR_APPEND) != 0U ?
+                    ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_APPEND) != 0U ?
                     SYS_O_APPEND : SYS_O_TRUNC));
                 if (outfd < 0) {
                         if (infd != basein)
@@ -1449,25 +1447,45 @@ static void
 dsh_close_node_fds(const struct dsh_node *n, int basein, int baseout,
     int infd, int outfd)
 {
-        if ((n->flags & DSH_REDIR_IN) != 0U && infd != basein)
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_IN) != 0U && infd != basein)
                 (void)dsys_close(infd);
-        if ((n->flags & DSH_REDIR_OUT) != 0U && outfd != baseout)
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_OUT) != 0U && outfd != baseout)
                 (void)dsys_close(outfd);
+}
+
+/* Both worker modes enter the ordinary counted RUN path. The path and
+ * fixed argv records are immutable in use; the syscall's pointer type
+ * is not const-qualified. The caller retains the optional command
+ * record until RUN has synchronously copied it. */
+static int
+dsh_launch_worker(struct dsh_state *st, kword_t *command,
+    int infd, int outfd, int *pidp)
+{
+        /* /SYSTEM/EXEC/DSH, DSH, -S in native SIXBIT. */
+        static const struct dsh_s6 path = { 020UL, { 0176371636445UL, 0551745704543UL, 0174463500000UL } };
+        static kword_t identity[] = { 03UL, 0446350000000UL };
+        static kword_t capture[] = { 02UL, 0156300000000UL };
+        kword_t *argv[3];
+
+        argv[0] = identity;
+        if (command != 0) {
+                argv[1] = capture;
+                argv[2] = command;
+        }
+        return dsh_launch_path(st, &path, command != 0 ? 3U : 1U,
+            argv, infd, outfd, SYS_RUN_PGRP_NEW, 0U, pidp);
 }
 
 /* Read while the worker runs: waiting before draining can deadlock a full
  * pipe.  Do not retain excess output, but always consume through EOF. */
 static int
-dsh_capture_subst(struct dsh_state *st, const struct dsh_s6 *command,
+dsh_capture_subst(struct dsh_state *st, const kword_t *command,
     struct dsh_s6 *result)
 {
         struct u_text_reader reader;
-        struct dsh_s6 path;
-        struct dsh_s6 argv[3];
         kword_t rec[DSH_REC_WORDS];
         kword_t pair;
         kword_t status;
-        unsigned int used;
         unsigned int trim;
         int readfd;
         int writefd;
@@ -1476,18 +1494,19 @@ dsh_capture_subst(struct dsh_state *st, const struct dsh_s6 *command,
         int rc;
         int overflow;
 
-        if (dsh_s6_from_text(&path, "/SYSTEM/EXEC/DSH") != 0 ||
-            dsh_s6_from_text(&argv[0], "DSH") != 0 ||
-            dsh_s6_from_text(&argv[1], "-S") != 0 ||
-            dsh_s6_copy(&argv[2], command) != 0)
+        /* The parser joins only unquoted words into this record.
+         * RUN needs a plain length header, without the token type. */
+        if (DSH_RECORD_LEN(command) > DSH_S6_MAX_CHARS ||
+            (command[0] >> DSH_RECORD_MASK_SHIFT) != 0UL)
                 return DSH_ERROR;
+        (void)dsh_record_copy(command, rec);
+        rec[0] = DSH_RECORD_LEN(command);
         pair = dsys_pipe();
         if (pair == (kword_t)-1)
                 return DSH_ERROR;
         readfd = (int)((pair >> 18U) & 0777777UL);
         writefd = (int)(pair & 0777777UL);
-        rc = dsh_launch_path(st, &path, 3U, argv, 0, 0, writefd,
-            SYS_RUN_PGRP_NEW, 0U, &pid);
+        rc = dsh_launch_worker(st, rec, 0, writefd, &pid);
         (void)dsys_close(writefd);
         if (rc != 0) {
                 (void)dsys_close(readfd);
@@ -1495,31 +1514,19 @@ dsh_capture_subst(struct dsh_state *st, const struct dsh_s6 *command,
         }
         dsh_s6_clear(result);
         overflow = 0;
-        used = 0U;
         trim = 0U;
         (void)u_text_open_fd(&reader, readfd);
         while ((n = u_text_gets6(&reader, rec,
             DSH_REC_WORDS)) >= 0) {
-                unsigned int i;
-
-                while (trim != 0U) {
-                        if (used >= DSH_S6_MAX_CHARS ||
-                            (!overflow && dsh_s6_append(result, ' ') != 0))
+                if (overflow)
+                        continue;
+                while (trim != 0U && !overflow) {
+                        if (dsh_s6_append(result, ' ') != 0)
                                 overflow = 1;
-                        ++used;
                         --trim;
                 }
-                for (i = 0U; i < (unsigned int)n; ++i) {
-                        unsigned int shift;
-                        int ch;
-
-                        shift = 30U - (i % 6U) * 6U;
-                        ch = (int)((rec[1U + i / 6U] >> shift) & 077UL) + 040;
-                        if (used >= DSH_S6_MAX_CHARS ||
-                            (!overflow && dsh_s6_append(result, ch) != 0))
-                                overflow = 1;
-                        ++used;
-                }
+                if (!overflow && dsh_s6_append_record(result, rec) != 0)
+                        overflow = 1;
                 ++trim;
         }
         if (n != U_TEXT_EOF)
@@ -1540,21 +1547,17 @@ dsh_expand_node_argv(struct dsh_state *st, const struct dsh_node *n,
 {
         struct dsh_mask quote_masks[DSH_MAX_ARGS];
         struct dsh_s6 word;
-        struct dsh_token arg;
         unsigned int i;
 
         if (n->argc > DSH_MAX_ARGS)
                 return -1;
         for (i = 0U; i < n->argc; ++i) {
-                dsh_record_unpack(n->args[i], &arg);
-                if ((n->flags & DSH_SUBST_ARG) != 0U &&
-                    i == DSH_SUBST_INDEX(n->flags)) {
-                        if (dsh_capture_subst(st, &arg.text, &word) != 0)
+                if ((n->child[DSH_NODE_FLAGS] & DSH_SUBST_ARG) != 0U &&
+                    i == DSH_SUBST_INDEX(n->child[DSH_NODE_FLAGS])) {
+                        if (dsh_capture_subst(st, n->args[i], &word) != 0)
                                 return -1;
                         dsh_mask_clear(&quote_masks[i]);
-                } else if (dsh_expand_quoted(st, &arg.text,
-                    &arg.literal_mask, &arg.quote_mask,
-                    &word, &quote_masks[i]) != 0)
+                } else if (dsh_expand_record(st, n->args[i], &word, &quote_masks[i]) != 0)
                         return -1;
                 if (dsh_argv_insert(v, v->argc, &word) != 0)
                         return -1;
@@ -1588,7 +1591,7 @@ dsh_builtin_counted(struct dsh_state *st, unsigned int argc,
         for (i = 0U; i < argc && i < 3U; ++i)
                 if (dsh_s6_from_counted(&local[i], argv[i]) != 0)
                         return DSH_ERROR;
-        return dsh_builtin(st, argc, local, builtin, argv);
+        return dsh_builtin(st, argc, local, builtin);
 }
 
 static int
@@ -1636,6 +1639,8 @@ dsh_exec_simple_expanded(struct dsh_state *st, const struct dsh_node *n,
                 else {
                         if (builtin == DSH_BI_NONE)
                                 rc = -1;
+                        else if (builtin == DSH_BI_SOURCE || builtin == DSH_BI_DOT)
+                                rc = dsh_builtin_source(st, argc, argv);
                         else
                                 rc = dsh_builtin_counted(st, argc, argv, builtin);
                         dsh_builtin_fds_restore(savein, saveout);
@@ -1815,74 +1820,50 @@ dsh_wait_pgrp(struct dsh_state *st, unsigned int pgrp,
         return (int)last_status;
 }
 
-static int
-dsh_job_number_arg(const struct dsh_s6 *arg, unsigned int first,
-    unsigned int *valuep)
-{
-        struct dsh_s6 number;
-        unsigned int i;
-
-        if (arg == 0 || first >= arg->len)
-                return -1;
-        dsh_s6_clear(&number);
-        for (i = first; i < arg->len; ++i)
-                if (dsh_s6_append(&number, dsh_s6_get(arg, i)) != 0)
-                        return -1;
-        return dsh_parse_uint(&number, valuep);
-}
-
+/* Resolve an explicit slot or pgrp, or the newest eligible job.
+ * Slot numbers and process group numbers are distinct namespaces. */
 static int
 dsh_job_find(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
     int stopped_only, int include_done)
 {
-        unsigned int best_serial;
-        unsigned int number;
-        unsigned int pgrp;
-        unsigned int state;
-        int i;
-        int best;
+        unsigned int number, serial, best_serial, state;
+        int i, best, explicit_slot, explicit_group;
 
         if (argc > 2U)
                 return -2;
+        explicit_slot = -1;
+        explicit_group = 0;
+        number = 0U;
         if (argc == 2U) {
                 if (dsh_s6_get(&argv[1], 0U) == '%') {
-                        if (dsh_job_number_arg(&argv[1], 1U, &number) != 0 ||
+                        if (dsh_parse_uint(&argv[1], 1U, &number) != 0 ||
                             number == 0U || number > DSH_MAX_JOBS)
                                 return -2;
-                        i = (int)number - 1;
-                        if (!st->jobs[i])
-                                return -1;
-                        state = dsh_job_state(st->jobs[i]);
-                        if ((!include_done && state == DSH_JOB_DONE) ||
-                            (stopped_only && state != DSH_JOB_STOPPED))
-                                return -1;
-                        return i;
+                        explicit_slot = (int)number - 1;
+                } else {
+                        if (dsh_parse_uint(&argv[1], 0U, &number) != 0)
+                                return -2;
+                        explicit_group = 1;
                 }
-                if (dsh_job_number_arg(&argv[1], 0U, &pgrp) != 0)
-                        return -2;
-                for (i = 0; i < (int)DSH_MAX_JOBS; ++i) {
-                        if (!st->jobs[i] || st->jobs[i]->pgrp != pgrp)
-                                continue;
-                        state = dsh_job_state(st->jobs[i]);
-                        if ((!include_done && state == DSH_JOB_DONE) ||
-                            (stopped_only && state != DSH_JOB_STOPPED))
-                                return -1;
-                        return i;
-                }
-                return -1;
         }
         best = -1;
         best_serial = 0U;
         for (i = 0; i < (int)DSH_MAX_JOBS; ++i) {
-                if (!st->jobs[i])
+                struct dsh_job *job = st->jobs[i];
+
+                if (!job || (explicit_slot >= 0 && i != explicit_slot) ||
+                    (explicit_group && job->pgrp != number))
                         continue;
-                state = dsh_job_state(st->jobs[i]);
+                state = dsh_job_state(job);
                 if ((!include_done && state == DSH_JOB_DONE) ||
                     (stopped_only && state != DSH_JOB_STOPPED))
                         continue;
-                if (best < 0 || dsh_job_serial(st->jobs[i]) > best_serial) {
+                if (argc == 2U)
+                        return i;
+                serial = dsh_job_serial(job);
+                if (best < 0 || serial > best_serial) {
                         best = i;
-                        best_serial = dsh_job_serial(st->jobs[i]);
+                        best_serial = serial;
                 }
         }
         return best;
@@ -1969,22 +1950,23 @@ dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
         if (job == 0)
                 return 0;
         dsh_job_poll_one(st, slot);
-        if (job == 0)
-                return 0;
         if (dsh_job_state(job) == DSH_JOB_DONE) {
                 rc = (int)dsh_job_status(job);
                 dsh_job_release(st, slot);
                 return rc;
         }
         if (foreground && st->tty_attached) {
+                unsigned int mode;
+
                 /* TTY_SETMODE is permitted only to the current foreground
                  * process group.  Restore the stopped job's terminal-global
                  * mode while DSH still owns the TTY, then hand foreground
-                 * ownership to the job before CONT. */
-                if (dsh_job_tty_mode(job) != DSH_JOB_TTY_NONE)
-                        (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                            dsh_job_tty_mode(job));
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, job->pgrp);
+                 * ownership to the job before CONT. A background job that
+                 * has never owned the TTY needs ordinary cooked mode. */
+                mode = dsh_job_tty_mode(job);
+                if (mode == DSH_JOB_TTY_NONE)
+                        mode = SYS_TTY_MODE_COOKED;
+                dsh_tty_give(st, job->pgrp, mode);
         }
         if (dsh_job_state(job) == DSH_JOB_STOPPED && !foreground)
                 return 1;
@@ -1992,8 +1974,7 @@ dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
                 if (dsys_procctl(SYS_PROCCTL_EVENT_PGRP,
                     SYS_EVENT_ARG(job->pgrp, SYS_EVENT_CONT)) < 0) {
                         if (foreground && st->tty_attached)
-                                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG,
-                                    st->shell_pgrp);
+                                dsh_tty_take(st);
                         return 1;
                 }
                 dsh_job_set_state(job, DSH_JOB_RUNNING);
@@ -2001,16 +1982,13 @@ dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
         rc = dsh_wait_pgrp(st, job->pgrp, job->last_pid,
             job->remaining, dsh_job_status(job), 1);
         if (foreground && st->tty_attached) {
-                int mode;
+                unsigned int mode;
 
-                mode = dsys_procctl(SYS_PROCCTL_TTY_GETMODE, 0U);
-                if (mode >= 0 && job != 0 &&
+                mode = dsh_tty_mode();
+                if (mode != DSH_JOB_TTY_NONE &&
                     dsh_job_state(job) == DSH_JOB_STOPPED)
-                        dsh_job_set_tty(job, (unsigned int)mode & 07U);
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, st->shell_pgrp);
-                if (st->interactive)
-                        (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                            SYS_TTY_MODE_RAW);
+                        dsh_job_set_tty(job, mode);
+                dsh_tty_take(st);
         }
         if (rc != 1 || dsh_job_state(job) != DSH_JOB_STOPPED)
                 dsh_job_release(st, slot);
@@ -2082,12 +2060,12 @@ dsh_pipeline_collect(const struct dsh_node *nodes, unsigned int node,
 
         n = &nodes[node];
         if (n->type == DSH_N_PIPE) {
-                if (dsh_pipeline_collect(nodes, n->left, stages, countp) != 0 ||
-                    dsh_pipeline_collect(nodes, n->right, stages, countp) != 0)
+                if (dsh_pipeline_collect(nodes, n->child[DSH_CHILD_LEFT], stages, countp) != 0 ||
+                    dsh_pipeline_collect(nodes, n->child[DSH_CHILD_RIGHT], stages, countp) != 0)
                         return -1;
                 return 0;
         }
-        if (n->type != DSH_N_SIMPLE || *countp >= DSH_MAX_ARGS)
+        if (n->type != DSH_N_SIMPLE || *countp >= DSH_PIPE_MAX_STAGES)
                 return -1;
         stages[(*countp)++] = node;
         return 0;
@@ -2097,10 +2075,7 @@ static void
 dsh_pipeline_label(const struct dsh_node *nodes, const unsigned int *stages,
     unsigned int count, struct dsh_s6 *label)
 {
-        struct dsh_s6 value;
-        const struct dsh_s6 *word = &value;
         unsigned int i;
-        unsigned int j;
 
         dsh_s6_clear(label);
         for (i = 0U; i < count && label->len < DSH_S6_MAX_CHARS; ++i) {
@@ -2110,10 +2085,8 @@ dsh_pipeline_label(const struct dsh_node *nodes, const unsigned int *stages,
                             dsh_s6_append(label, ' ') != 0)
                                 return;
                 }
-                (void)dsh_s6_from_counted(&value, nodes[stages[i]].args[0]);
-                for (j = 0U; j < word->len; ++j)
-                        if (dsh_s6_append(label, dsh_s6_get(word, j)) != 0)
-                                return;
+                if (dsh_s6_append_record(label, nodes[stages[i]].args[0]) != 0)
+                        return;
         }
 }
 
@@ -2158,22 +2131,24 @@ dsh_emit_record(struct dsh_emit *out)
  * double quotes so variables still expand while wildcard/space meaning stays
  * suppressed.  Empty words are explicitly quoted. */
 static int
-dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
-    const struct dsh_mask *literal_mask, const struct dsh_mask *quote_mask)
+dsh_emit_word(struct dsh_emit *out, const kword_t *record)
 {
-        unsigned int i;
+        struct dsh_mask masks[2];
+        unsigned int i, len;
         int quoted;
         int ch;
 
-        if (word->len == 0U)
+        len = DSH_RECORD_LEN(record);
+        if (len == 0U)
                 return dsh_emit_text(out, "''");
-        if ((quote_mask->bits[0] & DSH_MASK_EMPTY_QUOTE) != 0UL &&
+        dsh_record_masks(record, masks);
+        if ((masks[1].bits[0] & DSH_MASK_EMPTY_QUOTE) != 0UL &&
             dsh_emit_text(out, "''") != 0)
                 return -1;
         quoted = 0;
-        for (i = 0U; i < word->len; ++i) {
-                ch = dsh_s6_get(word, i);
-                if (dsh_mask_test(literal_mask, i)) {
+        for (i = 0U; i < len; ++i) {
+                ch = dsh_record_get(record, i);
+                if (dsh_mask_test(&masks[0], i)) {
                         if (quoted) {
                                 if (dsh_emit_char(out, '"') != 0)
                                         return -1;
@@ -2184,7 +2159,7 @@ dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
                                 return -1;
                         continue;
                 }
-                if (dsh_mask_test(quote_mask, i)) {
+                if (dsh_mask_test(&masks[1], i)) {
                         if (!quoted) {
                                 if (dsh_emit_char(out, '"') != 0)
                                         return -1;
@@ -2210,15 +2185,15 @@ dsh_emit_word(struct dsh_emit *out, const struct dsh_s6 *word,
 /* Redirection paths are currently literal in the executor.  Quote the whole
  * path so reparsing in the worker cannot introduce variable/glob semantics. */
 static int
-dsh_emit_literal_word(struct dsh_emit *out, const struct dsh_s6 *word)
+dsh_emit_literal_word(struct dsh_emit *out, const kword_t *record)
 {
         unsigned int i;
         int ch;
 
         if (dsh_emit_char(out, '\'') != 0)
                 return -1;
-        for (i = 0U; i < word->len; ++i) {
-                ch = dsh_s6_get(word, i);
+        for (i = 0U; i < DSH_RECORD_LEN(record); ++i) {
+                ch = dsh_record_get(record, i);
                 if (ch == '\'') {
                         if (dsh_emit_char(out, '\'') != 0 ||
                             dsh_emit_char(out, '\\') != 0 ||
@@ -2238,54 +2213,45 @@ static int dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
 static int
 dsh_emit_record_word(struct dsh_emit *out, const kword_t *record)
 {
-        struct dsh_token arg;
-
-        dsh_record_unpack(record, &arg);
-        return dsh_emit_word(out, &arg.text, &arg.literal_mask, &arg.quote_mask);
+        return dsh_emit_word(out, record);
 }
 
 static int
 dsh_emit_record_path(struct dsh_emit *out, const kword_t *record)
 {
-        struct dsh_s6 path;
-
-        (void)dsh_s6_from_counted(&path, record);
-        return dsh_emit_literal_word(out, &path);
+        return dsh_emit_literal_word(out, record);
 }
 
 static int
 dsh_emit_simple(struct dsh_emit *out, const struct dsh_node *n)
 {
         unsigned int i, j;
-        struct dsh_s6 value;
-        const struct dsh_s6 *word = &value;
 
         for (i = 0U; i < n->argc; ++i) {
                 if (i != 0U && dsh_emit_char(out, ' ') != 0)
                         return -1;
-                (void)dsh_s6_from_counted(&value, n->args[i]);
-                if ((n->flags & DSH_SUBST_ARG) != 0U &&
-                    i == DSH_SUBST_INDEX(n->flags)) {
+                if ((n->child[DSH_NODE_FLAGS] & DSH_SUBST_ARG) != 0U &&
+                    i == DSH_SUBST_INDEX(n->child[DSH_NODE_FLAGS])) {
                         /* The parser stores a bounded worker command, not
                          * a literal argument. Retain the substitution syntax. */
                         if (dsh_emit_text(out, "$(") != 0)
                                 return -1;
-                        for (j = 0U; j < word->len; ++j)
-                                if (dsh_emit_char(out, dsh_s6_get(word, j)) != 0)
+                        for (j = 0U; j < DSH_RECORD_LEN(n->args[i]); ++j)
+                                if (dsh_emit_char(out, dsh_record_get(n->args[i], j)) != 0)
                                         return -1;
                         if (dsh_emit_char(out, ')') != 0)
                                 return -1;
                 } else if (dsh_emit_record_word(out, n->args[i]) != 0)
                         return -1;
         }
-        if ((n->flags & DSH_REDIR_IN) != 0U) {
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_IN) != 0U) {
                 if (dsh_emit_text(out, " < ") != 0 ||
                     dsh_emit_record_path(out, n->redir[DSH_PATH_IN]) != 0)
                         return -1;
         }
-        if ((n->flags & DSH_REDIR_OUT) != 0U) {
+        if ((n->child[DSH_NODE_FLAGS] & DSH_REDIR_OUT) != 0U) {
                 if (dsh_emit_text(out,
-                    (n->flags & DSH_REDIR_APPEND) != 0U ? " >> " : " > ") !=
+                    (n->child[DSH_NODE_FLAGS] & DSH_REDIR_APPEND) != 0U ? " >> " : " > ") !=
                     0 || dsh_emit_record_path(out, n->redir[DSH_PATH_OUT]) != 0)
                         return -1;
         }
@@ -2303,7 +2269,7 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
         if (dsh_emit_text(out, "CASE ") != 0 ||
             dsh_emit_record_word(out, n->args[0]) != 0 || dsh_emit_text(out, " IN ") != 0)
                 return -1;
-        index = n->left;
+        index = n->child[DSH_CHILD_LEFT];
         while (index != DSH_NONE) {
                 arm = &nodes[index];
                 if (arm->type != DSH_N_CASE_ARM ||
@@ -2316,10 +2282,10 @@ dsh_emit_case(struct dsh_emit *out, const struct dsh_node *nodes,
                                 return -1;
                 }
                 if (dsh_emit_text(out, " DO ") != 0 ||
-                    dsh_emit_node(out, nodes, arm->left) != 0 ||
+                    dsh_emit_node(out, nodes, arm->child[DSH_CHILD_LEFT]) != 0 ||
                     dsh_emit_char(out, ' ') != 0)
                         return -1;
-                index = arm->right;
+                index = arm->child[DSH_CHILD_RIGHT];
         }
         return dsh_emit_text(out, "ESAC");
 }
@@ -2374,13 +2340,13 @@ dsh_emit_node(struct dsh_emit *out, const struct dsh_node *nodes,
                 case 1:
                 case 2:
                         if (dsh_emit_node(out, nodes,
-                            ch == 1 ? n->left : n->right) != 0)
+                            ch == 1 ? n->child[DSH_CHILD_LEFT] : n->child[DSH_CHILD_RIGHT]) != 0)
                                 return -1;
                         break;
                 case 3:
-                        if (n->extra != DSH_NONE &&
+                        if (n->child[DSH_CHILD_EXTRA] != DSH_NONE &&
                             (dsh_emit_text(out, " ELSE ") != 0 ||
-                            dsh_emit_node(out, nodes, n->extra) != 0))
+                            dsh_emit_node(out, nodes, n->child[DSH_CHILD_EXTRA]) != 0))
                                 return -1;
                         break;
                 case 4:
@@ -2453,8 +2419,6 @@ static int
 dsh_exec_background_group(struct dsh_state *st, const struct dsh_node *nodes,
     const struct dsh_node *group)
 {
-        struct dsh_s6 path;
-        struct dsh_s6 argv[1];
         struct dsh_s6 label;
         struct dsh_emit out;
         kword_t pair;
@@ -2463,17 +2427,14 @@ dsh_exec_background_group(struct dsh_state *st, const struct dsh_node *nodes,
         int pid;
         int rc;
 
-        if (dsh_s6_from_text(&path, "/SYSTEM/EXEC/DSH") != 0 ||
-            dsh_s6_from_text(&argv[0], "DSH") != 0 ||
-            dsh_s6_from_text(&label, "BEGIN") != 0)
+        if (dsh_s6_from_text(&label, "BEGIN") != 0)
                 return DSH_ERROR;
         pair = dsys_pipe();
         if (pair == (kword_t)-1)
                 return DSH_ERROR;
         read_fd = (int)((pair >> 18U) & 0777777UL);
         write_fd = (int)(pair & 0777777UL);
-        rc = dsh_launch_path(st, &path, 1U, argv, 0, read_fd, 1,
-            SYS_RUN_PGRP_NEW, 0U, &pid);
+        rc = dsh_launch_worker(st, 0, read_fd, 1, &pid);
         (void)dsys_close(read_fd);
         if (rc != 0) {
                 (void)dsys_close(write_fd);
@@ -2483,7 +2444,7 @@ dsh_exec_background_group(struct dsh_state *st, const struct dsh_node *nodes,
         out.chars = 0U;
         rc = u_text_sink_attach(write_fd);
         if (rc == 0) {
-                rc = dsh_emit_node(&out, nodes, group->left);
+                rc = dsh_emit_node(&out, nodes, group->child[DSH_CHILD_LEFT]);
                 if (rc == 0)
                         rc = dsh_emit_record(&out);
                 if (u_text_sink_detach() != 0)
@@ -2503,7 +2464,7 @@ dsh_exec_pipeline(struct dsh_state *st, const struct dsh_node *nodes,
     unsigned int root, int background)
 {
         struct dsh_s6 label;
-        unsigned int stages[DSH_MAX_ARGS];
+        unsigned int stages[DSH_PIPE_MAX_STAGES];
         unsigned int count;
         unsigned int i;
         unsigned int pgrp;
@@ -2542,9 +2503,13 @@ dsh_exec_pipeline(struct dsh_state *st, const struct dsh_node *nodes,
                 }
                 infd = prev_read >= 0 ? prev_read : 0;
                 outfd = next_write >= 0 ? next_write : 1;
+                pid = -1;
                 rc = dsh_exec_simple_node(st, &nodes[stages[i]], infd,
                     outfd, 1, mode, pgrp, &pid);
-                if (rc != 0) {
+                if (rc != 0)
+                        goto pipeline_launch_fail;
+                if (pid < 0) {
+                        rc = DSH_ERROR;
                         goto pipeline_launch_fail;
                 }
                 if (prev_read >= 0)
@@ -2557,16 +2522,8 @@ dsh_exec_pipeline(struct dsh_state *st, const struct dsh_node *nodes,
                         /* Noninteractive group workers cannot steal the
                          * original shell's foreground TTY ownership. */
                         if (!background && st->interactive &&
-                            st->tty_attached) {
-                                /* As with FG, mode must be changed while DSH
-                                 * is still the foreground owner. */
-                                if (st->interactive)
-                                        (void)dsys_procctl(
-                                            SYS_PROCCTL_TTY_SETMODE,
-                                            SYS_TTY_MODE_COOKED);
-                                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG,
-                                    pgrp);
-                        }
+                            st->tty_attached)
+                                dsh_tty_give(st, pgrp, SYS_TTY_MODE_COOKED);
                 }
                 last_pid = pid;
         }
@@ -2580,22 +2537,17 @@ dsh_exec_pipeline(struct dsh_state *st, const struct dsh_node *nodes,
                                 (void)dsh_s6_copy(&st->jobs[i]->command,
                                     &label);
                                 if (st->interactive && st->tty_attached) {
-                                        int mode;
+                                        unsigned int mode;
 
-                                        mode = dsys_procctl(
-                                            SYS_PROCCTL_TTY_GETMODE, 0U);
-                                        if (mode >= 0)
-                                                dsh_job_set_tty(st->jobs[i],
-                                                    (unsigned int)mode & 07U);
+                                        mode = dsh_tty_mode();
+                                        if (mode != DSH_JOB_TTY_NONE)
+                                                dsh_job_set_tty(st->jobs[i], mode);
                                 }
                                 break;
                         }
         }
-        if (st->interactive && st->tty_attached)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, st->shell_pgrp);
         if (st->interactive)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                    SYS_TTY_MODE_RAW);
+                dsh_tty_take(st);
         return rc;
 
 pipeline_launch_fail:
@@ -2614,8 +2566,7 @@ pipeline_launch_fail:
                 dsh_cancel_group(st, pgrp, (unsigned int)last_pid, i);
         }
         if (!background && st->interactive && st->tty_attached)
-                (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG,
-                    st->shell_pgrp);
+                dsh_tty_take(st);
         return rc;
 }
 
@@ -2628,27 +2579,13 @@ dsh_exec_loop(struct dsh_state *st, const struct dsh_node *nodes,
 
         status = 0;
         for (;;) {
-                cond = dsh_exec_node(st, nodes, n->left);
+                cond = dsh_exec_node(st, nodes, n->child[DSH_CHILD_LEFT]);
                 if ((!until && cond != 0) || (until && cond == 0))
                         return status;
-                status = dsh_exec_node(st, nodes, n->right);
+                status = dsh_exec_node(st, nodes, n->child[DSH_CHILD_RIGHT]);
                 if (st->exit_requested || st->return_requested)
                         return status;
         }
-}
-
-/* Keep expansion scratch out of ordinary structural evaluation frames. */
-static int
-dsh_expand_record(struct dsh_state *st, const kword_t *record,
-    struct dsh_s6 *out, struct dsh_mask *quote)
-{
-        struct dsh_token arg;
-
-        dsh_record_unpack(record, &arg);
-        if (quote != 0)
-                return dsh_expand_quoted(st, &arg.text, &arg.literal_mask,
-                    &arg.quote_mask, out, quote);
-        return dsh_expand_mask(st, &arg.text, &arg.literal_mask, out);
 }
 
 static int
@@ -2665,7 +2602,7 @@ dsh_exec_for(struct dsh_state *st, const struct dsh_node *nodes,
                 if (dsh_expand_record(st, n->args[i], &value, 0) != 0 ||
                     dsh_var_set(st, &name, &value, 0) != 0)
                         return DSH_ERROR;
-                status = dsh_exec_node(st, nodes, n->left);
+                status = dsh_exec_node(st, nodes, n->child[DSH_CHILD_LEFT]);
                 if (st->exit_requested || st->return_requested)
                         return status;
         }
@@ -2685,7 +2622,7 @@ dsh_case_select(struct dsh_state *st, const struct dsh_node *nodes,
         if (n->argc != 1U ||
             dsh_expand_record(st, n->args[0], &value, 0) != 0)
                 return -1;
-        arm = n->left;
+        arm = n->child[DSH_CHILD_LEFT];
         while (arm != DSH_NONE) {
                 const struct dsh_node *a;
 
@@ -2697,9 +2634,9 @@ dsh_case_select(struct dsh_state *st, const struct dsh_node *nodes,
                                 return -1;
                         if (dsh_wild_match(&value, &pattern,
                             &pattern_quote))
-                                return (int)a->left;
+                                return (int)a->child[DSH_CHILD_LEFT];
                 }
-                arm = a->right;
+                arm = a->child[DSH_CHILD_RIGHT];
         }
         return (int)DSH_NONE;
 }
@@ -2728,7 +2665,7 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                 case DSH_N_AND:
                 case DSH_N_OR:
                 case DSH_N_IF:
-                        status = dsh_exec_node(st, nodes, n->left);
+                        status = dsh_exec_node(st, nodes, n->child[DSH_CHILD_LEFT]);
                         if (st->exit_requested || st->return_requested)
                                 return status;
                         if (n->type == DSH_N_AND && status != 0)
@@ -2736,14 +2673,14 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                         if (n->type == DSH_N_OR && status == 0)
                                 return status;
                         if (n->type == DSH_N_IF && status != 0) {
-                                if (n->extra == DSH_NONE)
+                                if (n->child[DSH_CHILD_EXTRA] == DSH_NONE)
                                         return 0;
-                                node = n->extra;
+                                node = n->child[DSH_CHILD_EXTRA];
                         } else
-                                node = n->right;
+                                node = n->child[DSH_CHILD_RIGHT];
                         break;
                 case DSH_N_NOT:
-                        return dsh_exec_node(st, nodes, n->left) == 0 ? 1 : 0;
+                        return dsh_exec_node(st, nodes, n->child[DSH_CHILD_LEFT]) == 0 ? 1 : 0;
                 case DSH_N_FOR:
                         return dsh_exec_for(st, nodes, n);
                 case DSH_N_WHILE:
@@ -2759,17 +2696,17 @@ dsh_exec_node_raw(struct dsh_state *st, const struct dsh_node *nodes,
                         node = (unsigned int)status;
                         break;
                 case DSH_N_GROUP:
-                        node = n->left;
+                        node = n->child[DSH_CHILD_LEFT];
                         break;
                 case DSH_N_PIPE:
                         return dsh_exec_pipeline(st, nodes, node, 0);
                 case DSH_N_BG:
-                        if (nodes[n->left].type == DSH_N_PIPE ||
-                            nodes[n->left].type == DSH_N_SIMPLE)
-                                return dsh_exec_pipeline(st, nodes, n->left, 1);
-                        if (nodes[n->left].type == DSH_N_GROUP)
+                        if (nodes[n->child[DSH_CHILD_LEFT]].type == DSH_N_PIPE ||
+                            nodes[n->child[DSH_CHILD_LEFT]].type == DSH_N_SIMPLE)
+                                return dsh_exec_pipeline(st, nodes, n->child[DSH_CHILD_LEFT], 1);
+                        if (nodes[n->child[DSH_CHILD_LEFT]].type == DSH_N_GROUP)
                                 return dsh_exec_background_group(st, nodes,
-                                    &nodes[n->left]);
+                                    &nodes[n->child[DSH_CHILD_LEFT]]);
                         return 126;
                 case DSH_N_DEF:
                         return dsh_define_function(st, nodes, n);

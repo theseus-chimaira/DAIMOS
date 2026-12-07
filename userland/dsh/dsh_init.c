@@ -99,36 +99,34 @@ dsh_line_from_counted(struct dsh_line *line, const kword_t *record)
         return 0;
 }
 
+/* Validate without touching state or allocating heap. EXEC's counted
+ * arguments remain valid across the one-time startup transition. */
 static int
-dsh_set_counted_args(struct dsh_state *st, kword_t **argv,
-    unsigned int first, unsigned int count)
+dsh_validate_counted_args(kword_t **argv, unsigned int first,
+    unsigned int count)
 {
         unsigned int i;
 
         if (count > DSH_MAX_ARGS)
                 return -1;
-        /* EXEC places the counted records below the initial user SP.
-         * Their logical addresses survive BRK and remain valid until exit. */
         for (i = 0U; i < count; ++i)
                 if (argv[first + i] == 0 ||
                     (argv[first + i][0] & 0777777UL) > DSH_S6_MAX_CHARS)
                         return -1;
-        st->argc = count;
-        st->counted_args = count != 0U ? argv + first : 0;
-        st->args = 0;
         return 0;
 }
 
+/* The mode is known before importing any environment variables. This
+ * provides a safe boundary for an optional fixed-address BRK window. */
 int
-dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
-    struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp)
+dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
+    int argc, kword_t **argv)
 {
-        dsh_state_init(st, argc, argv, envp);
         plan->mode = DSH_START_LOOP;
-        plan->interactive = dsys_isatty(0) >= 0;
+        plan->interactive = 0;
         plan->login = 0;
         if (argc > 1) {
-                if (dsh_s6_from_counted(&plan->path, argv[1]) != 0)
+                if (argv == 0 || dsh_s6_from_counted(&plan->path, argv[1]) != 0)
                         return DSH_ERROR;
                 if (dsh_s6_eq_text(&plan->path, "-L")) {
                         if (argc != 2)
@@ -139,23 +137,53 @@ dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
                         plan->mode = dsh_s6_eq_text(&plan->path, "-S") ?
                             DSH_START_CAPTURE : DSH_START_COMMAND;
                         if (argc < 3 || dsh_line_from_counted(line, argv[2]) != 0 ||
-                            dsh_set_counted_args(st, argv, 3U,
+                            dsh_validate_counted_args(argv, 3U,
                             (unsigned int)(argc - 3)) != 0)
                                 return DSH_ERROR;
-                        return 0;
+                        return DSH_OK;
                 } else {
                         plan->mode = DSH_START_FILE;
-                        if (dsh_s6_copy(&st->identity, &plan->path) != 0 ||
-                            dsh_set_counted_args(st, argv, 2U,
-                            (unsigned int)(argc - 2)) != 0)
-                                return DSH_ERROR;
-                        return 0;
+                        return dsh_validate_counted_args(argv, 2U,
+                            (unsigned int)(argc - 2)) == 0 ? DSH_OK : DSH_ERROR;
                 }
         }
-        st->interactive = plan->interactive ? 1U : 0U;
-        if (plan->interactive &&
-            dsys_procctl(SYS_PROCCTL_TTY_SETMODE, SYS_TTY_MODE_RAW) !=
-            (int)SYS_TTY_MODE_RAW)
-                return 1;
-        return 0;
+        plan->interactive = dsys_isatty(0) >= 0;
+        return DSH_OK;
 }
+
+/* Requires a successfully classified plan and the same EXEC arguments.
+ * No terminal mode change here: the resident continuation enters RAW
+ * only after all mandatory overlay loads and close have succeeded. */
+void
+dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
+    int argc, kword_t **argv, kword_t **envp)
+{
+        unsigned int first;
+
+        dsh_state_init(st, argc, argv, envp);
+        if (plan->mode == DSH_START_LOOP) {
+                st->interactive = plan->interactive ? 1U : 0U;
+                return;
+        }
+        first = 3U;
+        if (plan->mode == DSH_START_FILE) {
+                (void)dsh_s6_copy(&st->identity, &plan->path);
+                first = 2U;
+        }
+        st->argc = (unsigned int)argc - first;
+        st->counted_args = st->argc != 0U ? argv + first : 0;
+}
+
+#ifndef DSH_OVERLAY_INIT_ONLY
+int
+dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
+    struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp)
+{
+        int rc;
+
+        rc = dsh_start_classify(line, plan, argc, argv);
+        if (rc == DSH_OK)
+                dsh_start_apply(st, plan, argc, argv, envp);
+        return rc;
+}
+#endif

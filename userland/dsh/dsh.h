@@ -24,6 +24,7 @@
 #define DSH_S6_MAX_WORDS      11U
 #define DSH_LINE_MAX_CHARS    180U
 #define DSH_LINE_MAX_WORDS     30U
+#define DSH_RUN_LOCAL_WORDS    48U
 #define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
@@ -80,23 +81,37 @@ unsigned int dsh_record_words(const kword_t *record);
 /* Count, or copy forwards into a disjoint or lower-address record. */
 unsigned int dsh_record_copy(const kword_t *record, kword_t *dst);
 unsigned int dsh_record_pack(const struct dsh_token *value, kword_t *out);
-void dsh_record_unpack(const kword_t *record, struct dsh_token *value);
+/* Decode only the four sparse mask lanes. The text remains borrowed
+ * from the original record. masks[0] is literal, masks[1] is quote. */
+void dsh_record_masks(const kword_t *record, struct dsh_mask masks[2]);
 
 struct dsh_line {
         unsigned int len;
         kword_t words[DSH_LINE_MAX_WORDS];
 };
 
-/* Native dsh_var_pdp6.s descriptor layout. Payload is the used
- * SIXBIT name words followed by the used value words. */
+/* Native descriptor: LH holds occupancy/export flags and two seven-bit
+ * lengths; RH holds the 18-bit heap pointer. Zero denotes a free slot.
+ * Hosted tests retain a full host pointer without truncating it. */
 #define DSH_VAR_LENGTH_MASK 0177UL
-#define DSH_VAR_VALUE_SHIFT 7U
+#define DSH_VAR_NAME_SHIFT 18U
+#define DSH_VAR_VALUE_SHIFT 25U
 #define DSH_VAR_EXPORTED 0200000000000UL
 
 struct dsh_var {
         kword_t meta;
+#if !defined(__PDP10__) && !defined(__COMPILER_KCC__)
         kword_t *payload;
+#endif
 };
+
+#if defined(__PDP10__) || defined(__COMPILER_KCC__)
+#define DSH_VAR_PAYLOAD(v) ((kword_t *)(unsigned long)((v)->meta & 0777777UL))
+typedef char dsh_var_native_word_check[
+    sizeof(struct dsh_var) == sizeof(kword_t) ? 1 : -1];
+#else
+#define DSH_VAR_PAYLOAD(v) ((v)->payload)
+#endif
 
 struct dsh_alias {
         struct dsh_s6 name;
@@ -145,10 +160,31 @@ struct dsh_script {
 #define DSH_SCRIPT_INIT { 0, 0U, 0U, 0U }
 
 void dsh_s6_clear(struct dsh_s6 *s);
+/* Script feed owns packed tokens before evaluation. Completion uses
+ * only local scratch and never enters the executor while editing. */
+union dsh_transient_v43 {
+        struct dsh_line line;
+        kword_t run[DSH_RUN_LOCAL_WORDS];
+};
+extern union dsh_transient_v43 dsh_transient_v43;
+#define dsh_input_line (dsh_transient_v43.line)
+
+struct u_text_reader;
+int dsh_read_line(struct u_text_reader *reader);
 void dsh_line_clear(struct dsh_line *line);
 int dsh_s6_append(struct dsh_s6 *s, int ch);
+/* Append significant characters from a disjoint source to a cleared/
+ * canonical destination. On overflow append only the fitting prefix.
+ * Counted input may carry token metadata and up to 66 text-reader chars. */
+int dsh_s6_append_s6(struct dsh_s6 *dst, const struct dsh_s6 *src);
+int dsh_s6_append_record(struct dsh_s6 *dst, const kword_t *src);
+int dsh_record_get(const kword_t *record, unsigned int pos);
 int dsh_s6_get(const struct dsh_s6 *s, unsigned int pos);
 int dsh_s6_copy(struct dsh_s6 *dst, const struct dsh_s6 *src);
+/* Compare counted lengths and significant SIXBIT bits only. The record
+ * may have only the used words; its header must be a plain length. */
+int dsh_s6_equal(const struct dsh_s6 *a, const struct dsh_s6 *b);
+int dsh_s6_equal_record(const struct dsh_s6 *s, const kword_t *record);
 int dsh_s6_eq_text(const struct dsh_s6 *s, const char *text);
 int dsh_s6_pack(const struct dsh_s6 *s, kword_t *dst, unsigned int words);
 int dsh_s6_from_counted(struct dsh_s6 *dst, const kword_t *src);
@@ -164,14 +200,11 @@ const struct dsh_s6 *dsh_var_get(const struct dsh_state *st,
     const struct dsh_s6 *name);
 int dsh_var_at(const struct dsh_state *st, unsigned int slot,
     struct dsh_s6 *name, struct dsh_s6 *value);
-int dsh_expand_mask(const struct dsh_state *st, const struct dsh_s6 *in,
-    const struct dsh_mask *literal_mask, struct dsh_s6 *out);
-int dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
-    const struct dsh_mask *literal_mask,
-    const struct dsh_mask *quote_mask, struct dsh_s6 *out,
-    struct dsh_mask *out_quote_mask);
-int dsh_complete_external(struct dsh_state *st, int mode,
-    const struct dsh_s6 *word, struct dsh_s6 *match);
+int dsh_expand_record(const struct dsh_state *st, const kword_t *record,
+    struct dsh_s6 *out, struct dsh_mask *out_quote_mask);
+#if DSH_ENABLE_COMPLETION
+int dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match);
+#endif
 int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
     struct dsh_script *script);
 int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);

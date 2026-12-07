@@ -818,11 +818,13 @@ mm_free:
         move    5,1
         move    6,2
         move    7,3
-        ; An interrupt can acquire a physical pin after the old pin
-        ; check but before mm_delete. Serialize the owner/type/pin
-        ; proof with deletion, including the no-op refusal exits.
-        pushj   17,mach_pi_disable
-        push    17,1                   ; exact prior PI state
+        ; Like fit/insert and relocation, serialize MM ownership against
+        ; scheduler PI6. Disk PI3/PI5 must remain available throughout
+        ; the lookup and deletion: a global mask causes Type 270 DRL.
+        ; Preserve a caller's existing PI6 mask and global gate.
+        coni    0004,1
+        cono    0004,01002
+        push    17,1                   ; prior PI6 enable state
         move    1,5
         pushj   17,mm_find_base
         caml    1,mm_extent_count
@@ -848,11 +850,9 @@ mm_free_inval:
 mm_free_busy:
         movni   1,5
 mm_free_restore_pi_v1697:
-        push    17,1                   ; preserve exact typed result
-        move    1,-1(17)
-        pushj   17,mach_pi_restore
-        pop     17,1
-        sub     17,[1,,1]              ; discard saved PI word
+        pop     17,2                   ; preserve exact typed result in AC1
+        trne    2,000002
+        cono    0004,02002
         popj    17,
 
 ; int mm_process_transfer_pinned(base,old_owner,new_owner)

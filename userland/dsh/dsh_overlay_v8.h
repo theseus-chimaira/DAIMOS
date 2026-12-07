@@ -7,7 +7,10 @@
 
 /* Call records contain only resident or caller-owned storage. Neither
  * overlay may invoke the executor or leave a pointer into its own code. */
+#define DSH_OVERLAY_CLASSIFY 1
+#define DSH_OVERLAY_APPLY    2
 struct dsh_overlay_start {
+        int operation;
         struct dsh_state *state;
         struct dsh_line *line;
         struct dsh_start_plan *plan;

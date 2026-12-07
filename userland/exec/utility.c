@@ -1,5 +1,6 @@
 #include "utility.h"
 #include "text.h"
+#include "../libhelp/sixmd-v1.h"
 
 #define UTIL_LINE_CHARS 256U
 #define UTIL_SORT_LINES 32U
@@ -1145,177 +1146,6 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
 
 #if UTIL_GROUP == 3
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_MAN || \
-    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HELP
-static int
-util_render_sixmd_line(int fd, const char *src)
-{
-        unsigned int i;
-        int heading;
-
-        if (src[0] == '%' && src[1] == 'S')
-                return 0;
-        i = 0U;
-        heading = 0;
-        while (src[i] == '#') {
-                ++heading;
-                ++i;
-        }
-        if (heading != 0 && src[i] == ' ') {
-                ++i;
-                if (src[i] == '@' && src[i + 1U] == '?') i += 2U;
-        }
-        while (src[i] != 0) {
-                int ch = (unsigned char)src[i++];
-                if (ch == '@') {
-                        ch = (unsigned char)src[i++];
-                        if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
-                        else if (ch != '@') return 1;
-                } else if (ch == '\\' && src[i] != 0)
-                        ch = (unsigned char)src[i++];
-                else if (ch == '*')
-                        continue;
-                if (u_putc(fd, ch) != 0) return 1;
-        }
-        if (heading != 0 && u_crlf(fd) != 0) return 1;
-        return u_crlf(fd) != 0;
-}
-#endif
-
-#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_MAN
-static int
-util_render_manual_path(const char *path, const kword_t *topic, struct u_io *io)
-{
-        struct u_text_reader r;
-        char line[UTIL_LINE_CHARS];
-        char name[U_ARG_WORDS * 6U];
-        unsigned int i;
-        unsigned int start;
-        unsigned int len;
-        int found;
-        int rc;
-
-        if (util_s6_text(topic, name, sizeof(name)) != 0)
-                return 1;
-        if (name[0] == '[' && name[1] == 0) {
-                name[0] = 'B'; name[1] = 'R'; name[2] = 'A'; name[3] = 'C';
-                name[4] = 'K'; name[5] = 'E'; name[6] = 'T'; name[7] = 0;
-        }
-        if (u_text_open(&r, path) != 0)
-                return -1;
-        found = 0;
-        while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
-                if (found && line[0] == '%' && line[1] == 'S')
-                        break;
-                if (!found) {
-                        if (line[0] != '#' || line[1] != ' ' ||
-                            line[2] != '@' || line[3] != '?')
-                                continue;
-                        start = 4U;
-                        for (len = 0U; line[start + len] != 0 &&
-                            line[start + len] != ' ' &&
-                            line[start + len] != '-'; ++len)
-                                ;
-                        for (i = 0U; name[i] != 0 && i < len; ++i)
-                                if (name[i] != line[start + i])
-                                        break;
-                        if (i != len || name[i] != 0)
-                                continue;
-                        found = 1;
-                }
-                if (util_render_sixmd_line(io->out_fd, line) != 0) {
-                        u_text_close(&r);
-                        return 1;
-                }
-        }
-        u_text_close(&r);
-        if (rc == U_TEXT_ERROR)
-                return 2;
-        return found ? 0 : 1;
-}
-#endif
-
-#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HELP
-static int
-util_render_help_path(const char *path, const kword_t *topic, struct u_io *io)
-{
-        struct u_text_reader r;
-        char line[UTIL_LINE_CHARS];
-        char name[U_ARG_WORDS * 6U];
-        unsigned int i;
-        unsigned int start;
-        unsigned int len;
-        int found;
-        int selected;
-        int rc;
-
-        if (util_s6_text(topic, name, sizeof(name)) != 0)
-                return 1;
-        if (name[0] == '[' && name[1] == 0) {
-                name[0] = 'B'; name[1] = 'R'; name[2] = 'A'; name[3] = 'C';
-                name[4] = 'K'; name[5] = 'E'; name[6] = 'T'; name[7] = 0;
-        }
-        if (u_text_open(&r, path) != 0)
-                return -1;
-        found = 0;
-        selected = 0;
-        while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
-                if (found && line[0] == '%' && line[1] == 'S')
-                        break;
-                if (!found) {
-                        if (line[0] != '#' || line[1] != ' ' ||
-                            line[2] != '@' || line[3] != '?')
-                                continue;
-                        start = 4U;
-                        for (len = 0U; line[start + len] != 0 &&
-                            line[start + len] != ' ' &&
-                            line[start + len] != '-'; ++len)
-                                ;
-                        for (i = 0U; name[i] != 0 && i < len; ++i)
-                                if (name[i] != line[start + i])
-                                        break;
-                        if (i != len || name[i] != 0)
-                                continue;
-                        found = 1;
-                        if (util_render_sixmd_line(io->out_fd, line) != 0) {
-                                u_text_close(&r);
-                                return 1;
-                        }
-                        continue;
-                }
-                if (line[0] == '#' && line[1] == '#' && line[2] == ' ') {
-                        selected = line[3] == '@' && line[4] == '?' &&
-                            ((line[5] == 'O' && line[6] == 'P' &&
-                            line[7] == 'T' && line[8] == 'I' &&
-                            line[9] == 'O' && line[10] == 'N' &&
-                            line[11] == 'S' && line[12] == 0) ||
-                            (line[5] == 'O' && line[6] == 'P' &&
-                            line[7] == 'E' && line[8] == 'R' &&
-                            line[9] == 'A' && line[10] == 'N' &&
-                            line[11] == 'D' && line[12] == 'S' &&
-                            line[13] == 0));
-                }
-                if (line[0] == 'U' && line[1] == 'S' && line[2] == 'A' &&
-                    line[3] == 'G' && line[4] == 'E' && line[5] == ' ' &&
-                    line[6] == 'I' && line[7] == 'S' && line[8] == ' ') {
-                        if (util_render_sixmd_line(io->out_fd, line) != 0) {
-                                u_text_close(&r);
-                                return 1;
-                        }
-                        continue;
-                }
-                if (selected && util_render_sixmd_line(io->out_fd, line) != 0) {
-                        u_text_close(&r);
-                        return 1;
-                }
-        }
-        u_text_close(&r);
-        if (rc == U_TEXT_ERROR)
-                return 2;
-        return found ? 0 : 1;
-}
-#endif
-
-#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_MAN || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HELP || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_APROPOS
 static int
@@ -1334,15 +1164,15 @@ util_render_manual(const kword_t *topic, struct u_io *io)
         int rc;
         int primary;
 
-        primary = util_render_manual_path("/SYSTEM/MANUAL/PAGES", topic, io);
+        primary = sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 0);
         if (primary == 0)
                 return 0;
         if (primary == 2) {
                 (void)util_not_available(io, "MANUAL");
                 return 1;
         }
-        rc = util_render_manual_path("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
-                topic, io);
+        rc = sixmd_render_topic_v1("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
+                topic, io->out_fd, 0);
         if (rc == 0)
                 return 0;
         if (rc == 2) {
@@ -1364,15 +1194,15 @@ util_render_help(const kword_t *topic, struct u_io *io)
 {
         int rc;
 
-        rc = util_render_help_path("/SYSTEM/MANUAL/PAGES", topic, io);
+        rc = sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 1);
         if (rc == 0)
                 return 0;
         if (rc == 2) {
                 (void)util_not_available(io, "HELP");
                 return 1;
         }
-        rc = util_render_help_path("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
-                topic, io);
+        rc = sixmd_render_topic_v1("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
+                topic, io->out_fd, 1);
         if (rc == 0)
                 return 0;
         if (rc == 2) {

@@ -25,6 +25,35 @@ int u_text_sink_flush(void);
 int u_text_sink_detach(void);
 int u_s6_eq(const kword_t *s, const char *text);
 int u_s6_pack(kword_t *dst, unsigned int words, const char *src);
+/* Join raw SIXBIT payloads with one digit (0..63), not an ASCII byte.
+ * Input tails must be zero-padded. Empty sources may be null.
+ * Caller provides ceil((left_len+1+right_len)/6) destination words,
+ * disjoint from both sources; total characters <= 0777777.
+ * Return written word count. Output is zero-padded, without a header.
+ */
+unsigned int u_s6_join(kword_t *dst, const kword_t *left,
+    unsigned int left_len, unsigned int separator, const kword_t *right,
+    unsigned int right_len);
+/* Copy count characters beginning at first, zero-pad the final word.
+ * Raw SIXBIT payloads, no header. Caller guarantees first+count
+ * <= source length <= 0777777 and disjoint destination with
+ * ceil(count/6) words. Zero count accesses neither pointer.
+ */
+void u_s6_slice(kword_t *dst, const kword_t *src,
+    unsigned int first, unsigned int count);
+/* Search [first,len) for a SIXBIT digit (0..63), not ASCII.
+ * len <= 0777777; return absolute index or -1. No read if first>=len.
+ */
+int u_s6_find(const kword_t *src, unsigned int len,
+    unsigned int first, unsigned int digit);
+/* Parse unsigned raw SIXBIT digits in [first,len), radix 2..10.
+ * Caller supplies valid indices (<= 0777777), source and radix;
+ * max <= 077777777 ensures intermediate multiplication is safe.
+ * Return value or -1 on empty range, invalid digit or exceeded max.
+ * No source access if first >= len. Leading zeroes are accepted.
+ */
+int u_s6_uint(const kword_t *src, unsigned int len,
+    unsigned int first, unsigned int radix, unsigned int max);
 int u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent);
 

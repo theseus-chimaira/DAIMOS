@@ -48,22 +48,16 @@ dsh_mark_error(struct dsh_parser *p, int code, unsigned int expect)
 }
 
 void
-dsh_node_clear(struct dsh_node *n)
+dsh_node_clear(struct dsh_node *n, int type)
 {
-        kword_t *words;
-        unsigned int i;
-
-        if (n == 0)
-                return;
-        /* The PDP-6 node contains only word-sized scalar fields and
-         * SIXBIT records.  Clear it in one linear pass, rather than
-         * invoking separate SIXBIT and mask clearers for each field. */
-        words = (kword_t *)n;
-        for (i = 0U; i < sizeof(*n) / sizeof(*words); ++i)
-                words[i] = 0;
-        n->left = DSH_NONE;
-        n->right = DSH_NONE;
-        n->extra = DSH_NONE;
+        n->type = type;
+        n->child[DSH_CHILD_LEFT] = DSH_NONE;
+        n->child[DSH_CHILD_RIGHT] = DSH_NONE;
+        n->child[DSH_CHILD_EXTRA] = type == DSH_N_SIMPLE ? 0U : DSH_NONE;
+        n->argc = 0U;
+        n->redir[0] = 0;
+        n->redir[1] = 0;
+        n->args = 0;
 }
 
 static unsigned int
@@ -98,6 +92,8 @@ dsh_at_stop(const struct dsh_parser *p, unsigned int stops)
 
         if (p->pos >= p->ntokens)
                 return 1;
+        if (stops == 0U)
+                return 0;
         t = p->tokens[p->pos];
         if ((stops & DSH_STOP_RPAREN) != 0U &&
             DSH_RECORD_TYPE(t) == DSH_T_RPAREN)
@@ -116,11 +112,29 @@ dsh_alloc_node(struct dsh_parser *p, int type, unsigned int *out)
         if (p->used >= p->max_nodes)
                 return dsh_mark_error(p, DSH_E_OVERFLOW, DSH_PE_NONE);
         *out = p->used;
-        dsh_node_clear(&p->nodes[p->used]);
-        p->nodes[p->used].type = type;
-        p->nodes[p->used].args = p->args;
+        {
+                struct dsh_node *n = &p->nodes[p->used];
+                dsh_node_clear(n, type);
+                n->args = p->args;
+        }
         p->used++;
         return DSH_OK;
+}
+
+/* Allocate a completed binary/unary AST node at the same point in
+ * the grammar as the old repeated allocation sequences. */
+static int
+dsh_link_node(struct dsh_parser *p, int type, unsigned int left,
+    unsigned int right, unsigned int *out)
+{
+        int rc;
+
+        rc = dsh_alloc_node(p, type, out);
+        if (rc == DSH_OK) {
+                p->nodes[*out].child[DSH_CHILD_LEFT] = left;
+                p->nodes[*out].child[DSH_CHILD_RIGHT] = right;
+        }
+        return rc;
 }
 
 static int
@@ -197,24 +211,22 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         path = rtype == DSH_T_REDIR_IN ?
                             DSH_PATH_IN : DSH_PATH_OUT;
                         dsh_take_redir(p, n, path);
-                        n->flags |= path == DSH_PATH_IN ?
+                        n->child[DSH_NODE_FLAGS] |= path == DSH_PATH_IN ?
                             DSH_REDIR_IN : DSH_REDIR_OUT;
                         if (rtype == DSH_T_APPEND)
-                                n->flags |= DSH_REDIR_APPEND;
+                                n->child[DSH_NODE_FLAGS] |= DSH_REDIR_APPEND;
                         continue;
                 }
                 if (DSH_RECORD_TYPE(p->tokens[p->pos]) ==
                     DSH_T_DOLLAR_LPAREN) {
                         unsigned int a;
                         unsigned int parts;
-                        unsigned int j;
                         struct dsh_token command;
-                        struct dsh_s6 part;
                         dsh_record dest;
 
                         /* One standalone unquoted substitution argument,
                          * containing a bounded simple worker command. */
-                        if ((n->flags & DSH_SUBST_ARG) != 0U ||
+                        if ((n->child[DSH_NODE_FLAGS] & DSH_SUBST_ARG) != 0U ||
                             n->argc >= DSH_PARSE_MAX_WORDS)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_WORD);
@@ -222,7 +234,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         dsh_token_clear(&command);
                         command.type = DSH_T_WORD;
                         dest = p->tokens[p->pos];
-                        n->flags |= DSH_SUBST_ARG |
+                        n->child[DSH_NODE_FLAGS] |= DSH_SUBST_ARG |
                             (a << DSH_SUBST_SHIFT);
                         ++p->pos;
                         parts = 0U;
@@ -239,11 +251,8 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                 if (parts++ != 0U &&
                                     dsh_s6_append(&command.text, ' ') != 0)
                                         return DSH_E_OVERFLOW;
-                                (void)dsh_s6_from_counted(&part, t);
-                                for (j = 0U; j < part.len; ++j)
-                                        if (dsh_s6_append(&command.text,
-                                            dsh_s6_get(&part, j)) != 0)
-                                                return DSH_E_OVERFLOW;
+                                if (dsh_s6_append_record(&command.text, t) != 0)
+                                        return DSH_E_OVERFLOW;
                                 ++p->pos;
                         }
                         if (parts == 0U || p->pos >= p->ntokens)
@@ -260,9 +269,12 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 }
                 if (DSH_RECORD_TYPE(p->tokens[p->pos]) != DSH_T_WORD)
                         break;
-                if (dsh_record_kw(p->tokens[p->pos]) == DSH_K_AND ||
-                    dsh_record_kw(p->tokens[p->pos]) == DSH_K_OR)
-                        break;
+                {
+                        unsigned int kw = dsh_record_kw(p->tokens[p->pos]);
+
+                        if (kw == DSH_K_AND || kw == DSH_K_OR)
+                                break;
+                }
                 if (n->argc >= DSH_PARSE_MAX_WORDS)
                         return dsh_mark_error(p, DSH_E_OVERFLOW,
                             DSH_PE_WORD);
@@ -305,9 +317,9 @@ dsh_parse_if(struct dsh_parser *p, unsigned int *out)
         rc = dsh_alloc_node(p, DSH_N_IF, &node);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].left = cond;
-        p->nodes[node].right = then_part;
-        p->nodes[node].extra = else_part;
+        p->nodes[node].child[DSH_CHILD_LEFT] = cond;
+        p->nodes[node].child[DSH_CHILD_RIGHT] = then_part;
+        p->nodes[node].child[DSH_CHILD_EXTRA] = else_part;
         *out = node;
         return DSH_OK;
 }
@@ -350,7 +362,7 @@ dsh_parse_for(struct dsh_parser *p, unsigned int *out)
         rc = dsh_expect_word(p, DSH_K_DONE);
         if (rc != DSH_OK)
                 return rc;
-        n->left = body;
+        n->child[DSH_CHILD_LEFT] = body;
         *out = node;
         return DSH_OK;
 }
@@ -358,7 +370,6 @@ dsh_parse_for(struct dsh_parser *p, unsigned int *out)
 static int
 dsh_parse_loop(struct dsh_parser *p, unsigned int *out, int type)
 {
-        unsigned int node;
         unsigned int cond;
         unsigned int body;
         int rc;
@@ -376,12 +387,9 @@ dsh_parse_loop(struct dsh_parser *p, unsigned int *out, int type)
         rc = dsh_expect_word(p, DSH_K_DONE);
         if (rc != DSH_OK)
                 return rc;
-        rc = dsh_alloc_node(p, type, &node);
+        rc = dsh_link_node(p, type, cond, body, out);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].left = cond;
-        p->nodes[node].right = body;
-        *out = node;
         return DSH_OK;
 }
 
@@ -409,7 +417,7 @@ dsh_parse_def(struct dsh_parser *p, unsigned int *out)
         rc = dsh_expect_word(p, DSH_K_DONE);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].left = body;
+        p->nodes[node].child[DSH_CHILD_LEFT] = body;
         *out = node;
         return DSH_OK;
 }
@@ -465,11 +473,11 @@ dsh_parse_case(struct dsh_parser *p, unsigned int *out)
                     &body);
                 if (rc != DSH_OK)
                         return rc;
-                a->left = body;
+                a->child[DSH_CHILD_LEFT] = body;
                 if (first_arm == DSH_NONE)
                         first_arm = arm;
                 if (prev_arm != DSH_NONE)
-                        p->nodes[prev_arm].right = arm;
+                        p->nodes[prev_arm].child[DSH_CHILD_RIGHT] = arm;
                 prev_arm = arm;
         }
         if (first_arm == DSH_NONE)
@@ -477,7 +485,7 @@ dsh_parse_case(struct dsh_parser *p, unsigned int *out)
         rc = dsh_expect_word(p, DSH_K_ESAC);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].left = first_arm;
+        p->nodes[node].child[DSH_CHILD_LEFT] = first_arm;
         *out = node;
         return DSH_OK;
 }
@@ -486,7 +494,6 @@ static int
 dsh_parse_group(struct dsh_parser *p, unsigned int *out)
 {
         unsigned int body;
-        unsigned int node;
         int rc;
 
         p->pos++;
@@ -496,11 +503,9 @@ dsh_parse_group(struct dsh_parser *p, unsigned int *out)
         rc = dsh_expect_word(p, DSH_K_END);
         if (rc != DSH_OK)
                 return rc;
-        rc = dsh_alloc_node(p, DSH_N_GROUP, &node);
+        rc = dsh_link_node(p, DSH_N_GROUP, body, DSH_NONE, out);
         if (rc != DSH_OK)
                 return rc;
-        p->nodes[node].left = body;
-        *out = node;
         return DSH_OK;
 }
 
@@ -544,7 +549,6 @@ dsh_parse_pipeline(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
         unsigned int left;
         unsigned int right;
-        unsigned int node;
         int rc;
 
         rc = dsh_parse_command(p, stops, &left);
@@ -556,12 +560,9 @@ dsh_parse_pipeline(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 rc = dsh_parse_command(p, stops, &right);
                 if (rc != DSH_OK)
                         return rc;
-                rc = dsh_alloc_node(p, DSH_N_PIPE, &node);
+                rc = dsh_link_node(p, DSH_N_PIPE, left, right, &left);
                 if (rc != DSH_OK)
                         return rc;
-                p->nodes[node].left = left;
-                p->nodes[node].right = right;
-                left = node;
         }
         *out = left;
         return DSH_OK;
@@ -571,7 +572,6 @@ static int
 dsh_parse_notpipe(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
         unsigned int child;
-        unsigned int node;
         int rc;
 
         if (p->pos < p->ntokens && dsh_record_kw(p->tokens[p->pos]) == DSH_K_NOT) {
@@ -579,11 +579,9 @@ dsh_parse_notpipe(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 rc = dsh_parse_pipeline(p, stops, &child);
                 if (rc != DSH_OK)
                         return rc;
-                rc = dsh_alloc_node(p, DSH_N_NOT, &node);
+                rc = dsh_link_node(p, DSH_N_NOT, child, DSH_NONE, out);
                 if (rc != DSH_OK)
                         return rc;
-                p->nodes[node].left = child;
-                *out = node;
                 return DSH_OK;
         }
         return dsh_parse_pipeline(p, stops, out);
@@ -594,7 +592,6 @@ dsh_parse_andor(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
         unsigned int left;
         unsigned int right;
-        unsigned int node;
         int type;
         int rc;
 
@@ -615,12 +612,9 @@ dsh_parse_andor(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 rc = dsh_parse_notpipe(p, stops, &right);
                 if (rc != DSH_OK)
                         return rc;
-                rc = dsh_alloc_node(p, type, &node);
+                rc = dsh_link_node(p, type, left, right, &left);
                 if (rc != DSH_OK)
                         return rc;
-                p->nodes[node].left = left;
-                p->nodes[node].right = right;
-                left = node;
         }
         *out = left;
         return DSH_OK;
@@ -631,7 +625,6 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
         unsigned int result;
         unsigned int current;
-        unsigned int node;
         int rc;
 
         while (p->pos < p->ntokens &&
@@ -652,21 +645,16 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 sep = DSH_RECORD_TYPE(p->tokens[p->pos]);
                 p->pos++;
                 if (sep == DSH_T_BG) {
-                        rc = dsh_alloc_node(p, DSH_N_BG, &node);
+                        rc = dsh_link_node(p, DSH_N_BG, current, DSH_NONE, &current);
                         if (rc != DSH_OK)
                                 return rc;
-                        p->nodes[node].left = current;
-                        current = node;
                 }
                 if (result == DSH_NONE) {
                         result = current;
                 } else {
-                        rc = dsh_alloc_node(p, DSH_N_LIST, &node);
+                        rc = dsh_link_node(p, DSH_N_LIST, result, current, &result);
                         if (rc != DSH_OK)
                                 return rc;
-                        p->nodes[node].left = result;
-                        p->nodes[node].right = current;
-                        result = node;
                 }
                 while (p->pos < p->ntokens &&
                     (DSH_RECORD_TYPE(p->tokens[p->pos]) == DSH_T_SEMI ||
@@ -684,13 +672,10 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 } else if (result != current) {
                         /* A trailing separator already committed current. */
                         if (p->nodes[result].type != DSH_N_LIST ||
-                            p->nodes[result].right != current) {
-                                rc = dsh_alloc_node(p, DSH_N_LIST, &node);
+                            p->nodes[result].child[DSH_CHILD_RIGHT] != current) {
+                                rc = dsh_link_node(p, DSH_N_LIST, result, current, &result);
                                 if (rc != DSH_OK)
                                         return rc;
-                                p->nodes[node].left = result;
-                                p->nodes[node].right = current;
-                                result = node;
                         }
                 }
         }

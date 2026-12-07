@@ -43,6 +43,8 @@
 #define DCS_E_OK                0
 /** Invalid DCS line number or packed line/character argument. */
 #define DCS_E_ARG              -1
+/** Selected PDP-6 transmit line did not become ready in the poll budget. */
+#define DCS_E_TIMEOUT          -2
 
 /** Pack a six-bit DCS line and eight-bit byte into the driver ABI word. */
 #define DCS_PACK(line,ch) \
@@ -65,7 +67,7 @@ kword_t dcs_getchar(unsigned int line);
 /**
  * @brief Send one byte to a selected DCS line.
  * @param line_char DCS_PACK(line, byte).
- * @return DCS_E_OK or DCS_E_ARG.
+ * @return DCS_E_OK, DCS_E_ARG or DCS_E_TIMEOUT.
  */
 int dcs_putchar(kword_t line_char);
 

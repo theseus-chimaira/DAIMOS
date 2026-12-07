@@ -1,25 +1,20 @@
 #include "dsh_lex.h"
 
+/* One classification for word boundaries and operator emission.
+ * The record type of >> and $( is selected only at the token boundary. */
 static int
-dsh_space(int ch)
+dsh_operator(int ch)
 {
-        return ch == ' ';
-}
-
-static int
-dsh_line_ch(const struct dsh_line *line, unsigned int pos)
-{
-        if (line == 0 || pos >= line->len)
-                return 0;
-        return dsh_line_get(line, pos);
-}
-
-static int
-dsh_word_stop(int ch)
-{
-        return ch == 0 || dsh_space(ch) || ch == ';' || ch == '&' ||
-            ch == '!' || ch == '<' || ch == '>' || ch == '(' ||
-            ch == ')';
+        switch (ch) {
+        case ';': return DSH_T_SEMI;
+        case '&': return DSH_T_BG;
+        case '!': return DSH_T_PIPE;
+        case '<': return DSH_T_REDIR_IN;
+        case '>': return DSH_T_REDIR_OUT;
+        case '(': return DSH_T_LPAREN;
+        case ')': return DSH_T_RPAREN;
+        default: return 0;
+        }
 }
 
 static int
@@ -55,18 +50,18 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, dsh_record *tokens
         pos = *posp;
         had_fragment = 0U;
 
-        while ((ch = dsh_line_ch(line, pos)) != 0) {
+        while ((ch = dsh_line_get(line, pos)) != 0) {
                 if (ch == '\'' || ch == '"') {
                         quote = ch;
                         t->type |= DSH_T_QUOTED;
                         had_fragment = 1U;
                         pos++;
-                        while ((ch = dsh_line_ch(line, pos)) != 0 &&
+                        while ((ch = dsh_line_get(line, pos)) != 0 &&
                             ch != quote) {
                                 if (quote == '"' && ch == '\\') {
                                         int next;
 
-                                        next = dsh_line_ch(line, pos + 1U);
+                                        next = dsh_line_get(line, pos + 1U);
                                         if (next == '"' || next == '\\' ||
                                             next == '$') {
                                                 ch = next;
@@ -93,7 +88,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, dsh_record *tokens
                                 if (rc != DSH_OK)
                                         return rc;
                         }
-                        if (dsh_line_ch(line, pos) != quote)
+                        if (dsh_line_get(line, pos) != quote)
                                 return DSH_E_CHAR;
                         pos++;
                         continue;
@@ -102,7 +97,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, dsh_record *tokens
                         t->type |= DSH_T_QUOTED;
                         had_fragment = 1U;
                         pos++;
-                        ch = dsh_line_ch(line, pos);
+                        ch = dsh_line_get(line, pos);
                         if (ch == 0)
                                 return DSH_E_CHAR;
                         pos++;
@@ -113,7 +108,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, dsh_record *tokens
                                 return rc;
                         continue;
                 }
-                if (dsh_word_stop(ch))
+                if (ch == ' ' || dsh_operator(ch))
                         break;
                 had_fragment = 1U;
                 pos++;
@@ -140,7 +135,7 @@ dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens, unsigned int ma
 {
         unsigned int pos;
         int rc;
-        int ch;
+        int ch, type;
 
         if (line == 0 || ntokens == 0 || words == 0 || (tokens != 0 && payload == 0))
                 return DSH_E_ARG;
@@ -150,53 +145,33 @@ dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens, unsigned int ma
                 *errpos = -1;
         pos = 0;
 
-        while ((ch = dsh_line_ch(line, pos)) != 0) {
-                if (dsh_space(ch)) {
+        while ((ch = dsh_line_get(line, pos)) != 0) {
+                if (ch == ' ') {
                         pos++;
                         continue;
                 }
                 if (ch == '#')
                         break;
-                if (ch == '$' && dsh_line_ch(line, pos + 1U) == '(') {
-                        rc = dsh_add_op(tokens, max_tokens, ntokens,
-                            DSH_T_DOLLAR_LPAREN, payload, words);
-                        if (rc != DSH_OK)
-                                goto bad;
-                        pos += 2U;
-                        continue;
+                type = dsh_operator(ch);
+                if (ch == '$' && dsh_line_get(line, pos + 1U) == '(') {
+                        type = DSH_T_DOLLAR_LPAREN;
+                        pos++;
+                } else if (type == DSH_T_REDIR_OUT &&
+                    dsh_line_get(line, pos + 1U) == '>') {
+                        type = DSH_T_APPEND;
+                        pos++;
                 }
-                if (ch == ';' || ch == '&' || ch == '!' || ch == '<' ||
-                    ch == '>' || ch == '(' || ch == ')') {
-                        if (ch == ';')
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_SEMI, payload, words);
-                        else if (ch == '&')
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_BG, payload, words);
-                        else if (ch == '!')
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_PIPE, payload, words);
-                        else if (ch == '<')
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_REDIR_IN, payload, words);
-                        else if (ch == '>') {
-                                if (dsh_line_ch(line, pos + 1U) == '>') {
-                                        rc = dsh_add_op(tokens, max_tokens,
-                                            ntokens, DSH_T_APPEND, payload, words);
-                                        if (rc == DSH_OK)
-                                                pos++;
-                                } else {
-                                        rc = dsh_add_op(tokens, max_tokens,
-                                            ntokens, DSH_T_REDIR_OUT, payload, words);
-                                }
-                        } else if (ch == '(')
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_LPAREN, payload, words);
-                        else
-                                rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_RPAREN, payload, words);
-                        if (rc != DSH_OK)
+                if (type != 0) {
+                        rc = dsh_add_op(tokens, max_tokens, ntokens,
+                            type, payload, words);
+                        if (rc != DSH_OK) {
+                                /* Report the first character of a failed
+                                 * two-character operator, not its suffix. */
+                                if (type == DSH_T_APPEND ||
+                                    type == DSH_T_DOLLAR_LPAREN)
+                                        pos--;
                                 goto bad;
+                        }
                         pos++;
                         continue;
                 }

@@ -1,6 +1,6 @@
 ; dsh_var_pdp6.s -- compact packed, heap-backed DSH variables.
-; Each descriptor contains metadata and one payload pointer (two words).
-; Metadata uses two seven-bit lengths (0..64), with unchanged flags.
+; One word per descriptor: LH occupancy/export and two seven-bit lengths;
+; RH payload pointer. Zero is free. Lengths are 0..64.
 ; Payload stores the used SIXBIT name words followed by value words.
 ; The same heap also owns transient wide argument arrays.
 ; AC1..AC7 scratch, AC10..AC15 callee-preserved.
@@ -13,10 +13,9 @@
         .globl dsh_heap_alloc
         .globl dsh_heap_free
 
-; Slot AC5 = state AC10 + 2 * index AC14.
+; Slot AC5 = state AC10 + index AC14.
 dv_slot:
         move    5,14
-        imuli   5,2
         add     5,10
         popj    17,
 
@@ -28,13 +27,13 @@ dv_words:
 
 ; Compare slot AC5 to name AC11, returning AC1 boolean.
 dv_nameeq:
-        move    2,0(5)
+        hlrz    2,0(5)
         andi    2,0177
         came    2,0(11)
          jrst   dv_ne_no
         move    6,2
         pushj   17,dv_words
-        move    4,1(5)
+        hrrz    4,0(5)
         movei   7,1
  dv_ne_loop:
         move    2,4
@@ -156,13 +155,8 @@ dsh_var_set:
          jrst   dvs_fail
         move    15,1
         pushj   17,dv_slot
-        ; Only an occupied slot owns its pointer.  An unset slot can
-        ; contain stale payload bits and must not free them again.
-        setz    2,
-        skipn   0(5)
-         jrst   dvs_old_ready
-        move    2,1(5)
- dvs_old_ready:
+        ; A free slot is all zero, so its RH owns no payload.
+        hrrz    2,0(5)
         push    17,2
         move    1,0(5)
         tlz     1,0577777               ; retain previous export flag
@@ -175,11 +169,12 @@ dsh_var_set:
  dvs_meta:
         move    2,0(12)
         lsh     2,7
+        ior     2,0(11)
+        lsh     2,022                   ; lengths into LH
         ior     1,2
-        ior     1,0(11)
         tlo     1,0400000
+        hrr     1,15                    ; publish payload pointer in RH
         movem   1,0(5)
-        movem   15,1(5)
         move    5,15
         setz    2,
         move    3,11
@@ -225,15 +220,15 @@ dsh_var_get:
         setz    1,
         jrst    dvg_done
  dvg_found:
-        move    1,0(5)
+        hlrz    1,0(5)
         lsh     1,-7
         andi    1,0177
         movem   1,dsh_var_scratch
-        move    6,0(5)
+        hlrz    6,0(5)
         andi    6,0177
         pushj   17,dv_words
         move    2,6
-        move    5,1(5)
+        hrrz    5,0(5)
         movei   3,dsh_var_scratch
         pushj   17,dv_copy_out
         movei   1,dsh_var_scratch
@@ -263,9 +258,8 @@ dsh_var_unset:
          jrst   dvu_scan
         jrst    dvu_done
  dvu_found:
-        move    1,1(5)
-        setzm   0(5)
-        setzm   1(5)                    ; prevent stale ownership on reuse
+        hrrz    1,0(5)
+        setzm   0(5)                    ; clear ownership and metadata
         pushj   17,dsh_heap_free
  dvu_done:
         setz    1,
@@ -294,13 +288,13 @@ dsh_var_at:
         pushj   17,dv_slot
         skipn   0(5)
          jrst   dva_none
-        move    1,0(5)
+        hlrz    1,0(5)
         andi    1,0177
         movem   1,0(12)
         move    6,1
         pushj   17,dv_words
         move    14,6                   ; save name-word offset
-        move    5,1(5)
+        hrrz    5,0(5)
         setz    2,
         move    3,12
         pushj   17,dv_copy_out
@@ -308,16 +302,14 @@ dsh_var_at:
         move    3,13
         ; Metadata reload is through the original slot, not payload.
         move    4,11
-        imuli   4,2
         add     4,10
-        move    1,0(4)
+        hlrz    1,0(4)
         lsh     1,-7
         andi    1,0177
         movem   1,0(13)
         pushj   17,dv_copy_out
         movei   1,1
         move    4,11
-        imuli   4,2
         add     4,10
         hlrz    2,0(4)
         andi    2,0200000

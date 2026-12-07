@@ -59,18 +59,26 @@ struct dsh_parse_diag {
 /* Lexer tokens and AST argument records share one representation.
  * Parsing may compact the consumed prefix of the token array in place.
  * No output record may overwrite an unread token. */
+#define DSH_CHILD_LEFT           0U
+#define DSH_CHILD_RIGHT          1U
+#define DSH_CHILD_EXTRA          2U
+#define DSH_NODE_FLAGS           2U
+
 struct dsh_node {
         int type;
-        unsigned int left;
-        unsigned int right;
-        unsigned int extra;
+        /* A contiguous operand array permits one clone traversal.
+         * The third word is IF's extra child or SIMPLE's flags. */
+        unsigned int child[3];
         unsigned int argc;
-        unsigned int flags;
         dsh_record redir[2];
         dsh_record *args;
 };
+#if defined(__PDP10__) || defined(__COMPILER_KCC__)
+typedef char dsh_node_native_stride[
+    sizeof(struct dsh_node) == 8U * sizeof(kword_t) ? 1 : -1];
+#endif
 
-void    dsh_node_clear(struct dsh_node *n);
+void    dsh_node_clear(struct dsh_node *n, int type);
 /* Tokens point into one contiguous mutable packed payload. The index
  * is compacted into its consumed prefix. Redirects borrow payload directly.
  * On success arg_used reports the live argv index count. */

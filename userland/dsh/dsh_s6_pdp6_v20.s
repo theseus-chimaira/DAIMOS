@@ -71,6 +71,61 @@ dsh_s6_get:
          jrst s6_bad_v20
         jrst s6_get_v20
 
+        .globl dsh_record_get
+dsh_record_get:
+        jumpe 1,s6_bad_v20
+        jumpl 2,s6_bad_v20
+        cail 2,0100
+         jrst s6_bad_v20
+        hrrz 3,(1)
+        caml 2,3
+         jrst s6_bad_v20
+        jrst s6_get_v20
+
+; Append from disjoint fixed/count-prefixed SIXBIT input. AC1 destination,
+; AC2 source. The unused destination bits are zero (canonical buffer).
+; Accept up to 66 source characters from u_text_gets6. A partial append
+; fills the destination to 64 and returns -1, like repeated append.
+        .globl dsh_s6_append_s6
+        .globl dsh_s6_append_record
+dsh_s6_append_s6:
+dsh_s6_append_record:
+        jumpe 1,s6_bad_v20
+        jumpe 2,s6_bad_v20
+        hrrz 3,(2)
+        caile 3,0102
+         jrst s6_bad_v20
+        move 4,(1)
+        jumpl 4,s6_bad_v20
+        caile 4,0100
+         jrst s6_bad_v20
+        movei 0,0100
+        sub 0,4
+        move 7,3
+        camle 7,0
+         move 7,0
+        sub 3,7              ; unconsumed source count
+        jumpe 7,s6_append_done_v52
+        addm 7,(1)
+        addi 2,1
+        hrli 2,0440600       ; P=36, S=6, first source word
+        move 5,4
+        idivi 5,6
+        addi 5,1(1)
+        imuli 6,6
+        movn 6,6
+        addi 6,044
+        lsh 6,014
+        iori 6,0600
+        hrl 5,6              ; P=36-6*(old length modulo 6)
+s6_append_loop_v52:
+        ildb 0,2
+        idpb 0,5
+        sojn 7,s6_append_loop_v52
+s6_append_done_v52:
+        jumpe 3,s6_zero_v20
+        jrst s6_bad_v20
+
 dsh_line_get:
         jumpe 1,s6_zero_v20
         jumpl 2,s6_zero_v20
@@ -185,7 +240,6 @@ s6_zero_v20:
         .globl dsh_record_pack
         .globl dsh_record_words
         .globl dsh_record_copy
-        .globl dsh_record_unpack
 
 dsh_record_pack:
         move 3,1(1)
@@ -251,48 +305,66 @@ rec_copy_done_v28:
         move 1,3
         popj 17,
 
-dsh_record_unpack:
-        hlrz 4,(1)
-        move 5,4
-        andi 5,037
-        movem 5,(2)
+        .globl dsh_record_masks
+dsh_record_masks:
         hrrz 3,(1)
-        movem 3,1(2)
         addi 3,5
-        idivi 3,6             ; AC4 remainder, reload flags below
-        jumpe 3,rec_unpack_pad_v28
-        movei 5,1(1)
-        hrl 5,5
-        hrri 5,2(2)
-        movei 6,1(3)
-        add 6,2
-        blt 5,(6)
-rec_unpack_pad_v28:
-        movei 5,2(3)
-        add 5,2
-        movei 6,015(2)
-        caml 5,6
-         jrst rec_unpack_masks_v28
-rec_unpack_zero_v28:
-        setzm (5)
-        aoj 5,
-        camge 5,6
-         jrst rec_unpack_zero_v28
-rec_unpack_masks_v28:
+        idivi 3,6
         hlrz 4,(1)
         lsh 4,-5
         addi 1,1(3)
-        movei 7,021(2)
-rec_unpack_loop_v28:
+        move 6,2
+        movei 7,4(2)
+rec_masks_loop_v53:
         setz 5,
         trnn 4,1
-         jrst rec_unpack_lane_v28
+         jrst rec_masks_lane_v53
         move 5,(1)
         aoj 1,
-rec_unpack_lane_v28:
+rec_masks_lane_v53:
         movem 5,(6)
         lsh 4,-1
         aoj 6,
         camge 6,7
-         jrst rec_unpack_loop_v28
+         jrst rec_masks_loop_v53
+        popj 17,
+
+; Exact counted comparison, including noncanonical padding. AC1 fixed
+; dsh_s6, AC2 plain counted record. Never read beyond either payload.
+        .text
+        .globl dsh_s6_equal_record
+        .globl dsh_s6_equal
+dsh_s6_equal:
+dsh_s6_equal_record:
+        jumpe 1,s6_neq_v46
+        jumpe 2,s6_neq_v46
+        move 3,(1)
+        jumpl 3,s6_neq_v46
+        caile 3,0100
+         jrst s6_neq_v46
+        came 3,(2)
+         jrst s6_neq_v46
+s6_eq_loop_v46:
+        caige 3,6
+         jrst s6_eq_tail_v46
+        move 4,1(1)
+        came 4,1(2)
+         jrst s6_neq_v46
+        addi 1,1
+        addi 2,1
+        subi 3,6
+        jrst s6_eq_loop_v46
+s6_eq_tail_v46:
+        jumpe 3,s6_eq_yes_v46
+        imuli 3,6
+        subi 3,044
+        move 4,1(1)
+        xor 4,1(2)
+        lsh 4,(3)
+        jumpn 4,s6_neq_v46
+s6_eq_yes_v46:
+        movei 1,1
+        popj 17,
+s6_neq_v46:
+        setz 1,
         popj 17,

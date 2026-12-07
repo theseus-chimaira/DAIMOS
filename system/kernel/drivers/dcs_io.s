@@ -32,6 +32,7 @@
         .globl pdp10_pi_handler_return
         .globl kret_ok
         .globl kret_arg
+        .globl kret_neg2
 
 /**
  * @brief Capture one stopped-scanner receive byte at PI2.
@@ -136,11 +137,11 @@ dcs_getchar_done:
 /**
  * @brief Send one byte through the Type 630 send buffer.
  * @param AC1 DCS_PACK(line, byte), with physical line 0..15.
- * @return AC1 = DCS_E_OK (0) or DCS_E_ARG (-1).
+ * @return AC1 = DCS_E_OK (0), DCS_E_ARG (-1), or DCS_E_TIMEOUT (-2).
  *
- * AC2 is clobbered while extracting the line; AC17 is the normal return stack.
- * DCSB CONO selects the send-buffer line, then DCSA DATAO transmits the masked
- * eight-bit character. Higher-level output serialization belongs to TTY.
+ * AC2..AC4 are scratch. On PDP-6, honor the simulator's DCSB TX-ready
+ * contract. Only the select/test/write transaction excludes PI6; disk
+ * interrupts remain available and a stalled line has a bounded wait.
  */
 dcs_putchar:
         ldb 2,[POINT 6,1,27]
@@ -151,9 +152,23 @@ dcs_putchar:
         andi 1,0377
         datao 0304,1                 ; explicitly selected send buffer
         .else
-        cono 0304,0(2)
         andi 1,0377
+        movei 4,0200000              ; bounded poll, as for CTY output
+dcs_putchar_try_v40:
+        coni 0004,3
+        cono 0004,01002              ; serialize the shared send selector
+        cono 0304,0(2)
+        conso 0304,0100              ; selected line accepts a byte
+        jrst dcs_putchar_stall_v40
         datao 0300,1
+        trne 3,000002
+        cono 0004,02002
+        jrst kret_ok
+dcs_putchar_stall_v40:
+        trne 3,000002
+        cono 0004,02002
+        sojg 4,dcs_putchar_try_v40
+        jrst kret_neg2               ; never claim an unaccepted byte
         .endif
         jrst kret_ok
 

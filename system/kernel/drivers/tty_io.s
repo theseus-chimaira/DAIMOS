@@ -200,6 +200,7 @@ tty_read_s6rec:
         jumpe   011,tty_s6_read_bad
         jumpe   012,tty_s6_read_zero
 
+tty_s6_read_enter_v41:
         pushj   17,proc_tty_read_enter
         jumpl   1,tty_s6_read_bad
         move    010,1                   ; logical controlling tty
@@ -210,11 +211,16 @@ tty_read_s6rec:
         move    1,010
         pushj   17,proc_tty_line_ensure
         jumpe   1,tty_s6_read_bad
+        jrst    tty_s6_read_have_base_v41
 
 tty_s6_read_check:
         move    1,010
         pushj   17,proc_tty_line_base_get
-        jumpe   1,tty_s6_read_not_ready
+        ; A stopped reader may resume after the shell reset the line
+        ; buffer. Reestablish the foreground/canonical read invariant
+        ; before fetching another device byte.
+        jumpe   1,tty_s6_read_enter_v41
+tty_s6_read_have_base_v41:
         move    013,1                   ; canonical line base
         move    6,(013)
         trnn    6,0200000               ; READY

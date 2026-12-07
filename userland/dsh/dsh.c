@@ -5,30 +5,21 @@
 
 #include "dsh_init.h"
 
-struct dsh_line dsh_input_line;
+union dsh_transient_v43 dsh_transient_v43;
 static struct dsh_state dsh_main_state;
 
-static int
-dsh_getline_text(struct u_text_reader *reader)
+/* Both noninteractive stdin and SOURCE use the same transient input.
+ * Preserve EOF and I/O error, with zero denoting a complete line. */
+int
+dsh_read_line(struct u_text_reader *reader)
 {
-        kword_t record[DSH_LINE_MAX_WORDS + 1U];
-        unsigned int len;
-        unsigned int words;
-        unsigned int i;
-        int rc;
+        int n;
 
-        rc = u_text_gets6(reader, record, DSH_LINE_MAX_WORDS + 1U);
-        if (rc < 0)
-                return -1;
-        len = (unsigned int)record[0];
-        if (len > DSH_LINE_MAX_CHARS)
-                return -1;
-        dsh_line_clear(&dsh_input_line);
-        dsh_input_line.len = len;
-        words = (len + DSH_S6_CHARS_PER_WORD - 1U) /
-            DSH_S6_CHARS_PER_WORD;
-        for (i = 0U; i < words; ++i)
-                dsh_input_line.words[i] = record[i + 1U];
+        n = u_text_getpacked(reader, dsh_input_line.words,
+            DSH_LINE_MAX_WORDS);
+        if (n < 0)
+                return n;
+        dsh_input_line.len = (unsigned int)n;
         return 0;
 }
 
@@ -49,7 +40,7 @@ dsh_run_loop(struct dsh_state *st, int interactive, struct dsh_script *script)
                 if (interactive)
                         dsh_put_prompt(st, need_more);
                 rc = interactive ? dsh_getline_tty(st) :
-                    dsh_getline_text(&reader);
+                    dsh_read_line(&reader);
                 if (rc < 0)
                         break;
                 if (rc > 0) {
@@ -112,6 +103,8 @@ main(int argc, kword_t **argv, kword_t **envp)
         }
         /* The system profile may change HOME. Resolve the user profile
          * afterwards, in the resident continuation, not in DSHINIT. */
+        if (plan.interactive && dsh_interactive_enter_tty() != 0)
+                return 1;
         if (plan.login || plan.interactive)
                 dsh_interactive_begin(&dsh_main_state, plan.login,
                     plan.interactive);

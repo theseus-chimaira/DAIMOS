@@ -1,3 +1,1037 @@
+## 2026-12-07: DSH remaining-token parser cursor v79
+
+V79 private minimal on V78: parser keeps remaining tokens rather
+than position vs total; error index=total-remaining. Bounded signed
+internal extent/node counters; public types/limits unchanged.
+Parser TEXT2001->1876 (remaining only)->1865 (combined). Exact
+control parser/dispatch reproduced. Pinned window2004->1868;
+image017650 unchanged, BSS004265->004055, initial11373->11237.
+Both DOVL02 manifests validate and strip/no-strip identical.
+Deficit997 to10240. Host166867 cases/32955 parsed plus59909
+subtree/362773 negative checks, native SIMH/AAP PASS. Matched AAP
+whole-fixture2124343->2102252 instructions (-1.04%). Both full live
+minimal GCC/KCC kernel suites120/120, media CLEAN. PS logical VM
+13312->12288 (not peak proof). V79 GCC shell private, V54 accepted.
+No standard/native KCC shell/full pressure tests, install or commit.
+Report USER/DSH-PARSER-CURSOR-20261207-V79.MD in pdp10-doc.
+Evidence HOME/tmp/dsh-parser-link-v79.26_mfzxy,
+dlink-strip-dsh-v76.iiik_gun, dsh-parser-cursor-test-v79.h5Nx0i,
+dsh-parser-cursor-test-v79.CjUxvu.
+V79 checkpoint: all 20 exact DOBJ input assemblies and private C
+sources in daimos-testkit/tests/experiments/dsh-v79-replay-20261207.
+Fresh replay with current host DLINK, KCC-built libc and matched GCC
+libgcc reproduces both original SHA256 hashes with/without STRIP.
+No reliance on the original experiment scratch tree for this replay;
+matching external toolchain still required. Evidence HOME/tmp/
+dsh-v79-replay.lqxccj36, dlink-strip-dsh-v76.4awxfdiv.
+
+## 2026-12-07: DSH packed wildcard ranges v78
+
+Private V77-derived matcher on original SIXBIT pattern range/quote
+mask, signed bounded indices; no per-component buffer/mask copy.
+Append literal component directly; counted DIRREAD name avoids
+clearing path record. Remove sole unreferenced private u_s6_from_dirent
+body after resident/overlay audit. Executor5226->5214, libc/u374->339;
+recursive GLOB stack frame92->79. Initial11420->11373 (-47); BSS
+unchanged. Both overlays validate; strip/no-strip identical.
+Host12128 old/new/oracle comparisons, GCC/KCC SIMH548 each PASS.
+Matched 192-call AAP matcher fixture117077->81557 (-30.3%), both
+construct reference component once; earlier per-call copy benchmark
+superseded. Full minimal GCC/KCC kernels120/120 each, focused22/22,
+all three media CLEAN. PS13312, not peak. No standard/native KCC
+shell/full pressure qualification, install or commit.
+Report USER/DSH-GLOB-RANGE-20261207-V78.MD; evidence HOME/tmp/
+dsh-glob-link-v78.8pnpwvyn, dlink-strip-dsh-v76.m15_ybvi.
+
+## 2026-12-07: DSH unused entry audit v77 / DLINK strip v76
+
+V76 host DLINK opt-in --strip-unused removes whole unreachable
+DOBJ TEXT/DATA/BSS before layout. Entry roots, --keep-symbol and
+--keep-imports for separate overlays; relocation closure and lazy
+archive extraction, exact UUO relaxation, fold remap. Ordinary DXR
+only; native DLINK/default link unchanged. 29 real link cases PASS,
+legacy PURE/extern-expiry PASS (old LH18 fixture updated for
+existing fixed-base requirement). V74 complete overlay pair rebuild
+byte-identical with/without strip: zero modules removed, 11455 words.
+Six HELP/MAN/APROPOS GCC/KCC links each save 165 TEXT by dropping
+unused syscall modules. No full guest/regression acceptance or install.
+Report TOOLCHAIN/DLINK-STRIP-UNUSED-20261207-V76.MD in pdp10-doc.
+
+V77 audit of V74 resident and all three overlay relocations finds
+unreferenced dsh_heap_try (2), dsh_tok_kw (7), u_text_sink_flush (2),
+dsys_getcwd (2), plus eleven direct-relaxed-only syscall veneers
+(22). Private removal of these exact assembly ranges and reassembly,
+fresh folding and both overlay manifest builds validate: initial11420
+(-35 vs V74), deficit1180 to10240. No source feature changes, no full
+DSH guest or pressure tests. Not a general function-GC proof; most
+exported functions already used. Avoid new DOBJ format solely for
+this limited gain; selective library members remain useful.
+Testkit tests/experiments/daimos-dsh-unused-routines-20261207-v77.py.
+Evidence HOME/tmp/dsh-unused-routines-v77.onlo6_8w,
+dlink-strip-dsh-v76.q_p4iek0. V54 remains accepted.
+
+## 2026-12-07: shared SIXMD help library v75
+
+MAN/HELP share libhelp-v1 streaming topic selector and native
+71 TEXT renderer (zero DATA/BSS). GCC stored HELP/MAN -240/-131;
+KCC -206/-50. APROPOS unchanged. GCC/KCC SIMH/AAP scanner and
+renderer fixture PASS; no full guest or timing qualification.
+Minimal DSH unaffected. Private completion experiment archived,
+not integrated: standard image +2 GCC/+46 KCC even after native
+SIXBIT primitives; no functional qualification. Retain v44.
+Evidence HOME/tmp/dsh-libraries-v75.HfPMR0; private completion
+source in completion-native-source-v75. Report USER/
+DAIMOS-LIBHELP-20261207-V75.MD. No installation or commit.
+
+## 2026-12-07: native bounded SIXBIT integer parser v74
+
+Reusable libc u_s6_uint, 27 TEXT, DATA/BSS0, no stack frame.
+Raw SIXBIT digits, caller-supplied radix 2..10 and bounded max;
+primed ILDB pointer. Separate archive member. Private V74 on V70
+replaces duplicate octal/decimal loops while preserving limits.
+Executor TEXT5275->5226, initial11480->11455 (-25), BSS and
+parser window unchanged. Deficit1215 to10240. Fresh real libc
+archive and replayed executor identical to experimental link;
+DOVL02 pair and DXR validation PASS. Initial link mistakenly
+rebuilt two private V70 objects from production source; restored
+exact inputs, no compiler/assembler defect demonstrated.
+GCC/KCC full SIMH and curated AAP native tests PASS twice.
+96-call matched AAP wrapper fixture23014->16063 instructions
+(-30.2 percent, including setup/checks; not hardware timing).
+V71/V72 executor -13/-45, environment 0/-11, libc +63: the
+caller overhead explains the +50/+7 link deltas. Revisit API
+and duplicate preparation; preserve speed, equal speed sufficient.
+Further consumers LOGIN, DLINK, LOGDRAIN need separate checks.
+Native library integrated; DSH candidate private, V54 accepted.
+No standard profile/full DSH guest or pressure tests in V74,
+no install or commit. Report pdp10-doc/USER/
+DAIMOS-LIBC-SIXBIT-UINT-20261207-V74.MD.
+Evidence HOME/tmp/dsh-libc-uint-v74.rewKVU,
+libc-s6-uint-tests-v74.f4O964, dsh-libc-uint-speed-v74.CxDCaA.
+
+## 2026-12-07: native libc string modules v73
+
+User directs libc optimization with historical PDP-10 techniques,
+every word counts, applications remain C; preserve hotpath speed.
+TENEX STCPY./FLECS CON inspired pointer priming, ILDB/IDPB copy
+loops. Replace C string.c with separate native archive members:
+strcpy8/strncpy13/strcat11/strncat15/strchr9/strrchr10/
+strcspn14/strtok27 TEXT =107 total vs285 KCC; DATA0, BSS1
+(strtok continuation only), no routine stack frame.
+All eight actual single-symbol archive links byte-identical to
+direct single-object links. MAKE previously linked unused string
+block; now local archive, no new string symbols in map.
+GCC MAKE image023232->022745, KCC025140->024503,
+BSS001610->001607; initial -182/-286 respectively, DXR PASS.
+Full GCC/KCC SIMH string matrix PASS, GCC AAP curated PASS,
+KCC original AAP wall timeout, smaller all-alignment AAP PASS.
+8 matched AAP workloads all improve: 20184->18376 strcpy,
+22407->18476 strncpy,34245->30453 strcat,35868->30752 strncat,
+19053->17624 strchr,22712->19816 strrchr,25221->21222 strcspn,
+45281->31822 strtok. Counts include identical test setup/checks,
+not actual hardware elapsed time. All16 runs PASS.
+Six testkit links formerly dependent on string.c updated to
+actual archive; all DXR checks pass. Found pre-existing Makefile
+CC?=kcc host CC=cc default bug; fix CC=kcc, explicit override
+supported, both builds byte-identical archive. No changed compiler
+or assembler. MAKE and six updated guest runtime suites not rerun;
+core memory/allocator/format functions unchanged.
+Native libc source integrated, no install/commit. V70 DSH basis
+and V54 accepted remain; no DSH savings claimed.
+Evidence HOME/tmp/libc-strings-v73.mKxAGf,
+libc-native-strings-tests-v73.03ut8g,
+libc-strings-kcc-aap-v73.w06wVo,
+libc-string-speed-v73.E5Fnrq, libc-string-archive-v73.kR8Cya.
+Report pdp10-doc/USER/DAIMOS-LIBC-NATIVE-STRINGS-20261207-V73.MD.
+
+## 2026-12-07: raw SIXBIT range primitives v71/v72
+
+Native libc u_s6_slice TEXT41 (aligned BLT, unaligned LSHC,
+masked tail), u_s6_find TEXT22 (primed ILDB pointer). No DATA/BSS
+or C duplicate; independently extractable modules. Full GCC/KCC
+SIMH and curated AAP PASS, unused archive test PASS.
+V71 private DSH initial11530/standard13131 (+50 vs V70).
+V72 trusted range C wrappers and variable lookup use slice:
+initial11487/standard13088 (+7 vs V70). Both links/DXR checks
+PASS; no guest/runtime qualification, neither selected.
+Retain generic libc functions; V70 DSH basis unchanged.
+Evidence HOME/tmp/libc-s6-range-v71.YocYQo,
+libc-s6-range-tests-v71.72qfIk, dsh-libc-range-link-v71.fSUQbC,
+dsh-libc-range-standard-v71.9aqHoV,
+dsh-libc-range-link-v72.faYEKP, dsh-libc-range-standard-v72.limPwj.
+Report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-RANGE-20261207-V71.MD.
+
+## 2026-12-07: DSH bounded RUN and argument counters v70
+
+Private C-only V69 successor. Signed arithmetic/comparisons on
+bounded internal RUN lengths/used counts and argument arena
+counts, capacity and indices. RUN <=192 words, argv24*12 words
+maximum, metadata lengths from validated seven-bit fields.
+Public ABI and capacity limits unchanged. Native record copy
+and libc join unchanged. No compiler workaround or defect
+established. Executor object5359 control,5334 RUN,5333 plain
+record variant,5355 common reserve,5300 argv,5275 combined
+selected. DATA7/BSS15. Minimal11480/standard13081 (-84 each
+vs V69), parser window2004. Fresh V54 controls byte-identical,
+both manifests PASS. Deficit1240 to10240, savings545 vs V54.
+Native RUN differential4225 length pairs*3 modes, malformed
+metadata and seven full RUN cases all capacities PASS on SIMH.
+Independent argv/alias host1200 PASS incl forced relocation,
+erase/insert, overflow, mask and cleanup. Initial host link
+unused u_putc reference fixed by standard section GC.
+Guest120/120 each minimal kernel,139/139 standard,16/16 focused,
+10/10 wide,25/25 nested =430/430, six CLEAN disks. Fresh V69
+controls26/26 CLEAN, nested control retained25/25. Wide worker
+instructions106993->106218 (-0.72%), focused275352->273173
+(-0.79%), nested139446->138780 (-0.48%). All ten improve; no
+elapsed-time claim. BRK/SP/VM peaks unchanged vs V69: wide
+13018/11592, focused12857/11756, nested12840/12100 (reserve188),
+VM13312. Prior focused BRK+50 vs V66 unresolved. Exact startup
+no-reload PASS, parent2869/29 READ, worker2435/23.
+No full pressure, native KCC shell, terminal FG, separate malformed
+worker or DTFS/TSFS rerun. Existing READ/root/worker gates open.
+No production source, compiler/kernel, install or commit. V54
+accepted, V70 private candidate. Evidence
+HOME/tmp/dsh-run-bounds-v70.pF2R3J,
+dsh-run-bounds-link-v70.OPSw7R, dsh-run-bounds-standard-v70.c2l4ms,
+dsh-argv-bounds-test-v70.ZjhGtp, dsh-run-native-v66.cy1iCS.
+Report pdp10-doc/USER/DSH-BOUNDED-COUNTERS-20261207-V70.MD.
+
+## 2026-12-07: DSH packed path, wildcard and alias processing v69
+
+User direction: do not sacrifice hotpath performance for size.
+Apply TENEX/JOSS lessons (packed processing, classify during
+existing traversal). C-only private V66 successor: use existing
+dsh_s6_append_s6 for path suffixes; inspect counted argv for
+wildcards before materializing; classify glob components as
+copied; single-pass alias replacement with shared argv insertion.
+Dynamic lookup semantics unchanged. Native object variants5430
+control,5387 paths,5433 wildcard,5390 combined,5399 alias,
+5359 all. DATA7/BSS15. Full minimal11564 (-71 vs V66,-461 vs
+V54), standard13165 (-71), parser window2004. Deficit1324 to
+10240. Fresh V54 controls byte-identical; manifests PASS.
+Host25092 path/wildcard and1200 alias differential PASS, forced
+heap relocation, exact masks/lengths/overflow. Completed guest
+120/120 each minimal kernel,139/139 standard,16/16 focused
+repeat,10/10 wide,25/25 nested=430/430, six CLEAN disks.
+Fresh V66 controls51/51. Initial focused both14/16 because
+test SET PATH restore removed export; isolate PATH test in
+child, repeat PASS. Retain initial logs. Matched wide worker
+instructions107478->106993 (-0.45%), focused281621->275353
+(-2.23%), nested140744->139446 (-0.92%); all ten improve.
+No elapsed-time claim. Wide BRK13018/SP11592, nested BRK12840/
+SP12100/reserve188 unchanged. Focused BRK12807->12857 (+50),
+SP11758->11756, allocation cause unisolated; VM13312 unchanged.
+Exact no-reload PASS six sessions, parent2869/29 READ,
+worker2435/23. No new native KCC shell, terminal FG, separate
+malformed worker, full pressure or DTFS/TSFS tests. Existing
+READ/root/worker compatibility gates open. V54 remains accepted;
+V69 private size/performance candidate. No production source,
+new assembly, install or commit. Next: consolidate remaining
+RUN/argv paths or compact packed operands without redundant
+passes; measure alias growth at pressure and preserve speed.
+Evidence HOME/tmp/dsh-packed-path-v69.WAqgwW,
+test-v69.mYGi1B, link-v69.EYw68M, standard-v69.EmPfVU
+(all dsh-packed-path-*); report
+pdp10-doc/USER/DSH-PACKED-PATH-20261207-V69.MD.
+
+## 2026-12-07: libc SIXBIT join reference cleanup and history v67
+
+User rejects a redundant C implementation. Remove unlinked
+s6_join-v1.c; native member and API unchanged. V67 testkit
+verifies digits derived directly from inputs, padding, guards,
+exact extent and unused archive extraction. GCC/KCC each
+4624 full SIMH and595 curated AAP PASS. Fresh actual libc
+archive byte-identical to V66:
+31c90277da16540c6b559f78c93dbc4986f87f2991c95ff0009c26a3cb66c5e4.
+No changed executable code, no new DSH size claims.
+Historical local sources: ITS f036013 BALANC SIXSUF (single
+SIXBIT word, inferred length, truncation); TENEX 07760e1
+BASIC CCT./STCPY./BSLOC. (variable width, whole-word copy plus
+byte append), FLECS CATSTR/CON (7-bit); ITS SOPEN pointer
+vector concatenates logically for parsing. No exact multiword
+SIXBIT separator-join found in targeted text search; TOPS
+checkouts lack unpacked assembly. Detailed source paths in
+pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-JOIN-20261207-V66.MD.
+Evidence HOME/tmp/libc-s6-history-v67.hyJDu5 and
+libc-s6-join-tests-v67.ESB9nY. V66 DSH basis, V54 accepted,
+deficit1395 to10240 unchanged. No install or commit.
+
+## 2026-12-07: DAIMOS libc SIXBIT join and DSH C wrapper v66
+
+User direction: keep DSH in C where possible; reusable native
+word primitives belong in libc. Production libc/u.h declares
+u_s6_join, s6_join-v1.s native and independent s6_join-v1.c
+portable reference; Makefile separate archive member TEXT59
+DATA/BSS0. Raw canonical zero-padded SIXBIT inputs, one separator
+digit, caller bounds/disjoint destination; no DSH descriptor or
+RUN ABI. ABI AC1..4 and two stack arguments verified GCC/KCC.
+Both compilers4624 full SIMH and595 curated AAP cases PASS;
+unused caller linked with actual archive byte-identical to
+without archive. Archive build PASS. Private V66 based on V64
+keeps all RUN descriptor/length/record policy and path/count
+append in C, links actual libc.a member. Executor5560->5430,
+plus59 library words: minimal11706->11635, standard13307->13236
+(-71 each). V65 env-only11581, combined11534, so V66 costs
+54/101 more; selected C-oriented candidate, not an improvement
+over V65. V54 remains accepted12025; candidate saves390,
+deficit1395 to10240. Fresh V54 controls byte-identical, manifests
+PASS. Native RUN differential4225 length pairs*3 modes, invalid
+metadata and seven full RUN cases all capacities PASS. Guest
+120/120 each minimal kernel and139/139 standard =379/379,
+three CLEAN disks. PS13312 minimal/14336 standard, momentary
+not high-water. No production DSH/kernel/compiler change,
+install or commit. Wide/nested observer, full pressure,
+native KCC shell, terminal FG, DTFS/TSFS and existing root/READ/
+worker compatibility gates still open. Libc source integration
+is complete; DSH use private until production qualification.
+Evidence HOME/tmp/libc-s6-join-v66.rZrXve,
+libc-s6-join-tests-v66.oa20D4, dsh-run-native-v66.7yGIYu,
+dsh-libc-join-link-v66.PBJLXU, dsh-libc-join-standard-v66.SXTaQk;
+report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-JOIN-20261207-V66.MD.
+
+## 2026-12-07: DSH native Environment and RUN encoding v65
+
+Private V65 replaces C Environment encoder with 85 TEXT-word
+native PDP-6 word/carry encoder, and plain counted RUN record/path
+append with shared 23-word native BLT leaf. Actual input limits,
+RUN192, exact count-only/short/wide allocation policy unchanged.
+Executor5560->5284, native SIXBIT object265->373, no DATA/BSS
+growth. Fold18->22; initial11706->11534 (-172), standard13307->
+13135 (-172). Environment-only intermediate11581/13182.
+Parser window2004 unchanged. Candidate deficit1294 to10240,
+-491 vs V54. Both overlay manifests PASS.
+Native GCC SIMH4225 Environment length pairs (3847 valid,378
+reject), exact bytes/padding, guards/refusal, all67 native
+record/path lengths and short capacities PASS. Curated169
+Environment pairs and complete record/path matrix on AAP PASS.
+Actual native RUN builder differential vs V64 seven scenarios
+including exact192/193 words, max102/103 environment length,
+16 sparse exports, all valid output capacities, guards and
+null count-only PASS. Portable C implementations unchanged,
+standalone KCC shell not qualified.
+Completed candidate485/485 across nine guest suites CLEAN,
+actual-terminal five functional checks and clean HALT PASS.
+Initial V65 storage12 PASS then PC004366 root fail-stop at WAIT
+after BG CASE; V64 and V65 repeat16/16 CLEAN. Cause undiagnosed.
+V64 fresh wide10/10 CLEAN. Exact no-reload PASS, parent2869/29
+READ, workers2435/23. Wide BRK13018/SP11587, nested12840/SP12091,
+reserve197 (+15), VM13312 unchanged. Matched wide workers
+110602->105346 user instructions (-4.75 percent), not elapsed time.
+Standard PS14336 unchanged, not peak. V54 remains accepted;
+V65 private candidate. No production source, compiler/kernel,
+installation or commits. Full pressure, native KCC shell,
+DTFS/TSFS, worker compatibility and root fail-stop open;
+READ file defect not addressed.
+Evidence $HOME/tmp/dsh-env-v65.2EdonJ, dsh-env-native-v65.cvLipy,
+dsh-run-native-v65.cE9k7j, dsh-env-link-v65.F4sGch,
+dsh-env-standard-v65.OSAfs5; report
+pdp10-doc/USER/DSH-NATIVE-RUN-20261207-V65.MD.
+
+## 2026-12-07: DSH builtin dispatch consolidation v64
+
+Private V64 combines exact right-justified SIXBIT name keys (reject
+leading spaces, exact 7-char UNALIAS, ignore padding), switch
+dispatch, shared EXIT/RETURN and SET/EXPORT paths, common WAIT/FG/BG
+selector and merged operand decode. No duplicate command-name
+decode. Executor5629->5560 TEXT, DATA7/BSS15; fold24->18;
+minimal11769->11706 (-63), standard13372->13307 (-65),
+parser window2004 unchanged. Local frames43+32->60. Candidate
+deficit1466 to10240, -319 vs V54. Both overlay manifests PASS.
+Host/SIMH77009 exact name checks, full AAP wall timeout, curated
+AAP8013 PASS. No compiler defect (initial generator case-label
+error corrected). Completed candidate485/485 across nine guest
+suites CLEAN; actual-terminal five functional checks and clean
+HALT PASS. Extra builtin boundary matrix V63/V64 both36/37:
+READ from regular S6REC file fails in both; VFS READCHAR accepts
+pipe/device only, manual promises S6REC record. Keep failing
+fixture and repair separately. Both disks offline CLEAN.
+Initial V64 storage and V63 control12 PASS then PC004366 root
+fail-stop on WAIT; V64 repeat16/16. Cause undiagnosed. V63 fresh
+wide10/10 CLEAN. Exact no-reload PASS, parent2869/29 READ,
+workers2435/23. Wide BRK13018/SP11598, nested12840/SP12106
+reserve182, VM13312 unchanged. Matched wide worker user
+instructions114475->110603 (-3.38 percent), not elapsed time.
+Standard PS15360->14336 momentary, not peak. V54 remains accepted;
+V64 private candidate. No production source, compiler/kernel,
+install or commit. Native KCC shell, pressure, DTFS/TSFS and
+complete worker equivalence still open.
+Evidence $HOME/tmp/dsh-builtin-v64.R9G3nS, link-v64.lfLYaf,
+standard-v64.Z7EXuR, lookup-v64.O1ITys and lookup-v64.3FKKTz
+(all dsh-builtin-*); report
+pdp10-doc/USER/DSH-BUILTIN-DISPATCH-20261207-V64.MD.
+
+## 2026-12-07: DSH flat lexer and shared parse allocation v63
+
+Private V63 removes token index; flat packed lexer count/fill and
+sequential parser cursor. Reserve node headers by grow, move input
+right, emit into same allocation; separate output on fragmentation.
+Existing input/RUN union holds 2*16 redirect scratch words, no
+new static allocation. Exact V62 postfix/worker representation
+unchanged. Standalone parser1623->1610, SIMPLE frame31->29,
+lexer345; pinned combined2036->2001/window2039->2004; executor
+5659->5629, DATA7/BSS15. Minimal initial11769 (-65 vs V62,
+-256 vs V54), deficit1529 to10240. Standard11113372 vs13619 V54.
+Fresh V54 control DXRs match both profiles; both manifests PASS.
+Host166867 cases/32955 parsed/59909 copied subtrees/362773
+negative checks, overlapping/separate equivalence; SIMH/AAP PASS.
+Owner mock six success paths, allocation refusal and syntax cleanup;
+31-token multiline V62 calculated439 words incl allocator headers,
+V63 shared212, forced separate408, exact body196. This is isolated
+allocation cost, not process high-water. Wide BRK13105->13018,
+nested12897->12840, VM13312 unchanged; nested SP12106 reserve182
+(V62 191), wide SP11598. Workers114891->114474 instructions.
+Matched no-reload PASS, parent2869/29 READ, workers2435/23.
+Standard PS15360, not high-water. Completed guest120/120 each
+minimal kernel,139/139 standard,16/16 storage repeat,17/17
+substitution,20/20 wire,10/10 wide,25/25 nested =467/467, eight
+CLEAN disks; V62 fresh controls26/26 CLEAN. Initial V63 storage
+attempt12 PASS then WAIT HALT PC004366, both V62/V63 repeat16/16.
+Known root fail-stop site, cause undiagnosed; cannot exclude timing
+sensitivity. Keep original failed evidence and kernel gate.
+Private script.tokens opaque allocation owner, retype for production.
+V54 remains accepted. Full pressure, native KCC shell, terminal FG,
+worker equivalence, DTFS/TSFS and root fail-stop repair open.
+No production source/kernel/compiler change, install or commit.
+Evidence $HOME/tmp/dsh-flat-arena-v63.BwIhRr, tests-v63.UdJT6N,
+owner-v63.ngYAG6, link-v63.V2TMza, standard-v63.GahT0A (all
+dsh-flat-arena-*); report
+pdp10-doc/USER/DSH-FLAT-PARSE-ARENA-20261207-V63.MD.
+
+## 2026-12-07: DSH length-coded postfix execution v62
+
+Private V62 uses one trailing header per node (type5/span10/count5/
+argc5/flags9/reserved2), no links or body root header. Direct parser
+reserves original grammar node points and closes headers in postfix
+order, CASE arms recursively. Stored function span/count O(1);
+header pointers replace body-base/index executor interfaces.
+Worker -IR-V62 uses one length word plus body, EOF and bounded
+disjoint interval validator before execution. Separate parse
+allocation remains (31-token multiline reserve210 vs128 V54).
+Standalone parser TEXT1564->1623; validator/access288 (V59
+validator alone358); checker frame16->11. Executor5838->5763
+index variant->5659 pointer variant. Full pinned parser1977->2036,
+window1980->2039. Fresh V54 control byte-identical; V62 initial
+11834 (-120 vs V60, -191 vs V54), target deficit1594, initial
+rounded12288. Both manifest checks PASS.
+Final host differential165184 cases/31771 parsed, 58725 relocated
+subtrees,325509 negative checks; aggregate payload708921->230196
+not simultaneous RAM. Native GCC SIMH/AAP PASS incl maximum
+seven-arm CASE. Guest120/120 each minimal kernel,16/16 storage,
+17/17 substitution,20/20 wire/budget,10/10 wide,25/25 nested =
+328/328, seven CLEAN disks. No-reload PASS, parent2904/29 READ,
+worker2470/23. Wide BRK13105/SP11595, nested BRK12897/SP12097,
+VM13312, nested reserve191 (V60 198). Wide workers114891
+instructions vs113936 V60. No page or speed gain.
+V62 remains private experimental candidate; V54 accepted. No
+standard build, native KCC shell, actual-terminal FG, full pressure,
+DTFS/TSFS or root fail-stop rerun. Worker full compatibility gates
+remain. No production source, compiler/kernel, install or commit.
+Evidence $HOME/tmp/dsh-postfix-v62.YMaUA1, dsh-postfix-tests-v62.A6CcQm,
+dsh-postfix-link-v62.UlNHfG; report
+pdp10-doc/USER/DSH-POSTFIX-EXECUTION-20261207-V62.MD.
+
+## 2026-12-07: DSH compact worker transport and shared extents v59/v60
+
+Private V59 replaces background source emitter with versioned word
+pipe frame, EOF and bounded interval validator (358 native TEXT).
+Host 165183 cases/31770 valid, 58710 subtree checks (CASE_ARM excluded
+as standalone validator root), all truncations/bad roots; SIMH/AAP
+PASS. Guest valid/wide and nine malformed streams PASS. Initial
+11986 (-39 vs V54), but whole-list active node reservation blocks
+nested SOURCE in 13-node list +5-node file (7/8 focused probes).
+V60 restores top-level source record boundaries and shares extent
+validation for stored functions and worker slices; exact failing
+foreground test PASS. Executor TEXT5838 DATA7 BSS15, initial11954
+(-71 vs V54, -192 vs V58, -32 vs V59), standard13560; parser1977/
+window1980, startup422. Rounded initial12288. Candidate deficit1714.
+V60 120/120 each minimal kernel,139/139 standard,16/16 storage,
+17/17 substitution,19/19 wire/budget,10/10 wide,25/25 nested,
+16/16 observed storage =482/482. Nine CLEAN disks. No-reload PASS
+incl compact BG worker: parent2845/29 READ, workers2411/23.
+Wide BRK13106/SP11595, nested BRK12901/SP12090, reserve198;
+VM13312 unchanged. BG worker peak13312/SP11557.
+Separate BG SOURCE stress reproduces V42 GCC root fail-stop PC004366
+on V54 and V59; cause undiagnosed, V60 not rerun on this stress.
+V60 private candidate only; V54 remains accepted. Full stdin/
+record-limit/quoting equivalence, production integration, full
+pressure, DTFS/TSFS and native KCC shell open. No production source,
+compiler/kernel, installation or commit.
+Evidence $HOME/tmp/dsh-ir-wire-v59.4LaAbv, dsh-ir-worker-v59.sbojd4,
+dsh-ir-worker-v60.xIdYpz; report
+pdp10-doc/USER/DSH-COMPACT-WORKER-20261207-V60.MD.
+
+## 2026-12-07: DSH compact IR native size comparison v61
+
+User questions small net gain. Private object-only comparison:
+V60 executor5838 TEXT, table-driven validator5822 (-16), packed
+shape table5824 (-14), cached IF/BG links5842 (+4); DATA7/BSS15
+unchanged. No linked/semantic qualification or accepted savings.
+Evidence $HOME/tmp/dsh-ir-cost-v61.ymBR13 and
+daimos-testkit/tests/experiments/daimos-dsh-ir-cost-20261207-v61.py.
+Avoid spending disproportionate effort on the current relative-link
+encoding. Further architecture design gate in DSHTODO.MD P1.7.
+V54 remains accepted.
+
+## 2026-12-07: DSH single compact IR execution v58
+
+Private experimental integrated shell uses V57 direct emission and
+one compact representation for all execution, PIPE/BG/DEF and
+function storage. Sequential inline expansion and redirection cursor;
+no temporary unexpanded argv index, old AST evaluator, node allocator,
+clone, compaction or V56 lowering. Stored functions copy contiguous
+subtree slices with relative links and relocated root. Background
+workers still receive serialized source; no binary input or kernel ABI
+change. Fresh minimal/standard V54 controls byte-identical; independent
+V58 rebuild DXR/bundle/standard byte-identical. Executor6029->6043,
+parser1872->1977, window1875->1980, initial12025->12146 (+121,
+-648 vs V56); standard13619->13734. Rounded initial12288 unchanged.
+Private initial link window mismatch fixed by recompiling dispatcher,
+no compiler/packer defect. Guest 120/120 each minimal kernel,
+139/139 standard,17/17 substitution,16/16 IR storage/redir,
+10/10 wide,25/25 nested =447/447 candidate; V54 controls26/26.
+Nine CLEAN disks, empty queues, no independent stall/drop counters.
+No-reload PASS, startup parent2828/29 READ, workers2394/23 (+105
+words and one read). Wide BRK13064->13106, SP11595 same; nested
+BRK13016->12901, SP12088->12090, reserve200->198; VM13312 same.
+Matched wide workers112652->113507 user instructions (+855).
+Functional architecture checkpoint only, not accepted net saving.
+V54 remains accepted, deficit1785 to 10240. No production source,
+new kernel/KCC shell, separate actual-terminal FG suite, install
+or commit. Evidence $HOME/tmp/dsh-ir-integrate-v58.XQXM0i and
+dsh-ir-integrated-v58.zcYtLw; report
+pdp10-doc/USER/DSH-SINGLE-IR-EXECUTION-20261207-V58.MD.
+Next gate: validated compact worker transport, remove old source
+serializer; then transient parser allocation and net RAM comparison.
+Full pressure/DTFS/TSFS remain open.
+
+## 2026-12-07: DSH direct compact parser emission v57
+
+Private testkit experiment specializes V54 grammar allocation/
+operand output, no eight-word AST or argv index. Mixed early/late
+headers with ten-bit nonzero relative displacements modulo1024;
+copyable contiguous subtrees, independent root offset. Input
+token arena immutable, final redirs in path order, preserve sticky
+append and original diagnostics. Standalone GCC v260 parser
+TEXT1468->1564 (old diag-clear helper shared), DATA/BSS0.
+First trial1562, local SIMPLE frame44->30 vs V54 26 by direct
+substitution packing and fixed field shifts. Host differential
+165183 cases/31770 successes, 58710 independently relocated
+subtrees, payload aggregate708756->261921 (-63 percent);
+capacity/guard/source preservation PASS. Native SIMH/AAP curated
+grammar and multiline PASS. Separate parse reserve smaller in
+23253, equal93, larger306 successful nonempty cases; max saved99,
+extra83. Multiline31 tokens/194 payload, old128 vs new211
+additional reserve; retained representation315->197. Allocation
+arithmetic only, not process high-water. Separate output can
+increase transient RAM; preserve delayed redir source lifetime
+when investigating in-place reuse. V56 lowering318 prospectively
+removable, no full linked or runtime saving yet. V54 remains
+12025 initial/13312 VM, target10240, deficit1785. No production
+shell change, direct V57 execution, worker protocol, KCC-shell
+or full guest matrix; no compiler defect, install or commit.
+Evidence $HOME/tmp/dsh-ir-parser-v57.H0C4pd and
+dsh-ir-parser-tests-v57.iSNJ0M; report
+pdp10-doc/USER/DSH-DIRECT-IR-PARSER-20261207-V57.MD.
+Next gate DSHTODO.MD P1.7: consume inline records directly,
+evaluate allocation lifetime and replace old executor/storage.
+
+## 2026-12-07: DSH 10 KW target and direct IR execution v56
+
+User sets <=10240 initial words for chained minimal DSH including
+stack/load origin. V54 accepted 12025, deficit1785; keep 11K as
+intermediate milestone, preserve existing language/resource limits.
+V56 private transitional shell lowers supported parsed trees to
+V55 IR, frees AST/tokens, executes compact control flow with real
+expansion/builtin/RUN via temporary SIMPLE node view. PIPE/BG/DEF
+trees and stored functions retain old path. No binary input.
+Fresh V54 control DXR byte-identical. Direct control-flow span
+293 vs319 words; adapter69, trusted lowering318, predicate21.
+Dual-path linked increase769: executor6029->6798, initial12794,
+rounded floor13312. Both overlay verifications PASS. 120/120
+each minimal KCC/GCC kernel, substitution17/17, wide10/10,
+nested25/25 =292/292 experiment + V54 wide10/10. Six CLEAN
+disks, exact startup-only I/O 2723/2289 words, 28/22 reads.
+Wide BRK14260 (948 above floor vs776), VM14336; nested BRK14004,
+SP13207 (105 reserve vs200). Wide normalized SP +30, nested
++95. Two wide worker instruction sum112653->114345 (+1692).
+No net saving; do not retain transitional duplication. V54
+remains accepted. No production code change, standard/KCC-shell
+qualification, full IR semantics, installation or commit.
+Evidence $HOME/tmp/dsh-ir-execution-v56.XnzPx0; report
+pdp10-doc/USER/DSH-COMPACT-IR-EXECUTION-20261207-V56.MD.
+Next work in DSHTODO.MD P1.7: evaluate direct parser emission
+with relocatable subtree offsets, direct inline command operand
+consumption, then functions and validated worker transport.
+Conventional optimizations remain queued after the architecture.
+
+## 2026-12-07: DSH compact position-independent IR experiment v55
+
+V54 remains accepted. User asked to investigate larger restructuring
+without materially changing shell functionality. Exact reassembled
+V54 executor DOBJ matches; source emitter contiguous span 614 words,
+function clone 135, record compaction 76 (825 combined), structural
+evaluator and status boundary 170. Private testkit compact tree
+instruction stream uses one header word/node, relative ten-bit
+child offsets, inline actual-length records, no pointer index.
+Host and native GCC SIMH/AAP fixtures: 29 actual parsed bodies,
+107 nodes, 1198 old reachable payload words ->371 incl length headers,
+69.03 percent aggregate reduction; not simultaneous VM demand.
+Count/fill, record/child equivalence, truncations, guards, malformed
+header/offset controls PASS. Native standalone codec TEXT513,
+DATA/BSS0, two byte-identical DOBJ builds. Gross 825-513=312 if
+all three old spans removed, not an integrated saving. No direct
+execution, worker transport, full contextual validation, native
+shell matrix or high-water measurement. No production source,
+compiler/kernel, installation or commit change. V54 remains
+12025 initial, 13312 measured VM. Evidence
+$HOME/tmp/dsh-ir-study-v55.rkT3Ca and dsh-ir-tests-v55.INZj8y;
+pdp10-doc/USER/DSH-COMPACT-IR-EXPERIMENT-20261207-V55.MD.
+Implementation gate in DSHTODO.MD P1.7.
+
+## 2026-12-07: DSH AST operand traversal v54
+
+Four-word trials retain three full pointer words with packed
+scalar fields or a typed child/redirect union. Normalized initial
+deltas +94/+75/+76 vs V53 (same three spare parser words);
+maximum payload saving 96 with 16 active +8 stored nodes.
+Rejected: permanent growth for ordinary small commands, no
+established runtime page saving. Build/link evidence only.
+Accepted eight-word operand array preserves stride/sentinel and
+shares clone traversal, destination pointer and argument count.
+Executor TEXT 6058->6029, parser TEXT 1873->1872, window
+1876->1875. Initial minimal 12055->12025, standard-111
+13649->13619. Local clone frame 11->13; nested peak unchanged.
+Renewed V50/V54 parser differential 156186 cases/83860 parsed
+(field spellings adapted only), V52 expansion 126016, AST clone
+IF three-child preorder/redirection/ownership and all related
+host tests PASS. Native AST host/SIMH/AAP PASS. Guest 120/120
+each minimal, 139/139 standard, wide 10/10, nested 25/25:
+414/414 candidate plus V53 wide 10/10. Six CLEAN disks, matching
+TX totals and empty queues; no independent stall/drop counters.
+No-reload PASS, parent/worker startup 2723/2289 words, 28/22 reads.
+Wide BRK 13064/SP11595, nested BRK13016/SP12088, VM13312 and
+200 stack reserve unchanged. Fresh wide worker instruction sum
+112666->112652 (-14). No meaningful timing/page gain.
+Corrected earlier parser reporting: manifest size vs entry offset;
+V50/V51/V53 actual TEXT 1977/1893/1873, three spare words each,
+not 59; no overlay BSS. Initial/VM/load measurements unaffected.
+13K is measured, not maximum: 64 max-length variable allocations
+alone require 1536 words incl headers before fragmentation.
+V54 accepted; no new compiler defect, full KCC-shell or kernel
+build, install or commit. Separate FG/substitution not rerun.
+Full pressure/DTFS/TSFS remain open. Evidence
+$HOME/tmp/dsh-ast-layout-v54.j0M6r4; see
+pdp10-doc/USER/DSH-AST-OPERANDS-20261207-V54.MD and DSHTODO.MD.
+
+## 2026-12-07: DSH direct record expansion and sparse masks v53
+
+Borrow packed input for argv/FOR/CASE expansion and masked source
+emission; decode only four sparse mask lanes. Remove unused full
+token unpack. Capture copies bounded unmasked command record and
+strips header type before RUN. Parser joins substitution parts with
+V52 packed append. Executor TEXT 6115->6058, env 372->368, native
+SIXBIT 285->265. Linked resident -80, parser 1893->1873 and window
+1896->1876 (3 spare; manifest size correction V54). Minimal initial 12155->12055, standard-111
+13749->13649, both -100 words. Local argv frame 84->64, expansion
+11->15. Exact host V52/V53 expansion 126016 comparisons including
+failure prefixes and quote bits. Renewed V50/V53 parser 156186
+cases/83860 parsed; 1040 record-mask cases host/SIMH/AAP PASS.
+All related host tests PASS. Guest 120/120 each minimal, 139/139
+standard, wide 10/10, nested 25/25, substitution 17/17: 431/431
+candidates plus V52 wide 10/10. Seven CLEAN disks, identical TX
+totals and empty queues; recorded logs do not expose independent
+stall/drop counters. No-reload PASS, parent/worker startup
+2724/2290 words, 28/22 reads. Wide BRK 13064, SP 11600->11595;
+nested BRK 13016, SP 12088; VM 13312 and 200 reserve unchanged.
+Wide worker instructions 113374->112667 (-707, 0.62 percent).
+V53 accepted; no new compiler defect, kernel build, fresh native
+KCC mask-only or full KCC-shell test, install or commit. Full
+pressure/DTFS/TSFS remain open. Evidence
+$HOME/tmp/dsh-record-expand-v53.0hqdcw; see
+pdp10-doc/USER/DSH-RECORD-EXPANSION-20261207-V53.MD and DSHTODO.MD.
+
+## 2026-12-07: DSH direct packed SIXBIT append v52
+
+One native leaf for fixed/count-prefixed SIXBIT append (ILDB/IDPB),
+bounded length and exact fitting-prefix overflow, shared record getter.
+Use in environment/positional expansion, capture output, pipeline
+label and background source emission; avoid fixed scratch for
+substitution and literal redirection serialization. Executor TEXT
+6199->6115, env 454->372, native SIXBIT 244->285; linked -125 words,
+BSS/window unchanged. Minimal initial 12280->12155, standard-111
+13874->13749. Local capture frame 48->40, simple emitter 17->4.
+Native GCC/KCC callers and portable host: 4355 length pairs per
+append entry, metadata/dirty padding/guards/truncation PASS.
+Host expansion, RUN, grammar/emitter, AST/function and job tests
+PASS. Guest 120/120 each minimal, 139/139 standard, 10/10 wide,
+25/25 nested, 17/17 focused substitution: 431/431 candidates.
+V51 controls 10/10 wide and 17/17 substitution. All eight disks
+CLEAN, zero DCS stalls/drops, no-reload PASS. Wide BRK 13064,
+nested 13016, VM 13312, SP reserve 200 unchanged. Wide two-worker
+user instruction sum 124401->113374 (-11027, 8.86 percent).
+Parent/worker startup loads 2744/2310 words, 28/22 reads.
+V52 accepted incremental shell. No new compiler defect, kernel
+build, fresh KCC-shell build, installation or commit.
+12K runtime/full pressure and tape integration remain open.
+Evidence $HOME/tmp/dsh-packed-append-v52.MCW4YT; see
+pdp10-doc/USER/DSH-PACKED-APPEND-20261207-V52.MD and DSHTODO.MD.
+
+## 2026-12-07: DSH smaller pinned parser window v51
+
+Common lexer operator classifier and bounded line getter; shared
+parser node allocation/link path, one keyword lookup in AND/OR test,
+skip empty stop-set lookup. Parser 1977->1893, window 1980->1896,
+primary bundle 2394->2310; no resident image-size change. Minimal
+initial 12364->12280 (8 below 12K), standard-111 13958->13874.
+Rounded initial VM 13312->12288. Host exact V50/V51 differential:
+156186 cases, 83860 parsed; identical lexer records, AST and error
+diagnostics, including capacity limits. Grammar, AST, RUN/expansion
+and job-control host tests PASS. 120/120 each minimal, 139/139
+standard, wide 10/10, nested 25/25 = 414/414 candidate probes;
+10/10 V50 wide control. Six CLEAN disks, no stalls/drops, exact
+no-reload PASS. Wide BRK 14088->13064, nested 14040->13016,
+VM peak 14336->13312, SP reserve unchanged at 200 words.
+Matched two-worker user instructions 131449->124401 (-7048).
+Startup parent 2744 words/28 READ, workers 2310/22. V51 accepted;
+12K initial gate met, 12K runtime and full pressure still open.
+No new compiler defect, kernel build, fresh KCC-shell build,
+installation or commit. V50 focused FG/actual DCS suites not
+separately rerun. Evidence $HOME/tmp/dsh-parser-v51.RAVx8q;
+pdp10-doc/USER/DSH-PARSER-WINDOW-20261207-V51.MD.
+Open DSH tasks in DSHTODO.MD.
+
+## 2026-12-07: DSH shared job-control TTY paths v50
+
+Common TTY give/take/mode helpers, suffix-aware numeric parser and
+unified job eligibility scan. Pipeline stage vector 24->8 (16-node
+AST implies at most 8 stages), local frame 56->40. Validate launch PID
+after success; prior uninitialized warning resolved. Fix RAW restoration
+after partial pipeline launch failure and refused FG CONT. V49 real DCS
+control reproduces shell exit to LOGIN after partial pipeline + Ctrl-C;
+private control timed out and left its cloned disk DIRTY. V50 host
+failed-CONT sequence and all three real DCS suites PASS.
+Executor TEXT 6253->6199, DATA/BSS unchanged. Initial minimal/standard
+12421->12364 / 14015->13958 (-57); first trial 12375. Full 120/120 each
+minimal and 139/139 standard; wide 10/10, nested 25/25, real terminal
+6/6 each three profiles, FG 18/18 each minimal and 25/25 standard:
+493/493 candidate probes plus 10/10 V49 wide control. All 12 successful
+guest sessions CLEAN, no DCS stalls/drops, exact no-reload PASS.
+Wide BRK/SP 14088/12624, nested 14040/13112, VM 14336 unchanged;
+200 words stack reserve. No new compiler defect, kernel build, install
+or commit. V50 accepted. See DSHTODO.MD and
+pdp10-doc/USER/DSH-JOB-TTY-PATHS-20261207-V50.MD.
+Evidence $HOME/tmp/dsh-job-paths-v50.HJZgTh.
+
+## 2026-12-07: DSH counted worker RUN / active argv indices v49
+
+One counted argv path for external commands and both private workers;
+fixed packed literals, substitution command/output buffer reused,
+native record copy, live argv prefix initialization and bounded signed
+word-count arithmetic. Three minimal trials 12431 (extra normal
+path frame), 12443, final 12421. Executor TEXT 6290->6253, DATA +4,
+BSS unchanged; minimal/standard-111 initial -33, 12421/14015.
+Local substitution/group frames 100->48/54->24, shared helper +8.
+Host RUN all 4225 pairs per profile, exact worker blocks, expansion
+with poisoned inactive slots, AST/function and group/FD tests PASS.
+120/120 each minimal, 139/139 standard, 10/10 wide, 25/25 nested:
+414/414 candidate probes; separate 10/10 V46 wide control. All CLEAN,
+no DCS stalls/drops, exact no-reload PASS. Wide BRK 14088/VM 14336
+unchanged, parent SP 12625->12624; nested BRK 14040/VM 14336 unchanged,
+SP 13118->13112 (200 words reserve). Matched wide worker user
+instruction sum 132493->131452 (-1041), not whole-system timing.
+V49 accepted incremental shell; no new compiler defect, kernel build,
+install or commit. See DSHTODO.MD for remaining work and
+pdp10-doc/USER/DSH-COUNTED-WORKER-RUN-20261207-V49.MD.
+Evidence $HOME/tmp/dsh-worker-run-v49.rSuDDB.
+
+## 2026-12-07: DSH documentation consolidation v48
+
+DSHTODO.MD is the single active DSH implementation, optimization,
+feature and qualification backlog. Documentation audit covered
+tracked and nonignored text documents in DAIMOS, pdp10-doc and
+daimos-testkit, plus adjacent toolchain documentation. Moved pending
+DSH tasks out of design, research, versioned reports and secondary
+TODOs. Corrected obsolete current-state descriptions in DSH.MD,
+DSH_DESIGN.MD, DSH.SIXMD and SIXMD/TTY/self-hosting documentation.
+Current function-before-builtin lookup and function-name $0 are
+distinguished from the frozen contract without changing semantics.
+Dated measurements, failed-run evidence and shared kernel/toolchain
+acceptance retained. V46 remains the accepted DSH baseline; V47 is
+experimental. Documentation-only changes; SIXMD validation and
+git diff --check PASS. No build, install or commit.
+
+## 2026-12-07: DSH resident literal pooling audit v47
+
+Private DAS pool-boundary audit, all 15 resident DOBJ files match
+V46 byte for byte. 113 scalar literals, 87 absolute, 26 duplicate
+words with direct read-only references. Separate string audit finds
+only 3 duplicate words and no additional aligned suffixes. Existing
+DLINK accepts exact corpus-specific scalar folds, verified three
+resident links and both overlay bundles. Experimental minimal 12428
+initial (-26 vs V46), 140 above 12K; BSS unchanged. Testkit audit
+recheck reproduces plan, eight negative controls PASS. 120/120 KCC
+and GCC minimal, 10/10 wide, 25/25 nested = 275/275 candidate probes;
+10/10 V46 wide control. All CLEAN, no DCS stalls/drops, exact no-reload
+PASS. BRK wide 14088, nested 14040, VM 14336, SP unchanged. Keep V46
+as accepted baseline (12454 initial); V47 experimental only, no
+general provenance/immutability support in DOBJ1, no page gain.
+No standard V47 qualification, install or commit. At same dynamic
+demand 776 words above rounded floor, 12K initial projects to 13K
+runtime; 11K initial would fit this observed workload into 12K runtime.
+Full pressure remains open. See pdp10-doc/USER/DSH-LITERAL-AUDIT-20261207-V47.MD;
+evidence $HOME/tmp/dsh-literal-audit-v47.cdBOSB.
+
+## 2026-12-07: DSH exact-length function names and native equality v46
+
+Four descriptors 16->3 words, counted name in the existing AST
+allocation, null body indicates free, preorder root always zero.
+Shared native full-word SIXBIT comparison ignores unused padding;
+portable typed C comparison retained. -52 BSS/-12 image, chained
+minimal 12454 initial (166 above 12K), standard-111 14048. Host and
+native equality fixtures PASS all lengths and 12480 bit mutations
+per entry, GCC/KCC native callers. Host function ownership/refusal/
+replacement and RUN/expansion/cleanup PASS. 414/414 candidate guest
+probes; 10/10 V45 wide control, all CLEAN, no DCS stalls/drops.
+Matched wide BRK 14088, VM 14336, SP 12625 unchanged. Nested BRK
+14040 (+2 name words), VM 14336 and SP 13118 unchanged. Exact v34
+no-reload oracle PASS all three observed runs. Full pressure,
+DTFS/TSFS, standard optional overlay and remaining live job-control
+were not qualified in V46. No new compiler defect, install or commit.
+Evidence $HOME/tmp/dsh-function-store-v46.QiI63t; see
+pdp10-doc/USER/DSH-FUNCTION-STORE-20261207-V46.MD.
+
+## 2026-12-07: DSH native one-word variable descriptors v45
+
+Native LH occupancy/export, reserved 2 bits, value/name lengths 7+7;
+RH 18-bit payload pointer. All 64 slots retained. Zero is free;
+replacement allocation before retirement, no new heap. -64 BSS and
+-4 linked image words, native variable TEXT 262->256. Chained minimal
+12518 initial (230 above 12K), standard-111 14112. Two packed builtin
+trials rejected (-11 with padding sensitivity, +7 exact); suspected
+GCC shift issue explained by MULI AC pair, no compiler defect here.
+Native variable fixture both KCC/GCC PASS, all 64 slots and lengths,
+export/refusal/reuse/free. Host RUN 4225 pairs both profiles PASS.
+V45 live 120/120 KCC and GCC minimal, 139/139 standard-111, 10/10
+wide and 25/25 nested: 414 candidate probes, V44 wide control 10/10.
+All CLEAN, no DCS stalls/drops. Matched wide V44/V45 BRK 14088,
+VM 14336, SP 12625; nested V45 BRK 14038, SP 13118, VM 14336.
+V32 observer and v34 exact oracle renew no-reload proof for all
+three observed runs: parent 2828 words once, worker 2394 each.
+Full pressure/DTFS/TSFS, standard optional overlay and remaining
+job-control gates open. No install or commit. Evidence
+$HOME/tmp/dsh-packed-tables-v45.DQi3jf; documentation
+pdp10-doc/USER/DSH-VARIABLE-DESCRIPTORS-20261207-V45.MD.
+
+## 2026-12-07: DSH shared scratch and direct gated completion v43/v44
+
+V43 shares dead input line and short RUN block, -31 BSS, no TEXT
+growth: chained minimal initial 12586 (298 above 12K), monolithic
+12569. V43 120/120 language+input, 10/10 wide RUN, 25/25 nested;
+matched V42/V43 wide BRK 14088, VM 14336, SP 12625 unchanged.
+Nested BRK 14038, SP 13118, VM 14336. Current observer lacks overlay
+I/O events; V43 no-reload oracle not renewed. Host multi-job default
+BG recency with reused slots PASS, live case still open.
+V44 removes DSHCOMP child, source, manual and image entry. Direct
+packed completion, no new heap or BSS; command index, code and build
+dependency gated by DSH_ENABLE_COMPLETION. Minimal DXR and bundle
+byte-identical to V43; fresh minimal image has no completion index
+or object. Shared scratch now applies to standard too. Standard-111
+initial 14180 (+182 vs V42), still 15360 at PS; avoids 4096-word
+temporary helper VM. Host 21 completion cases and empty disabled
+object PASS. Fresh standard GCC v260 139/139 incl 115 language and
+12 new TAB tests, CLEAN, zero DCS stalls/drops. Separate instruction
+observer: 24/24 focused probes, 10 completion calls, 149 filesystem/
+terminal UUOs, zero RUN/WAIT/PIPE/process-control/BRK, max 61 extra
+stack words. Test runner now
+distinguishes completion redraw from execution prompt. Standard
+completion still monolithic; pinned optional standard overlay and
+pressure/no-reload qualification open. No install or commit.
+See pdp10-doc/USER/DSH-DIRECT-COMPLETION-20261207-V44.MD.
+
+## 2026-12-07: DSH full conformance and real terminal job control v41/v42
+
+V41 115/115 language probes on KCC/GCC minimal and GCC standard-111
+(120/120, 120/120, 127/127), all D6FS CLEAN and zero DCS stalls/drops.
+Standard-101 passes 115 language cases; inapplicable history test fails.
+Two actual terminal defects reproduced on both systems: stopped CAT
+resumes without its canonical line extent; first FG of background HEAD
+inherits RAW. V42 bulk reader revalidates/allocates absent line, canonical
+input re-ensures missing line after blocked read, FG uses COOKED only
+when no saved mode exists. KCORE +3 words, TTY TEXT +1, no BSS change.
+Minimal initial 12617 and standard-111 13998 unchanged; same DSHOVL02.
+V42 fresh full conformance again 120/120, 120/120, 127/127. Both minimal
+FG helper runs 18/18. Actual Ctrl-C/Ctrl-Z/FG and most-recent default FG
+pass on both minimal and standard; all successful media CLEAN and no
+stalls/drops. PS logical sizes 14336/15360, not peak. Separate multi-job
+default BG, externally stopped device-blocked read, full pressure,
+DTFS/TSFS, deployment and remaining K01/GCC gates open. No install or
+commit. Evidence $HOME/tmp/dsh-conformance-v41.QDJhAs; documentation
+pdp10-doc/USER/DSH-CONFORMANCE-JOB-CONTROL-20261207-V42.MD.
+
+## 2026-12-07: DCS TX readiness correction / DSH v40
+
+Old V39 driver: 739/1858 HELP characters, 1154 TX stalls despite
+substring PASS. PDP6 dcs_putchar now tests existing SIMH v79 TX-ready
+bit, serializes select/test/send under PI6-only exclusion, restores
+PI6 on each attempt and returns -2 on bounded timeout. Paired SIMH
+model advertises ready on disconnected/unconfigured valid lines,
+preserving previous output-to-void behavior. Connected lines require
+actual TMXR capacity/timing. KA10 unchanged. DCS TEXT +12, BSS and
+KCORE unchanged. Private matched KCC/GCC v260 96K HELP tests 10/10
+each, exact 1858/1858, zero stalls/drops, CLEAN. Native disconnected,
+invalid, PI-state and old-model timeout controls PASS. Extended
+pipeline 16/16 PASS, zero stalls/drops, CLEAN. No install or commit;
+physical Type 630 and complete multiline contention unqualified.
+Full 115-case conformance and job control still open. Evidence
+$HOME/tmp/dsh-dcs-tx-v40.uOqyCx; fixed simulator simh-fixed/pdp6.
+Docs: pdp10-doc/KERNEL/DCS-TX-READY-20261207-V40.MD.
+
+## 2026-12-07: MM free PI6-only correction / DSH acceptance v39
+
+Fresh 96K source builds reproduce v38 HALT 004545 (control KCORE
+DXR identical to historical fixture). mm_free now masks PI6 only;
+exact saved PI6 restoration, no global gate change, same typed
+owner/pin proof and deletion. MM and folded KCORE TEXT -1 word,
+no DATA/BSS growth. Native eight scenarios and three negative
+mutants PASS; real pinned TTY/PIPE release/retry PASS. KCC guest
+17/17 and extended 16/16 incl. eight stages and failed-launch reap;
+private GCC v260 system 17/17 PASS. All three D6FS CLEAN.
+115-case suite 20/115 PASS then HELP DAS direct DCS output timeout.
+File-output diagnostic PASS on both compilers, direct GCC output
+missing SOURCE FILE. DCS TX readiness is not checked by driver;
+queue-stall cause and flow-control correction open. No DSH size
+change. Two stale native fixtures repaired; K01 full matrix still
+blocked by v1688 and v1704 pre-existing injection anchors. No
+installation or commit. See pdp10-doc/KERNEL/
+MM-FREE-PI6-DSH-20261207-V39.MD.
+
+## 2026-12-07: DSH pipeline MM/PI diagnosis v38
+
+Installed GCC aggregate regression still FAIL (2) on SIMH/AAP;
+private v260 r4 both PASS. Fresh v37 minimal chained DSH DXR and
+DSHOVL02 bit-identical to v248; both windows verified. Five fresh
+96K historical-kernel repacks each seven probes PASS then pipeline
+root HALT 004545. Device trace proves DSK READ DRL 000020 after
+572-unit global PI exclusion; error-leaf breakpoint history locates
+mm_free -> linear mm_find_base -> mm_delete (20 extents, index 17,
+two moved records), while another process has active disk I/O.
+DSK event -1, return -5, D6FS block 0753, selected-root fail-stop.
+Earlier exit handoff restores PI correctly; this is MM exclusion.
+Testkit history/debug wrapper added; failing media/traces retained.
+No kernel or DSH code change, install or commit. V38 did not
+qualify a fresh full-GCC boot; V39/V40 cover the subsequent repairs. Docs:
+pdp10-doc/USER/DSH-PIPELINE-MM-PI-20261207-V38.MD.
+
+## 2026-12-07: DSH bounded RUN scratch v37
+
+V36 actual p10fold -m1/-m2 both save 25 TEXT words; no threshold gain.
+V37 GCC v248 RUN scratch 192->48 words, single-pass short requests,
+exact temporary wide allocation, original 192 max. Initial mono
+12600, chained 12617, standard 13998 (-40 each). Matched wide v36/v37
+10/10 each CLEAN, BRK 14088 and VM 14336 both; SP 12624/12625.
+V37 extended 25/25 CLEAN, BRK 14038, VM 14336, SP 13118 (830 words).
+Startup-only trace checker PASS both suites; 78 v37 successful probes
+plus 10 v36 controls. Host 4225 RUN pairs, exact limit/guard/refusal/
+cleanup, startup/AST/expansion/contracts PASS. No compiler fault.
+48 threshold provisional, wider heap pressure and literal pooling
+open; no install or commit. Docs: pdp10-doc/USER/
+DSH-RUN-SCRATCH-20261207-V37.MD.
+
+## 2026-12-07: DSH scope arena v35 rejected / shared reader v36
+
+V35 joined token/AST allocation trial: initial 12773 (+76), BRK
+14023 vs v34 14038 (-15), peak 14336 unchanged, SP 13110 vs 13107.
+25/25 twice CLEAN, instrumented startup-only overlay checker PASS.
+Rejected net code cost; source/test saved HOME/tmp/dsh-scope-arena-v35.kRUxli.
+V36 reader-only shares direct packed stdin/SOURCE input, removes copy;
+GCC v248 initial mono 12640, chained 12657, standard 14038 (-40 each).
+25/25 nested session + 12/12 reader paths, CLEAN; host 22 startup/input
+and compact AST PASS. No fresh v36 instrumented peak/overlay trace,
+PS sample 14336. No new compiler defect, install or commit.
+No tape motion requirement.
+Docs: pdp10-doc/USER/DSH-SCOPE-ARENA-READER-20261207-V36.MD.
+
+## 2026-12-07: DSH typed AST v33 / nested SOURCE stack repair v34
+
+GCC v248 eight-word nodes share IF extra/SIMPLE flags. Six-word trial
+12960 rejected; v33 initial 12692 (-63 vs v32), parser 1977, window
+1980, primary 2394. Matched 33-probe v32/v33 VM peak 14336 both,
+BRK 14059->14040, SP 12805 both. AST 23/23, 493 parser cases each
+host/SIMH/AAP PASS. Suspected MULI pair bug disproved by isolated
+v248/v258 native tests. New nested SOURCE/function/FOR test fails
+v32 and v33 with SP 13329 beyond 13312. V34 direct counted SOURCE
+and shared line buffer reduce reader frame 58->26; initial mono
+12680, chained 12697, standard 14078. Extended 25/25 twice, expansion
+33/33, all CLEAN. Instrumented extended parent BRK 14038, peak VM
+14336, SP 13107 (819 words used, 205 reserve). Automatic trace check:
+parent one startup (2828 words), 3 workers one each (2394 words),
+no later reload. No BRK/stack/low-FD errors. Host regression PASS.
+No physical tape measurement required. Worst-case/full pipeline/full-GCC,
+standard optional state and DTFS/TSFS integration open. No install/commit.
+Docs: pdp10-doc/USER/DSH-TYPED-AST-20261207-V33.MD and
+DSH-SOURCE-STACK-20261207-V34.MD.
+
+## 2026-12-07: DSH overlay acceptance scope clarified
+
+User explicitly excludes actual/simulated tape movement measurements
+from DSH acceptance. Prove no overlay loads in an already started
+interactive process during normal operation (including loops/functions/
+SOURCE); separately account for one-time startup in new workers.
+V32 matched trace already supports this for the expansion workload.
+The acceptance requirements are consolidated in DSHTODO.MD.
+
+## 2026-12-07: DSH chained sequential overlay bundle v32
+
+Opt-in GCC v248 minimal DSH_DYNAMIC_INTERACTIVE=2 chains two verified
+DOVL02 segments on one descriptor, exact optional capacity 426 (was 512).
+V31 rebuilt byte-identical. V32 initial 12755 (+75), rounded 13312;
+matched parent BRK 14145 -> 14059, ordinary heap 321 both, peak VM
+14336 both, SP 12805 both. Instrumented parent OPEN/SEEK/READ/CLOSE
+2/4/29/2 -> 1/2/29/1, read 2867 words both. Four script workers each
+1/2/23/1 and 2433 returned words; no optional load. Host chained and
+non-chain loader/DSH regressions PASS. DCS 99/99 across three runs,
+all CLEAN, no BRK/stack/low-FD reports. No new compiler fault.
+No physical tape, standard optional state, full-GCC/pipeline/worst-case
+proof or packaging/install/commit. Both variants retained. Docs:
+pdp10-doc/USER/DSH-CHAINED-OVERLAYS-20261207-V32.MD.
+
+## 2026-12-07: DSH conditional pinned interactive overlay v31
+
+Shared DAS packer supports explicit dynamic post-EXEC BRK window and
+named manifest, unchanged DOVL02. Two staged link/verify pairs and
+seven negatives PASS, static v30 pair and fresh static build PASS.
+Opt-in GCC v248 minimal DSH_DYNAMIC_INTERACTIVE=1: resident initial
+12680 (-248 vs v30), rounded 13312, separate DSHINT31 payload 426,
+capacity 512. Reserve before env import only login/interactive; load
+once after parser, publish after verification/close. Matched 33-probe
+v30/v31 parent VM 14336 both, BRK 13633/14145 (321 ordinary heap each),
+worker BRK 73/73/73/210 each, no reservation. Parent SP 12805 both.
+V31 79/79 final probes, v30 33/33, D6FS CLEAN; remove optional file,
+-C/substitution/file script work, new interactive fails status 2,
+parent continues. Initial probe syntax corrected; no compiler fault.
+No standard optional state, I/O trace/tape/physical/worst-case proof,
+boot packaging, install or commit. See pdp10-doc/USER/
+DSH-DYNAMIC-INTERACTIVE-20261207-V31.MD and TOOLCHAIN/
+DAS-DYNAMIC-WINDOW-20261207-V31.MD.
+
+## 2026-12-07: DSH native records v28 qualified / interactive startup v30
+
+V28 native record pack/unpack/count/copy saves 61 initial words;
+final host/SIMH/AAP record matrix PASS, matched 33/33 v27/v28 DCS
+both peak VM 14336, exact BRK 13633 (floor 13312, heap 321), CLEAN.
+V29 extracts interactive/session module; script-only measurement saves
+389/1636 initial words minimal/standard (not runtime). Devspace restored.
+V30 splits allocation-free mode classification and environment import;
+INIT active-ID repeat call requires no reload, RAW only after successful
+mandatory loads. GCC v248 initial mono 12737, overlay 12928, standard
+14135. Both v29/v30 33/33 DCS PASS, CLEAN, PS 14336; no fresh peak.
+Host startup 17, editor/history/contracts PASS. V30 did not
+implement the optional pinned post-BRK window (implemented in V31).
+No new compiler fault, install or commit. Docs:
+pdp10-doc/USER/DSH-NATIVE-RECORDS-20261207-V28.MD and
+pdp10-doc/USER/DSH-INTERACTIVE-SPLIT-20261207-V30.MD.
+
 ## 2026-12-07: PDP-6 GCC indexed mask semantic ledger v255
 
 17 bounded register/index-mask word-equivalence reviews closed:

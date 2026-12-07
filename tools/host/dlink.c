@@ -30,6 +30,7 @@ struct link_object {
     unsigned long kept_text_words;
     unsigned long *text_map;
     unsigned char *text_keep;
+    int gc_state; /* 0 unmarked, 1 queued, 2 scanned */
 };
 
 struct fold_rule {
@@ -826,6 +827,8 @@ static int check_undefined(struct linker *l)
     }
     return 0;
 }
+
+#include "dlink-strip-v1.inc"
 
 static int layout(struct linker *l, unsigned long *text_words,
                   unsigned long *data_words, unsigned long *bss_words)
@@ -1721,7 +1724,7 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
                     "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
 
@@ -1735,6 +1738,11 @@ int main(int argc, char **argv)
     const char *mres_symbol;
     const char *fold_plan;
     const char *mres_exports[32];
+    const char *keep_symbols[256];
+    const char *keep_imports[32];
+    int import_count = 0;
+    int keep_count = 0;
+    int strip_unused = 0;
     int abs_map_count;
     int mres_export_count;
     int i;
@@ -1805,6 +1813,23 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[first], "--daimos-uuo-relax") == 0) {
             l.daimos_uuo_relax = 1;
             first++;
+        } else if (strcmp(argv[first], "--strip-unused") == 0) {
+            strip_unused = 1;
+            first++;
+        } else if (strcmp(argv[first], "--keep-symbol") == 0 &&
+                   first + 1 < argc) {
+            if (keep_count >= 256 || !argv[first + 1][0]) {
+                usage(); return 1;
+            }
+            keep_symbols[keep_count++] = argv[first + 1];
+            first += 2;
+        } else if (strcmp(argv[first], "--keep-imports") == 0 &&
+                   first + 1 < argc) {
+            if (import_count >= 32 || !argv[first + 1][0]) {
+                usage(); return 1;
+            }
+            keep_imports[import_count++] = argv[first + 1];
+            first += 2;
         } else if (strcmp(argv[first], "--fold-plan") == 0 &&
                    first + 1 < argc) {
             fold_plan = argv[first + 1];
@@ -1851,6 +1876,12 @@ int main(int argc, char **argv)
         (xip_mode && (purity_request != PURITY_PURE || rt_required ||
                       mres_out != NULL || mres_symbol != NULL ||
                       mres_export_count != 0))) { usage(); return 1; }
+    if (((keep_count || import_count) && !strip_unused) ||
+        (strip_unused && (l.extended || abs_map_count || mres_out ||
+                          mres_symbol || mres_export_count || xip_mode))) {
+        fprintf(stderr, "dlink: --strip-unused requires ordinary DXR linking\n");
+        return 1;
+    }
     rc = 1;
     for (i = 0; i < abs_map_count; i++)
         if (add_abs_map(&l, abs_maps[i]) != 0) goto done;
@@ -1886,7 +1917,11 @@ int main(int argc, char **argv)
             fclose(f); goto done;
         }
     }
-    if (resolve_archives(&l) != 0 || check_undefined(&l) != 0)
+    if (strip_unused) {
+        if (strip_mark_objects_v1(&l, keep_symbols, keep_count,
+                                  keep_imports, import_count) != 0)
+            goto done;
+    } else if (resolve_archives(&l) != 0 || check_undefined(&l) != 0)
         goto done;
     if (fold_plan != NULL) {
         for (i = 0; i < l.object_count; ++i) {
@@ -1896,9 +1931,12 @@ int main(int argc, char **argv)
             }
         }
     }
-    if (fold_plan != NULL &&
-        (load_fold_plan(&l, fold_plan) != 0 ||
-         prepare_text_maps(&l) != 0))
+    if (fold_plan != NULL && load_fold_plan(&l, fold_plan) != 0)
+        goto done;
+    if (strip_unused && (strip_discard_objects_v1(&l) != 0 ||
+                         check_undefined(&l) != 0))
+        goto done;
+    if (fold_plan != NULL && prepare_text_maps(&l) != 0)
         goto done;
     if ((l.extended ? write_p10x(out, &l) :
          write_dxr(out, &l, purity_request, rt_required, xip_mode, mutable)) != 0) {

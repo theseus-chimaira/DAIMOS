@@ -84,6 +84,9 @@ DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh
 ifeq ($(DSH_ENABLE_EDITOR),1)
 DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
 endif
+ifeq ($(DSH_ENABLE_COMPLETION),1)
+DSH_C_SRCS += dsh/dsh_complete_v44.c
+endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
@@ -100,15 +103,6 @@ DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
 DSH_MAP = $(USERLAND_BUILD)/dsh.map
 DSH_FOLD_PLAN = $(USERLAND_BUILD)/dsh.fold
 DSH_FEATURE_STAMP = $(USERLAND_BUILD)/.dsh-features-v7
-
-DSHCOMP_C_SRCS = $(COMMON_C_SRCS) dsh/dshcomp.c
-DSHCOMP_C_OBJS = $(DSHCOMP_C_SRCS:%.c=$(USERLAND_BUILD)/dshcomp/%.dobj)
-DSHCOMP_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/dshcomp/%.dobj)
-DSHCOMP_DXR = $(USERLAND_BUILD)/dshcomp.dxr
-DSHCOMP_MAP = $(USERLAND_BUILD)/dshcomp.map
-ifeq ($(DSH_ENABLE_COMPLETION),1)
-DSHCOMP_BUILD = $(DSHCOMP_DXR)
-endif
 
 COMMAND_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/command/%.dobj)
 
@@ -135,12 +129,16 @@ CONFIGCTL_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/configctl/%.dobj)
 CONFIGCTL_DXR = $(USERLAND_BUILD)/configctl.dxr
 CONFIGCTL_MAP = $(USERLAND_BUILD)/configctl.map
 
-MAKE_C_SRCS = $(COMMON_C_SRCS) libc/stdlib.c libc/string.c exec/make.c
+MAKE_C_SRCS = $(COMMON_C_SRCS) libc/stdlib.c exec/make.c
 MAKE_C_OBJS = $(MAKE_C_SRCS:%.c=$(USERLAND_BUILD)/make/%.dobj)
 MAKE_S_SRCS = $(COMMON_S_SRCS) libc/memcpy.s \
 	libc/memset-v1.s libc/memcmp-v2.s libc/strlen-v1.s \
 	libc/strcmp-v1.s libc/strncmp-v1.s
 MAKE_S_OBJS = $(MAKE_S_SRCS:%.s=$(USERLAND_BUILD)/make/%.dobj)
+MAKE_STRING_SRCS = libc/strcpy-v2.s libc/strncpy-v2.s libc/strcat-v2.s libc/strncat-v2.s \
+        libc/strchr-v1.s libc/strrchr-v1.s libc/strcspn-v1.s libc/strtok-v1.s
+MAKE_STRING_OBJS = $(MAKE_STRING_SRCS:%.s=$(USERLAND_BUILD)/make/%.dobj)
+MAKE_STRING_LIB = $(USERLAND_BUILD)/make/string-v73.a
 MAKE_DXR = $(USERLAND_BUILD)/make.dxr
 MAKE_MAP = $(USERLAND_BUILD)/make.map
 
@@ -165,6 +163,8 @@ COMMAND_LIB = $(USERLAND_BUILD)/libcommand.darc
 UTILITY_MISC_LIB = $(USERLAND_BUILD)/libutility-misc.darc
 UTILITY_TEXT_LIB = $(USERLAND_BUILD)/libutility-text.darc
 UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
+HELP_LIB = $(USERLAND_BUILD)/libhelp-v1.darc
+HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render-v1.dobj sixmd-topic-v1.dobj)
 COMMAND_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/command-member/,$(addsuffix .dobj,$(COMMAND_PROGRAMS)))
 COMMAND_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/command/%.dobj)
 # CAT's long-line stream forwarding is needed only by CAT.  A separate
@@ -230,7 +230,6 @@ OBJDUMP_MAP = $(USERLAND_BUILD)/objdump.map
 
 KCC_GENERATED = $(CHECK_ASMS) $(INIT_C_OBJS) $(MOUNTALL_C_OBJS) \
 	$(LOGIN_C_OBJS) $(DSH_C_OBJS) \
-	$(DSHCOMP_C_OBJS) \
 	$(XARGS_C_OBJS) $(SED_C_OBJS) $(CONFIGCTL_C_OBJS) $(MAKE_C_OBJS) \
 	$(TSFSPROBE_C_OBJS) \
 	$(DTFSPROBE_C_OBJS) $(LOGDRAIN_C_OBJS) \
@@ -241,14 +240,14 @@ $(KCC_GENERATED): $(KCC_TOOL_DEP) $(KCC_HEADERS)
 .DEFAULT_GOAL := build
 .PHONY: build check manual-check clean
 
-build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(DSHCOMP_BUILD) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
+build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
 
 PUBLIC_MANUAL_NAMES = $(COMMAND_PROGRAMS) $(UTILITY_MISC_PROGRAMS) \
 	$(UTILITY_TEXT_PROGRAMS) $(UTILITY_DOC_PROGRAMS) LOGD LOGDUMP \
 	INIT LOGIN DSH XARGS SED CONFIGCTL MAKE TSFSPROBE DTFSPROBE \
 	LOGDRAIN DARC DLINK OBJDUMP
 PUBLIC_MANUAL_FILES = $(addprefix manual/,$(addsuffix .SIXMD,$(PUBLIC_MANUAL_NAMES)))
-PUBLIC_MANUAL_FILES += manual/MOUNTALL.SIXMD manual/DSHCOMP.SIXMD \
+PUBLIC_MANUAL_FILES += manual/MOUNTALL.SIXMD \
 	manual/MKSWAP.SIXMD
 
 manual-check: $(PUBLIC_MANUAL_FILES)
@@ -305,15 +304,6 @@ $(USERLAND_BUILD)/dsh/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/dshcomp/%.dobj: %.c
-	mkdir -p $(dir $@)
-	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
-	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
-
-$(USERLAND_BUILD)/dshcomp/%.dobj: %.s
-	mkdir -p $(dir $@)
-	$(DAS) $(DASFLAGS) -C -O $@ $<
-
 $(INIT_DXR): $(INIT_C_OBJS) $(INIT_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(INIT_MAP) $(INIT_S_OBJS) $(INIT_C_OBJS) $(TARGET_LINK_LIBS)
 
@@ -352,6 +342,7 @@ $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_pa
 $(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
 $(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v3.inc edcore/edcore_line_v1.inc
 $(filter %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_interactive.h
+$(filter %/dsh/dsh.dobj %/dsh/dsh_init.dobj,$(DSH_C_OBJS)): dsh/dsh_init.h
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
@@ -369,17 +360,33 @@ ifeq ($(COMPILER),gcc)
 	echo "DSH GCC: $$total/16384 initial VM words (including editor, BSS and EXEC stack)"
 endif
 
-$(DSHCOMP_DXR): $(DSHCOMP_C_OBJS) $(DSHCOMP_S_OBJS)
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(DSHCOMP_MAP) $(DSHCOMP_S_OBJS) $(DSHCOMP_C_OBJS) $(TARGET_LINK_LIBS)
-
 # Experimental tape overlay pair, not yet selected by boot packaging.
 # Share the existing DAS DOVL02 implementation and verified packer.
 DAS_REPO ?= $(PROJECT_ROOT)/../das
 DSH_OVL_DIR = $(USERLAND_BUILD)/dsh-overlay-v8
-DSH_OVL_WINDOW ?= 2020
+DSH_OVL_WINDOW ?= 1875
 DSH_OVL_RESIDENT = $(filter-out %/dsh/dsh_init.dobj %/dsh/dsh_lex.dobj %/dsh/dsh_parse.dobj,$(DSH_C_OBJS))
 DSH_OVL_HEADERS = dsh/dsh_overlay_v8.h dsh/dsh_init.h dsh/dsh_lex.h dsh/dsh_parse.h dsh/dsh.h
 DSH_OVL_FLAGS = $(GCCFLAGS) $(DSH_FEATURE_FLAGS) $(CPPFLAGS) -I$(DAS_REPO) -DDAS_OVL_STREAM_V2
+
+# Experimental conditional interactive window, minimal profile only.
+DSH_DYNAMIC_INTERACTIVE ?= 0
+ifneq ($(filter 1 2,$(DSH_DYNAMIC_INTERACTIVE)),)
+DSH_OVL_DIR = $(USERLAND_BUILD)/dsh-overlay-v31
+DSH_OVL_RESIDENT := $(filter-out %/dsh/dsh_interactive.dobj,$(DSH_OVL_RESIDENT))
+DSH_OVL_FLAGS += -DDSH_DYNAMIC_INTERACTIVE
+DSH_OVL_HEADERS += dsh/dsh_interactive_overlay_v31.h dsh/dsh_interactive.h
+ifeq ($(DSH_DYNAMIC_INTERACTIVE),2)
+DSH_INT_CAPACITY ?= 426
+else
+DSH_INT_CAPACITY ?= 512
+endif
+DSH_INT_DISPATCH = $(DSH_OVL_DIR)/interactive-dispatch.dobj
+ifeq ($(DSH_DYNAMIC_INTERACTIVE),2)
+DSH_OVL_DIR = $(USERLAND_BUILD)/dsh-overlay-v32
+DSH_OVL_FLAGS += -DDAS_OVL_CHAIN_V32
+endif
+endif
 
 .PHONY: dsh-overlay-v8
 ifeq ($(COMPILER)-$(DSH_FEATURE_KEY),gcc-minimal-000)
@@ -410,10 +417,13 @@ $(DSH_OVL_DIR)/placeholder.s: $(DAS_REPO)/das_overlay_pack_v1.py
 	mkdir -p $(dir $@)
 	python3 $< --placeholder $@ --count 2
 
-DSH_OVL_LINK = $(DSH_S_OBJS) $(DSH_OVL_RESIDENT) $(DSH_OVL_DIR)/dispatch.dobj $(DSH_OVL_DIR)/loader.dobj
+DSH_OVL_LINK = $(DSH_S_OBJS) $(DSH_OVL_RESIDENT) $(DSH_OVL_DIR)/dispatch.dobj $(DSH_OVL_DIR)/loader.dobj $(DSH_INT_DISPATCH)
 $(DSH_OVL_DIR)/resident.fold: $(DSH_OVL_LINK) Makefile
 	$(P10FOLD) -m 2 -P $@ $(DSH_OVL_LINK) >/dev/null
 
+ifneq ($(filter 1 2,$(DSH_DYNAMIC_INTERACTIVE)),)
+include dsh/dsh-overlay-v31.mk
+else
 $(DSH_OVL_DIR)/dsh.dxr $(DSH_OVL_DIR)/DSHOVL02 &: $(DSH_OVL_LINK) $(DSH_OVL_DIR)/resident.fold $(DSH_OVL_DIR)/placeholder.dobj $(DSH_OVL_DIR)/init.dobj $(DSH_OVL_DIR)/parse.dobj $(DAS_REPO)/das_overlay_pack_v1.py Makefile
 	@set -eu; work=$$(mktemp -d '$(DSH_OVL_DIR)/pair-v8.XXXXXX'); \
 	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_OVL_DIR)/resident.fold -o "$$work/pre.dxr" -M "$$work/pre.map" $(DSH_OVL_LINK) $(DSH_OVL_DIR)/placeholder.dobj $(TARGET_LINK_LIBS); \
@@ -425,6 +435,7 @@ $(DSH_OVL_DIR)/dsh.dxr $(DSH_OVL_DIR)/DSHOVL02 &: $(DSH_OVL_LINK) $(DSH_OVL_DIR)
 	cp "$$work/overlays/DOVL02" $(DSH_OVL_DIR)/DSHOVL02; \
 	cp "$$work/dsh.dxr" $(DSH_OVL_DIR)/dsh.dxr; \
 	printf 'DSH overlay evidence: %s\n' "$$work"
+endif
 else
 dsh-overlay-v8:
 	@echo 'dsh-overlay-v8 requires COMPILER=gcc DSH_PROFILE=minimal' >&2
@@ -448,6 +459,11 @@ $(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS)
 
 $(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS)
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
+
+$(HELP_LIB): $(HELP_LIB_OBJS)
+	$(DARC) -o $@ $(HELP_LIB_OBJS)
+
+$(HELP_LIB_OBJS): libhelp/sixmd-v1.h libc/text.h libc/u.h
 
 $(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS)
 	$(DARC) -o $@ $(UTILITY_DOC_LIB_OBJS)
@@ -474,7 +490,7 @@ endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
 define UTILITY_PROGRAM_template
-$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h
+$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h libhelp/sixmd-v1.h
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -DUTIL_GROUP=$(4) \
 	    -DDAIMOS_UTILITY_PROGRAM=UTILITY_PROGRAM_$(subst .,_,$(1)) \
@@ -490,8 +506,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj) $(UTILITY_$(3)_LIB)
-	$$(DLINK) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj) $$< $$(UTILITY_$(3)_LIB) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
+	$$(DLINK) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
@@ -569,8 +585,11 @@ $(USERLAND_BUILD)/make/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(MAKE_DXR): $(MAKE_C_OBJS) $(MAKE_S_OBJS)
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MAKE_MAP) $(MAKE_S_OBJS) $(MAKE_C_OBJS) $(TARGET_LINK_LIBS)
+$(MAKE_STRING_LIB): $(MAKE_STRING_OBJS)
+	$(DARC) -o $@ $(MAKE_STRING_OBJS)
+
+$(MAKE_DXR): $(MAKE_C_OBJS) $(MAKE_S_OBJS) $(MAKE_STRING_LIB)
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MAKE_MAP) $(MAKE_S_OBJS) $(MAKE_C_OBJS) $(MAKE_STRING_LIB) $(TARGET_LINK_LIBS)
 
 $(USERLAND_BUILD)/logcompat/%.dobj: %.c
 	mkdir -p $(dir $@)

@@ -359,16 +359,16 @@ dsh_complete_tab(struct dsh_state *st, unsigned int *cursorp, int list_ambiguous
                         return 0;
         /* Keep resident completion policy deliberately small.  The first
          * word uses the generated command index; later words use filesystem
-         * completion.  Rich syntax-aware completion belongs in the helper
+         * completion.  Rich syntax-aware completion belongs here
          * only if measurements later justify passing parser context. */
         mode = start == 0U ? 'C' : 'P';
-        if (!dsh_complete_external(st, mode, &word, &match))
+        if (!dsh_complete(mode, &word, &match))
                 return 0;
         if (match.len == word.len) {
                 if (!list_ambiguous)
                         return 2;
                 if (u_crlf(1) != 0 ||
-                    !dsh_complete_external(st, mode == 'C' ? 'A' : 'L',
+                    !dsh_complete(mode == 'C' ? 'A' : 'L',
                     &word, 0))
                         return 0;
                 dsh_put_prompt(st, 0U);
@@ -591,6 +591,14 @@ dsh_login_profiles(struct dsh_state *st)
 done:
         if (profile_status != 0)
                 st->status = (unsigned int)profile_status;
+}
+
+/* Enter RAW only after all mandatory startup loads have succeeded. */
+int
+dsh_interactive_enter_tty(void)
+{
+        return dsys_procctl(SYS_PROCCTL_TTY_SETMODE, SYS_TTY_MODE_RAW) ==
+            (int)SYS_TTY_MODE_RAW ? 0 : 1;
 }
 
 /* Login profiles may execute scripts and thus require the pinned parser.

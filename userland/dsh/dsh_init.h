@@ -16,6 +16,12 @@ struct dsh_start_plan {
         struct dsh_s6 path;
 };
 
+/* Classify before any heap allocation, then apply exactly once. */
+int dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
+    int argc, kword_t **argv);
+void dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
+    int argc, kword_t **argv, kword_t **envp);
+
 int dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
     struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp);
 

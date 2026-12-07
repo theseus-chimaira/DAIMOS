@@ -84,7 +84,7 @@ $(BUILD)/mktap: mktap.c | $(BUILD)
 $(BUILD)/words2pt: words2pt.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ words2pt.c
 
-$(BUILD)/dlink: dlink.c dobj.c dobj.h | $(BUILD)
+$(BUILD)/dlink: dlink.c dlink-strip-v1.inc dobj.c dobj.h | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ dlink.c dobj.c
 
 $(BUILD)/darc: darc.c dobj.c dobj.h | $(BUILD)

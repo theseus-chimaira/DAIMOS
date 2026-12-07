@@ -3359,7 +3359,13 @@ proc_tty_canon_input:
 proc_tty_canon_no_cr_pending:
         move    1,10
         pushj   17,proc_tty_line_base_get
-        move    12,1                   ; line block was allocated pre-read
+        jumpn   1,proc_tty_canon_have_base_v41
+        ; A read blocked in the device driver can outlive a stop/mode
+        ; reset. We are in the authorized reader, not interrupt context.
+        move    1,10
+        pushj   17,proc_tty_line_ensure
+proc_tty_canon_have_base_v41:
+        move    12,1                   ; current canonical line block
         jumpe   12,proc_tty_canon_bad
         move    6,0(12)                ; header
         trne    6,0200000              ; already submitted

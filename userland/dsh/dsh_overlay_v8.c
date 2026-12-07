@@ -4,6 +4,9 @@
 #include "dsh_overlay_v8.h"
 #include "das_overlay_v1.h"
 #include "pdp10-sixbit.h"
+#ifdef DSH_DYNAMIC_INTERACTIVE
+#include "dsh_interactive_overlay_v31.h"
+#endif
 
 #ifndef DSH_OVERLAY_WINDOW
 #error Set the measured overlay window size
@@ -24,8 +27,8 @@ static kword_t bundle_path[] = {
 /* OPEN can return an unused standard-stream slot. Move the descriptor
  * above those slots without changing the caller's original streams.
  * The temporary copies share the same open-file cursor. */
-static int
-reserve_streams(struct das_overlay_v1 *s)
+int
+dsh_overlay_reserve_streams(struct das_overlay_v1 *s)
 {
         int copies[3];
         unsigned int n;
@@ -52,26 +55,52 @@ dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
         struct dsh_overlay_start request;
         int rc;
 
+        request.operation = DSH_OVERLAY_CLASSIFY;
         request.state = st;
         request.line = line;
         request.plan = plan;
         request.argc = argc;
         request.argv = argv;
         request.envp = envp;
+#ifdef DAS_OVL_CHAIN_V32
+        if (das_overlay_open_chain_v32(&loader, bundle_path,
+            das_overlay_manifest_v1, das_overlay_window_v1,
+            DSH_OVERLAY_WINDOW,
+            (unsigned int)(dsh_interactive_manifest_v31[3] & 0777777UL)) != 0)
+                goto fail;
+#else
         if (das_overlay_open_v1(&loader, bundle_path,
             das_overlay_manifest_v1, das_overlay_window_v1,
             DSH_OVERLAY_WINDOW) != 0)
                 goto fail;
-        if (reserve_streams(&loader) != 0 ||
+#endif
+        if (dsh_overlay_reserve_streams(&loader) != 0 ||
             das_overlay_call_v1(&loader, 0U, &request, &rc) != 0)
                 goto close_fail;
         if (rc != DSH_OK) {
                 (void)das_overlay_close_v1(&loader);
                 return rc;
         }
+        /* Classification did not allocate. Future optional windows can
+         * reserve their fixed BRK address here. The same INIT image is
+         * still active, so applying the plan performs no overlay read. */
+#ifdef DSH_DYNAMIC_INTERACTIVE
+        if ((plan->login || plan->interactive) &&
+            dsh_interactive_reserve_v31() != 0)
+                goto close_fail;
+#endif
+        request.operation = DSH_OVERLAY_APPLY;
+        if (das_overlay_call_v1(&loader, 0U, &request, &rc) != 0 ||
+            rc != DSH_OK)
+                goto close_fail;
         if (das_overlay_call_v1(&loader, 1U, 0, &rc) != 0 ||
             rc != DSH_OK)
                 goto close_fail;
+#ifdef DAS_OVL_CHAIN_V32
+        if ((plan->login || plan->interactive) &&
+            dsh_interactive_load_v31(&loader) != 0)
+                goto close_fail;
+#endif
         if (das_overlay_close_v1(&loader) != 0)
                 goto fail;
         /* No later replacement is possible: the parser is now immutable
@@ -79,6 +108,11 @@ dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
         parser_entry = (int (*)(void *))(das_overlay_window_v1 +
             das_overlay_manifest_v1[DAS_OVL_HEADER_V1 +
             DAS_OVL_RECORD_V1 + 2U]);
+#if defined(DSH_DYNAMIC_INTERACTIVE) && !defined(DAS_OVL_CHAIN_V32)
+        if ((plan->login || plan->interactive) &&
+            dsh_interactive_load_v31() != 0)
+                goto fail;
+#endif
         return DSH_OK;
 
 close_fail:

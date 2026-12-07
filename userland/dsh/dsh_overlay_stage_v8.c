@@ -1,7 +1,7 @@
 /* Build one fixed-address, immutable overlay with the ordinary compiler.
  * The resident link uses neither of these implementation objects. */
 #if DSH_OVERLAY_STAGE == 0
-#define dsh_start_prepare dsh_ovl_start_prepare_v8
+#define DSH_OVERLAY_INIT_ONLY 1
 #elif DSH_OVERLAY_STAGE == 1
 #define dsh_lex_s6_line dsh_ovl_lex_s6_line_v8
 #define dsh_parse_tokens dsh_ovl_parse_tokens_v8
@@ -14,8 +14,13 @@ int
 dsh_init_entry_v8(void *arg)
 {
         struct dsh_overlay_start *r = arg;
-        return dsh_start_prepare(r->state, r->line, r->plan,
-            r->argc, r->argv, r->envp);
+        if (r->operation == DSH_OVERLAY_CLASSIFY)
+                return dsh_start_classify(r->line, r->plan, r->argc, r->argv);
+        if (r->operation == DSH_OVERLAY_APPLY) {
+                dsh_start_apply(r->state, r->plan, r->argc, r->argv, r->envp);
+                return DSH_OK;
+        }
+        return DSH_E_ARG;
 }
 #elif DSH_OVERLAY_STAGE == 1
 /* The combined parser is loaded once, not independently for each phase. */

@@ -113,21 +113,16 @@ dsh_record_copy(const kword_t *record, kword_t *dst)
 }
 
 void
-dsh_record_unpack(const kword_t *record, struct dsh_token *v)
+dsh_record_masks(const kword_t *record, struct dsh_mask masks[2])
 {
         unsigned int n, i;
-        kword_t flags, lane;
+        kword_t flags;
 
-        v->type = (int)((record[0] >> DSH_RECORD_TYPE_SHIFT) & 037UL);
-        (void)dsh_s6_from_counted(&v->text, record);
-        n = 1U + (v->text.len + 5U) / 6U;
+        n = 1U + (DSH_RECORD_LEN(record) + 5U) / 6U;
         flags = record[0] >> DSH_RECORD_MASK_SHIFT;
         for (i = 0U; i < 4U; ++i) {
-                lane = (flags & 1UL) != 0UL ? record[n++] : 0UL;
-                if (i < 2U)
-                        v->literal_mask.bits[i] = lane;
-                else
-                        v->quote_mask.bits[i - 2U] = lane;
+                masks[i / 2U].bits[i % 2U] =
+                    (flags & 1UL) != 0UL ? record[n++] : 0UL;
                 flags >>= 1U;
         }
 }
@@ -194,6 +189,44 @@ dsh_s6_append(struct dsh_s6 *s, int ch)
         return 0;
 }
 
+/* The native implementation shares a pair of local byte pointers.
+ * The portable implementation does not assume host struct layout. */
+static int
+dsh_append_words(struct dsh_s6 *dst, unsigned int len, const kword_t *words)
+{
+        unsigned int i;
+
+        if (dst == 0 || dst->len > DSH_S6_MAX_CHARS || len > 66U)
+                return -1;
+        for (i = 0U; i < len; ++i)
+                if (dsh_s6_append(dst, (int)((words[i / 6U] >>
+                    (30U - 6U * (i % 6U))) & 077UL) + 040) != 0)
+                        return -1;
+        return 0;
+}
+
+int
+dsh_s6_append_s6(struct dsh_s6 *dst, const struct dsh_s6 *src)
+{
+        return src == 0 ? -1 : dsh_append_words(dst, src->len, src->words);
+}
+
+int
+dsh_s6_append_record(struct dsh_s6 *dst, const kword_t *src)
+{
+        return src == 0 ? -1 : dsh_append_words(dst, DSH_RECORD_LEN(src), src + 1U);
+}
+
+int
+dsh_record_get(const kword_t *record, unsigned int pos)
+{
+        if (record == 0 || pos >= DSH_S6_MAX_CHARS ||
+            pos >= DSH_RECORD_LEN(record))
+                return -1;
+        return (int)((record[1U + pos / 6U] >>
+            (30U - 6U * (pos % 6U))) & 077UL) + 040;
+}
+
 int
 dsh_s6_get(const struct dsh_s6 *s, unsigned int pos)
 {
@@ -220,6 +253,38 @@ dsh_s6_copy(struct dsh_s6 *dst, const struct dsh_s6 *src)
                 return -1;
         *dst = *src;
         return 0;
+}
+
+/* Counted comparison must not read absent words or compare tail padding. */
+static int
+dsh_s6_equal_words(const struct dsh_s6 *s, kword_t len,
+    const kword_t *words)
+{
+        unsigned int n, i;
+
+        if (s == 0 || s->len > DSH_S6_MAX_CHARS || s->len != len)
+                return 0;
+        n = s->len;
+        for (i = 0U; n >= 6U; ++i, n -= 6U)
+                if (s->words[i] != words[i])
+                        return 0;
+        if (n != 0U) {
+                n = 36U - 6U * n;
+                return (s->words[i] >> n) == (words[i] >> n);
+        }
+        return 1;
+}
+
+int
+dsh_s6_equal(const struct dsh_s6 *a, const struct dsh_s6 *b)
+{
+        return b != 0 && dsh_s6_equal_words(a, b->len, b->words);
+}
+
+int
+dsh_s6_equal_record(const struct dsh_s6 *s, const kword_t *record)
+{
+        return record != 0 && dsh_s6_equal_words(s, record[0], record + 1U);
 }
 
 #endif
