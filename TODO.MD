@@ -399,7 +399,7 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   frozen language/case/globbing, scripts/functions, external pipelines,
   job-control TTY, bounded interactive editor, optional SIXMD
   completion and acceptance. Detailed task authority:
-  `userland/dsh/TODO.MD` and `pdp10-doc/USER/DSH_DESIGN.MD`.
+  `DSHTODO.MD` and `pdp10-doc/USER/DSH_DESIGN.MD`.
 - [ ] **Core userspace commands:** complete the genuinely missing
   required ECHO/BASENAME/DIRNAME/TRUE/FALSE/EXPR/CAT/CP/CMP/GREP/
   HEAD/WC/TEE/STRINGS/LS/FIND/STAT/MKDIR/RM/MV/PWD/CHMOD/XARGS/
@@ -426,7 +426,7 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   payloads; investigate pipeline root-I/O and full-GCC boot blockers;
   complete current language/job-control, peak RAM and simulated tape
   movement acceptance, integrate matched pair in boot packaging.
-  See userland/dsh/TODO.MD and pdp10-doc/USER/DSH-TAPE-PROFILE-20261206-V7.MD.
+  See DSHTODO.MD and pdp10-doc/USER/DSH-TAPE-PROFILE-20261206-V7.MD.
 - [ ] **Host image-tool regressions:** add target-source-format and
   roundtrip tests for MKDT, MKSTREAM and WORDS2PT; keep current
   production grouped-codec Stage-1/DXR/TSFS format fully matched.
@@ -506,7 +506,7 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 - `PROJECT-STATE.MD` and `KCORE.MD` retain accepted chronological
   evidence; `SIZEOPT.MD` holds the deferred RAM optimization details.
-- `userland/dsh/TODO.MD` owns the DSH-specific functional checklist;
+- `DSHTODO.MD` owns the DSH-specific functional checklist;
   `pdp10-doc` owns completed architecture descriptions, not handoffs.
 - Keep unresolved tasks here, in their proper section; do not append a
   new dated history entry for each completed test. Delete a completed

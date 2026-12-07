@@ -354,7 +354,7 @@ is **post-1.0** and cannot compromise installed mandatory services.
 ## Reference index and update policy
 
 - **Active work:** root `TODO.MD` (53 source-audited open items as of
-  v1675r2), and specialist `userland/dsh/TODO.MD` for shell tasks.
+  v1675r2), and specialist `DSHTODO.MD` for shell tasks.
 - **Detailed implementation state:** root `PROJECT-STATE.MD`, which
   records versions, acceptance provenance and late regressions.
 - **Current mainline/PURE branch reconciliation:**
