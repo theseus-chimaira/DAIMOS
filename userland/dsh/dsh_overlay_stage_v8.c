@@ -1,0 +1,46 @@
+/* Build one fixed-address, immutable overlay with the ordinary compiler.
+ * The resident link uses neither of these implementation objects. */
+#if DSH_OVERLAY_STAGE == 0
+#define dsh_start_prepare dsh_ovl_start_prepare_v8
+#elif DSH_OVERLAY_STAGE == 1
+#define dsh_lex_s6_line dsh_ovl_lex_s6_line_v8
+#define dsh_parse_tokens dsh_ovl_parse_tokens_v8
+#endif
+#include "dsh_overlay_v8.h"
+
+#if DSH_OVERLAY_STAGE == 0
+#include "dsh_init.c"
+int
+dsh_init_entry_v8(void *arg)
+{
+        struct dsh_overlay_start *r = arg;
+        return dsh_start_prepare(r->state, r->line, r->plan,
+            r->argc, r->argv, r->envp);
+}
+#elif DSH_OVERLAY_STAGE == 1
+/* The combined parser is loaded once, not independently for each phase. */
+#include "dsh_lex.c"
+#include "dsh_parse.c"
+int
+dsh_parse_entry_v8(void *arg)
+{
+        struct dsh_overlay_parse *r = arg;
+
+        if (r == 0)
+                return DSH_OK;       /* Pin the verified final image. */
+        if (r->operation == DSH_OVERLAY_LEX)
+                return dsh_lex_s6_line(r->request.lex.line,
+                    r->request.lex.tokens, r->request.lex.capacity,
+                    r->request.lex.used, r->request.lex.errpos,
+                    r->request.lex.payload, r->request.lex.words);
+        if (r->operation == DSH_OVERLAY_PARSE)
+                return dsh_parse_tokens(r->request.parse.tokens,
+                    r->request.parse.count, r->request.parse.nodes,
+                    r->request.parse.capacity, r->request.parse.args,
+                    r->request.parse.root, r->request.parse.used,
+                    r->request.parse.arg_used);
+        return DSH_E_ARG;
+}
+#else
+#error Select DSH_OVERLAY_STAGE 0 or 1
+#endif

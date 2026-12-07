@@ -24,6 +24,9 @@
 #define DSH_N_CASE_ARM          15
 #define DSH_N_GROUP             16
 
+#define DSH_PATH_IN              0U
+#define DSH_PATH_OUT             1U
+
 #define DSH_REDIR_IN          0001U
 #define DSH_REDIR_OUT         0002U
 #define DSH_REDIR_APPEND      0004U
@@ -53,16 +56,9 @@ struct dsh_parse_diag {
         unsigned int expect;
 };
 
-/* Arguments are stored once in a contiguous arena, not in every node.
- * A structural node has no argument payload. The parser consumes at
- * most one record per input token, including synthesized substitutions.
- */
-struct dsh_arg {
-        struct dsh_s6 text;
-        struct dsh_mask literal_mask;
-        struct dsh_mask quote_mask;
-};
-
+/* Lexer tokens and AST argument records share one representation.
+ * Parsing may compact the consumed prefix of the token array in place.
+ * No output record may overwrite an unread token. */
 struct dsh_node {
         int type;
         unsigned int left;
@@ -70,23 +66,25 @@ struct dsh_node {
         unsigned int extra;
         unsigned int argc;
         unsigned int flags;
-        struct dsh_s6 redir_in;
-        struct dsh_s6 redir_out;
-        struct dsh_arg *args;
+        dsh_record redir[2];
+        dsh_record *args;
 };
 
 void    dsh_node_clear(struct dsh_node *n);
-/* args must provide ntokens records (one dummy for an empty parse). */
+/* Tokens point into one contiguous mutable packed payload. The index
+ * is compacted into its consumed prefix. Redirects borrow payload directly.
+ * On success arg_used reports the live argv index count. */
 void    dsh_parse_diag_clear(struct dsh_parse_diag *diag);
-int     dsh_parse_tokens_diag(const struct dsh_token *tokens,
+int     dsh_parse_tokens_diag(const dsh_record *tokens,
             unsigned int ntokens, struct dsh_node *nodes,
-            unsigned int max_nodes, struct dsh_arg *args,
+            unsigned int max_nodes, dsh_record *args,
             unsigned int *root,
-            unsigned int *used, struct dsh_parse_diag *diag);
-int     dsh_parse_tokens(const struct dsh_token *tokens,
+            unsigned int *used, unsigned int *arg_used,
+            struct dsh_parse_diag *diag);
+int     dsh_parse_tokens(const dsh_record *tokens,
             unsigned int ntokens, struct dsh_node *nodes,
-            unsigned int max_nodes, struct dsh_arg *args,
+            unsigned int max_nodes, dsh_record *args,
             unsigned int *root,
-            unsigned int *used);
+            unsigned int *used, unsigned int *arg_used);
 
 #endif /* DAIMON_DSH_PARSE_H */

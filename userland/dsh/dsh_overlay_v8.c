@@ -1,0 +1,126 @@
+/* DSH-specific dispatch on the shared, verified DOVL02 loader.
+ * The last image is pinned for the lifetime of the shell. Closing its
+ * descriptor before execution preserves the existing pipe/FD budget. */
+#include "dsh_overlay_v8.h"
+#include "das_overlay_v1.h"
+#include "pdp10-sixbit.h"
+
+#ifndef DSH_OVERLAY_WINDOW
+#error Set the measured overlay window size
+#endif
+
+/* These names are the shared packer ABI, not DAS-specific state. */
+kword_t das_overlay_window_v1[DSH_OVERLAY_WINDOW];
+extern const kword_t das_overlay_manifest_v1[];
+static int (*parser_entry)(void *);
+
+static kword_t bundle_path[] = {
+        16UL,
+        PDP10_SIX6('/','S','Y','S','T','E'),
+        PDP10_SIX6('M','/','D','S','H','O'),
+        PDP10_SIX6('V','L','0','2',' ',' ')
+};
+
+/* OPEN can return an unused standard-stream slot. Move the descriptor
+ * above those slots without changing the caller's original streams.
+ * The temporary copies share the same open-file cursor. */
+static int
+reserve_streams(struct das_overlay_v1 *s)
+{
+        int copies[3];
+        unsigned int n;
+        int fd;
+
+        n = 0U;
+        while (s->fd < 3) {
+                fd = dsys_dup(s->fd);
+                if (fd < 0)
+                        break;
+                copies[n++] = s->fd;
+                s->fd = fd;
+        }
+        while (n != 0U)
+                (void)dsys_close(copies[--n]);
+        return s->fd >= 3 ? 0 : -1;
+}
+
+int
+dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
+    struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp)
+{
+        struct das_overlay_v1 loader = DAS_OVERLAY_INIT_V1;
+        struct dsh_overlay_start request;
+        int rc;
+
+        request.state = st;
+        request.line = line;
+        request.plan = plan;
+        request.argc = argc;
+        request.argv = argv;
+        request.envp = envp;
+        if (das_overlay_open_v1(&loader, bundle_path,
+            das_overlay_manifest_v1, das_overlay_window_v1,
+            DSH_OVERLAY_WINDOW) != 0)
+                goto fail;
+        if (reserve_streams(&loader) != 0 ||
+            das_overlay_call_v1(&loader, 0U, &request, &rc) != 0)
+                goto close_fail;
+        if (rc != DSH_OK) {
+                (void)das_overlay_close_v1(&loader);
+                return rc;
+        }
+        if (das_overlay_call_v1(&loader, 1U, 0, &rc) != 0 ||
+            rc != DSH_OK)
+                goto close_fail;
+        if (das_overlay_close_v1(&loader) != 0)
+                goto fail;
+        /* No later replacement is possible: the parser is now immutable
+         * resident code, verified by the loader, with no open bundle fd. */
+        parser_entry = (int (*)(void *))(das_overlay_window_v1 +
+            das_overlay_manifest_v1[DAS_OVL_HEADER_V1 +
+            DAS_OVL_RECORD_V1 + 2U]);
+        return DSH_OK;
+
+close_fail:
+        (void)das_overlay_close_v1(&loader);
+fail:
+        (void)u_puts(2, "DSH: OVERLAY");
+        (void)u_crlf(2);
+        return DSH_ERROR;
+}
+
+int
+dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens,
+    unsigned int max_tokens, unsigned int *ntokens, int *errpos, kword_t *payload, unsigned int *words)
+{
+        struct dsh_overlay_parse r;
+
+        r.operation = DSH_OVERLAY_LEX;
+        r.request.lex.line = line;
+        r.request.lex.tokens = tokens;
+        r.request.lex.capacity = max_tokens;
+        r.request.lex.used = ntokens;
+        r.request.lex.errpos = errpos;
+        r.request.lex.payload = payload;
+        r.request.lex.words = words;
+        return (*parser_entry)(&r);
+}
+
+int
+dsh_parse_tokens(const dsh_record *tokens, unsigned int ntokens,
+    struct dsh_node *nodes, unsigned int max_nodes, dsh_record *args,
+    unsigned int *root, unsigned int *used, unsigned int *arg_used)
+{
+        struct dsh_overlay_parse r;
+
+        r.operation = DSH_OVERLAY_PARSE;
+        r.request.parse.tokens = tokens;
+        r.request.parse.count = ntokens;
+        r.request.parse.nodes = nodes;
+        r.request.parse.capacity = max_nodes;
+        r.request.parse.args = args;
+        r.request.parse.root = root;
+        r.request.parse.used = used;
+        r.request.parse.arg_used = arg_used;
+        return (*parser_entry)(&r);
+}

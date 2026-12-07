@@ -22,31 +22,24 @@ dsh_word_stop(int ch)
             ch == ')';
 }
 
-void
-dsh_token_clear(struct dsh_token *t)
-{
-        if (t == 0)
-                return;
-        t->type = DSH_T_EOF;
-        dsh_s6_clear(&t->text);
-        dsh_mask_clear(&t->literal_mask);
-        dsh_mask_clear(&t->quote_mask);
-}
-
 static int
-dsh_add_op(struct dsh_token *tokens, unsigned int max_tokens, unsigned int *ntokens, int type)
+dsh_add_op(dsh_record *tokens, unsigned int max_tokens, unsigned int *ntokens, int type, kword_t *payload, unsigned int *words)
 {
         if (*ntokens >= max_tokens)
                 return DSH_E_OVERFLOW;
-        dsh_token_clear(&tokens[*ntokens]);
-        tokens[*ntokens].type = type;
+        if (tokens != 0) {
+                tokens[*ntokens] = payload + *words;
+                payload[*words] = (kword_t)type << DSH_RECORD_TYPE_SHIFT;
+        }
+        ++*words;
         (*ntokens)++;
         return DSH_OK;
 }
 
 static int
-dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *tokens, unsigned int max_tokens, unsigned int *ntokens)
+dsh_add_word(const struct dsh_line *line, unsigned int *posp, dsh_record *tokens, unsigned int max_tokens, unsigned int *ntokens, kword_t *payload, unsigned int *words)
 {
+        struct dsh_token scratch;
         struct dsh_token *t;
         unsigned int pos;
         unsigned int had_fragment;
@@ -56,7 +49,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
 
         if (*ntokens >= max_tokens)
                 return DSH_E_OVERFLOW;
-        t = &tokens[*ntokens];
+        t = &scratch;
         dsh_token_clear(t);
         t->type = DSH_T_WORD;
         pos = *posp;
@@ -106,6 +99,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
                         continue;
                 }
                 if (ch == '\\') {
+                        t->type |= DSH_T_QUOTED;
                         had_fragment = 1U;
                         pos++;
                         ch = dsh_line_ch(line, pos);
@@ -130,21 +124,28 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, struct dsh_token *
 
         if (t->text.len == 0U && !had_fragment)
                 return DSH_E_CHAR;
+        if (DSH_TOKEN_QUOTED(t) && t->text.len != 0U &&
+            (t->quote_mask.bits[0] | t->quote_mask.bits[1]) == 0UL)
+                t->quote_mask.bits[0] = DSH_MASK_EMPTY_QUOTE;
         *posp = pos;
+        if (tokens != 0)
+                tokens[*ntokens] = payload + *words;
+        *words += dsh_record_pack(t, tokens != 0 ? payload + *words : 0);
         (*ntokens)++;
         return DSH_OK;
 }
 
 int
-dsh_lex_s6_line(const struct dsh_line *line, struct dsh_token *tokens, unsigned int max_tokens, unsigned int *ntokens, int *errpos)
+dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens, unsigned int max_tokens, unsigned int *ntokens, int *errpos, kword_t *payload, unsigned int *words)
 {
         unsigned int pos;
         int rc;
         int ch;
 
-        if (line == 0 || tokens == 0 || ntokens == 0)
+        if (line == 0 || ntokens == 0 || words == 0 || (tokens != 0 && payload == 0))
                 return DSH_E_ARG;
         *ntokens = 0;
+        *words = 0U;
         if (errpos != 0)
                 *errpos = -1;
         pos = 0;
@@ -158,7 +159,7 @@ dsh_lex_s6_line(const struct dsh_line *line, struct dsh_token *tokens, unsigned 
                         break;
                 if (ch == '$' && dsh_line_ch(line, pos + 1U) == '(') {
                         rc = dsh_add_op(tokens, max_tokens, ntokens,
-                            DSH_T_DOLLAR_LPAREN);
+                            DSH_T_DOLLAR_LPAREN, payload, words);
                         if (rc != DSH_OK)
                                 goto bad;
                         pos += 2U;
@@ -168,38 +169,38 @@ dsh_lex_s6_line(const struct dsh_line *line, struct dsh_token *tokens, unsigned 
                     ch == '>' || ch == '(' || ch == ')') {
                         if (ch == ';')
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_SEMI);
+                                    DSH_T_SEMI, payload, words);
                         else if (ch == '&')
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_BG);
+                                    DSH_T_BG, payload, words);
                         else if (ch == '!')
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_PIPE);
+                                    DSH_T_PIPE, payload, words);
                         else if (ch == '<')
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_REDIR_IN);
+                                    DSH_T_REDIR_IN, payload, words);
                         else if (ch == '>') {
                                 if (dsh_line_ch(line, pos + 1U) == '>') {
                                         rc = dsh_add_op(tokens, max_tokens,
-                                            ntokens, DSH_T_APPEND);
+                                            ntokens, DSH_T_APPEND, payload, words);
                                         if (rc == DSH_OK)
                                                 pos++;
                                 } else {
                                         rc = dsh_add_op(tokens, max_tokens,
-                                            ntokens, DSH_T_REDIR_OUT);
+                                            ntokens, DSH_T_REDIR_OUT, payload, words);
                                 }
                         } else if (ch == '(')
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_LPAREN);
+                                    DSH_T_LPAREN, payload, words);
                         else
                                 rc = dsh_add_op(tokens, max_tokens, ntokens,
-                                    DSH_T_RPAREN);
+                                    DSH_T_RPAREN, payload, words);
                         if (rc != DSH_OK)
                                 goto bad;
                         pos++;
                         continue;
                 }
-                rc = dsh_add_word(line, &pos, tokens, max_tokens, ntokens);
+                rc = dsh_add_word(line, &pos, tokens, max_tokens, ntokens, payload, words);
                 if (rc != DSH_OK)
                         goto bad;
         }

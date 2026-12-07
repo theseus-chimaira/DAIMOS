@@ -21,6 +21,9 @@ int u_text_getline(struct u_text_reader *r, char *buf, unsigned int size);
 /* Stream one S6REC record to FD, with no maximum line length or line buffer.
  * Returns 1 for a copied record, U_TEXT_EOF for EOF, U_TEXT_ERROR on failure. */
 int u_text_copy_line(struct u_text_reader *r, int out_fd);
+/* Read packed payload without the counted-record header. Returns the
+ * character count, U_TEXT_EOF or U_TEXT_ERROR. Zero-pads unused words. */
+int u_text_getpacked(struct u_text_reader *r, kword_t *buf, unsigned int words);
 int u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words);
 void u_text_close(struct u_text_reader *r);
 

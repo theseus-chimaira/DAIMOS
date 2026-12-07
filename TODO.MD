@@ -408,18 +408,25 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 - [ ] **MonitorFS administration:** complete PS/FREE/DEVSTAT/MEMSTAT,
   clock/media diagnostics and other native admin utilities without
   reviving obsolete DAIMOSv1 SYSCTL/DEVIO interfaces.
-- [ ] **Native ED/EX/VI (Elvis reference):** EDCORE v4 shared transcript
-  editor integrated into GCC DSH, initial VI commands and history
-  pass live DCS with the previously accepted KCC kernel fixture.
-  V5 history is a discardable packed cache; heap tail is reclaimed.
-  GCC initial VM must remain <=16K words; measured logical runtime VM
-  fell from 19K to 17K with history and external execution. Reduce
-  AST/argv and static footprint; investigate independent full-GCC root failure.
-  Implement ED/EX
-  and disk-backed text management before fullscreen VI. Include spelling,
-  folding and optional syntax highlighting using abstract text attributes.
-  Target serial terminals, Type 340/342, III and Knight TV; no Tektronix
-  or URL features. See pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
+- [ ] **Native ED/EX/VI (Elvis reference):** EDCORE shared line editor
+  and discardable history implemented; standard GCC v27 initial VM
+  14132 words; matched tape-profile D6FS diagnostic peak 14336,
+  strict 16K runtime gate still unproved. Complete bounded
+  line editor and history acceptance, then ED/EX and disk-backed text
+  management before fullscreen VI. Include spelling, folding and optional
+  syntax highlighting via abstract attributes. Target serial, Type 340/342,
+  III and Knight TV; no Tektronix or URL features. See DSH TODO and
+  pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
+- [ ] **DSH DTFS/TSFS profile:** GCC, 12K then 8K, all programming
+  semantics and fixed limits preserved. Minimal switches off; shared
+  DSHINIT/DSHPARSE overlay pair implemented experimentally with pinned
+  parser, v9 function regression fixed. Investigate separate interactive
+  and script overlay lifetimes without repeated tape reads.
+  Reduce resident executor and
+  payloads; investigate pipeline root-I/O and full-GCC boot blockers;
+  complete current language/job-control, peak RAM and simulated tape
+  movement acceptance, integrate matched pair in boot packaging.
+  See userland/dsh/TODO.MD and pdp10-doc/USER/DSH-TAPE-PROFILE-20261206-V7.MD.
 - [ ] **Host image-tool regressions:** add target-source-format and
   roundtrip tests for MKDT, MKSTREAM and WORDS2PT; keep current
   production grouped-codec Stage-1/DXR/TSFS format fully matched.

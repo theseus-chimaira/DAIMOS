@@ -1,4 +1,148 @@
 #include "dsh.h"
+#include "dsh_lex.h"
+
+#include "pdp10-sixbit.h"
+
+/* A keyword occupies at most five SIXBIT characters. The unused low
+ * six bits hold its length in the lookup table; length distinguishes
+ * a keyword from a word with trailing spaces. One native word per ID. */
+static unsigned int
+dsh_keyword(int type, unsigned int len, kword_t first)
+{
+        static const kword_t keys[] = {
+                PDP10_SIX6('I','F',' ',' ',' ',' ') | 2UL, /* IF */
+                PDP10_SIX6('F','O','R',' ',' ',' ') | 3UL, /* FOR */
+                PDP10_SIX6('W','H','I','L','E',' ') | 5UL, /* WHILE */
+                PDP10_SIX6('U','N','T','I','L',' ') | 5UL, /* UNTIL */
+                PDP10_SIX6('D','E','F',' ',' ',' ') | 3UL, /* DEF */
+                PDP10_SIX6('C','A','S','E',' ',' ') | 4UL, /* CASE */
+                PDP10_SIX6('B','E','G','I','N',' ') | 5UL, /* BEGIN */
+                PDP10_SIX6('F','I',' ',' ',' ',' ') | 2UL, /* FI */
+                PDP10_SIX6('D','O','N','E',' ',' ') | 4UL, /* DONE */
+                PDP10_SIX6('E','S','A','C',' ',' ') | 4UL, /* ESAC */
+                PDP10_SIX6('E','N','D',' ',' ',' ') | 3UL, /* END */
+                PDP10_SIX6('A','N','D',' ',' ',' ') | 3UL, /* AND */
+                PDP10_SIX6('D','O',' ',' ',' ',' ') | 2UL, /* DO */
+                PDP10_SIX6('E','L','S','E',' ',' ') | 4UL, /* ELSE */
+                PDP10_SIX6('I','N',' ',' ',' ',' ') | 2UL, /* IN */
+                PDP10_SIX6('N','O','T',' ',' ',' ') | 3UL, /* NOT */
+                PDP10_SIX6('O','R',' ',' ',' ',' ') | 2UL, /* OR */
+                PDP10_SIX6('T','H','E','N',' ',' ') | 4UL, /* THEN */
+                PDP10_SIX6('W','H','E','N',' ',' ') | 4UL, /* WHEN */
+        };
+        kword_t key;
+        unsigned int i;
+
+        if (type != DSH_T_WORD || len < 2U || len > 5U ||
+            (first & 077UL) != 0UL)
+                return 0U;
+        key = first | len;
+        for (i = 0U; i < sizeof(keys) / sizeof(keys[0]); ++i)
+                if (keys[i] == key)
+                        return i + 1U;
+        return 0U;
+}
+
+unsigned int
+dsh_tok_kw(const struct dsh_token *t)
+{
+        return t == 0 ? 0U : dsh_keyword(t->type, t->text.len, t->text.words[0]);
+}
+
+unsigned int
+dsh_record_kw(const kword_t *t)
+{
+        unsigned int len;
+
+        len = DSH_RECORD_LEN(t);
+        return len < 2U || len > 5U ? 0U : dsh_keyword(
+            (int)((t[0] >> DSH_RECORD_TYPE_SHIFT) & 037UL), len, t[1]);
+}
+
+#ifndef DSH_NATIVE_S6
+/* The length word remains directly consumable by counted SIXBIT readers.
+ * Only nonzero mask lanes follow the text payload, in fixed lane order. */
+unsigned int
+dsh_record_pack(const struct dsh_token *v, kword_t *out)
+{
+        unsigned int n, i;
+        kword_t flags, lane;
+
+        n = 1U + (v->text.len + 5U) / 6U;
+        flags = (kword_t)v->type << DSH_RECORD_TYPE_SHIFT;
+        if (out != 0)
+                (void)dsh_s6_pack(&v->text, out, n);
+        for (i = 0U; i < 4U; ++i) {
+                lane = i < 2U ? v->literal_mask.bits[i] : v->quote_mask.bits[i - 2U];
+                if (lane != 0UL) {
+                        flags |= 1UL << (DSH_RECORD_MASK_SHIFT + i);
+                        if (out != 0)
+                                out[n] = lane;
+                        ++n;
+                }
+        }
+        if (out != 0)
+                out[0] |= flags;
+        return n;
+}
+
+unsigned int
+dsh_record_words(const kword_t *record)
+{
+        unsigned int n, flags;
+
+        n = 1U + (DSH_RECORD_LEN(record) + 5U) / 6U;
+        flags = (unsigned int)(record[0] >> DSH_RECORD_MASK_SHIFT);
+        while (flags != 0U) {
+                n += flags & 1U;
+                flags >>= 1U;
+        }
+        return n;
+}
+
+unsigned int
+dsh_record_copy(const kword_t *record, kword_t *dst)
+{
+        unsigned int i, n;
+
+        n = dsh_record_words(record);
+        if (dst != 0)
+                for (i = 0U; i < n; ++i)
+                        dst[i] = record[i];
+        return n;
+}
+
+void
+dsh_record_unpack(const kword_t *record, struct dsh_token *v)
+{
+        unsigned int n, i;
+        kword_t flags, lane;
+
+        v->type = (int)((record[0] >> DSH_RECORD_TYPE_SHIFT) & 037UL);
+        (void)dsh_s6_from_counted(&v->text, record);
+        n = 1U + (v->text.len + 5U) / 6U;
+        flags = record[0] >> DSH_RECORD_MASK_SHIFT;
+        for (i = 0U; i < 4U; ++i) {
+                lane = (flags & 1UL) != 0UL ? record[n++] : 0UL;
+                if (i < 2U)
+                        v->literal_mask.bits[i] = lane;
+                else
+                        v->quote_mask.bits[i - 2U] = lane;
+                flags >>= 1U;
+        }
+}
+
+/* Needed by both the resident script feeder and the parser overlay. */
+void
+dsh_token_clear(struct dsh_token *t)
+{
+        if (t == 0)
+                return;
+        t->type = DSH_T_EOF;
+        dsh_s6_clear(&t->text);
+        dsh_mask_clear(&t->literal_mask);
+        dsh_mask_clear(&t->quote_mask);
+}
 
 /* Both fixed SIXBIT buffers use the same word-clear loop. */
 static void
@@ -78,6 +222,8 @@ dsh_s6_copy(struct dsh_s6 *dst, const struct dsh_s6 *src)
         return 0;
 }
 
+#endif
+
 int
 dsh_s6_eq_text(const struct dsh_s6 *s, const char *text)
 {
@@ -88,7 +234,7 @@ dsh_s6_eq_text(const struct dsh_s6 *s, const char *text)
         if (s == 0 || text == 0)
                 return 0;
         for (i = 0U; i < s->len; ++i) {
-                ch = (unsigned char)text[i];
+                ch = (unsigned char)*text++;
                 if (ch == 0)
                         return 0;
                 want = ch;
@@ -97,9 +243,10 @@ dsh_s6_eq_text(const struct dsh_s6 *s, const char *text)
                 if (dsh_s6_get(s, i) != want)
                         return 0;
         }
-        return text[s->len] == 0;
+        return *text == 0;
 }
 
+#ifndef DSH_NATIVE_S6
 int
 dsh_s6_pack(const struct dsh_s6 *s, kword_t *dst, unsigned int words)
 {
@@ -137,16 +284,22 @@ dsh_s6_from_counted(struct dsh_s6 *dst, const kword_t *src)
         return 0;
 }
 
+#endif
+
 int
 dsh_s6_put(int fd, const struct dsh_s6 *s)
 {
-        kword_t packed[DSH_S6_MAX_WORDS + 1U];
+        unsigned int i;
 
-        if (dsh_s6_pack(s, packed, DSH_S6_MAX_WORDS + 1U) != 0)
+        if (s == 0 || s->len > DSH_S6_MAX_WORDS * 6U)
                 return -1;
-        return u_put_s6(fd, packed);
+        for (i = 0U; i < s->len; ++i)
+                if (u_putc(fd, dsh_s6_get(s, i)) != 0)
+                        return 1;
+        return 0;
 }
 
+#ifndef DSH_NATIVE_S6
 int
 dsh_line_get(const struct dsh_line *line, unsigned int pos)
 {
@@ -186,3 +339,5 @@ dsh_mask_test(const struct dsh_mask *m, unsigned int pos)
         return m != 0 && pos < DSH_S6_MAX_CHARS &&
             (m->bits[pos >> 5U] & ((kword_t)1 << (pos & 31U))) != 0;
 }
+
+#endif

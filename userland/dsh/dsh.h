@@ -3,6 +3,22 @@
 
 #include "u.h"
 
+/* Feature policy only affects interactive input, never shell grammar. */
+#ifndef DSH_ENABLE_EDITOR
+#define DSH_ENABLE_EDITOR 1
+#endif
+#ifndef DSH_ENABLE_HISTORY
+#define DSH_ENABLE_HISTORY 0
+#endif
+#ifndef DSH_ENABLE_COMPLETION
+#define DSH_ENABLE_COMPLETION 1
+#endif
+#if (DSH_ENABLE_EDITOR != 0 && DSH_ENABLE_EDITOR != 1) || \
+    (DSH_ENABLE_HISTORY != 0 && DSH_ENABLE_HISTORY != 1) || \
+    (DSH_ENABLE_COMPLETION != 0 && DSH_ENABLE_COMPLETION != 1)
+#error DSH feature switches must be 0 or 1
+#endif
+
 #define DSH_S6_CHARS_PER_WORD 6U
 #define DSH_S6_MAX_CHARS      64U
 #define DSH_S6_MAX_WORDS      11U
@@ -34,6 +50,11 @@ struct dsh_s6 {
 
 /* Two 32-bit lanes in native 36-bit words. Shift counts stay below
  * 32 on both native and hosted builds, including character 63. */
+/* A quoted word with no quoted characters (e.g. I''F) needs a
+ * lexical marker for source emission. Bit 35 is outside both character
+ * lanes; expansion and wildcard matching ignore it. */
+#define DSH_MASK_EMPTY_QUOTE 0400000000000UL
+
 struct dsh_mask {
         kword_t bits[2];
 };
@@ -49,10 +70,28 @@ struct dsh_token {
         struct dsh_mask quote_mask;
 };
 
+/* Compact token records: counted SIXBIT length in RH, token type and
+ * sparse mask-lane flags in LH. One pointer per logical token. */
+typedef kword_t *dsh_record;
+#define DSH_RECORD_TYPE_SHIFT 18U
+#define DSH_RECORD_MASK_SHIFT 23U
+#define DSH_RECORD_LEN(t) ((unsigned int)((t)[0] & 0777777UL))
+unsigned int dsh_record_words(const kword_t *record);
+/* Count, or copy forwards into a disjoint or lower-address record. */
+unsigned int dsh_record_copy(const kword_t *record, kword_t *dst);
+unsigned int dsh_record_pack(const struct dsh_token *value, kword_t *out);
+void dsh_record_unpack(const kword_t *record, struct dsh_token *value);
+
 struct dsh_line {
         unsigned int len;
         kword_t words[DSH_LINE_MAX_WORDS];
 };
+
+/* Native dsh_var_pdp6.s descriptor layout. Payload is the used
+ * SIXBIT name words followed by the used value words. */
+#define DSH_VAR_LENGTH_MASK 0177UL
+#define DSH_VAR_VALUE_SHIFT 7U
+#define DSH_VAR_EXPORTED 0200000000000UL
 
 struct dsh_var {
         kword_t meta;
@@ -60,13 +99,11 @@ struct dsh_var {
 };
 
 struct dsh_alias {
-        unsigned int used;
         struct dsh_s6 name;
         struct dsh_s6 value;
 };
 
 struct dsh_job {
-        unsigned int used;
         unsigned int pgrp;
         unsigned int last_pid;
         unsigned int remaining;
@@ -76,10 +113,15 @@ struct dsh_job {
 
 struct dsh_state {
         struct dsh_var vars[DSH_MAX_VARS];
-        struct dsh_alias aliases[DSH_MAX_ALIASES];
-        struct dsh_job jobs[DSH_MAX_JOBS];
-        struct dsh_s6 arg0;
-        struct dsh_s6 args[DSH_MAX_ARGS];
+        /* Null slots consume no heap; slot numbers remain stable. */
+        struct dsh_alias *aliases[DSH_MAX_ALIASES];
+        struct dsh_job *jobs[DSH_MAX_JOBS];
+        struct dsh_s6 identity;
+        const struct dsh_s6 *arg0;
+        /* Exactly one argument view is active: native startup records
+         * or a borrowed expanded argv owned by the active evaluator. */
+        const struct dsh_s6 *args;
+        kword_t **counted_args;
         unsigned int argc;
         unsigned int status;
         unsigned int shell_pgrp;
@@ -94,10 +136,13 @@ struct dsh_state {
 };
 
 struct dsh_script {
-        struct dsh_token tokens[DSH_SCRIPT_MAX_TOKENS];
+        dsh_record *tokens;
+        unsigned int words;
         unsigned int ntokens;
         unsigned int depth;
 };
+
+#define DSH_SCRIPT_INIT { 0, 0U, 0U, 0U }
 
 void dsh_s6_clear(struct dsh_s6 *s);
 void dsh_line_clear(struct dsh_line *line);
@@ -130,6 +175,7 @@ int dsh_complete_external(struct dsh_state *st, int mode,
 int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
     struct dsh_script *script);
 int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);
+/* Reset an initialized script; release any unfinished token arena. */
 void dsh_script_init(struct dsh_script *script);
 void dsh_script_workspace_set(struct dsh_script *script);
 int dsh_script_feed(struct dsh_state *st, struct dsh_script *script,

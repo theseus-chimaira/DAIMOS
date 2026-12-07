@@ -1,418 +1,159 @@
-# DSH TODO
+# DSH TODO - open work only (2026-12-07)
 
-## V5 DISCARDABLE HISTORY AND HEAP RECLAMATION (2026-12-06)
+Authority: pdp10-doc/USER/DSH_DESIGN.MD and the tape-profile contract
+DSH-TAPE-PROFILE-20261206-V7.MD. Completed implementation evidence belongs
+in PROJECT-STATE.MD and pdp10-doc, not in this checklist. Earlier versions
+of this list are retained in Git history. Do not lower existing limits,
+add workarounds for compiler defects, or introduce a second shell language.
 
-Packed optional history and allocation-pressure eviction are implemented.
-The history cache never requests another APR page and retains the
-512-word ceiling including allocator overhead. The heap returns free
-tail space through BRK. Persistent history recall works without
-resident entries. GCC initial VM with history is 16353 words; logical
-VM during PS is 17408, down from 19456. The strict 16K runtime target
-still requires another page of savings. Prioritize AST/argv and code
-size, not removal of shell capabilities. See
-pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
+## P0. Correctness and acceptance blockers
 
-## V4 SHARED EDCORE AND 16K GCC TARGET (2026-12-06)
+- [ ] Diagnose the reproducible pipeline root-I/O HALT 004545 on the
+  older 96K diagnostic kernel, including the monolithic control. Preserve
+  failing media and traces; classify kernel, device model and toolchain
+  causes before changing code. Independently resolve full-GCC boot failure.
+  V23 rejects empty launch-only argv; verify PID publication invariant
+  and malformed-input rejection (host maybe-uninitialized warning remains).
+- [ ] Qualify a source-matched GCC toolchain (installed aggregate-copy
+  regression is known; private v236 passed). Compiler/assembler defects
+  take priority over size optimization; no source-level bypasses.
+- [ ] Rerun all 115 frozen-language target probes on the current DSH,
+  both profiles as applicable. Include direct lexer/parser, compound
+  status/deep nesting, CASE/glob native order and limits, variable/export
+  capacity, positionals, SOURCE, function exhaustion/recursion/RETURN,
+  substitution, redirection, RUN V2 argument/environment bounds, pipeline
+  partial-launch cleanup and eight stages, login profile order and
+  missing/failed profiles. The October 115/115 result is historical.
+- [ ] Complete current job-control acceptance: four jobs, stable slots,
+  most-recent default FG/BG, stopped-job raw/cooked TTY save/restore,
+  foreground process-group handoff, multi-stage stop/continue, WAIT/BG
+  re-stop, background groups and parent-state isolation, Ctrl-C/Ctrl-Z.
+  Preserve existing state-changing builtin/function pipeline restrictions.
+- [ ] Verify and reconcile documented versus implemented lookup order
+  and function $0 behavior without silently changing existing semantics.
 
-The user selected GCC and a 16K-word DSH including the editor. GCC
-links now reject an initial logical VM larger than 040000 octal
-(image + BSS + EXEC's 02020 stack/origin reservation), while retaining
-the stricter 036000 image gate. History-off/on initial counts are
-15731/16138 decimal words. With history enabled, the actual logical
-VM reported by PS for its parent DSH is 19456 words after the live
-editing and external command probes. Thus the initial build fits,
-but a 16K maximum over execution is not established and this sample
-exceeds it. Preserve language and history limits; investigate
-temporary AST/argv heap high-water, safe heap reclamation and resident
-code size rather than changing the EXEC limit. Full GCC boot still
-fails independently before DSH starts. See EDCORE-20261206-V4.MD in
-pdp10-doc/USER.
+## P1. RAM-first optimization of the frozen language
 
-## V528 KCC IMAGE FOLDING (2026-10-27)
+Research authority: pdp10-doc/USER/DSH-SMALL-SHELL-RESEARCH-20261207-V1.MD.
+Baseline v24: initial overlay 12531, rounded 13312, PS 14336 words.
+V24 matched peak 15360; V26 matched peak 14336 in two suites.
+Do not confuse initial size or PS with worst-case peak.
+Order below is implementation priority, subject to P0 correctness.
 
-Production KCC DSH passed its `036000`-octal EXEC image limit after extending
-the existing p10fold four-word threshold analysis from assembler objects to
-both assembler and C objects. The original KCC image was `036157` octal;
-the revised image is `035725` octal (154 decimal words saved) with the
-unchanged `001763`-octal BSS. The compiler remains KCC, no executable-size
-limit was raised, and no language features or fixed limits were removed.
+- [x] P1.1 Actual-length SIXBIT argv and glob results (tcsh/FUZIX).
+  V26 implements direct packed expansion, one-pass glob, counted
+  function/SOURCE views and direct RUN packing. Matched 19/33-probe
+  suites peak 15360 -> 14336; initial 12696 (+165 vs v24).
+  Full pressure and tape acceptance remain in the common gates below.
+  See DSH-DIRECT-PACKED-ARGV-20261207-V26.MD.
+- [ ] P1.2 Actual-length lexer/AST argument and path payloads (ash/dash).
+  Store only used SIXBIT words; omit masks when zero, retain empty-quote
+  marker and all 64 character codes. Preserve in-place parse ownership
+  and 32 tokens, exact stored function copies, no extra overlay reads.
+  V27 implements and tests compact records, exact function copies,
+  in-place growth and live payload compaction. Initial overlay 12953
+  (+257), matched peak 14336 unchanged. Reduce encode/decode and
+  compaction TEXT; measure raw BRK before accepting net RAM savings.
+  See DSH-PACKED-TOKENS-20261207-V27.MD.
+- [ ] P1.3 Type-dependent AST nodes (Bourne, tcsh unions, dash nodetypes).
+  Direct word offsets/operands; account for index/dispatch cost. Keep
+  16 active nodes, 8 stored function nodes, all grammar and diagnostics.
+  V24 C bitfield trials were not retained because code growth offset
+  payload savings; verify native typed records before further packing.
+- [ ] P1.4 Scoped temporary arena marks (Bourne/ash/msh).
+  Separate persistent state from command/evaluation lifetimes; reuse
+  existing heap coalescing, in-place growth and BRK trim. Preserve
+  ancestor pointers and atomic promotion/copy of retained records.
+  Test nested SOURCE, RETURN, allocation failure and fragmentation.
+- [ ] P1.5 Resident constant pooling and code sharing (tcsh xstr).
+  Audit actual p10fold/dlink/GCC literal coverage. Deduplicate immutable
+  text and common message fragments with correct pointer relocations;
+  fix general toolchain defects at their source. Keep critical diagnostics
+  resident. No compulsory error catalog or tape-based loop replay.
+- [ ] P1.6 RUN staging lifetime. Evaluate exact-size request and reuse
+  dead expansion storage, not merely moving the 192-word static block
+  to the heap. Preserve complete RUN V2 capacity and syscall lifetime.
+- [ ] P1.7 Compact bytecode only if typed AST still misses target.
+  Compare total executor TEXT, DATA, BSS, heap and stack, with complete
+  language semantics and no repeated overlay reads in loops/functions.
+- [ ] Measure matched whole-process high-water for every accepted stage,
+  using v23 observer with exact manifests. Include raw BRK, allocator
+  fragmentation, 64 variables, full aliases/jobs, wide argv, recursion,
+  nested SOURCE, glob fallback, long-lived loops and 32K/48K/64K pressure.
+  Keep 1024-word stack reserve until a bounded worst-case result.
+- [ ] Prove <=16K standard DSH (editor/history included) and <=12K tape
+  logical runtime VM including stack, heap and window; then aim for 8K.
+  Measure rounded physical and kernel-side costs separately. Preserve
+  all existing resource limits and the pinned parser.
 
-Validated against the current tree: DSH direct lexer/parser, bracketed
-expansion, and the complete fresh-image PDP-6 SIMH APR user-protection
-regression (fault delivered and offending user terminated) pass. The
-separate concurrent AST heap-allocation edits in `dsh_exec.c` were neither
-changed nor committed here. A full DSH command-conformance suite remains
-separate from this focused validation; further shrinkage should keep the
-strict longer-term `030000`-octal image target in view.
+## P2. DTFS/TSFS integration and media cost
 
-## V25 OPTIONAL HISTORY BUILD (2026-10-13)
+- [ ] Investigate stronger separation of interactive and script execution
+  through overlays. Identify interactive-only prompt, terminal input,
+  editor, history, completion and login/session code versus the shared
+  lexer/parser/executor and script-required operations (including READ,
+  SOURCE, functions, substitutions and job control). Compare a script
+  resident core that never loads interactive-only code with a persistent
+  interactive phase and one-shot startup/transition overlays. Measure
+  actual resident/window/heap/stack savings and overlay reads on DTFS
+  and TSFS; avoid per-command swapping and any repeated overlay reads
+  inside translated scripts, loops or functions. Preserve all language
+  semantics, limits and existing profile switches. Keep shared code
+  common; no duplicated shell engine or premature implementation.
 
-DSH history is now compile-time optional and **off by default** for the
-32K memory objective.  Define `DSH_ENABLE_HISTORY=1` in GCCFLAGS to
-restore interactive Ctrl-P history and HISTFILE loading/appending.
-No history source was removed.  History-on now uses the shared heap for
-the sixteen-record cache, rather than 496 fixed BSS words; this is
-compatible with nested temporary argv lifetimes.  The enabled mode must
-still receive dedicated history/HISTFILE regressions before acceptance.
+- [ ] Qualify and integrate matched DSH DXR/DSHOVL02 pair into regular
+  boot-image packaging for DTFS/TSFS. DSHINIT is a one-shot overlay;
+  DSHPARSE remains pinned. Keep startup/login continuation safe and
+  do not leave pointers or return addresses in overwritten code.
+- [ ] Use DSH_PROFILE=minimal: editor, history, completion off, no
+  DSHCOMP/private index. Verify packaging and configuration switching.
+- [ ] Measure logical reads, payload words, simulated media positioning,
+  elapsed time, memory and new DSH -C/-S worker startup cost. No
+  repeated overlay reads within already translated loops/functions;
+  no writable scratch prerequisite. Compare against monolithic control.
+- [ ] Qualify actual DTFS and TSFS boots/scripts, not only D6FS fixtures.
+  Physical hardware is unavailable and is not an acceptance requirement.
 
-GCC PDP-6 linker measurements (octal words):
+## P3. Standard-profile interactive completion and history
 
-| | v24 | v25 off | v25 on |
-| --- | ---: | ---: | ---: |
-| Image | 032104 | 031321 | 032120 |
-| BSS | 013742 | 012751 | 012763 |
+- [ ] Complete bounded VI command subset (e, r, cw/dw, C/D, history j/k,
+  search / and ?, n and small undo); share EDCORE with ED/EX. No EMACS,
+  registers, macros, marks, text objects, visual mode or terminal database.
+- [ ] Requalify current discardable history with multiprocess append,
+  damaged-tail recall/reboot, eviction and pressure; consider bounded
+  HISTORY list/clear and prefix recall without duplicating editor code.
+- [ ] Crash-atomic S6REC append: provider-level bounded commit of <=31
+  words, publish EOF only after durable payload; prove recoverable
+  commit metadata, preserve old committed EOF on failure, no new
+  resident per-file buffer (existing 128-word transfer workspace).
+  Define committed/uncommitted/unknown outcomes, no ambiguous retry,
+  no unlocked truncation. Inject allocation/data/FCB/commit failures;
+  verify recovery, concurrent writers, size and no duplicate records.
+- [ ] For standard profile only, retain optional SIXMD completion and
+  advisory metadata; option/operand/variable/job completion extensions
+  are deferred. Do not scan full manuals per TAB. Share option policy
+  where it reduces duplication. Tape profile must not include completion.
+- [ ] Run current editor/history/LOGIN/multi-TTY regressions with GCC.
 
-The default build saves 0563 octal image and 0771 octal BSS words.
-The history-disabled GCC build passes full SIMH conformance 115/115.
-The history-enabled build links but its dedicated HISTFILE tests remain
-to be run with `DSH_ENABLE_HISTORY=1`.
-Remaining image reduction to strictly below 030000 is 01322 octal.
-Continue examining AST/function payload BSS, stack and physical BRK
-high-water; do not reduce language limits or introduce overlays.
+## Deferred language additions (not part of the current shrink gate)
 
+Retain these previous backlog proposals for later review; do not expand
+scope before the frozen language is accepted and the RAM goal is met.
 
-V24 SCRIPT WORKSPACE INITIALIZATION (2026-10-13): `dsh_script_init`
-now clears its word-sized token/workspace record with one linear pass,
-instead of calling the SIXBIT token clearer 32 times.  GCC DXR image
-decreases from 032117 to 032104 octal (013 words); BSS stays 013742.
-Nested SOURCE SIMH tests pass 4/4 and full GCC DSH conformance 115/115.
-The strict below-030000 text target still requires 02105 octal words
-of reduction.  Next measure AST/function storage and history
-lifetimes, plus peak stack and BRK; no capacity reductions by assumption.
+- [ ] EXEC process replacement; COMMAND/WHENCE lookup introspection;
+  bounded GETOPTS; parameter expansion ${VAR}, :-, :=, :+, :?.
+- [ ] Minimal EXIT/INT/TERM/HUP traps within actual kernel ABI; local
+  variables using bounded existing frames; BREAK/CONTINUE; READ multiple
+  variables and defined EOF behavior.
+- [ ] FD redirection (2>, 2>>, 2>&1, 1>&2), bounded here-documents without
+  unbounded resident data; no full KSH expansion or nested substitution.
+- [ ] Optional small history substitution only if justified by size/use;
+  no full CSH/KSH history language. No new editor or shell feature creep.
 
+## Release gate
 
-V23 stored-function traversal experiment (2026-10-12): the separate
-preflight-count and recursive-copy walkers have been combined into one
-bounded traversal with an optional output buffer.  This retains the
-preflight-before-mutation rule on function redefinition.  GCC image
-changes from 032147 to 032117 octal (030 words saved); BSS 013742.
-The direct host parser test and full GCC SIMH conformance (115/115) pass.
-Strict image target remains below 030000.
-
-
-## ACTIVE NO-OVERLAY SHRINK GATE (2026-10-12, V21)
-
-V22 parser-node-clear experiment: one linear word-wise initialization
-replaces the 22 repeated SIXBIT clears in `dsh_node_clear`.  GCC image
-changes from 032177 to 032147 octal (030 words saved); BSS stays 013742.
-Host direct parser test, 7/7 live variable-heap regression and full
-115/115 GCC SIMH conformance pass.  The 030-word saving is retained.
-Next prioritize genuine code simplifications: this alone is far short
-of the strict 030000 image goal.  No overlays.
-
-The target is STRICTLY BELOW 030000 octal DXR image words (not merely
-meeting the production 036000 gate).  The current GCC `-Os` shared-heap
-branch measures image 032177, BSS 013742.  Therefore at least 02200
-octal image words must be removed.  Image, BSS, stack and heap/high-water
-are separate budgets: BSS reductions alone cannot satisfy the text gate.
-
-Prioritized open work, without overlays:
-
-1. Profile GCC linked/map output by translation unit and function; remove
-   duplicate parser/executor paths and cold code with *measured* image
-   differences.  Preserve all 115 shell cases and the seven heap probes.
-2. Revisit AST representation and function-node copying for unnecessary
-   generic fields and duplicated traversal code.  Measure image delta
-   independently of the potentially large BSS reduction; protect the
-   16-node parser and 8 stored-function-node limits.
-3. Audit lexer, expansion and executor scratch lifetime for safe BSS
-   sharing.  Do not reuse buffers across nested SOURCE/function frames.
-4. Measure maximum stack words under nested SOURCE, function recursion,
-   glob fallback and 20-argument expansion; reduce proven dead stack
-   reservations and generated GCC frame sizes, not safety margins blindly.
-5. Measure shared-heap BRK high-water/free-list fragmentation with 64
-   populated variables, repeated grow/unset/reuse and temporary argv.
-   Tune allocator metadata only if peak physical APR pages improve.
-6. Compact bounded history, job/alias/function and RUN request storage
-   where real live-range evidence permits; retain 16 history records and
-   the frozen user-visible limits.
-7. Run GCC 32K root DSH EXEC and long-lived variable/command stress to
-   verify INIT occupancy and physical allocation.  This remains distinct
-   from the passing image-size and functional tests.
-
-An exploratory GCC `-Oz` build was rejected by cc1 (`invalid option
-'-Oz'`); it is not a viable size optimization on this compiler.
-No overlays and no functional-language feature growth in this phase.
-
-
-V20 COMPILER SIZE OPPORTUNITY (2026-10-12): the corrected shared-heap
-experimental shell links under GCC with DXR image 032177 and BSS 013742
-octal, versus KCC 037000/013742.  This eliminates 04601 octal image
-words and passes the production 036000 image gate without overlays.
-The GCC seven-case shared-heap SIMH regression passes.  Still measure
-peak BRK and physical allocation before claiming resident RAM savings.
-32K build policy is COMPILER=gcc; KCC remains supported for larger
-machines.  GCC full DSH conformance also passes 115/115; 32K boot/EXEC
-occupancy is not yet accepted by image-size success alone.
-See `design/dsh-compiler-size-comparison-20261012-v20.md`.
-
-V17 SHARED-HEAP CORRECTION (2026-10-12): fixed an actual double-free
-when a variable slot was UNSET and reused.  A dedicated seven-case
-daimos-testkit SIMH regression reproduced the timeout before the fix
-and passes 7/7 after the fix.  Image 037000, BSS 013742 octal.
-The corrected implementation passes 115/115 full SIMH conformance cases.
-Separate argument-frame acceptance passes 9/9, and the corrected testkit
-resource-contract check passes all eleven fixed limits (16 history entries).
-Continue with actual resident
-heap/BRK high-water measurement; the production 036000 image gate
-remains open.  Work stays on the versioned experimental branch.
-
-EXPERIMENTAL V17 (2026-10-12): an assembly-variable/shared-heap candidate
-links with DXR image 036773, BSS 013742 (octal), compared to current-main
-036523/015241.  The temporary image gate passes; production gate and full
-SIMH acceptance do not.  Testkit's boot-image preparation is blocked by
-missing `$HOME/cross/lib/kcc/bootstrap/KCC.dxr`.  Do not merge the
-experimental allocator before real target execution, memory high-water
-measurement, and regression of reassignment during wide argument expansion.
-See `design/dsh-variable-allocator-shrink-20261012-v16.md`.
-
-PHASE-ZERO VARIABLE SHRINK FOLLOW-UP (2026-10-12, V16): a shared allocator
-prototype compiled and linked, reduced BSS from 015241 to 013742 octal, but
-grew DXR image from the clean current-main 036523 to 037213 octal.  The
-combined image+BSS improved by 0607 octal words; the image acceptance gate
-failed.  Runtime behavior was not tested and the code was fully reverted.
-The allocation idea remains valid: implement a lower-code-cost assembly
-variant and run the target regressions.  See
-`design/dsh-variable-allocator-shrink-20261012-v16.md`.  No overlays.
-
-REVIEWED: 2026-10-10 (115/115 TARGET CONFORMANCE VERIFIED)
-
-THIS FILE IS THE AUTHORITATIVE OPEN-WORK LIST FOR DSH.  THE FROZEN LANGUAGE
-AND INVOCATION CONTRACT REMAINS PDP10-DOC `USER/DSH_DESIGN.MD`.  COMPLETED
-ITEMS SHOULD MOVE TO GIT HISTORY AND CURRENT DOCUMENTATION RATHER THAN REMAIN
-HERE AS STALE CHECKLIST ENTRIES.
-
-## 0. TEST COVERAGE AND DOCUMENTATION FIRST
-
-CURRENT TARGET BASELINE: 115/115 DSH-SPECIFIC SIMH PROBES PASS, COVERING THE
-FROZEN COMMENT/EMPTY-ARG/QUOTING RULES, BASIC CASE/GLOB, VARIABLES/STATUS,
-EXPORTED ENVIRONMENT, -C/SCRIPT POSITIONALS, SOURCE FRAME RESTORATION,
-FUNCTION RETURN, IF/FOR/WHILE/UNTIL/NOT/AND/OR, STATUS 126/127, INPUT/OUTPUT/
-APPEND REDIRECTION, REDIRECTION FAILURE, PIPELINE DATA FLOW, AND LAST-STAGE
-PIPELINE STATUS.  THE SAME TARGET SUITE NOW COVERS THREE- AND EIGHT-STAGE
-PIPELINES, PARTIAL-LAUNCH FAILURE CLEANUP, LOGIN -L PROFILE ORDER/ERROR
-STATUS, MISSING PROFILES, THE NON-LOGIN NO-IMPLICIT-PROFILE POLICY, ADJACENT
-QUOTED/UNQUOTED FRAGMENTS, `$$`, MISSING POSITIONALS, BEGIN/PAREN GROUPS,
-FUNCTION REDEFINITION, FUNCTION-TABLE EXHAUSTION, AND RECOVERY AT THE MEASURED
-THREE-CALL FUNCTION-RECURSION LIMIT.  JOB-CONTROL COVERAGE NOW ALSO INCLUDES
-STABLE `%N` REFERENCES, DONE-STATUS REPORT/RECLAIM, STOPPED BACKGROUND TTY
-READS, WAIT/BG RE-STOP BEHAVIOR, MOST-RECENT DEFAULT BG, FOUR JOB SLOTS, AND
-DETERMINISTIC JOB-TABLE EXHAUSTION.  NATIVE S6REC STDIN SCRIPT EXECUTION AND
-EXPLICIT `BEGIN ... END &` BACKGROUND GROUPS ARE ALSO COVERED; GROUP WORKERS
-INHERIT EXPORTED ENVIRONMENT ONLY, KEEP THEIR SHELL-STATE CHANGES OUT OF THE
-PARENT, AND REPORT THE GROUP'S FINAL STATUS THROUGH THE NORMAL JOB TABLE.
-THE SAME TARGET SUITE NOW LOCKS THE SIXMD COMMAND-HELP CONTRACT: COMPACT
-`HELP`, FULL `MAN`, ONE-LINE `APROPOS`, DAS OPTION HELP, AND SAFE
-MISSING-METADATA DIAGNOSTICS.  IT ALSO COVERS THE 64-SLOT COMPACT VARIABLE
-TABLE BEYOND THE FORMER 16-SLOT LIMIT AND SET/GROW/UNSET/REUSE BEHAVIOR.
-
-- ADD DIRECT LEXER/PARSER REGRESSIONS FOR TOKEN-BOUNDARY COMMENTS, EMPTY
-  QUOTED ARGUMENTS, QUOTED KEYWORDS, ESCAPING, REDIRECTION, PIPELINES,
-  BACKGROUND MARKERS, ALL COMPOUND FORMS, MALFORMED INPUT, AND ARENA LIMITS.
-- EXTEND TARGET/SIMH EXECUTION COVERAGE WITH GLOB/ARENA LIMITS, `$@`, AND JOB
-  REFERENCES.
-- KEEP THE DEDICATED FOREGROUND ACCEPTANCE FOR STOP/FG/CONTINUE HANDOFF,
-  STOPPED-JOB RAW/COOKED TTY-MODE SAVE/REFRESH/RESTORE, AND SHELL RAW-MODE
-  RECOVERY UNDER REGRESSION.
-- ADD RESOURCE TESTS FOR DSH IMAGE/WORKING-SET SIZE AND THE FIXED PARSER,
-  VARIABLE, FUNCTION, ALIAS, JOB, PIPELINE, AND COMPLETION LIMITS.
-- KEEP `userland/manual/DSH.SIXMD`, PDP10-DOC `USER/DSH.MD`, AND
-  `USER/DSH_DESIGN.MD` SYNCHRONIZED WITH TESTED BEHAVIOR.  DO NOT DOCUMENT
-  ACTIVE WORK AS COMPLETE.
-
-## 1. FROZEN LANGUAGE CORRECTNESS
-
-- KEEP THE CORRECTED TOKEN-BOUNDARY `#` RULE, REAL `''`/`""` EMPTY ARGUMENTS,
-  QUOTED-KEYWORD HANDLING, AND DOUBLE-QUOTE ESCAPING UNDER REGRESSION.
-- KEEP ADJACENT QUOTED/UNQUOTED FRAGMENT CONCATENATION AND QUOTED VARIABLE
-  EXPANSION WITHOUT IMPLICIT WORD SPLITTING UNDER REGRESSION.
-- EXTEND POSITIONAL/SPECIAL-VARIABLE COVERAGE TO `$3`..`$8` AND `$@`.
-- KEEP LOOP MEMORY BOUNDED WITHOUT AN ARTIFICIAL ITERATION LIMIT.
-- EXTEND COMPOUND STATUS TESTS TO DEEPER NESTING AND FAILURE PATHS.
-
-## 2. CASE AND GLOBBING
-
-- DEFINE AND TEST DETERMINISTIC MATCH ORDER USING NATIVE DIRECTORY ORDER; DO
-  NOT ADD SORTING MEMORY UNLESS A REAL REQUIREMENT JUSTIFIES IT.
-- TEST ROOTED, RELATIVE, MULTICOMPONENT, MULTIMATCH, NO-MATCH, AND QUOTED
-  PATTERNS, PLUS ARGUMENT-LIMIT EXHAUSTION.
-
-## 3. SCRIPTS, FUNCTIONS, AND INVOCATION
-
-- TEST STORED-NODE EXHAUSTION AND KEEP REDEFINITION, RETURN/POSITIONALS,
-  TABLE EXHAUSTION, AND THE MEASURED THREE-CALL RECURSION LIMIT UNDER
-  REGRESSION.
-- KEEP BOUNDED STANDALONE `$()` SUBSTITUTION UNDER REGRESSION:
-  NATIVE S6REC WORKER, 36-CHARACTER RESULT LIMIT, ERROR HANDLING AND CLEANUP.
-  FULL INTERPOLATION AND NESTING ARE NOT PART OF THIS BOUNDED SUBSET.
-- ADD THE HIGH-VALUE PARAMETER-EXPANSION SUBSET `${VAR}`, `${VAR:-DEFAULT}`,
-  `${VAR:=DEFAULT}`, `${VAR:+ALT}`, AND `${VAR:?MESSAGE}` WITHOUT ADDING THE
-  FULL KSH PARAMETER-EXPANSION LANGUAGE.
-- ADD `EXEC` SO A SCRIPT OR LOGIN SHELL MAY REPLACE ITSELF WITH THE TARGET
-  PROGRAM WITHOUT AN EXTRA WAITING SHELL PROCESS.
-- ADD COMMAND-LOOKUP INTROSPECTION (`COMMAND` OR `WHENCE`) WHICH REPORTS
-  BUILTIN, FUNCTION, ALIAS, EXPLICIT PATH, OR PATH-RESOLVED EXECUTABLE.
-- ADD A BOUNDED `GETOPTS` BUILTIN FOR SERIOUS DSH SCRIPTS; REUSE THE COMMON
-  OPTION POLICY WHERE PRACTICAL RATHER THAN DUPLICATING A LARGE PARSER.
-- ADD MINIMAL TRAPS FOR EVENTS DAIMOS CAN REPRESENT CLEANLY, STARTING WITH
-  EXIT, INT, TERM, AND HUP.  KEEP THE TABLE BOUNDED AND DO NOT INVENT A UNIX
-  SIGNAL MODEL BEYOND THE KERNEL ABI.
-- ADD FUNCTION-LOCAL VARIABLES IF THEY CAN REUSE THE EXISTING BOUNDED CALL
-  FRAME/VARIABLE STORAGE WITHOUT A LARGE SECOND VARIABLE SYSTEM.
-- ADD `BREAK` AND `CONTINUE` WITH BOUNDED LOOP-NESTING STATE.
-- EXTEND `READ` TO MULTIPLE VARIABLES AND WELL-DEFINED EOF STATUS; ADD ONLY
-  OPTIONS WHICH HAVE A REAL DAIMOS SCRIPTING USE.
-
-## 4. EXTERNAL EXECUTION AND PIPELINES
-
-- KEEP BUILTIN -> FUNCTION -> EXPLICIT PATH -> PATH LOOKUP ORDER UNDER TEST.
-- VERIFY COUNTED-SIXBIT RUN V2 ARGUMENT/ENVIRONMENT RECORD LIMITS.
-- KEEP THE EIGHT-STAGE PIPELINE LIMIT, INCREMENTAL PIPE-FD LIFETIME, EOF
-  DELIVERY, AND PARTIAL-LAUNCH TERMINATION UNDER REGRESSION.
-- KEEP STATE-CHANGING BUILTINS/FUNCTIONS OUT OF PIPELINE CHILD CONTEXT UNTIL A
-  REAL DSH WORKER IMAGE IS MEASURED AND JUSTIFIED.
-- ADD FILE-DESCRIPTOR REDIRECTION NEEDED BY REAL ADMINISTRATION/BUILD SCRIPTS,
-  AT MINIMUM `2>`, `2>>`, `2>&1`, AND `1>&2`; PREFER A SMALL GENERAL `N>&M`
-  IMPLEMENTATION IF IT COSTS NO MORE THAN SPECIAL CASES.
-- ADD HERE-DOCUMENTS `<<` USING A BOUNDED TEMPORARY FILE OR PIPE; DO NOT KEEP
-  AN ARBITRARILY LARGE DOCUMENT IN RESIDENT DSH MEMORY.
-
-## 5. JOB CONTROL
-
-- VERIFY MOST-RECENT DEFAULT `BG` WITH MULTIPLE LIVE JOBS; MULTIJOB DEFAULT
-  `FG` RECENCY AND SINGLE-JOB DEFAULT FG/BG ARE NOW COVERED.
-- KEEP THE FROZEN COMPACT `%N STATE [STATUS] COMMAND` `JOBS` CONTRACT AND
-  DONE-RECORD RECLAIM UNDER REGRESSION.
-- KEEP EXPLICIT `BEGIN ... END &` WORKER EXECUTION, PARENT-STATE ISOLATION,
-  EXPORTED-ENVIRONMENT INHERITANCE, AND GROUP FINAL STATUS UNDER REGRESSION.
-- KEEP MULTISTAGE FOREGROUND PIPELINE STOP/FG AS A WHOLE PROCESS GROUP,
-  SINGLE-PROCESS FOREGROUND STOP/FG, AND BACKGROUND TTY READ
-  STOP/CONTINUE/RE-STOP UNDER REGRESSION.
-
-## 6. INTERACTIVE EDITOR
-
-- KEEP THE BOUNDED HISTORY AND BASIC CURSOR-AWARE LINE EDITOR UNDER REAL-DCS
-  REGRESSION; DO NOT ADD A FULL-SCREEN TERMINAL DATABASE.
-- ADD A VI-STYLE COMMAND-LINE EDITOR WITH SMALL INSERT/COMMAND MODES.  TARGET
-  THE HIGH-VALUE COMMANDS `H L 0 $ W B E X X R I A I A CW DW D C`, HISTORY
-  `J/K`, `/` AND `?` SEARCH, `N`, AND A SMALL UNDO.  DO NOT IMPLEMENT VI
-  REGISTERS, MACROS, MARKS, VISUAL MODE, TEXT OBJECTS, OR OTHER FULL-EDITOR
-  FACILITIES.
-- PERSISTENT `HISTFILE` WITH SIXTEEN-COMMAND 496-WORD CACHE IS IMPLEMENTED
-  AND SIMH REBOOT-VERIFIED. COMPLETE CORRUPTION/TRUNCATION-INJECTION TESTS,
-  MULTIPROCESS APPEND ACCEPTANCE, AND A SMALL `HISTORY` LIST/CLEAR BUILTIN
-  IF IT DOES NOT DUPLICATE EDITOR CODE.
-- SUPPORT HISTORY SEARCH/PREFIX RECALL THROUGH THE VI EDITOR.  ADD ONLY SMALL
-  HISTORY SUBSTITUTION SUCH AS `!!`/`!N` IF MEASUREMENT SHOWS IT IS WORTH THE
-  CODE; DO NOT IMPORT A FULL CSH/KSH HISTORY-EXPANSION LANGUAGE.
-- KEEP CTRL-C SHELL-LINE CANCELLATION AND FOREGROUND-CHILD KERNEL CTRL-C
-  PROCESS-GROUP HANDLING UNDER REAL-DCS REGRESSION.
-- KEEP CTRL-Z FOR FOREGROUND JOB STOP; DO NOT TURN SHELL RAW INPUT INTO A
-  SECOND INCOMPATIBLE SIGNAL PATH.
-- EXTEND THE CURRENT GENERIC COMMAND/PATH COMPLETION TO VARIABLES AND JOBS.
-  KEEP EXPENSIVE SCANNING IN DSHCOMP/HELPER CODE RATHER THAN RESIDENT DSH.
-- DO NOT ADD AN EMACS COMMAND-LINE EDITING MODE.
-
-## 7. SIXMD HELP/GETOPT/COMPLETION
-
-- GENERATE BOUNDED COMMAND/OPTION/OPERAND COMPLETION METADATA FROM VALIDATED
-  SIXMD; DO NOT PARSE FULL MANUALS ON EACH TAB.
-- USE THAT METADATA FOR OPTION COMPLETION AFTER `-` AND, WHERE THE MANUAL
-  DESCRIPTOR IS PRECISE ENOUGH, OPERAND-TYPE COMPLETION FOR PATH/COMMAND/JOB.
-- KEEP METADATA ADVISORY: MISSING OR CORRUPT DATA MUST NEVER PREVENT COMMAND
-  EXECUTION.
-- SHARE MANUAL-DERIVED OPTION DESCRIPTORS WITH ADAPTED USERLAND COMMANDS WHERE
-  THAT REDUCES DUPLICATION.
-
-## 8. SIZE, CLEANUP, AND COMPLETION GATE
-
-- MEASURE DSH IMAGE SIZE AND RUNTIME WORKING SET AFTER CORRECTNESS, NOT BEFORE.
-- REMOVE DUPLICATE/DEAD EXECUTOR OR PARSER PATHS FOUND BY THE TEST PASS; DO NOT
-  ADD OVERLAYS UNTIL REAL WORKING-SET MEASUREMENTS JUSTIFY THEM.
-- OVERLAY-FIRST EXPERIMENT AND FUTURE SHARED-TEXT COMPATIBILITY: SEE
-  `design/user-overlay-shared-text-experiments-20261012-v1.md` AT REPOSITORY
-  ROOT. KEEP OVERLAYS OPTIONAL; PROFILE ACTUAL WORKING SETS FIRST.
-- RUN THE COMPLETE DSH HOST + TARGET + LOGIN/MULTITTY REGRESSION SET.
-- MARK SUBSTANTIAL DSH COMPLETE ONLY WHEN THE ACCEPTANCE CRITERIA IN
-  `USER/DSH_DESIGN.MD` ARE VERIFIED.  KEEP CURRENT-STATE DOCUMENTATION
-  ACCURATE THROUGHOUT DEVELOPMENT, EVEN BEFORE THE FINAL COMPLETION GATE.
-
-## CURRENT PHASE-ONE BLOCKERS (2026-10-11)
-
-- BOUNDED `$()` STANDALONE SUBSTITUTION IS NOW SIMH-VERIFIED FOR SUCCESS,
-  WORKER FAILURE, OUTPUT OVERFLOW, MALFORMED SYNTAX AND CLEAN HALT.
-  A SEPARATE `-S` WORKER EMITS S6REC AND RETAINS AT MOST 36 SIXBIT CHARS.
-  DSH IMAGE 036444 EXCEEDS 036000: USER APPROVED TEMPORARY
-  `DSH_IMAGE_LIMIT=037000` DURING PHASE ONE. SHRINK AFTER PHASE ONE.
-- HISTFILE NOW RETRIES SHORT WRITES USING `u_write_words_all`, REPORTS
-  FAILED WRITE/CLOSE, AND RECOVERS EXISTING RECORDS AFTER A CLEAN REBOOT.
-  MID-RECORD WRITE FAILURE CANNOT BE MADE TRANSACTIONAL WITHOUT A FILESYSTEM
-  PROTOCOL; ADD FAULT-INJECTION/TAIL-RECOVERY ACCEPTANCE.
-- BACKGROUND GROUP RETURN-TO-LOGIN FIXED: NONINTERACTIVE WORKERS MAY
-  INHERIT A CONTROLLING TTY BUT MUST NOT PERFORM FOREGROUND PGRP HANDOFF.
-  SIMH GROUP/PIPELINE/WAIT/FOREGROUND/SUBSTITUTION REGRESSION PASSES 9/9.
-  KEEP THIS UNDER TEST; MULTIPROCESS HISTFILE AND FAULT INJECTION ARE OPEN.
-
-FULL CONFORMANCE RETEST (2026-10-11): ALL 115 DSH SIMH CASES PASS.
-THE TESTKIT PROMPT MATCHER NOW REQUIRES `# ` AT THE START OF A LOGICAL
-TERMINAL LINE; THE EARLIER 9 FAILURES WERE HARNESS ECHO-BOUNDARY ERRORS.
-HISTFILE CORRUPT/SHORT-TAIL FAULT INJECTION AND MULTIPROCESS WRITER
-VALIDATION REMAIN OPEN BEFORE PHASE ONE CAN BE DECLARED CLOSED.
-
-HISTFILE ACCEPTANCE (2026-10-11): TWO LIVE BACKGROUND WRITERS PASSED
-THE D6FS 6/6 APPEND/WAIT/READBACK/HALT PROBES. A MALFORMED S6REC
-LOAD NOW WARNS WHILE RETAINING THE VALID PREFIX; NO UNSAFE UNLOCKED
-TRUNCATION. NORMAL HISTORY RELOAD AFTER REBOOT PASSES. ADD A LIVE
-CORRUPT-TAIL INJECTION/RECOVERY TEST AND DESIGN CROSS-PROCESS SAFE
-ATOMIC HISTORY RECORD COMMIT BEFORE CLOSING PHASE ONE.
-
-HISTFILE FAULT INJECTION (2026-10-11): LIVE TWO-BOOT TRUNCATED-S6REC
-REGRESSION PASSES: VALID PREFIX RECALLED WITH CTRL-P, DAMAGE WARNING
-VISIBLE, D6FS CLEAN AFTER SECOND HALT. AUTOMATIC TAIL REPAIR STILL
-NEEDS CROSS-PROCESS-SAFE COMMIT/COORDINATION; DO NOT TRUNCATE ON LOAD.
-
-## HISTFILE CRASH-ATOMIC RECORD COMMIT — DESIGN GATE (2026-10-11)
-
-THE CURRENT `O_APPEND` GUARANTEES UNIQUE WRITE-TIME EOF RESERVATION WHILE
-THE D6FS PROVIDER LOCK IS HELD. IT DOES NOT GUARANTEE CRASH-ATOMIC
-MULTIWORD S6REC: THE D6FS READER COMMITS INDIVIDUAL 128-WORD BLOCKS,
-AND RESIZE AND FCB SIZE PUBLICATION ARE DISTINCT OPERATIONS. A FAILED
-WRITE MAY THEREFORE LEAVE A HEADER WITHOUT THE FULL PAYLOAD. SERIALIZED
-PROVIDER ACCESS IS NECESSARY BUT NOT SUFFICIENT.
-
-DESIGN REQUIREMENTS BEFORE IMPLEMENTATION:
-
-1. A PROVIDER-LEVEL RECORD APPEND TRANSACTION MUST PUBLISH THE RECORD'S
-   LOGICAL SIZE ONLY AFTER ALL DATA WORDS ARE DURABLE; ON FAILURE, THE
-   PREVIOUS COMMITTED EOF MUST REMAIN THE READABLE EOF. DO NOT SIMPLY
-   UPDATE THE EXISTING FCB SIZE LAST WITHOUT PROVING RECOVERY AFTER A
-   PARTIAL FCB/BLOCK/ALLOCATION-MAP WRITE OR POWER LOSS.
-2. PROVIDE A CRASH-RECOVERABLE COMMIT POINT (E.G. A SHADOW COW EXTENT
-   WITH VERSION/CHECKSUM AND A/B COMMIT METADATA, OR A JOURNALED RECORD
-   RESERVATION). TEST THE ACTUAL D6FS ON-DISK UPDATE ORDER AND BLOCK
-   MAP ALLOCATION BEFORE CHOOSING THE FORMAT. NEVER CLAIM ATOMICITY
-   FROM THE PROVIDER MUTEX ALONE.
-3. DO NOT ADD A PER-OPEN OR PER-FILE RESIDENT BUFFER; A SINGLE TEMPORARY
-   128-WORD TRANSFER WORKSPACE IS THE EXISTING BUDGET. LIMIT ANY
-   RECORD-ATOMIC REQUEST TO A BOUNDED WORD COUNT (HISTFILE <= 31 WORDS).
-4. MULTIPLE DSH WRITERS MUST USE THE SAME PROVIDER COMMIT OPERATION.
-   DSH MUST NOT RETRY A RECORD AT A NEW EOF AFTER AMBIGUOUS COMMIT
-   FAILURE (DUPLICATE RISK); DEFINE RETURN STATUS FOR COMMITTED,
-   DEFINITELY UNCOMMITTED, AND OUTCOME UNKNOWN.
-5. ON STARTUP, RETAIN THE VERIFIED PREFIX AND WARN ON DAMAGE. DO NOT
-   TRUNCATE OR SKIP UNVERIFIED RECORDS WHILE OTHER WRITERS MAY BE LIVE.
-6. DAIMOS-TESTKIT MUST INJECT FAILURE AFTER ALLOCATION, FIRST DATA
-   BLOCK, EACH FCB COMMIT WRITE, AND BETWEEN SHADOW COMMIT STEPS;
-   VERIFY BOOT RECOVERY, CROSS-PROCESS APPEND, SIZE, AND NO DUPLICATES.
-
-THIS IS A PROPOSED DESIGN CONTRACT, NOT A COMPLETED IMPLEMENTATION.
-THE TWO-BOOT TRUNCATED S6REC TEST CURRENTLY VERIFIES DETECTION/PREFIX
-RECALL ONLY. KEEP PHASE ONE OPEN UNTIL THE ON-DISK UPDATE ORDER HAS BEEN
-AUDITED AND THE ATOMIC COMMIT PATH IS TESTED UNDER FAULT INJECTION.
-
-V2 D6FS STAGED GROWTH (2026-10-11): NORMAL REGULAR-FILE APPEND NOW
-WRITES PAYLOAD BEFORE PUBLISHING NEW FCB SIZE; TESTED 444-WORD
-CROSS-BLOCK GROWTH, TWO-PREOPENED DESCRIPTORS, TWO BACKGROUND WRITERS,
-AND HISTFILE REBOOT. BACKING-WRITE FAULT INJECTION/POWER CUTS AND
-CRASH-ATOMIC RECORD COMMIT REMAIN OPEN. DO NOT DECLARE PHASE ONE
-FAILURE-PATH COMPLETE UNTIL THESE ARE RESOLVED.
+- [ ] Synchronize DSH.SIXMD, USER/DSH.MD and USER/DSH_DESIGN.MD with
+  accepted behavior; complete source-matched host and guest matrices,
+  clean shutdown/filesystem checks, budget and tape-I/O evidence.
+  Keep current state and completed milestones in PROJECT-STATE.MD and
+  versioned documentation. No release on image-size success alone.

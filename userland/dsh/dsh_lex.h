@@ -22,9 +22,37 @@
 #define DSH_TOKEN_TYPE(t)     ((t)->type & DSH_T_TYPE_MASK)
 #define DSH_TOKEN_QUOTED(t)   (((t)->type & DSH_T_QUOTED) != 0)
 
+/* Grammar IDs: opening and closing keywords occupy contiguous ranges.
+ * These are internal ordinals, not the public token-type bits. */
+#define DSH_K_IF        1U
+#define DSH_K_FOR       2U
+#define DSH_K_WHILE     3U
+#define DSH_K_UNTIL     4U
+#define DSH_K_DEF       5U
+#define DSH_K_CASE      6U
+#define DSH_K_BEGIN     7U
+#define DSH_K_FI        8U
+#define DSH_K_DONE      9U
+#define DSH_K_ESAC     10U
+#define DSH_K_END      11U
+#define DSH_K_AND      12U
+#define DSH_K_DO       13U
+#define DSH_K_ELSE     14U
+#define DSH_K_IN       15U
+#define DSH_K_NOT      16U
+#define DSH_K_OR       17U
+#define DSH_K_THEN     18U
+#define DSH_K_WHEN     19U
+unsigned int dsh_tok_kw(const struct dsh_token *t);
+
 void    dsh_token_clear(struct dsh_token *t);
-int     dsh_lex_s6_line(const struct dsh_line *line,
-            struct dsh_token *tokens, unsigned int max_tokens,
-            unsigned int *ntokens, int *errpos);
+#define DSH_RECORD_TYPE(t) ((int)(((t)[0] >> DSH_RECORD_TYPE_SHIFT) & DSH_T_TYPE_MASK))
+#define DSH_RECORD_QUOTED(t) (((t)[0] & ((kword_t)DSH_T_QUOTED << DSH_RECORD_TYPE_SHIFT)) != 0UL)
+unsigned int dsh_record_kw(const kword_t *t);
+/* NULL tokens counts and validates, reporting exact payload words.
+ * Fill mode takes the exact-sized payload and token index. */
+int dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens,
+    unsigned int max_tokens, unsigned int *ntokens, int *errpos,
+    kword_t *payload, unsigned int *words);
 
 #endif /* DAIMON_DSH_LEX_H */

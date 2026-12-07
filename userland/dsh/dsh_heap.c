@@ -78,6 +78,89 @@ dsh_heap_try(unsigned int words)
         return dsh_heap_get(words, 1);
 }
 
+/* Grow a live allocation without relocating it. Use adjacent free
+ * storage first; a terminal free span can also grow through BRK.
+ * Do not change any metadata until the extension succeeds. */
+int
+dsh_heap_grow(kword_t *payload, unsigned int words)
+{
+        struct dsh_heap_block *block, *cur, *tail;
+        struct dsh_heap_block **link;
+        unsigned int need, span, remain, extra;
+        kword_t end, at;
+        int reclaimed = 0;
+
+        if (payload == 0 || words == 0U || words > 0777777U - 2U)
+                return 0;
+        block = (struct dsh_heap_block *)(payload - 2U);
+        need = words + 2U;
+        if (need <= block->words)
+                return 1;
+retry:
+        link = &dsh_heap_free_list;
+        end = (kword_t)(unsigned long)((kword_t *)block + block->words);
+        while ((cur = *link) != 0 && (kword_t)(unsigned long)cur < end)
+                link = &cur->next;
+        span = block->words;
+        if (cur != 0 && (kword_t)(unsigned long)cur == end)
+                span += cur->words;
+        else
+                cur = 0;
+        if (span < need) {
+                at = dsys_brk(0UL);
+                extra = need - span;
+                if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
+                    extra > 0777777UL - at)
+                        return 0;
+                if (!reclaimed && extra > ((0UL - at) & 01777UL)) {
+                        reclaimed = 1;
+                        dsh_history_discard();
+                        goto retry;
+                }
+                if (dsys_brk(at + extra) != at + extra)
+                        return 0;
+                span = need;
+        }
+        remain = span - need;
+        if (cur != 0) {
+                if (remain > 2U) {
+                        /* Read the old link before replacing its storage. */
+                        tail = (struct dsh_heap_block *)((kword_t *)block + need);
+                        tail->next = cur->next;
+                        tail->words = remain;
+                        *link = tail;
+                        span = need;
+                } else
+                        *link = cur->next;
+        }
+        block->words = span;
+        return 1;
+}
+
+/* Return an unused suffix through the ordinary coalescing free path.
+ * A tiny remainder cannot hold a free header and payload. The live
+ * prefix never moves, even when BRK shrink fails. */
+void
+dsh_heap_trim(kword_t *payload, unsigned int words)
+{
+        struct dsh_heap_block *block, *tail;
+        unsigned int need, remain;
+
+        if (payload == 0 || words == 0U || words > 0777777U - 2U)
+                return;
+        block = (struct dsh_heap_block *)(payload - 2U);
+        need = words + 2U;
+        if (need >= block->words)
+                return;
+        remain = block->words - need;
+        if (remain <= 2U)
+                return;
+        tail = (struct dsh_heap_block *)((kword_t *)block + need);
+        tail->words = remain;
+        block->words = need;
+        dsh_heap_free((kword_t *)tail + 2U);
+}
+
 void
 dsh_heap_free(kword_t *payload)
 {

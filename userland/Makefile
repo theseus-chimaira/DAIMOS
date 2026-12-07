@@ -54,7 +54,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/system/kernel/storage/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
-CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
+CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
 CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
@@ -78,19 +78,37 @@ LOGIN_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/login/%.dobj)
 LOGIN_DXR = $(USERLAND_BUILD)/login.dxr
 LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
-DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c edcore/edcore_s6.c edcore/edcore_line_s6.c
+include dsh/dsh_features.mk
+
+DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+ifeq ($(DSH_ENABLE_EDITOR),1)
+DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
+endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
-DSH_S_SRCS = $(COMMON_S_SRCS) dsh/dsh_var_pdp6.s
+# Only DSH's required syscall veneers, including its pinned overlays.
+# Generate from the shared authoritative assembly, never duplicate UUOs.
+DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir dsys_getcwd \
+        dsys_stat dsys_dirread dsys_read_words dsys_write_words \
+        dsys_readchar dsys_writechar dsys_dup dsys_run dsys_wait \
+        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_seek
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s
+ifeq ($(COMPILER),gcc)
+DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s
+endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
 DSH_MAP = $(USERLAND_BUILD)/dsh.map
 DSH_FOLD_PLAN = $(USERLAND_BUILD)/dsh.fold
+DSH_FEATURE_STAMP = $(USERLAND_BUILD)/.dsh-features-v7
 
 DSHCOMP_C_SRCS = $(COMMON_C_SRCS) dsh/dshcomp.c
 DSHCOMP_C_OBJS = $(DSHCOMP_C_SRCS:%.c=$(USERLAND_BUILD)/dshcomp/%.dobj)
 DSHCOMP_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/dshcomp/%.dobj)
 DSHCOMP_DXR = $(USERLAND_BUILD)/dshcomp.dxr
 DSHCOMP_MAP = $(USERLAND_BUILD)/dshcomp.map
+ifeq ($(DSH_ENABLE_COMPLETION),1)
+DSHCOMP_BUILD = $(DSHCOMP_DXR)
+endif
 
 COMMAND_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/command/%.dobj)
 
@@ -223,7 +241,7 @@ $(KCC_GENERATED): $(KCC_TOOL_DEP) $(KCC_HEADERS)
 .DEFAULT_GOAL := build
 .PHONY: build check manual-check clean
 
-build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(DSHCOMP_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
+build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(DSHCOMP_BUILD) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
 
 PUBLIC_MANUAL_NAMES = $(COMMAND_PROGRAMS) $(UTILITY_MISC_PROGRAMS) \
 	$(UTILITY_TEXT_PROGRAMS) $(UTILITY_DOC_PROGRAMS) LOGD LOGDUMP \
@@ -266,10 +284,22 @@ $(USERLAND_BUILD)/login/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/dsh/%.dobj: %.c
+.PHONY: force-dsh-features-v7
+$(DSH_FEATURE_STAMP): force-dsh-features-v7
+	@mkdir -p $(dir $@)
+	@set -e; printf '%s\n' '$(DSH_FEATURE_KEY)' > $@.new; \
+	if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
+
+$(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP)
 	mkdir -p $(dir $@)
-	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
+	$(KCC) $(filter-out -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+
+$(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile
+	mkdir -p $(dir $@)
+	awk -v names='$(DSH_SYSCALL_NAMES)' -f libc/syscall-select-v1.awk $< > $(@:.dobj=-selected-v1.s).new
+	mv $(@:.dobj=-selected-v1.s).new $(@:.dobj=-selected-v1.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=-selected-v1.s)
 
 $(USERLAND_BUILD)/dsh/%.dobj: %.s
 	mkdir -p $(dir $@)
@@ -305,12 +335,23 @@ $(LOGIN_DXR): $(LOGIN_C_OBJS) $(LOGIN_S_OBJS)
 # DSH uses the same relocation-safe two-word folding floor as KCORE.
 # One-word runs are intentionally excluded; two-word runs keep the KCC
 # image below the EXEC limit without removing shell features or BSS.
-$(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) Makefile
+$(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) $(DSH_FEATURE_STAMP) Makefile
 	$(P10FOLD) -m 2 -P $@ $(DSH_S_OBJS) $(DSH_C_OBJS) >/dev/null
 
 # Shared parser/argument structure sizes are ABI within the shell build.
-$(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
-$(filter %/dsh/dsh.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v3.inc edcore/edcore_line_v1.inc
+# DSH consumes native packed records; leave full C-string helpers in
+# all other userland builds. Both profiles use the same packed API.
+ifeq ($(COMPILER),gcc)
+$(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6
+endif
+$(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
+$(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
+$(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
+
+$(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
+$(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
+$(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v3.inc edcore/edcore_line_v1.inc
+$(filter %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_interactive.h
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
@@ -330,6 +371,65 @@ endif
 
 $(DSHCOMP_DXR): $(DSHCOMP_C_OBJS) $(DSHCOMP_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(DSHCOMP_MAP) $(DSHCOMP_S_OBJS) $(DSHCOMP_C_OBJS) $(TARGET_LINK_LIBS)
+
+# Experimental tape overlay pair, not yet selected by boot packaging.
+# Share the existing DAS DOVL02 implementation and verified packer.
+DAS_REPO ?= $(PROJECT_ROOT)/../das
+DSH_OVL_DIR = $(USERLAND_BUILD)/dsh-overlay-v8
+DSH_OVL_WINDOW ?= 2020
+DSH_OVL_RESIDENT = $(filter-out %/dsh/dsh_init.dobj %/dsh/dsh_lex.dobj %/dsh/dsh_parse.dobj,$(DSH_C_OBJS))
+DSH_OVL_HEADERS = dsh/dsh_overlay_v8.h dsh/dsh_init.h dsh/dsh_lex.h dsh/dsh_parse.h dsh/dsh.h
+DSH_OVL_FLAGS = $(GCCFLAGS) $(DSH_FEATURE_FLAGS) $(CPPFLAGS) -I$(DAS_REPO) -DDAS_OVL_STREAM_V2
+
+.PHONY: dsh-overlay-v8
+ifeq ($(COMPILER)-$(DSH_FEATURE_KEY),gcc-minimal-000)
+dsh-overlay-v8: $(DSH_OVL_DIR)/dsh.dxr $(DSH_OVL_DIR)/DSHOVL02
+
+$(DSH_OVL_DIR)/init.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_init.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP)
+	mkdir -p $(dir $@)
+	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=0 -S $< -o $@
+	printf '\n\t.entry dsh_init_entry_v8\n' >> $@
+
+$(DSH_OVL_DIR)/parse.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_lex.c dsh/dsh_parse.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP)
+	mkdir -p $(dir $@)
+	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=1 -S $< -o $@
+	printf '\n\t.entry dsh_parse_entry_v8\n' >> $@
+
+$(DSH_OVL_DIR)/dispatch.s: dsh/dsh_overlay_v8.c $(DSH_OVL_HEADERS) $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP) Makefile
+	mkdir -p $(dir $@)
+	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_WINDOW=$(DSH_OVL_WINDOW) -S $< -o $@
+
+$(DSH_OVL_DIR)/loader.s: $(DAS_REPO)/das_overlay_v1.c $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP)
+	mkdir -p $(dir $@)
+	$(PDP10_GCC) $(DSH_OVL_FLAGS) -S $< -o $@
+
+$(DSH_OVL_DIR)/%.dobj: $(DSH_OVL_DIR)/%.s
+	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+$(DSH_OVL_DIR)/placeholder.s: $(DAS_REPO)/das_overlay_pack_v1.py
+	mkdir -p $(dir $@)
+	python3 $< --placeholder $@ --count 2
+
+DSH_OVL_LINK = $(DSH_S_OBJS) $(DSH_OVL_RESIDENT) $(DSH_OVL_DIR)/dispatch.dobj $(DSH_OVL_DIR)/loader.dobj
+$(DSH_OVL_DIR)/resident.fold: $(DSH_OVL_LINK) Makefile
+	$(P10FOLD) -m 2 -P $@ $(DSH_OVL_LINK) >/dev/null
+
+$(DSH_OVL_DIR)/dsh.dxr $(DSH_OVL_DIR)/DSHOVL02 &: $(DSH_OVL_LINK) $(DSH_OVL_DIR)/resident.fold $(DSH_OVL_DIR)/placeholder.dobj $(DSH_OVL_DIR)/init.dobj $(DSH_OVL_DIR)/parse.dobj $(DAS_REPO)/das_overlay_pack_v1.py Makefile
+	@set -eu; work=$$(mktemp -d '$(DSH_OVL_DIR)/pair-v8.XXXXXX'); \
+	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_OVL_DIR)/resident.fold -o "$$work/pre.dxr" -M "$$work/pre.map" $(DSH_OVL_LINK) $(DSH_OVL_DIR)/placeholder.dobj $(TARGET_LINK_LIBS); \
+	python3 $(DAS_REPO)/das_overlay_pack_v1.py --stream-order 0,1 --capacity $(DSH_OVL_WINDOW) --resident-map "$$work/pre.map" --resident-image "$$work/pre.dxr" --dlink "$(shell command -v $(DLINK))" --out "$$work/overlays" $(DSH_OVL_DIR)/init.dobj $(DSH_OVL_DIR)/parse.dobj; \
+	$(DAS) $(DASFLAGS) -C -O "$$work/manifest.dobj" "$$work/overlays/manifest-v1.s"; \
+	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_OVL_DIR)/resident.fold -o "$$work/dsh.dxr" -M "$$work/dsh.map" $(DSH_OVL_LINK) "$$work/manifest.dobj" $(TARGET_LINK_LIBS); \
+	python3 $(DAS_REPO)/das_overlay_pack_v1.py --stream-order 0,1 --verify-bundle "$$work/overlays/DOVL02" --resident-map "$$work/pre.map" --resident-image "$$work/pre.dxr" --final-map "$$work/dsh.map" --final-image "$$work/dsh.dxr"; \
+	cp "$$work/dsh.map" $(DSH_OVL_DIR)/dsh.map; \
+	cp "$$work/overlays/DOVL02" $(DSH_OVL_DIR)/DSHOVL02; \
+	cp "$$work/dsh.dxr" $(DSH_OVL_DIR)/dsh.dxr; \
+	printf 'DSH overlay evidence: %s\n' "$$work"
+else
+dsh-overlay-v8:
+	@echo 'dsh-overlay-v8 requires COMPILER=gcc DSH_PROFILE=minimal' >&2
+	@exit 1
+endif
 
 $(USERLAND_BUILD)/command/%.dobj: %.c
 	mkdir -p $(dir $@)

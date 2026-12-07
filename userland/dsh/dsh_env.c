@@ -13,88 +13,33 @@ dsh_name_char(int ch, int first)
 }
 
 static int
-dsh_split_env(const kword_t *record, struct dsh_s6 *name,
-    struct dsh_s6 *value)
-{
-        unsigned int len;
-        unsigned int i;
-        int ch;
-        int seen;
-
-        len = (unsigned int)(record[0] & 0777777UL);
-        if (len > SYS_RUN_ARG_MAX_CHARS)
-                return -1;
-        dsh_s6_clear(name);
-        dsh_s6_clear(value);
-        seen = 0;
-        for (i = 0U; i < len; ++i) {
-                ch = (int)((record[1U + i / 6U] >>
-                    (30U - (i % 6U) * 6U)) & 077UL) + 040;
-                if (!seen && ch == '=') {
-                        seen = 1;
-                        continue;
-                }
-                if (dsh_s6_append(seen ? value : name, ch) != 0)
-                        return -1;
-        }
-        return seen ? 0 : -1;
-}
-
-void
-dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
-    kword_t **envp)
-{
-        struct dsh_s6 name;
-        struct dsh_s6 value;
-        unsigned int i;
-
-        for (i = 0U; i < DSH_MAX_VARS; ++i)
-                st->vars[i].meta = 0U;
-        for (i = 0U; i < DSH_MAX_ALIASES; ++i)
-                st->aliases[i].used = 0U;
-        for (i = 0U; i < DSH_MAX_JOBS; ++i)
-                st->jobs[i].used = 0U;
-        dsh_s6_clear(&st->arg0);
-        for (i = 0U; i < DSH_MAX_ARGS; ++i)
-                dsh_s6_clear(&st->args[i]);
-        st->argc = 0U;
-        st->status = 0U;
-        st->shell_pgrp = 0U;
-        st->tty_attached = 0U;
-        st->interactive = 0U;
-        st->exit_requested = 0U;
-        st->exit_status = 0U;
-        st->return_requested = 0U;
-        st->return_status = 0U;
-        st->call_depth = 0U;
-        st->job_serial = 0U;
-        if (argc > 0 && argv != 0)
-                (void)dsh_s6_from_counted(&st->arg0, argv[0]);
-        {
-                int pgrp;
-                int tty;
-
-                pgrp = dsys_procctl(SYS_PROCCTL_GETPGRP, 0U);
-                if (pgrp > 0)
-                        st->shell_pgrp = (unsigned int)pgrp;
-                tty = dsys_procctl(SYS_PROCCTL_GETTTY, 0U);
-                if (tty >= 0 && SYS_TTY_IS_ATTACHED((unsigned int)tty))
-                        st->tty_attached = 1U;
-        }
-        if (envp != 0) {
-                for (i = 0U; envp[i] != 0 && i < DSH_MAX_VARS; ++i)
-                        if (dsh_split_env(envp[i], &name, &value) == 0)
-                                (void)dsh_var_set(st, &name, &value, 1);
-        }
-}
-
-static int
 dsh_append_s6(struct dsh_s6 *dst, const struct dsh_s6 *src)
 {
         unsigned int i;
 
         for (i = 0U; i < src->len; ++i)
                 if (dsh_s6_append(dst, dsh_s6_get(src, i)) != 0)
+                        return -1;
+        return 0;
+}
+
+/* Read startup records in their original packed representation, without
+ * materializing a fixed-width copy. Expanded argument views use the same
+ * bounded output primitive. Startup lengths were validated by DSHINIT. */
+static int
+dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
+    unsigned int index)
+{
+        const kword_t *record;
+        unsigned int i, n;
+
+        if (st->args != 0)
+                return dsh_append_s6(out, &st->args[index]);
+        record = st->counted_args[index];
+        n = (unsigned int)(record[0] & 0777777UL);
+        for (i = 0U; i < n; ++i)
+                if (dsh_s6_append(out, (int)((record[1U + i / 6U] >>
+                    (30U - 6U * (i % 6U))) & 077UL) + 040) != 0)
                         return -1;
         return 0;
 }
@@ -163,13 +108,12 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                 if (ch >= '0' && ch <= '9') {
                         ++i;
                         n = (unsigned int)(ch - '0');
-                        if (n == 0U)
-                                value = &st->arg0;
-                        else if (n <= st->argc)
-                                value = &st->args[n - 1U];
-                        else
-                                value = 0;
-                        if (value != 0 && dsh_append_s6(out, value) != 0)
+                        if (n == 0U) {
+                                if (st->arg0 != 0 &&
+                                    dsh_append_s6(out, st->arg0) != 0)
+                                        return -1;
+                        } else if (n <= st->argc &&
+                            dsh_append_arg(out, st, n - 1U) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
@@ -203,7 +147,7 @@ dsh_expand_quoted(const struct dsh_state *st, const struct dsh_s6 *in,
                                 if (a != 0U &&
                                     dsh_s6_append(out, ' ') != 0)
                                         return -1;
-                                if (dsh_append_s6(out, &st->args[a]) != 0)
+                                if (dsh_append_arg(out, st, a) != 0)
                                         return -1;
                         }
                         goto mark_quotes;

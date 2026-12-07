@@ -16,6 +16,8 @@ u_text_open_fd(struct u_text_reader *r, int fd)
         return 0;
 }
 
+/* Packed-only clients do not need C-string path or record helpers. */
+#ifndef U_LIBC_PACKED_ONLY
 int
 u_text_open(struct u_text_reader *r, const char *path)
 {
@@ -35,6 +37,8 @@ u_text_open(struct u_text_reader *r, const char *path)
         return u_text_open_fd(r, fd);
 }
 
+#endif
+
 static int
 u_text_next_word(struct u_text_reader *r, kword_t *wordp)
 {
@@ -51,6 +55,7 @@ u_text_next_word(struct u_text_reader *r, kword_t *wordp)
         return 1;
 }
 
+#ifndef U_LIBC_PACKED_ONLY
 int
 u_text_getline(struct u_text_reader *r, char *buf, unsigned int size)
 {
@@ -102,8 +107,12 @@ u_text_getline(struct u_text_reader *r, char *buf, unsigned int size)
         return (int)i;
 }
 
+#endif
+
+/* Read a bounded S6REC payload directly, returning its character count.
+ * As with gets6, discard an oversized record before reporting failure. */
 int
-u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
+u_text_getpacked(struct u_text_reader *r, kword_t *buf, unsigned int words)
 {
         kword_t header;
         kword_t len;
@@ -112,7 +121,7 @@ u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
         unsigned int i;
         int rc;
 
-        if (r == 0 || r->fd < 0 || buf == 0 || words < 2U)
+        if (r == 0 || r->fd < 0 || buf == 0 || words == 0U)
                 return U_TEXT_ERROR;
         rc = u_text_next_word(r, &header);
         if (rc == 0)
@@ -123,19 +132,31 @@ u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
                 return U_TEXT_ERROR;
         len = header & U_S6REC_LEN_MASK;
         payload = (unsigned int)((len + 5UL) / 6UL);
-        if (payload + 1U > words) {
+        if (payload > words) {
                 while (payload-- != 0U)
                         if (u_text_next_word(r, &word) != 1)
                                 return U_TEXT_ERROR;
                 return U_TEXT_ERROR;
         }
-        buf[0] = len;
         for (i = 0U; i < payload; ++i)
-                if (u_text_next_word(r, &buf[i + 1U]) != 1)
+                if (u_text_next_word(r, &buf[i]) != 1)
                         return U_TEXT_ERROR;
-        for (i = payload + 1U; i < words; ++i)
+        for (; i < words; ++i)
                 buf[i] = 0;
         return (int)len;
+}
+
+int
+u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
+{
+        int n;
+
+        if (buf == 0 || words < 2U)
+                return U_TEXT_ERROR;
+        n = u_text_getpacked(r, buf + 1U, words - 1U);
+        if (n >= 0)
+                buf[0] = (kword_t)n;
+        return n;
 }
 
 void
@@ -149,6 +170,7 @@ u_text_close(struct u_text_reader *r)
         }
 }
 
+#ifndef U_LIBC_PACKED_ONLY
 static int
 u_text_space(char ch)
 {
@@ -243,3 +265,5 @@ u_text_key(char *line, char **key, char **value, unsigned int max_values)
         }
         return (int)n;
 }
+
+#endif

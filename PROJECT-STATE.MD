@@ -1,3 +1,762 @@
+## 2026-12-07: PDP-6 GCC indexed mask semantic ledger v255
+
+17 bounded register/index-mask word-equivalence reviews closed:
+136 algebraic bit checks, 940 strict printer cases, 65800 positive
+guest checks / 740 AAP/SIMH runs (68 negative result controls).
+68 valid / 176 invalid strict controls. Exact 283 original v233
+groups map to 285 current paths after carry expansion. 266 groups /
+268 paths remain open; 99 other static dispositions separate.
+All 379 static candidate witnesses and v254/v253 evidence current.
+Five ledger/proof negatives, repeat byte-identical. Compiler v252
+unchanged. Timing, 121 dynamic / 104 lowering roots, live tools,
+G6/G7 open. No new compiler fault, install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-INDEXED-MASK-SEMANTICS-20261207-V255.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SEMANTIC-LEDGER-FINAL-20261207-V255.json.
+SHA256: 2ad85175556310c4b7ecbc6d5dd2bf7044db6c799db5e31ac110cb0c4c9bf1f9.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH interactive/script overlay separation investigation queued
+
+User requested investigation of stronger interactive versus script
+separation using overlays. Added open P2 task and root TODO reference.
+Preserve the common language engine, script-required operations, pinned
+parser, minimal feature switches and no repeated media reads during
+translated execution. Compare measured memory and media costs before
+choosing a design. Planning only; no implementation or qualification.
+
+## 2026-12-07: DSH packed lexer/AST records v27
+
+Counted SIXBIT text + type/mask flags in one header, sparse mask lanes,
+compact pointer index. Exact lexer count/fill, grow/relocate and rollback,
+parser directly consumes records, trim live payload in address order,
+exact function copies. Short token 17 -> 3 words incl index; operator 2;
+32 short tokens 544 -> 96 theoretical. GCC v248 initial mono 12736,
+overlay 12953, standard 14132 (+245/+257/+245 vs v26); parser 2016,
+window 2020, bundle 2408. Rounded initial 13312, matched 19/33-probe
+peak 14336 both versions; max parent SP 12889, no range errors. No new
+APR saving. Native record 1040 cases and parser 493 comparisons each
+host/SIMH/AAP PASS, prior host tests PASS. Final 75/75 v27, 52/52 v26,
+first trial 33/33 DCS PASS; all CLEAN. Retain intermediate representation;
+reduce resident cost next, then typed AST. No new compiler fault,
+full peak/physical RAM/pipeline/full-GCC/tape proof, install or commit.
+See pdp10-doc/USER/DSH-PACKED-TOKENS-20261207-V27.MD.
+
+## 2026-12-07: PDP-6 GCC complete static candidate coverage v254
+
+All 21 remaining static candidates qualified: 15 integer/shift/
+mask/positive-stack paths and six QI/ADJBP paths. 852 actual strict
+printer cases, 31272 positive guest checks, 556 AAP/SIMH runs
+including 60 negative expected-result controls. Exact source-bound
+384-path ledger: 379/379 nonempty current witnesses, four zero,
+one split-only. No unwitnessed static candidates. Compiler v252
+unchanged; v253 evidence current. Five ledger negative controls.
+283 semantic/context reviews, 121 dynamic and 104 lowering roots,
+sequence timing, live tools and G6/G7 remain. No new compiler
+fault, install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-CANDIDATE-COVERAGE-20261207-V254.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-STATIC-COVERAGE-FINAL-20261207-V254.json.
+SHA256: d78c251257b2682f1376a9cd92b37df8489cdf0d7f53acafe3185633a1db8f47.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH direct packed argv / single-pass glob v26
+
+Actual-length counted argv with local payload, dynamic arena and index;
+physically remove replaced alias/glob records. Borrow counted function/
+SOURCE views, direct RUN packing, materialize bounded builtin operands.
+GCC v248 initial mono 12491, overlay 12696, standard 13887 (+165/+165/
++167 vs v24). Parser/window/bundle unchanged. Matched 19 positional and
+33 expansion probes: v24 peak 15360 -> v26 14336 both suites; initial
+13312 and PS 14336 unchanged. Parent max SP 12791 -> 12871 positional,
+12767 -> 12785 expansion, zero range errors. All 137 DCS probes PASS
+(85 v26), five CLEAN guests; updated host expansion/alias/RUN and prior
+regressions PASS. Historical v25 compaction removed from production.
+Two pages to runtime 12K on measured workloads; full peak/physical RAM,
+stack pressure, full pipeline/full-GCC/tape acceptance open. No new
+compiler fault, install or commit. Next P1.2 compact lexer/AST payloads.
+See pdp10-doc/USER/DSH-DIRECT-PACKED-ARGV-20261207-V26.MD.
+
+## 2026-12-07: PDP-6 GCC complete v252 rebind / five pair witnesses v253
+
+20 archives / 263 members, 72 G3 objects, 300 FP TUs and 924
+annotated outputs (723913 annotations) exact. All 924 producer cells,
+376 scalar observers, 5832 declaration controls current. Exact
+recognizer line map explains 128 site-only changes in 32 cells.
+2262 observed forms, 544 index intervals, 24 injections / 864
+witnesses, 96 transaction bindings / 1536 intervals current.
+353 retained static candidates rebound (33904 printer cases,
+36 DIV cases, 100 carry checks). Five new paths 195/0,195/1,
+196/0,217/0,240/0; 816 positive checks / 14 guest runs.
+358/379 current candidate witnesses, 21 unwitnessed.
+283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
+live tools and G6/G7 open. No new compiler fault, install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-AND-PAIR-ARITHMETIC-20261207-V253.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V253.json.
+SHA256: 0e3329cb2b50eeff48329b48816e735fff8a464453bad05f3f1eab262b6add0f.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH research TODO / compact positional argv candidate v25
+
+P1.1-P1.7 reordered from small-shell research; P0 preserved. First
+stage: trim unused glob slots and compact private heap function/SOURCE
+positionals into counted records + index, using native BLT; keep fixed
+name/path and dense/local argv. 24 short function argv 288 -> 81 payload
+words after expansion. GCC v248 initial mono 12427, overlay 12632,
+standard 13821 (+101); C prototype +188. Matched 19-probe v24/v25
+observer: initial 13312, PS 14336, peak 15360 both; parent SP 12791 ->
+12804, zero range errors. Host and portable/native SIMH full 1560-case
+fixture each PASS; AAP 216 boundary cases each PASS after original
+step-limit. Candidate 33/33 expansion + 19/19 positional DCS, matched
+19/19 each, all CLEAN. Prior host suite PASS. Retain intermediate
+candidate, no accepted total RAM gain; v24 baseline preserved. Next
+build packed argv directly during expansion/glob. No new compiler
+fault, install or commit. See
+pdp10-doc/USER/DSH-COMPACT-ARGV-20261207-V25.MD.
+
+## 2026-12-07: PDP-6 GCC static rebind v251 / raw-pair XOR repair v252
+
+v251 completes v248 static rebind: 25298 fresh printer cases, 159
+pending witnesses rebound, 188458 retained intervals; 352/352 current
+for v248. v252 fixes xordisi3 code 274 mask overlap with earlyclobber,
+removes commutative marker and limits pattern to raw-72. 48 strict
+probes, 24 guest runs (old wrong-result controls), 924 natural outputs
+and six targeted configurations exact. 64 profiles, 563 generated
+codes; only 274 changed semantically. 353/379 candidate witnesses
+across versions, 26 unwitnessed. Current v252 identity requires rebind
+of historical 352 and 2262-form/runtime/producer evidence.
+283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
+live tools and G6/G7 open. No natural failing C case, no install/commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-REBIND-20261207-V251.MD,
+GCC-PDP6-XORDISI-REPAIR-20261207-V252.MD.
+v251 manifest: pdp10-testkit/manifests/PDP6-GCC-STATIC-REBIND-FINAL-20261207-V251.json.
+SHA256: ef3a30c04c0d4294a8ce25cdf3bef877b6c09672012102c9c1c6b682b91f3549.
+v252 manifest: pdp10-testkit/manifests/PDP6-GCC-XORDISI-REPAIR-FINAL-20261207-V252.json.
+SHA256: 41c53558a5fe206967a60616c4f925878e9a3c6c61523656adfde468da8f172d.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH small-shell source study (v1, v24 baseline)
+
+Reviewed 2.11BSD tcsh 6.00 source/Makefile and kernel text loader,
+provided FUZIX V7 sh, dash and MINIX msh (BusyBox 1.13.2 port).
+2BSD overlays all loaded into text extent; not equivalent to DSH
+physical RAM savings. Prioritize actual-length packed argv/tokens,
+type-dependent node records, scoped temporary allocation and safe
+literal pooling; no tape seek/reparse loops or compulsory error catalog.
+Theoretical 24 short argv 288 -> 72 words with index, not measured.
+No implementation/build change, no fresh runtime result, no commit.
+See pdp10-doc/USER/DSH-SMALL-SHELL-RESEARCH-20261207-V1.MD.
+
+## 2026-12-07: DSH syscall selection / compact node experiments v24
+
+Select 20 of 50 authoritative syscall veneers (GETCWD conservative),
+omit unused mkdir helper. Exact bodies; other programs unchanged.
+GCC v248 initial monolithic 12326, overlay 12531, standard 13720
+(-115 each). Parser/window/bundle unchanged. Rounded extent 13312,
+PS 14336, no fresh peak measurement. Three C bitfield node trials
+(5/4/7 words vs 9) built but reverted: added permanent code/window
+cost, dense one-word case potentially useful but no net peak proof.
+Host selector exact/negative checks and prior regression suite PASS;
+33/33 DCS PASS, D6FS CLEAN. 243 words to initial 12K, before heap.
+No new compiler fault, bytecode, pipeline/full-GCC/tape acceptance,
+install or commit. See pdp10-doc/USER/DSH-SYSCALL-SELECTION-20261207-V24.MD.
+
+## 2026-12-07: DSH shared cleanup / matched VM observer v23
+
+Share fd rollback and background job publication/cancel/reap. Empty
+launch-only argv rejects success without PID; host warning remains.
+Packed comparison experiments not retained (no net size advantage).
+GCC v248 initial monolithic 12441, overlay 12646, standard 13835
+(-7 each). Parser/window/bundle unchanged. Matched private SIMH
+observer identifies both v22/v23 by manifests: parent initial 13312,
+PS 14336, observed peak 15360 both. Parent max SP 12767, worker max
+12790, no range violations; no worst-case or physical RAM proof.
+Host cleanup/prior regressions PASS. 33/33 expansion DCS each
+version and 10/10 background v23 PASS, all D6FS CLEAN. Runtime target
+still three APR pages away in this workload. No new compiler fault,
+bytecode, full pipeline/full-GCC/tape acceptance, install or commit.
+See pdp10-doc/USER/DSH-RESIDENT-CLEANUP-20261207-V23.MD.
+
+## 2026-12-07: PDP-6 GCC producer and partial static rebind v250
+
+Private v248, retained V8 DAS. All 844 main producer cells fresh,
+924 total / 376 scalar observers exact; 5832 declaration, 24 split,
+42 reconstruction and two fallback controls exact. 2262 observed
+forms current, 544 index-model intervals exact. 563 compiled MD
+rows / 477 templates; only codes 135/136 differ semantically.
+924 annotated outputs / 723913 annotations exact. 87 static paths /
+8606 printer cases plus 36 DIV cases exact. 193/352 candidate
+witnesses rebound, 159 older witnesses pending, 27 unwitnessed.
+283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
+live tools and G6/G7 open. No new guest run, compiler change,
+installation or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-PARTIAL-20261207-V250.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-PARTIAL-20261207-V250.json.
+SHA256: ae3d5ec8b915ef8c61870e9c5ca73b63c3c9afdc5da481c0b104346f5d45f744.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH trim unused AST capacity v22
+
+Parser reports actual compact argument/path count; trim token/node
+suffixes before execution using the existing coalescing free path.
+Native synthetic example 688 -> 129 payload words, 559 released;
+BRK -117 and 288-word reuse without BRK growth. No parse peak change.
+GCC v248 initial monolithic 12448, overlay 12653 (+45), standard 13842.
+Parser 2120/window 2120/bundle 2512; no window headroom. Rounded
+extent 13312, PS 14336 unchanged. Native trim SIMH/AAP PASS; 493
+parser cases each host/SIMH/AAP PASS; previous host regressions PASS.
+23/23 AST and 33/33 expansion DCS PASS, D6FS CLEAN twice. 365 initial
+words to 12K, before heap; full peak unproved. No new compiler fault,
+bytecode, pipeline/full-GCC/tape acceptance, install or commit. See
+pdp10-doc/USER/DSH-AST-TRIM-20261207-V22.MD.
+
+## 2026-12-07: PDP-6 GCC partial evidence rebind v249
+
+Private v248 compiler, retained V8 DAS. All 20 archives / 263 members,
+72 G3 objects, 300 FP TUs, 924 natural and 126 FP images/maps,
+16 hook configurations / 384 checks exact. 2254 historical forms,
+16 AC0 and four HRREM configurations, 24 injections / 864 witnesses,
+96 transaction bindings / 1536 intervals and 80 supplementary
+producer traces exact. No new guest runs or compiler changes.
+844 main producer cells, static context rebind and integrated index
+ledger remain; 27 unwitnessed paths listed exactly. 283 semantic
+reviews, 121 dynamic and 104 lowering roots; timing, live tools and
+G6/G7 open. No install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-PARTIAL-20261207-V249.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-PARTIAL-20261207-V249.json.
+SHA256: 678f463a4b7c86f22fd43e0877a75d0836fad46b4f8749cea5bb05f366a35206.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH in-place token-to-AST compaction v21
+
+Shared token/argument records; parse into consumed input prefix,
+redirections inserted before contiguous argv. Transfer token arena
+ownership to AST, preserve separate function copies. Parse payload
+saves 16 words/token (up to 512); execution retains one extra word
+per original token and second header, stored arguments +1 each.
+GCC v248 initial monolithic 12392, overlay 12608, standard 13786.
+Parser 2106/window 2120/bundle 2498; rounded overlay 13312, PS 14336.
+Correct v20 overlay total to 12693 (-192 from v19); v21 saves 85.
+493 host/SIMH/AAP parser comparisons each PASS; prior host suite PASS.
+23/23 AST, 33/33 expansion and 10/10 background DCS PASS, D6FS CLEAN.
+320 words to initial 12K, before heap; peak unproved. No new compiler
+fault, bytecode, pipeline/full-GCC/tape acceptance, install or commit.
+See pdp10-doc/USER/DSH-INPLACE-AST-20261207-V21.MD.
+
+## 2026-12-07: DSH native SIXBIT primitives v20
+
+Shared PDP-6 native clear/copy/character/record/mask primitives;
+portable C reference retained. GCC v236/v248 minimal DXRs and
+bundle byte-identical. Initial monolithic 12481, overlay 12693
+(-192; monolithic -190), standard GCC v248 13875. Rounded overlay 13312, PS 14336.
+405 words to initial 12K, before heap. Native and portable fixture
+PASS on SIMH/AAP, prior host regressions PASS. 33/33 live DCS
+PASS, D6FS CLEAN. No new compiler/assembler defect; existing pipeline
+PID warning/root-I/O, full-GCC boot, complete conformance, peak RAM,
+bytecode and tape acceptance open. No install or commit. See
+pdp10-doc/USER/DSH-NATIVE-SIXBIT-20261207-V20.MD.
+
+## 2026-12-07: PDP-6 GCC carry overlap repair v248
+
+Codes 135/136: fix early output overwrite of unread second operand
+or its index. Tied five-word and separate earlyclobber six-word
+alternatives. 200 strict checks, 24 unsafe rejections, 136 guests,
+4864 current positive checks; old wrong results reproduced. All
+68 images/maps/logs revalidated, 924 natural assemblies identical.
+Private v248, retained V8 DAS, archive bytes unchanged. Full current
+identity rebind open; 347 prior witnesses + 5 new = 352/379 candidate,
+27 unwitnessed. 283 semantic reviews, 121 dynamic and 104 lowering
+roots remain. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-CARRY-REPAIR-20261207-V248.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-CARRY-REPAIR-FINAL-20261207-V248.json.
+SHA256: 2aeb1e720f256b39c3b801b5a7629e8896d14e3383f332e8cb36f5bcade2e629.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: DSH in-place token heap growth / packed output v19
+
+Adjacent free span or terminal BRK growth; preserve live prefix on
+returned failure, pressure hook before page crossing. Multiline token
+collector uses growth before allocation/copy. 8-token collection peak
+238 -> 136 payload words when growth succeeds. Direct SIXBIT output
+removes duplicate counted scratch and unused DSH libc output helper.
+GCC v236 initial monolithic 12671, overlay 12885, standard 14064
+(+75 each); rounded overlay 13312, PS 14336 unchanged. Native heap
+SIMH/AAP PASS; host output 2145 cases and prior regressions PASS.
+23/23 DCS probes PASS twice, D6FS CLEAN. No complete peak proof,
+bytecode, pipeline/full-GCC/tape acceptance. No new compiler fault,
+install or commit. See pdp10-doc/USER/DSH-HEAP-GROW-20261207-V19.MD.
+
+## 2026-12-06: PDP-6 GCC signed/unsigned min/max sequences v247
+
+22 additional templates, 1056 actual printer sequences / 2592 words,
+216 literal relocations. 124 positive / 4 negative guest runs,
+14784 sequence checks; all 64 images/maps and logs revalidated.
+347/377 nonempty templates witnessed, 30 unwitnessed. No new timing
+qualification, all 283 semantic reviews, 121 dynamic and 104 lowering
+roots open. Unchanged v240 cc1, retained V8 DAS; no production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-MINMAX-SEQUENCE-20261206-V247.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-MINMAX-SEQUENCE-FINAL-20261206-V247.json.
+SHA256: 3bdf400935d207495f9fd61dd2f16ae809a2bf430ad9932773df4ccb957a0e78.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: PDP-6 GCC comparison and widening sequences v246
+
+13 additional templates, 1020 actual printer sequences / 3024 words,
+60 local branch relocations. 80 positive / 4 negative guest runs,
+9180 sequence checks; all 42 images/maps and logs revalidated.
+325/377 nonempty templates witnessed, 52 unwitnessed. No new timing
+qualification, all 283 semantic reviews, 121 dynamic and 104 lowering
+roots open. Unchanged v240 cc1, retained V8 DAS; live libc/u.c drift
+bound to prior commit. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-COMPARE-SEQUENCE-20261206-V246.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-COMPARE-SEQUENCE-FINAL-20261206-V246.json.
+SHA256: af794737bb7a575f3c52137e0d86a9098f4d5ec5016f188e51f76ffe6edcac1c.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH packed S6REC input / libc profile v18
+
+Direct packed script reads; omit unused character/config helpers
+from DSH libc objects only. GCC v236 initial monolithic 12596,
+overlay 12810, standard 13989 (-637 image words each). Script reader
+frame 109 -> 58; rounded overlay 13312, PS 14336 (-1024 each).
+Window/bundle unchanged. 522 initial words remain to 12K, excluding
+heap. Host 2896 length/transfer combinations per library profile and
+prior regressions PASS. 33/33 DCS probes PASS, D6FS CLEAN. Full libc
+text object +10 words, INIT/LOGIN/DSHCOMP GCC link PASS. Oversized
+script record now drained before error. Peak/stack proof, allocator
+growth, bytecode, pipeline/full-GCC/tape acceptance remain open.
+No new compiler fault, install or commit. See
+pdp10-doc/USER/DSH-PACKED-TEXT-20261206-V18.MD.
+
+## 2026-12-06: DAS V19 shared key and stage closure
+
+Removed unused native memmove and emit literal membership code.
+Native directive/opcode/alias/I/O lookup shares one 5-bit key.
+Image 2067 + BSS 10579 + stack 1024 + origin 16 = 13686.
+Window 10048, tail 273, bundle 39521. VM 14336, direct peak
+14664; 374 logical words remain to 13K. 161784 C classifier
+comparisons; SIMH/D6FS 112/112 (regression 21, opcode 4,
+stress 63, lexer 4, startup 10, strict policy 10).
+12 observed V19 exits, max stack 727, bad=0. Other suites
+functional only. Standard instructions 35553650 -> 35008048;
+opcode pair 32033619 -> 31531252. Final pair byte-identical.
+KCC ccout.c TLZ immediate host-width defect independently
+reproduced and fixed; 39 exact immediate checks, 234 actual
+PDP-6 SIMH result checks pass; old compiler negative fails.
+Fixed-compiler V19 rebuild is byte-identical to tested pair.
+Source changes adopted; no full KCC requalification, commit,
+install, kernel/ABI change or TSFS/DTFS test.
+Documentation: pdp10-doc/TOOLCHAIN/DAS-SHARED-KEY-20261206-V19.MD
+and KCC-TLZ-HOST-WIDTH-20261206-V1.MD.
+
+## 2026-12-06: PDP-6 GCC control/stack contexts v245
+
+11 additional static templates, 488 actual GCC printer cases / 96
+label and 36 literal relocations, 7808 exact result/PC/timing intervals
+(5248 control, 2560 stack). Two complete strengthened runs identical.
+312/377 nonempty templates witnessed, 65 unwitnessed. All 283 prior
+semantic reviews, 121 dynamic and 104 lowering roots remain.
+Unchanged v240 cc1, retained V8 DAS. No new guest runs or KCC
+qualification; 2262 observed forms separate. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-CONTROL-STACK-20261206-V245.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-CONTROL-STACK-FINAL-20261206-V245.json.
+SHA256: 4bf37e3737768bcab05bbe06eb472452657b816972ad5121c19e2b4f8cd4693f.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH unified argv expansion v17
+
+One expansion/execution path, exact initial argv and alias growth,
+transfer wildcard result ownership instead of copying. Small aliases
+fit local four slots; wide command stack trade-off remains unmeasured.
+GCC v236 initial monolithic 13233, overlay 13447, standard 14626
+(-78 image words each). BSS/window/bundle unchanged, rounded overlay
+14336, PS 15360. Host all 24 widths, allocation/failure ownership
+and prior regressions PASS. 33/33 DCS probes PASS, D6FS CLEAN.
+Host possible uninitialized pipeline PID warning (empty argv path)
+tracked for pipeline qualification; no new compiler defect shown.
+No strict peak proof, bytecode, pipeline/full-GCC/tape acceptance,
+installation or commit. See
+pdp10-doc/USER/DSH-UNIFIED-EXPANSION-20261206-V17.MD.
+
+## 2026-12-06: DSH evaluator tail transitions / quote preservation v16
+
+Tail branches reuse evaluator frame; FOR/CASE scratch separated.
+GCC v236 raw evaluator frame 37 -> 7 words, fixed stack unchanged.
+Backslash QUOTED and empty quote fragment metadata preserved through
+AST emission; no argument record growth. Bounded substitution rejects
+escaped words instead of flattening them. Initial monolithic 13311,
+overlay 13525 (+53), standard 14704; parser 2230/window 2240/bundle
+2622. Rounded overlay 14336, PS 15360. Host regressions PASS. First
+v16 22/22 focused and 25/25 grammar live probes; final 24/24 focused
+live PASS, D6FS CLEAN all three. No peak proof, bytecode, pipeline
+or full-GCC boot qualification. No new compiler fault, install or
+commit. See pdp10-doc/USER/DSH-EVALUATOR-TAIL-20261206-V16.MD.
+
+## 2026-12-06: PDP-6 GCC rounded FP arithmetic contexts v244
+
+18 additional static templates / 12 opcodes, 2640 actual GCC printer
+cases / 96 literal relocations, 61632 exact result/PC/timing intervals.
+Two full runs, predictor and repeat samples/objects exact. 301/377
+nonempty templates witnessed, 76 unwitnessed. All 283 prior semantic
+reviews, 121 dynamic and 104 lowering roots remain. Unchanged v240
+cc1, retained V8 DAS. No new guest runs or KCC qualification; 2262
+observed forms separate. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-FP-CONTEXT-20261206-V244.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-FP-CONTEXT-FINAL-20261206-V244.json.
+SHA256: a432e370bc13a66452382569008aeb4add24a5f46327cf6d8021465302758d33.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS V18 opcode families qualified and adopted
+
+414 main/extra names in 157 descriptors (75 complete families);
+exact suffix and exception lookup, same base/nonbase policy,
+separate aliases/I/O. Native stages retain only needed tables.
+Removed 399 unused resident table words; smaller window saves 75.
+Image 2067 + BSS 10755 + stack 1024 + origin 16 = 13862.
+Window 10224, protected tail 273, bundle 40354.
+VM 14336, direct peak 14664; 550 words remain to 13K.
+200495 exact C key and 105144 layout membership comparisons pass.
+98/98 SIMH/D6FS (opcode 4, regression 21, startup 10, stress 63);
+17 observed exits, max stack 1011, bad=0. Stress functional only.
+Opcode DXR/DOBJ instructions 32223802 -> 32033619 (-0.59%);
+standard ten assemblies 35895566 -> 35553650 (-0.95%).
+Final regular pair exact; host unchanged. Strict 14K gate retained.
+No ABI, KCORE, TSFS/DTFS, commit or installation.
+Documentation: pdp10-doc/TOOLCHAIN/DAS-OPCODE-FAMILY-20261206-V18.MD.
+
+## 2026-12-06: DSH shared grammar / source emission v15
+
+One packed 19-keyword table shared by parser/depth scanner; compact
+node-indexed source emission programs for background workers. Fix
+pre-existing loss of substitution marker (v14 control reproduced).
+GCC v236 initial monolithic 13247 (-223), overlay 13472 (-221),
+standard 14640 (-223). Parser 2219, window 2240, bundle 2611;
+rounded overlay 14336, PS 15360. Host 24 keyword / 19 emission
+cases and prior regressions PASS. DCS 25/25 grammar and 10/10
+background worker PASS; D6FS CLEAN twice. No bytecode executor yet.
+Escaped-keyword QUOTED discrepancy recorded separately. Pipeline,
+full-GCC boot, full conformance, peak RAM and tape acceptance open.
+No new compiler fault, install or commit. See
+pdp10-doc/USER/DSH-GRAMMAR-20261206-V15.MD.
+
+## 2026-12-06: PDP-6 GCC scalar QI/test-mask contexts v243
+
+8 additional static templates, 1676 actual GCC printer cases,
+756 positive / 1512 negative metadata checks, 26816 exact result/PC/
+timing intervals. Repeat samples and DOBJ objects exact. 283/377
+nonempty templates witnessed, 94 unwitnessed. Scalar SI sign_extract
+upper-bit observability and UNSPEC width proof open. All 283 prior
+semantic reviews, 121 dynamic and 104 lowering roots remain.
+Unchanged v240 cc1, retained V8 DAS. No new guest runs or KCC
+qualification; 2262 observed forms separate. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-MASK-20261206-V243.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SCALAR-MASK-FINAL-20261206-V243.json.
+SHA256: c88fad139446212d1b9ebcea4ce90ae49a3c0db831945c8933334459a671c1c0.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH packed RUN environment / shared scratch v14
+
+Direct packed export encoding, shared RUN/path scratch, SET local
+listing records, shared assignment split, direct PATH construction.
+GCC v236 initial monolithic 13470, overlay 13693, standard 14863
+(-54 each: 12 image, 42 BSS). Rounded overlay 14336, PS 15360.
+Host 4225 length pairs plus RUN ABI/path and prior regressions PASS.
+26/26 DCS probes PASS, D6FS CLEAN. No speed/peak improvement measured.
+RUN capacity/limits and pinned parser unchanged. Pipeline, full-GCC
+boot, full conformance and tape qualification open. No new compiler
+fault, installation or commit. See
+pdp10-doc/USER/DSH-RUN-PACKED-20261206-V14.MD.
+
+## 2026-12-06: PDP-6 GCC special movement/arithmetic contexts v242
+
+15 additional static templates, 1726 actual GCC printer cases / 90
+literal relocations, 27112 exact result/PC/timing intervals (10560 word,
+16552 multiply/divide); two full runs and machine repeats identical.
+275/377 nonempty static alternatives witnessed, 102 unwitnessed.
+All 283 prior semantic reviews, 121 dynamic and 104 lowering roots
+remain. Unchanged v240 cc1, retained V8 DAS; new live DAS.SIXMD and
+native runtime header drift separately bound to frozen snapshot.
+No new compiler change, guest runs, KCC qualification or production
+install. Existing 2262 observed forms separate.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-SPECIAL-CONTEXT-20261206-V242.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SPECIAL-CONTEXT-FINAL-20261206-V242.json.
+SHA256: 15c82b58ab6b8998e494f20169c837dcf80682837f41fa21892de1ee929844cb.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS V17 14K qualification and adoption
+
+V16 122/122 and V17 126/126 SIMH/D6FS checks pass. V17 native
+image 2466 + BSS 10830 + stack 1024 + origin 16 = 14336.
+Overlay window 10299, protected tail 273, bundle 41672.
+Ten observed regression exits: VM 14336, directly owned
+peak 14664 incl 328 U-area, stack max 727, bad=0.
+One 1024-word physical allocation block saved vs V15/V16.
+Standard ten assemblies execute 35895566 user instructions
+vs 38057843 in V16 (-5.68%). Plain stress and long startup
+probes pass; their V17 stack/physical peaks not instrumented.
+V16 29 observed exits max stack 1011; initial observed
+stress timeout, plain fresh-media retry 63/63.
+Final regular source rebuild byte-identical to qualified
+V17 pair, strict 14336 packer gate, V16 negative control
+refused. Host unchanged. No KCORE, ABI, stack, TSFS/DTFS
+or shared-prefix change. Not committed/installed.
+Documentation: pdp10-doc/TOOLCHAIN/DAS-SYMBOL-LEXER-20261206-V17.MD.
+
+## 2026-12-06: DSH shared builtin classification v13
+
+Shared 17-name classifier for builtin dispatch and pipeline admission;
+no language, limits, allocation or overlay changes. GCC v236 initial
+monolithic 13524, overlay 13747, standard all interactive 14917
+(-108 each). Rounded overlay 14336, PS sample 15360. Host classifier
+26 cases and prior host regressions PASS. 26/26 DCS probes PASS,
+D6FS CLEAN; READ runtime and pipeline not requalified. DSH TODO
+consolidated 486 -> 108 lines, central DSH entries updated; deferred
+language and atomic history requirements retained. 12K deficit 1459
+before heap. No new compiler defect, install or commit. See
+pdp10-doc/USER/DSH-BUILTIN-DISPATCH-20261206-V13.MD.
+
+## 2026-12-06: DAS V17 14K candidate checkpoint
+
+V16 private symbol cache/spill record unification and number
+parser compaction: 14541 logical, window 10504. ASCII7 packing
+experiments save 28 cache words but net code growth; retained
+as separate experiments. V17 compact native lexer/pointer
+loops and repetition classification: image 2466 + BSS 10830
+(window 10299, tail 273) + stack 1024 + origin 16 = 14336.
+Packer strict 14336 verification passes, V16 negative control
+fails. Actual V17 SIMH observed user VM 14336, direct peak
+14664 incl 328 U-area, bad=0 in recorded exits. One 1024-word
+allocation block saved without any KCORE or stack ABI change.
+Exact host binary unchanged. Full V16/V17 qualification still
+open at checkpoint; V15 remains regular source, no commit or
+install. Original V16 instrumented parallel attempt timeout,
+plain fresh-media retry passes parallel and continues.
+Evidence: /home/theseus/tmp/das-symbol-pack-20261206-v1.GZvFmn, candidate-v9/build-v9, review-v17-v1/v17.patch,
+checkpoint-v16-v1.txt and checkpoint-v17-v1.txt.
+Testkit: tests/validation/das-symbol-pack-20261206-v1.
+No TSFS/DTFS tests. Stable clean DAIMOS plus prior packaging.
+
+## 2026-12-06: PDP-6 GCC v240 differential evidence rebind v241
+
+20 archives / 263 members, 72 G3 objects, 924 natural / 126 floating
+image replays and 300 FP TUs exact. 397 host objects: one output table
+object changed, all executable bytes identical. Full loaded ELF delta
+verified, 563 table entries / 475 strings, 924 annotated pairs exact.
+216 fresh producer cells, 708 main traces retained by identity;
+2157 fresh printer cases, 188458 retained intervals (not new).
+2262 observed forms, one new synthetic DIV witness integrated:
+260/377 nonempty static templates witnessed, 117 unwitnessed.
+283 prior semantic reviews, 121 dynamic and 104 lowering roots open.
+Live tool/source reconciliation remains, no production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V241.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V241.json.
+SHA256: 4bc75a90fe0f6c27c366b54a9b50a542c7cbac9306bae23d4b5dc0df45010a89.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH sparse alias/job records v12
+
+Allocate only occupied alias/job records; stable 8/4 slots retained,
+shared alias lookup and in-place expansion eliminate 288-word scratch.
+GCC v236 initial monolithic 13632, overlay 13855 (-449 each: 193
+image, 256 BSS); rounded overlay 14336, PS sample 15360. Standard
+with editor/history/completion 15025. Pinned parser and 2400-word
+window unchanged. Host state/expansion and prior regression checks
+PASS. 19/19 and 39/39 DCS probes PASS, D6FS CLEAN twice. Fully occupied
+records cost 24 additional words before fragmentation; BRK failure
+policy unchanged. Pipeline/complete job control and tape acceptance
+remain open; no high-water proof. No install or commit. See
+pdp10-doc/USER/DSH-SPARSE-STATE-20261206-V12.MD.
+
+## 2026-12-06: DSH exact token arenas and compact AST nodes v11
+
+Token arena uses a validating count pass and exact allocation (2 tokens
+34 words instead of 544). AST node 31 -> 9 words, paths allocated in
+existing argument arena, stored-function copies own their paths.
+No grammar/limit changes or extra overlay transitions. GCC v236:
+monolithic initial 14081 (+92), overlay 14304 (+39), rounded 14336
+unchanged; window 2400, parser 2383, startup 380, bundle 2775 words.
+Standard with editor/history/completion 15474 initial. Host collector,
+parser and prior regression checks PASS; 23/23 live DCS probes PASS,
+D6FS CLEAN. PS sample 15360; paired VM-peak comparison cancelled due
+to host CPU contention, no measured peak reduction claimed. Multiline
+growth temporarily holds both allocations. Pipeline root-I/O blocker
+not retested. No new compiler defect, install or commit. See
+pdp10-doc/USER/DSH-COMPACT-AST-20261206-V11.MD.
+
+## 2026-12-06: PDP-6 GCC DIV literal repair v240
+
+*DIV/alt2 SI divisor formerly printed as double-word literal; DIV
+reads first word, giving 0 or -1. Correct %D2 -> %2. Actual generated
+emitter synthetic test, 4 positive / 24 old-negative guest runs,
+504 positive checks / 252 repeated exact timing intervals. Literal
+pool 12 -> 6 words for six constants. 924 prior natural assemblies
+identical, 64 profiles and 563 generated rows unchanged; only
+insn-output.c changes. Private v240 compiler, previous evidence
+rebind open. No natural C wrong-result reproducer. Special movement,
+EXCH and other multiply/divide contexts remain. No production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-DIV-LITERAL-20261206-V240.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-DIV-LITERAL-FINAL-20261206-V240.json.
+SHA256: dec8fb1393607b98e5412d02bdbc58766ba18177709de282c4c8b685738944fe.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS V15 literal-header optimization (SIMH/D6FS PASS)
+
+Native private literal header stores pair extent plus length.
+Skip unrelated payloads, compare full text when lengths match;
+finish rechecks extent. Compact literal token scanning.
+Layout 10260, cold 10167, emit 10358, window 10544, tail 273,
+bundle 42447 (-204). Image 2466, BSS 11082, logical 14588.
+VM 15360 plus U-area 328; observed direct peak 15688 unchanged.
+21/21 installed regression, 63/63 stress, 4/4 literal-target
+probes, V14 baseline 4/4. Per targeted assembly seeks 3802 ->
+2344, reads 3774 -> 2316, words 3960 -> 2416; DXR instructions
+6951655 -> 3271415, DOBJ 6960167 -> 3279943. Two observed V15
+exits stack 565/568, bad=0. Exact final native pair, host binary
+unchanged. Adopted source only, not committed/installed.
+No TSFS/DTFS test or kernel changes; stable clean DAIMOS
+5ddb81d3 plus prior packaging. Fixed stack reserve 1024 remains.
+252 more logical words to next boundary with existing stack.
+Separate numeric parser build-only experiment saves 11 overlay
+words; not merged. Documentation:
+pdp10-doc/TOOLCHAIN/DAS-LITERAL-HEADER-20261206-V15.MD.
+
+## 2026-12-06: PDP-6 GCC G2/G5 movement and arithmetic contexts v239
+
+45 single-word templates, 5208 actual GCC printer cases / 72 literal
+relocations, 41664 exact result/PC/timing intervals; repeat samples
+and DOBJ objects exact. 34 additional synthetic output witnesses,
+118 static alternatives still unwitnessed. All 283 prior semantic/RTL/
+operand/sequence reviews, 121 dynamic and 104 lowering roots remain.
+Unchanged v236 cc1, retained V8 DAS, no new KCC qualification or guest
+runs. Existing 2262 observed bounded forms separate. No production
+installation or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-MOVE-ARITH-20261206-V239.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-MOVE-ARITH-FINAL-20261206-V239.json.
+SHA256: 9f43f64033537f8bc804bfa71e014d7f9df1f6384960eea52d9584b7b5f6c6c6.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH borrowed positional argument views v10
+
+Remove fixed 288-word positional array; borrow validated startup
+SIXBIT records or live evaluator argv. SHIFT advances view; functions
+and SOURCE restore complete caller view. No new heap allocation,
+grammar or limit reduction. Preserve actual function-name $0 behavior.
+GCC v236 initial monolithic 13989 (-415), overlay 14265 (-385),
+rounded overlay 14336 (-1024); PS sample 15360 (-1024).
+Standard editor/history/completion build 15382 initial words.
+Host expansion both views including 24 slots and 64 chars PASS;
+existing startup/parser/editor/history/resource tests PASS.
+20/20 live DCS probes PASS, D6FS CLEAN. Pipeline root-I/O failure
+not retested; no full conformance or tape I/O acceptance.
+No install or commit. See
+pdp10-doc/USER/DSH-POSITIONAL-VIEWS-20261206-V10.MD.
+
+## 2026-12-06: DSH token arena lifetime / stack repair v9
+
+Read-only SIMH observer proves v8 stack overrun: SP 15404 against
+fixed initial VM end 15360, 44 words into heap. Move 544-word token
+array to on-demand heap, release before AST evaluation, preserve
+all limits. Main stack frame 568 -> 25, no stack reserve increase.
+GCC v236 monolithic initial 14404, overlay 14650 (+52 each), rounded
+overlay 15360. Function regression 12/12 twice, observed repeat no
+stack violation, last reported SP 14859 (next bucket 14880).
+D6FS CLEAN twice. PS 16384, observer samples 17408; no strict
+16K/12K runtime proof. Minimal pipeline suite seven PASS then same
+root-I/O HALT 004545. Root transfer failure remains unclassified.
+Host startup/input, parser and limits PASS. No kernel/compiler
+change or installation. See
+pdp10-doc/USER/DSH-TOKEN-LIFETIME-20261206-V9.MD.
+
+## 2026-12-06: PDP-6 GCC G2/G5 logic and halfword contexts v238
+
+128 single-word templates, 16272 actual GCC printer cases / 216
+literal relocations, 130176 exact result/PC/timing intervals; repeated
+machine samples and DOBJ objects exact. 83 additional synthetic
+output witnesses, 152 static alternatives still unwitnessed. Full
+semantic/RTL/operand/sequence context joins (283 prior obligations),
+121 dynamic and 104 lowering roots remain open. Unchanged v236 cc1,
+retained V8 DAS; no new KCC qualification or guest programs. Existing
+2262 observed bounded forms separate. No production install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-LOGIC-CONTEXT-20261206-V238.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-LOGIC-CONTEXT-FINAL-20261206-V238.json.
+SHA256: 92fac019369760519daee91c40ec48555597f35bedb057a92ee47f2bb2077869.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: PDP-6 GCC v236 evidence rebind v237
+
+20 archives / 263 members, 72 G3 objects, 924 natural / 126 floating
+image replays and 300 FP TUs exact. 924 producer cells, 96 transaction
+configurations / 1536 intervals, 24 injections / 864 witnesses,
+16 hook traces / 384 checks and 5832 declaration probes exact.
+2254 historical bounded forms plus 8 new linked AC0 regression
+forms / 544 intervals, 2262 total. 51 count templates / 3818 printer
+outputs / 16618 intervals exact. 235 static alternatives still lack
+an output witness; 283 prior semantic context reviews, 121 dynamic
+and 104 lowering roots remain. Current KCC string recipe exact only;
+no full KCC or live DAS/DSH qualification. Concurrent DSH Makefile
+change recorded separately. No new guest or production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V237.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V237.json.
+SHA256: 489f6e4e70d4c24535e4a19dd31c528088d3c948b1241e0284dee7742c75bd82.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DSH actual startup/parser overlay pair v8
+
+Experimental GCC minimal target dsh-overlay-v8 builds DSHINIT and
+combined lexer/parser in one verified DOVL02 window, reusing DAS
+loader/packer. Parser pinned after startup; bundle descriptor closed
+before execution. No normal boot packaging change. Private GCC v236
+passes original aggregate regression SIMH/AAP. Matched initial VM
+monolithic 14352, overlay 14598 (+246), both rounded 15360; window
+2440, startup 410, parser 2370, bundle 2792 words. No 12K fit or
+measured tape I/O yet. Host minimal startup/parser/resource PASS.
+96K D6FS mixed diagnostics: both variants seven probes PASS then
+same pipeline root-I/O HALT 004545. 256K fails before DSH. Separate
+overlay function tests define/call F and G, redefine F, then
+combined call reproduces prior external lookup failure. No new
+compiler defect established; full conformance remains blocked.
+No install or commit. See
+pdp10-doc/USER/DSH-TAPE-OVERLAY-20261206-V8.MD.
+
+## 2026-12-06: PDP-6 GCC index / sign-store repair v236
+
+Five real AC0 indexed-immediate failures repaired (XORI/MOVNI/TLC),
+plus same tablejump constraint and inconsistent sstorehi predicate.
+32 positive and 40 old-negative guests, 7680 positive checks, four
+later CPU compile controls; 8 recognizer configurations, 12 HRREM
+words / 504 exact intervals. 924 prior natural assemblies identical;
+64 profiles, 563 generated rows unchanged. Private v236 compiler;
+archive, hook, injection, transaction, producer and form rebind open.
+Broad Boolean/halfword matrix interrupted; no coverage promotion.
+Retain KCC/DAS/DSH drift boundary. No production install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-INDEX-REPAIR-20261206-V236.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-INDEX-REPAIR-FINAL-20261206-V236.json.
+SHA256: a93cc3f094656c5f7a46799eba19b54cc8712b00e2721dc023e2fef0f0315f6b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: DAS scope decision
+
+User cancels all planned MACRO-10 and MIDAS syntax compatibility,
+including dialect frontends, historic source compatibility fixtures
+and associated object-format expansion. Removed these tasks from
+DAS TODO. Retain the existing GAS dialect, independent ISA coverage,
+and historical assembler research solely as inspiration for RAM and
+execution-speed improvements. No source or installed binary change.
+
+## 2026-12-06: PDP-6 GCC G2/G5 static count contexts v235
+
+51 count templates, 3818 actual GCC printer cases and 12800 added
+indirect cases; 16618 result/PC/flag/timing intervals exact, repeated
+samples and DOBJ objects exact. 42 additional synthetic witnesses,
+241 still without natural/synthetic printer witness. Full RTL and
+operand/sequence review remains open (283 prior static obligations),
+121 dynamic and 104 lowering roots. Unchanged v233 compiler. Shared
+KCC binary drift detected; isolated probe prefix without KCC, no new
+KCC qualification. DAS V8/DSH frozen evidence retained. No guest
+program runs or production installation.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-COUNT-CONTEXT-20261206-V235.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-COUNT-CONTEXT-FINAL-20261206-V235.json.
+SHA256: 0c07ce56300de8b7269a7868cd58764631b409dcadff232b1514da2953ccf458.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS V14 / KCC installation verified
 
 Source release commits: DAS 5dc7929, KCC e10e46f,
@@ -48,6 +807,36 @@ Evidence: pdp10-doc/TOOLCHAIN/DAS-EXPRESSION-PARSER-20261206-V12.MD,
 DAS-COMPACT-FRAMES-20261206-V13.MD,
 DAS-SIXBIT-PATH-LIFETIME-20261206-V14.MD.
 
+## 2026-12-06: PDP-6 GCC v233 evidence rebind v234
+
+20 archives / 263 members, 72 G3 objects exact. 924 natural and
+126 floating image/map/form replays exact; 2254 observed bounded forms,
+zero pending joins. 24 injections / 864 witnesses, 96 transaction
+observations / 1536 intervals, 924 producer / 376 scalar cells,
+16 hook traces / 384 checks and 5832 declaration probes exact.
+All current MD producer identities rebound; 283 unwitnessed static
+alternatives, 121 dynamic and 104 lowering roots remain. Frozen DAS
+V8/DSH source identities retained; no new guest or production install.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V234.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V234.json.
+SHA256: d49a27bc4ff9fea98882da1fcfce9f99926ffd7fea8939c072375b8c1095d335.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: PDP-6 GCC G2 static length audit v233
+
+Seven missing MD length attributes fixed, 350 natural length errors
+corrected. Private compiler v233; 382 static contracts, 94 natural
+alternatives, 209778 static sequence matches. All 924 ordinary and
+300 floating TUs / 126 configurations retain exact assembly; 64 profile
+states unchanged. No new guest runs or production install. Archive,
+hook, synthetic/observer and form rebind to v233 remains pending;
+283 unwitnessed executable static alternatives, 121 dynamic and 104
+lowering roots remain. Frozen DAS V8/DSH source identities retained.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-LENGTH-20261206-V233.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-STATIC-LENGTH-FINAL-20261206-V233.json.
+SHA256: 598ee9d5c111d8e3e1282a366cf774f272d6b43a6c84198adde0303d60bd6d61.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: KCC dynamic aggregate ABI fixed; DAS V12 candidate
 
 KCC VLA function aggregate returns used AC17 rather than fixed AC14
@@ -74,6 +863,21 @@ Evidence: /home/theseus/tmp/das-stack-20261206-v1.tuIWyp; review-v12-v1/v12.patc
 direct-* guest logs, kcc-aggregate-v1/new/kcc. Testkit:
 kcc-vla-aggregate-20261206-v1 and das-stack-20261206-v1.
 
+## 2026-12-06: GCC PDP-6 static special context extension (G2, v232)
+
+12 remaining static special opcodes, 496691 exact isolated intervals:
+ROTC/FSC 294912, rounded FP M/B 161876, IMULB/DIVM 39903.
+All 62 additional opcodes in 94 gap paths now have bounded sampled
+contexts (791936 intervals v231+v232). Both runs exact vectors,
+probe binaries and samples; first publication rejected unrelated
+DAS drift, exact retained V8 subject unchanged. Twelve negative
+controls. 2254 observed forms unchanged. Full static constraint/
+sequence join, 121 dynamic and 104 lowering roots still open.
+No compiler changes or new standard guest runs. DSH source freeze.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-SPECIAL-20261206-V232.MD.
+Manifest: PDP6-GCC-STATIC-SPECIAL-FINAL-20261206-V232.json.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS V11 stack lifetime and expression blocker
 
 V11 reuses packed literal append storage after lookup, reuses
@@ -94,6 +898,21 @@ Clean kernel plus prior packaging; no KCORE change, TSFS/DTFS
 test, commit or shared prefix install. Evidence:
 pdp10-doc/TOOLCHAIN/DAS-STACK-LIFETIME-20261206-V11.MD.
 
+## 2026-12-06: GCC PDP-6 static ordinary-word context extension (G2, v231)
+
+50 of 62 additional static opcodes: 295245 exact result/PC/timing
+intervals, all fast ACs checked, selected direct/indexed/one-hop
+indirect and operand alias contexts. Five negative controls and
+bit-identical full repeats. 72 of 94 static gap alternatives have
+sampled contexts for all additional opcodes; 22 paths/12 special
+opcodes remain. Existing models and v225 compiler unchanged.
+Static constraint/sequence join and dynamic/lowering coverage
+remain open; 2254 observed bounded forms unchanged. Retain V8 host
+and DSH source freeze. No new standard guest runs or deployment.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-WORD-20261206-V231.MD.
+Manifest: PDP6-GCC-STATIC-WORD-FINAL-20261206-V231.json.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS V10 prepared iterator values (SIMH/D6FS PASS)
 
 IRP/IRPC value records prepared once in cold op 0, layout reads
@@ -108,6 +927,24 @@ Final native pair matches tested bytes. No TSFS/DTFS test.
 768 stack reservation separately; no global KCORE reduction.
 Clean kernel plus prior packaging, no commit/shared install.
 Evidence: pdp10-doc/TOOLCHAIN/DAS-ITERATOR-BATCH-20261206-V10.MD.
+
+## 2026-12-06: GCC PDP-6 current MD and producer inventory (G2, v230)
+
+Unchanged v225 cc1. Regenerated 568 MD definitions/563 rows,
+64 actual profiles exact to v196a; seven changed definitions,
+no added/removed IDs. 382 static + 195 dynamic alternatives,
+104 lowering roots. 121 ordinary dynamic and 103 lowering
+bodies exact to v196a; transitive helpers still open. Four v225
+conversion branches qualified and later-CPU branch excluded.
+178 assembler spellings exact; 177 static opcodes, 62 absent
+from current observed ledger in 94 paths, all with retained
+historical sample references. Exact context joins still open.
+Nine negative controls, two independent identical inventories.
+Retain V8 host sources/binaries during concurrent DAS V9 work,
+DSH Makefile frozen. 2254 current bounded forms unchanged.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-SOURCE-INVENTORY-20261206-V230.MD.
+Manifest: PDP6-GCC-SOURCE-INVENTORY-FINAL-20261206-V230.json.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-06: DAS smaller stack reservation investigation (OPEN)
 
@@ -138,6 +975,56 @@ Clean 5ddb81d3 plus prior packaging, no TSFS/DTFS test, KCORE
 change, shared prefix install or commit. Evidence:
 pdp10-doc/TOOLCHAIN/DAS-MACRO-BATCH-20261206-V9.MD.
 
+## 2026-12-06: GCC PDP-6 extended provenance and V8 host equivalence (G5, v229)
+
+Unchanged corrected v225 cc1. All 844 main derived traces and
+296 scalar cells exactly match v223 semantic counts and v226
+assemblies. First provenance of 80 supplementary SCmode/RH18
+cells with both observers: 304 ordinary, 4 nested, 12 scalar flag
+acceptances. Total 924 derived/376 scalar cells, 13540 bitfield
+calls, 64 reconstructions, 1492 scalar acceptances; no natural
+AC0 conflict, early split or fallback. 24 split, 42 derived, two
+fallback and 5832 declaration positive controls pass. Exact trace
+reparses. V8 DAS/DAS2 preprocessed units and six rebuilt host
+binaries equal qualified V5; 16/16 fast checks, two exact host
+reports. Rebind V8 host sources; DSH Makefile frozen, native
+acceptance separate. All 2254 current bounded policies retained.
+Finite source coverage, G2/G5-G7 remain open. No new guest runs.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PROVENANCE-REBIND-20261206-V229.MD.
+Manifest: PDP6-GCC-PROVENANCE-REBIND-FINAL-20261206-V229.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 synthetic and transaction rebind (G5, v228)
+
+Unchanged corrected v225 cc1. All 24 synthetic cells/864 injection
+witnesses, exact objects/links and 48 retained guest results pass.
+96 exact v226 observer image/map bindings and 1536 retained request
+intervals pass; 16 negative SCmode traces and old scalar/wide
+failure controls verified. Two verifier reports bit-identical.
+All 2254 current bounded form policies retained. Producer provenance,
+finite source coverage and G2/G5-G7 remain open. Retain V5 host
+and DSH source snapshots. No new guest runs or production install.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-OBSERVER-REBIND-20261206-V228.MD.
+Manifest: PDP6-GCC-OBSERVER-REBIND-FINAL-20261206-V228.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 remaining normalized FP joins (G5, v227)
+
+Unchanged corrected v225 cc1. All 18 remaining FP forms joined:
+6 FADR, 4 FSBR, 4 FMPR, 4 FDVR. 74494 new exact result/PC/timing
+intervals, normalization state and all fast ACs checked; 140832
+historical FP samples and 96 components reproduced. Five negative
+controls reject; two runs bit-identical. Existing models unchanged.
+Separate normalized and v225 conversion sequence policies.
+2254/2254 current bounded policies, zero remaining form joins.
+Synthetic/observer/producer rebinds, finite source coverage and
+G2/G5-G7 open. Retain V5 host and DSH source snapshots; additional
+DAS manual/source drift at publication separately bound. No new
+standard guest runs, compiler change or production installation.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FLOATING-JOIN-20261206-V227.MD.
+Manifest: PDP6-GCC-FLOATING-JOIN-FINAL-20261206-V227.json.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS V8 sequential overlay bundle (SIMH/D6FS PASS)
 
 DOVL02 physical order 5,0,1,2,3,4; inline per-payload record and
@@ -155,6 +1042,41 @@ uses DOVL02, manual updated. Clean 5ddb81d3 plus packaging only.
 No KCORE change, TSFS/DTFS test, commit or shared prefix install.
 Next: reduce cold calls, not just seeks. Evidence:
 pdp10-doc/TOOLCHAIN/DAS-OVERLAY-STREAM-20261206-V8.MD.
+
+## 2026-12-06: GCC PDP-6 runtime and current form rebind (G5, v226)
+
+Unchanged corrected v225 cc1. All 20 archives/263 members rebuilt
+identical, all 72 G3 objects identical. Recompile 924 natural and
+126 floating cells; all assemblies exact, retain 2100 guest results.
+All 14 hook objects reassembled/traced; 56 corrected FADR occurrences
+verified against actual conversion sequence and literal relocation.
+Two incorrect opcode 145 forms removed, three conversion-only FADR
+forms added. Current 2236/2254 bounded, 18 ordinary FP joins remain.
+Two form audit reports exact. Synthetic/observer/producer rebinds
+still open, retained V5 host/DAS and DSH snapshots. No new guest
+runs, compiler change or production installation.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-REBIND-20261206-V226.MD.
+Manifest: PDP6-GCC-RUNTIME-REBIND-FINAL-20261206-V226.json.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-06: GCC PDP-6 unsigned narrow conversion ISA repair (G5, v225)
+
+Opcode 0145 on Type 166 is FADRL, not FADRI. Prior sequence
+reads AC0 and overwrites AC+1; 5->6 with AC0=1 confirmed AAP,
+4 old compiled O2 profiles/8 negative guests both models. Fix
+four QI/HI->SF/DF patterns for base/PDP6: SF FADR AC,[0], DF
+zero low result AC then FADR high,low. Instruction lengths
+unchanged; SF zero literal, DF no extra pool. 19068 complete
+sequence result/timing checks twice exact, six old controls;
+32 positive guests/10112 conversions, eight later CPU assembly
+controls exact, 16 hook traces/384 controls pass. New private
+v225 cc1; retained archives not rebuilt, current form inventory
+and all dependent rebinds open. Prior 2233/2253 not current.
+Retain V5 host snapshot; concurrent DAS and DSH source drift.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-NARROW-FLOAT-REPAIR-20261206-V225.MD.
+Manifest: PDP6-GCC-NARROW-FLOAT-FINAL-20261206-V225.json.
+Prefix: HOME/tmp/gcc-floating-join-v225.zEfwlFQc/prefix-v225.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-06: DAS V7 compact expansion and record storage (SIMH/D6FS PASS)
 
@@ -181,6 +1103,20 @@ TODO covers execution-order placement, manifest verification,
 cursor-aware reads and elimination of hot child reloads without
 increasing RAM or weakening checks. No new loader implementation.
 
+## 2026-12-06: GCC PDP-6 remaining integer form joins (G5, v224)
+
+All 92 pending integer forms have bounded policies: 33 indexed,
+5 direct, 52 control, 2 byte; 90 decoded shapes, 14324 exact new
+result/PC/timing intervals. 266400 historical byte samples exact;
+13 negative controls reject. Two runs bit-identical. Unlinked DPB
+has conditional resolved-pointer policy only. 2233/2253 forms
+bounded, 20 floating joins remain. Retained V5 source/host tools;
+parallel native V6 das.c/Makefile changes separately recorded, DSH
+Makefile still frozen. No compiler/model change or new guest runs.
+G2/G5-G7 remain open. Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-INTEGER-JOIN-20261206-V224.MD.
+Manifest: PDP6-GCC-INTEGER-JOIN-FINAL-20261206-V224.json.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS V6 phase-live RAM reuse (SIMH/D6FS PASS)
 
 MIDAS-inspired reuse: 208-word protected layout/cold overlay tail
@@ -196,6 +1132,24 @@ extent; no actual rounded RAM reduction yet. Clean 5ddb81d3 plus
 existing packaging change, SIMH/D6FS only. No commit or shared
 prefix install. Evidence: pdp10-doc/TOOLCHAIN/DAS-LIFETIME-REUSE-20261206-V6.MD.
 
+## 2026-12-06: GCC PDP-6 producer provenance and V5 host equivalence (G5, v223)
+
+Unchanged v220b cc1. 844 natural derived traces and simultaneous
+296 scalar cells exact to v220b assembly inventory. 13232 final
+bitfield calls (12560 ordinary, 672 nested), 64 reconstructions,
+1480 scalar flag acceptances, no natural AC0 source conflict or
+early split. Fourteen changed register assignments all in already
+requalified changed cells. 24 early split, 42 derived, two frame
+fallback and 5832 declaration positive controls pass. Two exact
+trace reparses. Both DAS V5 host preprocessed units and all six
+rebuilt binaries equal qualified V4; fast suite 16/16, two exact
+identity reports. Host DAS sources rebound, DSH Makefile still
+frozen, native acceptance separate. 112 form joins and finite
+source/policy coverage, G2/G5-G7 remain open. No new guest runs.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PROVENANCE-REBIND-20261206-V223.MD.
+Manifest: PDP6-GCC-PROVENANCE-REBIND-FINAL-20261206-V223.json.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-06: DAS historical RAM optimization TODO audit
 
 Compared both historical assembler source reports against accepted V5
@@ -207,6 +1161,21 @@ allocation-boundary experiment: save at least 955 logical words
 from V5 15291 to 14336 user words, not a mandatory new cap.
 SIMH/D6FS only for acceptance; preserve exact names, DXR/DOBJ,
 nesting and 16K hard limit. Source unchanged. No new benchmarks.
+
+## 2026-12-06: GCC PDP-6 injection and transaction rebind (G5, v222)
+
+Unchanged v220b/retained v221 tools. All 24 synthetic injection
+cells / 864 witnesses, exact objects/links and 48 retained guest
+results pass. All 96 transaction cells / 1536 intervals pass;
+8 fresh observer runs (128 intervals), 88 retained (1408 intervals).
+Exact v221 image/map binding, 16 negative SC traces, original extra
+read and four old wide failure results verified. Two final verifier
+reports identical. Five parallel DAS/DSH source changes frozen at
+exact published v221 identities; current V5 host not requalified.
+Producer provenance and 112 price joins, G2/G5-G7 remain open.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-OBSERVER-REBIND-20261206-V222.MD.
+Manifest: PDP6-GCC-OBSERVER-REBIND-FINAL-20261206-V222.json.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-06: V5 native DAS overlay acceptance (SIMH/D6FS PASS)
 
@@ -227,6 +1196,27 @@ DAIMOS has concurrent DSH work, not requalified here. TSFS/DTFS and
 MEMFS excluded by user. Host phase pair and explicit legacy native
 reference targets retained. No shared prefix installation or commit.
 Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-ACCEPTANCE-20261206-V5.MD.
+
+## 2026-12-06: DSH DTFS/TSFS minimal profile and startup boundary v7
+
+User target: GCC, 12K first goal, 8K aspirational, all shell-language
+semantics and limits retained; no editor/history/completion in tape
+profile. DSH_PROFILE=minimal selects all three defines off; boot
+packaging excludes DSHCOMP and private index. DSHINIT is a required
+one-shot overlay; startup-only dsh_init.c now returns a resident
+dispatch plan (396 TEXT, zero DATA/BSS). No overlay loading yet.
+Retain parser where possible, no overlay reads inside compiled
+loops/functions, measure physical tape accesses and RAM separately.
+Matched private GCC v221 builds initial VM standard 15152,
+minimal 14352; 800 words saved. Same-directory profile switch
+byte-identical to fresh minimal DXR. Existing image/16K gates unchanged.
+Host startup/input 12 cases and existing input/parser/history/
+expansion/resource checks PASS. Installed GCC indexed aggregate copy
+repro returns 2 on SIMH/AAP; private v221 returns 0 on both. No install.
+Mixed 96K diagnostic: seven DCS probes PASS, pipeline hits selected-root
+failure HALT 004545; cause not classified. Functions and complete
+conformance still open. No new KCC build or production workaround.
+See pdp10-doc/USER/DSH-TAPE-PROFILE-20261206-V7.MD.
 
 ## 2026-12-06: GCC PDP-6 test ownership checkpoint (G5, v221a)
 
