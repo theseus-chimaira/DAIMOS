@@ -4,10 +4,10 @@ BUILD_ROOT ?= ${PROJECT_ROOT}/build
 BUILD ?= ${BUILD_ROOT}/system/kernel$(if $(filter ka10,$(DAIMOS_MACHINE)),-ka10)
 PDP10_PREFIX ?= ${HOME}/cross
 HOST_TOOLS ?= ${PDP10_PREFIX}/bin
-PDP10_GCC ?= pdp10-dec-none-gcc
-# KCC is the default; the testkit exports COMPILER for either toolchain.
+PDP10_GCC ?= $(PDP10_PREFIX)/bin/pdp10-dec-none-gcc
+# GCC is the primary PDP-6 cross compiler; preserve the KA10 default.
 # An explicit command-line CC still overrides this default.
-COMPILER ?= kcc
+COMPILER ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),kcc,gcc)
 WALL_CLOCK_HZ ?= 60
 override MONITORFS_MRES_ENABLED := 1
 MONITORFS_MODE_STAMP = ${BUILD}/.monitorfs-v18-mode-${MONITORFS_MRES_ENABLED}
@@ -23,6 +23,16 @@ CFLAGS ?=
 PDP10_CC != cc="${CC}"; case "$$cc" in kcc) echo "kcc" ;; gcc) echo "${PDP10_GCC}" ;; *) echo "$$cc" ;; esac
 PDP10_CFLAGS != cc="${CC}"; case "$$cc" in kcc) echo "${KCCFLAGS}" ;; gcc) echo "${GCCFLAGS}" ;; *) echo "${CFLAGS}" ;; esac
 PDP10_CC_DEP != set -- ${PDP10_CC}; command -v "$$1" 2>/dev/null || echo "$$1"
+ifeq ($(CC),gcc)
+PDP10_CC1_DEP != "$(PDP10_GCC)" -print-prog-name=cc1
+PDP10_CC_DEP += $(PDP10_CC1_DEP)
+endif
+# Switching compiler must invalidate generated code, regardless of mtime.
+COMPILER_STAMP = $(BUILD)/.compiler-v326-$(notdir $(CC))
+$(COMPILER_STAMP):
+	@mkdir -p "$(BUILD)"
+	@rm -f "$(BUILD)"/.compiler-v326-*
+	@touch "$@"
 MKBOOTBANNER ?= mkbootbanner
 MKBOOTBANNER_DEP != command -v "${MKBOOTBANNER}" 2>/dev/null || echo "${MKBOOTBANNER}"
 KINIT_DEBUG ?= 0
@@ -263,7 +273,7 @@ PDP10_CC_ASM = ${KINIT_C_ASM} ${KINIT_LATE_C_ASM} ${KCORE_C_ASM} \
 	${BUILD}/exec.s ${BUILD}/module_runtime.s ${KCORE_VM_ASM} \
 	${BUILD}/dtfs.s ${BUILD}/tsfs.s
 
-${PDP10_CC_ASM}: ${PDP10_CC_DEP}
+${PDP10_CC_ASM}: ${PDP10_CC_DEP} $(COMPILER_STAMP)
 
 KCORE_FIXED_SRCS = core/ret.s \
 	drivers/dsk270.s \
@@ -487,7 +497,7 @@ kcore: $(BUILD)/proc_pure_service_v1612.s \
     $(BUILD)/proc_pure_full_v1611.s
 endif
 
-$(BUILD)/proc_pure_service_v1612.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h
+$(BUILD)/proc_pure_service_v1612.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBM_V1667=$(DAIMOS_PBM_V1667) $(PBM_SERVICE_FLAGS_V1983) $(INCLUDES) -S $< -o $@
 
@@ -505,7 +515,7 @@ PBM_DROP_FLAGS_V1983 += -DDAIMOS_PBM_DIRTY_DROP_V1993=1
 PBM_SERVICE_FLAGS_V1983 += -DDAIMOS_PBM_DIRTY_DROP_V1993=1
 endif
 kcore: $(BUILD)/proc_pure_bitmap_directory_v1977.s
-$(BUILD)/proc_pure_bitmap_directory_v1977.s: proc/proc_pure_bitmap_directory_v1977.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_bitmap_directory_v1977.s: proc/proc_pure_bitmap_directory_v1977.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) $(INCLUDES) -S $< -o $@
 endif
@@ -522,34 +532,34 @@ kcore: $(BUILD)/proc_pure_term_v1667.s \
     $(BUILD)/proc_pure_bitmap_restore_v1667.s \
     $(BUILD)/proc_pure_bitmap_decode_v1667.s
 
-$(BUILD)/proc_pure_term_v1667.s: proc/proc_pure_term_v1667.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_term_v1667.s: proc/proc_pure_term_v1667.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBM_V1667=1 $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_bitmap_terminal_v1667.s: proc/proc_pure_bitmap_terminal_v1661.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_bitmap_terminal_v1667.s: proc/proc_pure_bitmap_terminal_v1661.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_BITMAP_TERMINAL_V1661=1 $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_bitmap_restore_v1667.s: proc/proc_pure_bitmap_restore_v1664.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_bitmap_restore_v1667.s: proc/proc_pure_bitmap_restore_v1664.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBR_V1664=1 -DDAIMOS_PBM_V1667=1 $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_bitmap_decode_v1667.s: proc/proc_pure_bitmap_decode_v1660.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_bitmap_decode_v1667.s: proc/proc_pure_bitmap_decode_v1660.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_BITMAP_DECODE_V1660=1 $(INCLUDES) -S $< -o $@
 endif
 
-$(BUILD)/proc_pure_drop_v1611.s: proc/proc_pure_ram_v1381.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP)
+$(BUILD)/proc_pure_drop_v1611.s: proc/proc_pure_ram_v1381.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PURE_RAM_V1381=1 \
 	    -DDAIMOS_PURE_DROP_ONLY_V1611=1 $(PBM_DROP_FLAGS_V1983) $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_prefix_v1611.s: proc/proc_pure_restore_v1384.c $(KERNEL_HEADERS)
+$(BUILD)/proc_pure_prefix_v1611.s: proc/proc_pure_restore_v1384.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PREFIX_V1384=1 \
 	    $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_full_v1611.s: proc/proc_pure_ram_restore_v1391.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h
+$(BUILD)/proc_pure_full_v1611.s: proc/proc_pure_ram_restore_v1391.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_FULL_V1391=1 $(PBM_FULL_FLAGS_V1983) \
 	    $(INCLUDES) -S $< -o $@

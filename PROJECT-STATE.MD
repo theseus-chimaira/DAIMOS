@@ -1,3 +1,36 @@
+## 2026-12-08: Primary PDP-6 GCC cross compiler v326
+
+Installed GCC v322 (release v325, source e18fc827) is the
+primary PDP-6 cross compiler throughout DAIMOS and daimos-testkit.
+Use $PDP10_PREFIX/bin/pdp10-dec-none-gcc for ordinary kernel,
+userland, full and lowmem builds. Retain explicit COMPILER=kcc
+and existing KA10 selection; no KA10 integration. Compiler
+stamps invalidate generated code on a GCC/KCC switch; actual
+cc1 and selected libgcc dependencies invalidate code/link output
+on toolchain replacement. Cover public command archive objects,
+not just the former partial C-object dependency list. Testkit
+resumable checkpoints also fingerprint compiler/runtime identity.
+
+Fresh default 96K full disk-root PDP-6 build: 201 printed GCC
+compile commands; separate native DAS has eight explicit KCC
+compiles. KINIT boundary PASS, ROOT login and three guest probes
+(LS /, PWD, ECHO) PASS on fresh CLEAN D6FS media. Reusing the
+first boot's DIRTY volume reproduced the existing CLEAN-only
+mount rejection ?RT, not a GCC regression; fresh clean image
+passed without source workarounds. Explicit compiler-selection
+regression PASS gcc, twelve real KCC/default-GCC switch
+compilations PASS for kernel, userland and command-member object.
+
+Separate native KCC self-hosting, DAS overlay size/ABI and
+standalone KCC-ABI libc.a remain explicitly selected products;
+qualify any migration to GCC separately, not by using old GCC
+or ignoring the native va_list distinction. Other repository
+incompatibilities are to be repaired at their source. All further
+PDP-6 cross development uses the installed GCC by default.
+No complete OS acceptance sweep or Phase G closure claimed.
+Evidence: daimos-testkit v326 tests; pdp10-doc/TOOLCHAIN/
+DAIMOS-PRIMARY-GCC-20261208-V326.MD.
+
 ## 2026-12-08: PDP-6 GCC consolidated repair and installed compiler v325
 
 Installed compiler v322 at $PDP10_PREFIX (/home/theseus/cross);

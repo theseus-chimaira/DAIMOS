@@ -1,11 +1,12 @@
 PROJECT_ROOT := $(abspath ..)
 BUILD_ROOT ?= $(PROJECT_ROOT)/build
 USERLAND_BUILD := $(BUILD_ROOT)/userland
+PDP10_PREFIX ?= $(HOME)/cross
 KCC ?= kcc
 # The historical KCC variable names remain recipe aliases; COMPILER selects
 # the actual target compiler for every userspace translation unit.
-COMPILER ?= kcc
-PDP10_GCC ?= pdp10-dec-none-gcc
+COMPILER ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),kcc,gcc)
+PDP10_GCC ?= $(PDP10_PREFIX)/bin/pdp10-dec-none-gcc
 GCCFLAGS ?= -std=gnu99 -Os -march=pdp6 -mcpu=pdp6
 ifeq ($(COMPILER),gcc)
 override KCC = $(PDP10_GCC)
@@ -31,6 +32,15 @@ DARC ?= darc
 P10FOLD ?= p10fold
 SIXMD_CHECK ?= sixmd-check
 KCC_TOOL_DEP != command -v "$(KCC)" 2>/dev/null || echo "$(KCC)"
+ifeq ($(COMPILER),gcc)
+GCC_CC1_DEP != "$(PDP10_GCC)" -print-prog-name=cc1
+KCC_TOOL_DEP += $(GCC_CC1_DEP)
+endif
+COMPILER_STAMP = $(USERLAND_BUILD)/.compiler-v326-$(COMPILER)
+$(COMPILER_STAMP):
+	@mkdir -p "$(USERLAND_BUILD)"
+	@rm -f "$(USERLAND_BUILD)"/.compiler-v326-*
+	@touch "$@"
 P10FOLD_TOOL_DEP != command -v "$(P10FOLD)" 2>/dev/null || echo "$(P10FOLD)"
 CPPFLAGS = -I$(PROJECT_ROOT)/system/kernel/boot -I$(PROJECT_ROOT)/system/kernel/core -I$(PROJECT_ROOT)/system/kernel/drivers -I$(PROJECT_ROOT)/system/kernel/fs -I$(PROJECT_ROOT)/system/kernel/mm -I$(PROJECT_ROOT)/system/kernel/modules -I$(PROJECT_ROOT)/system/kernel/proc -I$(PROJECT_ROOT)/system/kernel/storage -I$(PROJECT_ROOT)/userland/libc -I$(PROJECT_ROOT)/userland/exec -I$(PDP10_PREFIX)/include
 KCCFLAGS ?= -Pgnu99 -O -x=pdp6 -m=gas
@@ -228,17 +238,12 @@ OBJDUMP_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/objdump/%.dobj)
 OBJDUMP_DXR = $(USERLAND_BUILD)/objdump.dxr
 OBJDUMP_MAP = $(USERLAND_BUILD)/objdump.map
 
-KCC_GENERATED = $(CHECK_ASMS) $(INIT_C_OBJS) $(MOUNTALL_C_OBJS) \
-	$(LOGIN_C_OBJS) $(DSH_C_OBJS) \
-	$(XARGS_C_OBJS) $(SED_C_OBJS) $(CONFIGCTL_C_OBJS) $(MAKE_C_OBJS) \
-	$(TSFSPROBE_C_OBJS) \
-	$(DTFSPROBE_C_OBJS) $(LOGDRAIN_C_OBJS) \
-	$(DARC_C_OBJS) $(DLINK_C_OBJS) $(OBJDUMP_C_OBJS)
-
-$(KCC_GENERATED): $(KCC_TOOL_DEP) $(KCC_HEADERS)
-
 .DEFAULT_GOAL := build
 .PHONY: build check manual-check clean
+
+# Runtime library replacement must invalidate every GCC link.
+$(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR): $(TARGET_LINK_LIBS) $(COMPILER_STAMP)
+
 
 build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
 
@@ -258,14 +263,14 @@ manual-check: $(PUBLIC_MANUAL_FILES)
 
 check: $(CHECK_ASMS) build manual-check
 
-$(USERLAND_BUILD)/check/%.s: %.c
+$(USERLAND_BUILD)/check/%.s: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $@
 
 $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed_v3.inc
 $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line_v1.inc
 
-$(USERLAND_BUILD)/init/%.dobj: %.c
+$(USERLAND_BUILD)/init/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -274,7 +279,7 @@ $(USERLAND_BUILD)/init/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/login/%.dobj: %.c
+$(USERLAND_BUILD)/login/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -289,7 +294,7 @@ $(DSH_FEATURE_STAMP): force-dsh-features-v7
 	@set -e; printf '%s\n' '$(DSH_FEATURE_KEY)' > $@.new; \
 	if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
 
-$(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP)
+$(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(filter-out -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -307,7 +312,7 @@ $(USERLAND_BUILD)/dsh/%.dobj: %.s
 $(INIT_DXR): $(INIT_C_OBJS) $(INIT_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(INIT_MAP) $(INIT_S_OBJS) $(INIT_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/mountall/%.dobj: %.c
+$(USERLAND_BUILD)/mountall/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -392,21 +397,21 @@ endif
 ifeq ($(COMPILER)-$(DSH_FEATURE_KEY),gcc-minimal-000)
 dsh-overlay-v8: $(DSH_OVL_DIR)/dsh.dxr $(DSH_OVL_DIR)/DSHOVL02
 
-$(DSH_OVL_DIR)/init.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_init.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP)
+$(DSH_OVL_DIR)/init.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_init.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=0 -S $< -o $@
 	printf '\n\t.entry dsh_init_entry_v8\n' >> $@
 
-$(DSH_OVL_DIR)/parse.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_lex.c dsh/dsh_parse.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP)
+$(DSH_OVL_DIR)/parse.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_lex.c dsh/dsh_parse.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=1 -S $< -o $@
 	printf '\n\t.entry dsh_parse_entry_v8\n' >> $@
 
-$(DSH_OVL_DIR)/dispatch.s: dsh/dsh_overlay_v8.c $(DSH_OVL_HEADERS) $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP) Makefile
+$(DSH_OVL_DIR)/dispatch.s: dsh/dsh_overlay_v8.c $(DSH_OVL_HEADERS) $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP) Makefile $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_WINDOW=$(DSH_OVL_WINDOW) -S $< -o $@
 
-$(DSH_OVL_DIR)/loader.s: $(DAS_REPO)/das_overlay_v1.c $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP)
+$(DSH_OVL_DIR)/loader.s: $(DAS_REPO)/das_overlay_v1.c $(DAS_REPO)/das_overlay_v1.h $(KCC_TOOL_DEP) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -S $< -o $@
 
@@ -442,7 +447,7 @@ dsh-overlay-v8:
 	@exit 1
 endif
 
-$(USERLAND_BUILD)/command/%.dobj: %.c
+$(USERLAND_BUILD)/command/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -469,7 +474,7 @@ $(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS)
 	$(DARC) -o $@ $(UTILITY_DOC_LIB_OBJS)
 
 define COMMAND_PROGRAM_template
-$(USERLAND_BUILD)/command-member/$(1).dobj: exec/commands.c exec/cmd.h
+$(USERLAND_BUILD)/command-member/$(1).dobj: exec/commands.c exec/cmd.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) \
 	    -DDAIMOS_CMD_PROGRAM=CMD_PROGRAM_$(subst .,_,$(1)) \
@@ -477,7 +482,7 @@ $(USERLAND_BUILD)/command-member/$(1).dobj: exec/commands.c exec/cmd.h
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dobj: exec/standalone.c exec/cmd.h
+$(USERLAND_BUILD)/program/$(1).dobj: exec/standalone.c exec/cmd.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) \
 	    -DDAIMOS_CMD_TOKEN=$(subst .,_,$(1)) \
@@ -490,7 +495,7 @@ endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
 define UTILITY_PROGRAM_template
-$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h libhelp/sixmd-v1.h
+$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h libhelp/sixmd-v1.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -DUTIL_GROUP=$(4) \
 	    -DDAIMOS_UTILITY_PROGRAM=UTILITY_PROGRAM_$(subst .,_,$(1)) \
@@ -498,7 +503,7 @@ $(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h l
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h
+$(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) \
 	    -DDAIMOS_UTILITY_PROGRAM=UTILITY_PROGRAM_$(subst .,_,$(1)) \
@@ -513,7 +518,7 @@ $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p)
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
 $(foreach p,$(UTILITY_DOC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),doc,DOC,3)))
 
-$(USERLAND_BUILD)/utility-misc/%.dobj: %.c
+$(USERLAND_BUILD)/utility-misc/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -DUTIL_GROUP=1 -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -522,7 +527,7 @@ $(USERLAND_BUILD)/utility-misc/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/utility-text/%.dobj: %.c
+$(USERLAND_BUILD)/utility-text/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -DUTIL_GROUP=2 -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -531,7 +536,7 @@ $(USERLAND_BUILD)/utility-text/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/utility-doc/%.dobj: %.c
+$(USERLAND_BUILD)/utility-doc/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -DUTIL_GROUP=3 -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -540,7 +545,7 @@ $(USERLAND_BUILD)/utility-doc/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(USERLAND_BUILD)/xargs/%.dobj: %.c
+$(USERLAND_BUILD)/xargs/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -552,7 +557,7 @@ $(USERLAND_BUILD)/xargs/%.dobj: %.s
 $(XARGS_DXR): $(XARGS_C_OBJS) $(XARGS_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(XARGS_MAP) $(XARGS_S_OBJS) $(XARGS_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/sed/%.dobj: %.c
+$(USERLAND_BUILD)/sed/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -564,7 +569,7 @@ $(USERLAND_BUILD)/sed/%.dobj: %.s
 $(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/configctl/%.dobj: %.c
+$(USERLAND_BUILD)/configctl/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -576,7 +581,7 @@ $(USERLAND_BUILD)/configctl/%.dobj: %.s
 $(CONFIGCTL_DXR): $(CONFIGCTL_C_OBJS) $(CONFIGCTL_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(CONFIGCTL_MAP) $(CONFIGCTL_S_OBJS) $(CONFIGCTL_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/make/%.dobj: %.c
+$(USERLAND_BUILD)/make/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -591,7 +596,7 @@ $(MAKE_STRING_LIB): $(MAKE_STRING_OBJS)
 $(MAKE_DXR): $(MAKE_C_OBJS) $(MAKE_S_OBJS) $(MAKE_STRING_LIB)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MAKE_MAP) $(MAKE_S_OBJS) $(MAKE_C_OBJS) $(MAKE_STRING_LIB) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/logcompat/%.dobj: %.c
+$(USERLAND_BUILD)/logcompat/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -601,7 +606,7 @@ $(USERLAND_BUILD)/logcompat/%.dobj: %.s
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
 define LOGCOMPAT_PROGRAM_template
-$(USERLAND_BUILD)/logcompat-$(1)/%.dobj: %.c
+$(USERLAND_BUILD)/logcompat-$(1)/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -DLOGCOMPAT_PROGRAM=$(2) -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
@@ -617,7 +622,7 @@ endef
 $(eval $(call LOGCOMPAT_PROGRAM_template,LOGD,1,LOGD))
 $(eval $(call LOGCOMPAT_PROGRAM_template,LOGDUMP,2,LOGDUMP))
 
-$(USERLAND_BUILD)/tsfsprobe/%.dobj: %.c
+$(USERLAND_BUILD)/tsfsprobe/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -629,7 +634,7 @@ $(USERLAND_BUILD)/tsfsprobe/%.dobj: %.s
 $(TSFSPROBE_DXR): $(TSFSPROBE_C_OBJS) $(TSFSPROBE_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(TSFSPROBE_MAP) $(TSFSPROBE_S_OBJS) $(TSFSPROBE_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/dtfsprobe/%.dobj: %.c
+$(USERLAND_BUILD)/dtfsprobe/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -641,7 +646,7 @@ $(USERLAND_BUILD)/dtfsprobe/%.dobj: %.s
 $(DTFSPROBE_DXR): $(DTFSPROBE_C_OBJS) $(DTFSPROBE_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(DTFSPROBE_MAP) $(DTFSPROBE_S_OBJS) $(DTFSPROBE_C_OBJS) $(TARGET_LINK_LIBS)
 
-$(USERLAND_BUILD)/logdrain/%.dobj: %.c
+$(USERLAND_BUILD)/logdrain/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
@@ -654,7 +659,7 @@ $(LOGDRAIN_DXR): $(LOGDRAIN_C_OBJS) $(LOGDRAIN_S_OBJS)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(LOGDRAIN_MAP) $(LOGDRAIN_S_OBJS) $(LOGDRAIN_C_OBJS) $(TARGET_LINK_LIBS)
 
 define TOOLCHAIN_PROGRAM_template
-$(USERLAND_BUILD)/$(1)/%.dobj: %.c
+$(USERLAND_BUILD)/$(1)/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -I$$(PROJECT_ROOT)/userland/toolchain -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
