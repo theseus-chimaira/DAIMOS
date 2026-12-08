@@ -1,3 +1,28 @@
+## 2026-12-08: STDIO source consolidation v329
+
+Remove duplicate GCC-only formatter p10stdio-format-v1.c (328
+lines); compile compact buffer-only profile from shared KCC
+p10stdio-format-v2.c using P10STDIO_BUFFER_ONLY_V329. Keep
+existing v1/v2/v3 archive names and both integer ABIs. Native
+and raw72 actual builders yield six byte-identical old/new
+archives on GCC v322; both KCC old/new v2/v3 objects identical.
+36 PDP-6 natural archive-link tests, 72 AAP/SIMH runs PASS.
+Ownership 1349 scripts, zero issues. Published KCC 72fd96a,
+GCC 6a0dc378, testkit 83d0bf1e. Local KCC independent TLZ
+commit retained, not pushed as part of this cleanup; shared
+source merged normally. 72 obsolete files removed since v327.
+No installed binary changes. Actual rebuilt formatter TEXT
+words v1 962 vs installed 894; v2 996 vs 928; v3 1972 vs
+1786, both ABIs. Consolidation adds zero words; investigate
+compiler/runtime size regression before replacing archives.
+Heap GCC/KCC member bodies identical, only native71/untagged
+ABI metadata differs. Four libgcc CPU/ABI profiles remain
+necessary; distinct libc ABI/OS contracts preserved.
+Next: reconcile current shared runtime installation and
+reduce formatter RAM, then retire redundant link profiles
+where proven safe. Phase G remains open, no KA10 work.
+See pdp10-doc/TOOLCHAIN/PDP10-STDIO-SOURCE-CONSOLIDATION-20261208-V329.MD.
+
 ## 2026-12-08: Obsolete-component cleanup v328
 
 Nine further obsolete files removed (71 cumulative since v327).
