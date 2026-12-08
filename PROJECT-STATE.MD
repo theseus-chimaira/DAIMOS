@@ -989,6 +989,22 @@ Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-NESTED-BOUNDED-20261207-V270.j
 SHA256: 174d86f452edf6c13053aa888fff1e8ee942d54be828621d9cc94209a7e79794.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-08: V104 installed checkpoint and consolidated open work
+
+Explicit intermediate V102 authorization, not final release. DAIMOS
+d98cc543, testkit9360e95, pdp10-doc2bbb084 pushed to origin/main.
+Installed $PDP10_PREFIX/share/daimos/dsh-v102-20261208 with exact
+normal DXR/bundle, map, matched V91 GCC96K disk-root media and V40
+simulator/bootstrap. Installer checks smoke5/5, PS11264 and CLEAN;
+all installed SHA256SUMS pass and copied disk d6fsck CLEAN. Boot via
+boot-v104.sh creates versioned writable copies under TMPDIR. Existing
+media, default production build and host tools unchanged. V103 raw
+BRK12883/VM13312 remains FAIL vs12288; no lowered limits.
+Consolidated DSHTODO641->171 lines, TODO367->298, kcore-todo192->64;
+previous details retained in d98cc543 and completed reports. Explicit
+ownership of DSH, general release, K15/K16 and testkit gates; testkit
+TODO consolidation c6a89af pushed. Next V105 heap lifetime analysis.
+
 ## 2026-12-08: DSH V102 intermediate checkpoint authorization v104
 
 User explicitly supersedes the conditional acceptance request: commit,

@@ -9,55 +9,20 @@ superseded as requirements; they remain evidence limitations, not
 open tasks. Real guest/device-model execution and injected error
 coverage remain required where specified, not physical equipment.
 
-# RAW PURE Git histories consolidated on main v1809
+# DAIMOS TODO - open work only (2026-12-08 V104)
 
-The RAW PURE and testkit histories are now fast-forwarded to
-main with no unmerged named topic heads. Native v1807,
-physical 64K PURE boot and
-independent 48K GENERAL/STRICT pressure A/B/C acceptance
-PASS; the v1808 K05 lost-success restore correction and
-combined native matrix also PASS. The v1808 change removes
-one removable MRES instruction; no fixed KCORE growth.
-K05/K06 implementation closed v1916/v1922; K07/K08 closed v1947
-after complete physical PI6/foreign refusal/recovery/WAIT replay.
-K09 functional acceptance closed v1959; release enablement remains separate.
-Clean unattached superseded refs were safely retired in v1809;
-only worktree-attached topic refs remain.
-Preserve existing dirty worktrees and default-OFF feature
-selection. See `design/daimos-branch-consolidation-v1809.md`,
-`design/daimos-branch-integration-validation-v1807.md`
-and `design/kcore-k05-restore-reply-v1808.md`.
-
-# DAIMOS TODO - current open work (v1675r2)
-
-Updated: 2026-12-07. This is the consolidated
-open-only backlog for DAIMOS mainline, including default-OFF
-PDP-6 PURE source history.
-Tasks are grouped by remaining acceptance condition, not by
-historical version or failed experiment.
-
-Both historical checklists remain recoverable in Git: the
-8,685-line mainline version (including existing local edits) at
-`git show affe58a9:TODO.MD`, and the 10,190-line PURE-branch
-chronicle at `git show ae03d40f:TODO.MD`. Completed milestones
-belong in `PROJECT-STATE.MD`, `KCORE.MD`, source-linked design
-reports and `pdp10-doc`, not in this active TODO.
-
-Priority: fix **compiler/assembler correctness** before new features;
-then KCORE correctness and missing physical acceptance; then the
-required 0.9 applications/storage tools; optimize resident RAM **last**.
-No workaround may replace a correctness fix. All tests belong in the
-appropriate daimos-testkit (or toolchain testkit) repository.
-
-**Release boundary:** PDP-6 RAW PURE v1674 48K GENERAL/STRICT physical
-committed-MM high-water is accepted: 3122 original MM writes per profile,
-minimum 1255 free words, complete nine-owner drop/restore and post-WAIT
-recovery. It does NOT accept PI6 fault pressure, bitmap mode3,
-KA10, alternate roots, or production RAW PURE enablement.
-P0-B trusted-operator
-DTVOL2, P1-C and P1-D are closed under their documented contracts.
-The existing grouped D6 block codec and restricted privileged MEMFS
-XIP are production-integrated; do not reopen their obsolete proposals.
+Completed history is in PROJECT-STATE.MD, KCORE.MD and pdp10-doc.
+Earlier backlog versions remain in Git (including d98cc543).
+Compiler/assembler correctness first, then KCORE and 0.9 functional
+acceptance, final KCORE size sweep last. DSH-specific optimization
+and release gates are in DSHTODO.MD; KCORE feature tasks in
+kcore-todo.md; test inventory in daimos-testkit/TODO.MD.
+No workaround for actual compiler/kernel bugs. Default-OFF RAW PURE
+and mode3 remain opt-in pending release gates; K05-K09 and the basic
+K17 milestone are closed in their scoped contracts. Grouped D6 codec,
+privileged MEMFS XIP, P0-B/P1-C/P1-D accepted; do not reimplement.
+Current installed primary PDP-6 GCC V322/V325 (e18fc827); V326 default
+compiler selection accepted, full regression still open.
 
 ## P0. Correctness blockers (fix before optimization)
 
@@ -130,40 +95,11 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 ## P2. KCORE P1-E: optional compressed mutable RAM (mode3)
 
-- [ ] **Mode3 process lifecycle and terminal path:** integrate actual
-  wake/retry/EXIT/WAIT/finalizer, raw/bitmap terminal detach and VM
-  destroy. Preserve exact pin/owner identity on every error path.
-  v1981 staged service selection and clean retry accepted (46 native
-  calls/CPU, five unsafe mutants, +173 staged TEXT). v1982 terminal
-  escrow and staged VM destroy accepted (65+65 native calls/CPU,
-  six unsafe mutants, +336 MRES TEXT, staged VM -8). Actual scheduler,
-  PI6, RUN/EXEC/EXIT/WAIT/finalizer integration remains open; default OFF.
-  v1983 experimental source-built strict TSFS package accepted with
-  GCC/KCC switch/regeneration and native regressions. Physical 64K
-  boot and three child admissions observed, timeout before pressure;
-  continue actual mode3 scheduler/terminal lifecycle, not activation.
-  v1984 actual mode3 slot3 restore/finish and eight checked guest
-  WAITs observed; matched RAW nine WAITs. Final MM/HALT missing due
-  monitor marker parser, corrected. RT lease RAW fallback corrected.
-- [ ] **PI6, MM and backing failure matrix for mode3:** verify actual
-  process scheduler wake, READY_ONCE, source loss, corruption,
-  allocation refusal, torn/overlapping data, uncertain MM and
-  terminal cancellation under native/physical fault injection.
-  v1986 healthy physical PI6/READY_ONCE/first dispatch accepted,
-  all12 WAITs and final MM/HALT PASS; native actual selector and
-  six mutants per compiler PASS. v1987 healthy physical nonresident
-  terminal of three stopped mode3 owners and restored EXEC accepted;
-  physical PREVM retry/fault matrix remains open. Keep permanent
-  default refusal until safe.
-- [ ] **Remaining directory recovery:** FREE/SOURCE physical
-  fault coverage, dirty DROP and irrecoverable source-loss/
-  corruption policy. Native known-pin rollback already accepted.
-- [ ] **End-to-end mode3 acceptance:** source-built 48K/64K physical
-  marked and unmarked process RUN/EXEC/EXIT/WAIT; repeat sleep/wake,
-  real DSH mutable-state samples, kernel/process memory high-water,
-  compression payback versus OFF/RAW, negative witnesses and failure
-  rollback. Enable opt-in mode3 only after net RAM and safety pass;
-  disk-swap compression is not part of this feature.
+- [ ] Complete K15/K16 implementation and fault qualification in
+  kcore-todo.md (single owner); then end-to-end source-built48K/64K
+  marked/unmarked lifecycle, sleep/wake, DSH mutable-state, whole-system
+  high-water, net RAM vs OFF/RAW, negative witnesses and rollback.
+  Enable only opt-in after safe measured benefit; no disk-swap compression.
 
 ## P3. KCORE platform and release matrix
 
@@ -308,14 +244,9 @@ All DSH-specific tasks are maintained in [DSHTODO.MD](DSHTODO.MD).
 
 ## P7. Post-KCORE / explicitly deferred architecture
 
-- [ ] **Full KA10 support (post-0.9):** dual relocation/protection
-  registers and high-segment VM, shared TEXT evaluation, KA10-native
-  executable and reverse PDP-6 compatibility policy, additional native
-  controllers and alternative hardware read-in media. Complete wider
-  KA10 hardware, swap, RAW PURE, pressure/recovery and RAM qualification
-  before claiming full support. The 0.9 K17 gate requires native TSFS
-  and Type 270/D6FS boots via paper tape, PDP-6-equivalent operation
-  and one supported auxiliary drum configuration with ordinary swap.
+- [ ] **Full KA10 support (post-0.9):** implementation and wider
+  qualification owned by kcore-todo.md K17 follow-up. Basic 0.9
+  KA10 milestone remains distinct; do not reopen accepted scope.
 
 - [ ] **Unified TSFS before 0.9 release:** after KCORE freeze and its
   RAM sweep, implement a compact single TSFS namespace/read engine and
