@@ -1,3 +1,19 @@
+## 2026-12-08: Obsolete-component cleanup v328
+
+Nine further obsolete files removed (71 cumulative since v327).
+DAIMOS e22ef20b: three unused experimental v1452 decoder files,
+rejected historical DSH fold patch and its whitespace attribute.
+Daimos-testkit 31e83e7: old v1697 MM wrapper, resume-build v1/v2,
+resume-media v2. Fresh GCC KCORE link PASS; active v1458 decoder
+fixed at 000062, 53 words, five map mutants rejected. Native PI6
+v39 PASS, three unsafe mutants rejected. Current native resume
+v3/v4 helpers retain live callers; syntax checked, not full self-host
+replayed. GCC stdio v1/v2/v3 are distinct active archive contracts,
+not obsolete. Retain historical replay dependencies and ongoing
+parallel work. No compiler or installation change. Further duplicate
+fixture/source classification remains open. See pdp10-doc/TOOLCHAIN/
+REPOSITORY-OBSOLETE-CLEANUP-20261208-V328.MD.
+
 ## 2026-12-08: Obsolete-component cleanup v327
 
 Inventoried all sixteen HOME/git repositories. Remove 62 verified
