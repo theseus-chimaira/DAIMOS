@@ -84,7 +84,11 @@ owner; the caller retains its existing typed recovery contract.
 free and delete leaves on a native PDP-6. It checks owner refusal,
 existing pins, a pin arriving just as PI closes, a simulated pinning
 interrupt at the delete boundary, balanced PI and normal release.
-Removing the PI exclusion rejects the negative mutant. Existing MM
+Removing the PI exclusion rejects the negative mutant. The original v1697
+entry point was retired in v328. For current PI6-only ownership use
+`daimos-k01-mm-free-pi6-20261207-v39.sh`; it checks typed refusals,
+pin races, descriptor shifts and exact PI restoration, and rejects
+three deliberately unsafe variants. Existing MM
 pin lifetime, swap release, TTY, u-area, FIFO, DPY and DTFS scratch
 fixtures now source-link the real production PI helpers, rather than
 introduce extra copies of their logic. Their source-extraction ranges

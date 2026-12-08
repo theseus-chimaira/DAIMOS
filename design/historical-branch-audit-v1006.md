@@ -10,8 +10,10 @@ The KCC preprocessor and DXR2 metadata guards were independently
 tested. Other previously divergent remotes are now retired.
 
 The legacy DSH `-m 2` patch was recovered from the last dirty detached
-worktree as `design/HISTORICAL-DSH-FOLD-M2-UNACCEPTED-V1070.patch`
-against cb1e6094; production retains `-m 4`. The original worktree
+worktree as a rejected patch against cb1e6094; production retains
+`-m 4`. The patch was removed from the current tree in v328; its
+exact bytes remain in Git commit 4880821f2da0 at
+`design/HISTORICAL-DSH-FOLD-M2-UNACCEPTED-V1070.patch`. The original worktree
 was checked against the patch and cleaned. Do not apply this patch
 before diagnosing the invalid-UUO failure under real guest execution.
 
