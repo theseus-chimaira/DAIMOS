@@ -964,6 +964,294 @@ Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-NESTED-BOUNDED-20261207-V270.j
 SHA256: 174d86f452edf6c13053aa888fff1e8ee942d54be828621d9cc94209a7e79794.
 source_complete=false, deployment_ready=false.
 
+## 2026-12-08: DSH V102 intermediate checkpoint authorization v104
+
+User explicitly supersedes the conditional acceptance request: commit,
+push and install V102 as stable intermediate despite V103 pressure
+failure. The independent12288-word runtime gate remains open; no
+resource limit/stack reduction or claim of production release.
+Fresh normal V102 minimal96K V91 GCC disk-root smoke5/5, PS11264,
+CLEAN, orderly HALT, HOME/tmp/edcore-dsh-live-v4-gcc-off.9xDV5z.
+Testkit9360e95 and pdp10-doc2bbb084 pushed. Versioned checkpoint
+installer scripts/install-dsh-checkpoint-v104.sh verifies exact pair,
+matched bootstrap and simulator identities and smoke evidence; installs
+bootable snapshot under PDP10_PREFIX/share/daimos/dsh-v102-20261208.
+Normal source build/default profiles and existing media unchanged.
+Installation follow-up records actual verification and TODO cleanup.
+
+## 2026-12-08: DSH runtime acceptance witness v103 (BLOCKED)
+
+User requests acceptance, commit/push/install only if all OK. V102
+private image unchanged. Real V91 GCC disk-root96 KW guest with
+injected S6REC: 55 distinct 64-char variable names/values, one short
+name with64-char value, eight aliases; all64 status witnesses zero.
+Nested SOURCE twice, expanded24-argument function command (23
+positionals), N:23 and RC:0. All9 probes PASS, orderly HALT, CLEAN.
+V32-derived read-only observer v103 handles removed syscall wrapper
+symbols using existing direct UUO detection. Exact map/manifest match.
+V34 no-reload PASS,2343 startup words/25 READs, one interactive
+lifetime. No STACK RANGE or DSHBRK INVALID. Initial10233 linked,
+rounded floor10240, first dynamic interactive reserve426. Peak raw
+BRK12883 (2643 above floor), rounded VM13312, PS13312, SP max9962.
+FAIL independent runtime ceiling12288: +1024 rounded, +595 raw.
+Trace alone does not distinguish live payloads from allocator holes.
+Do not reduce resource limits or stack reserve. First terminal-only
+fixture abandoned (oversized quoted ECHO operand); corrected direct
+S6REC fixture complete. Old v4 harness final PS awk NF==10 missed
+parent COMM containing spaces; independent v103 gate parser reads
+nine numeric columns plus COMM, validates both PS and observer and
+returns1 for actual runtime failure. No generic harness pass claimed.
+Evidence HOME/tmp/dsh-accept-v103.nbJu3H,
+edcore-dsh-live-v4-gcc-off.vIiQLd. Report pdp10-doc/USER/
+DSH-RUNTIME-ACCEPTANCE-20261208-V103.MD. Testkit v103 observer,
+pressure generator v103b and gate checker. Initial10 KW milestone
+retained; release acceptance withheld. Next classify live/free heap
+and overlapping lifetimes, repeat pressure, production integration,
+standard/tape and native KCC gates. No commit/push/install.
+
+## 2026-12-08: DSH initial 10 KW milestone, evaluator/parser v102
+
+Private minimal V100b-derived, installed GCC V322/V325 unchanged.
+V101b common evaluator status exit, preserve recursive status publishing
+and tail transitions; remove redundant script status store. Dense function
+table prefix (no deletion), single pointer walk returns existing name
+or first vacant slot, lookup checks name. Preserve node budget, active
+call replacement refusal and allocation failure atomicity. Validated
+plain name uses existing record extent/copy. Executor4872->4821 TEXT.
+V102 specializes only the existing private null-diagnostic parser
+contract: dispatcher already ignored diagnostic pointer. Remove dead
+recording/clear and internal expect operands, retain all error returns,
+grammar, argument counts, lexer diagnostics and general V95 diagnostic
+parser. Parser1575->1477 TEXT, pinned window1578->1480. Image016575->016512,
+BSS003401->003237. Initial10382->10233 (-149), seven below10240 target;
+V54 saving1792. Same normal/STRIP initial size, unchanged1024 stack,
+origin, all limits and kernel ABI. No new handwritten ASM.
+Native V101b actual function GCC/KCC SIMH/AAP old/new8/8 PASS; full
+slot/node limits, refused insert/replacement, 96 replacements. AAP
+GCC378311->374210 (-1.084%), KCC439413->440950 (+0.350%), includes oracle.
+Independent V95/V102 null-diagnostic parser host166867 cases each,
+32955 parsed,59909 relocated subtrees,362773 negatives PASS, actual
+V101b validator; GCC SIMH/AAP both PASS, AAP2084587->2082514 (-0.099%).
+Unselected sink lazy and remaining-count variants pass native8/8 each,
+TEXT179->165/169 but GCC AAP +12.335%/+9.347%; retain old libc. Other
+executor trials larger; optional arg_used removal not selected.
+Full178/178 each V91 GCC/KCC minimal,356/356 total, both CLEAN.
+Observed PS12288->11264, one rounded page less, NOT peak proof.
+Exact V100b controls reproduced; source rebuild and frozen-input replay
+all four DXR/bundle hashes exact. Evidence HOME/tmp/dsh-size-v101.kxi5bW,
+dsh-function-test-v101b.rjtBSV,dsh-parser-compact-test-v102.ExknF5,.jQZZCI,
+dsh-size-link-v102.j7eamuil,.1m7wkyxb,dlink-strip-dsh-v76.h7ie_2ok,.i7bytg_9,
+dsh-v102-replay.7iogdhxj,dlink-strip-dsh-v76.ffu0z1et,
+edcore-dsh-live-v4-gcc-off.5461YX,kcc-off.4cB4az. Report pdp10-doc/USER/
+DSH-10KW-EVALUATOR-PARSER-20261208-V102.MD. Initial milestone achieved
+by private candidate, V54 production remains accepted. Integrate and
+qualify independent <=12 KW worst-case runtime, standard/tape,
+pressure/no-reload and native compact KCC. Long-term8 KW open.
+V94-V102 uncommitted; no install. Preserve concurrent changes.
+
+## 2026-12-08: DSH GCC V322 rebind and compact positional state v100b
+
+Installed PDP-6 GCC V322/V325 (e18fc827) now default for further work.
+cc1 SHA256 de3b1fa515fba2cb970c81f70f114146caff54d8be6756fab378f320f58d7403.
+Exact V99 C source rebind: all13 DOBJ identities match V99 with each
+of private V260 r4 and installed V322. Both linked DXR/bundle pairs
+byte-identical despite changed selected libgcc. Same native helpers,
+KCC archive and host linker; exact repeat hash checks. V99 initial10419
+unchanged. Prior guest results remain valid for exact images; this is
+not a full-system V322 qualification.
+V100b removes redundant fixed args view (always null) and arg0 pointer
+(always identity) from private state, preserves counted SOURCE/function
+save/restore and SHIFT. Expansion reads identity directly, shares
+numeric status/count path, simplifies quote-null and name tests. All13
+C translations rebuilt; native var first-member layout unchanged.
+Executor4895->4872, expansion250->238 TEXT, main BSS150->148, init
+422->420 TEXT. Resident image016640->016575, BSS003403->003401 (1795->1793),
+window1578 unchanged. Initial10419->10382 (-37), deficit142 to10240.
+No new ASM, ABI, limits or reserve change. Initial V100 failed login
+profile status on both kernels (177/178 each); quoted local include
+selected old state header in interactive overlay. Correct V100b build
+preincludes authoritative private header for all translations; exactly
+one interactive status store operand0134->0132, same size. No compiler
+bug; rejected V100 retained only as negative/replay fixture.
+Native old/new expansion GCC V322/KCC SIMH/AAP8/8 PASS, identity,
+empty/missing/shifted/24 args, numeric/variable/literal/quote and overflow.
+AAP whole fixture75198->75118 GCC,98003->97929 KCC, not whole-shell timing.
+Corrected full178/178 each V91 GCC/KCC minimal,356/356 total, CLEAN,
+PS12288 not peak. Exact source rebuild and frozen replay four hashes.
+Evidence HOME/tmp/dsh-gcc-rebind-v100.mt4VqD,.ywwrya95,
+dsh-positional-v100.UwhYMk,dsh-positional-expand-v100.IJ7Y15,
+dsh-positional-link-v100b.51f3215a,.c2qn5zo3,
+dlink-strip-dsh-v76.8w21wqhq,.zlanaycu,dsh-v100b-replay.767h39up,
+dlink-strip-dsh-v76.56ft_hu_. Report pdp10-doc/USER/
+DSH-GCC-REBIND-POSITIONAL-20261208-V100.MD. Production state integration,
+full standard/tape/pressure, maximum runtime RAM, native KCC compact
+shell open. V94-V100b uncommitted; no install. Preserve concurrent
+compiler/build changes outside this task.
+
+## 2026-12-08: DSH shared glob scratch and streaming alias masks v99
+
+Private V98-derived C-only executor. Reuse typed views of existing
+48-word input/RUN union during non-evaluating glob walk. Path/dirent
+and stat/name-next union fields, compile-time layout/extent checks;
+main recompiled with same union, exact old defining DOBJ. Copy local
+dir prefix before scratch reuse, parent retains only live recursive
+state; synchronous syscalls, fresh DIRREAD on return. No new BSS or
+heap scratch. Glob frame79->22 (-57 per active recursive frame).
+Alias returns inserted prefix count; original quote masks never move,
+inserted words use null mask, skip original command mask when replaced.
+Expansion frame67 and 48 mask words remain; sparse mask storage open.
+RUN path shares append-record with bounded plain argv; retain 192-word
+limit, short48 scratch and exact wide allocation. Exact V98 control
+reproduced. Executor4969->4895 TEXT, DATA/BSS7/7 unchanged,
+image016752->016640, BSS003403/window1578. Initial10493->10419 (-74),
+deficit179 to10240. No new ASM, ABI, limits or reserve change.
+Native actual glob/alias mock VFS tests GCC/KCC SIMH/AAP8/8 PASS,
+three wildcard levels, siblings, malformed dirent, failed STAT,
+quoted/unquoted alias suffix, exact output and release. AAP GCC
+57845->56255 (-2.75%), KCC66365->64726 (-2.47%), includes oracle.
+Actual RUN encoder differential GCC/KCC SIMH PASS; matched GCC
+AAP1412005->1415611 (+0.255%), accepted measured small fixture cost.
+Initial duplicate extraction typedef fixed, no compiler issue.
+Full170/170 each V91 GCC/KCC,340/340 total CLEAN. Initial focused
+12/13 each oversized -C test argument (>64 chars), corrected v99b
+13/13 each, nested real D6FS glob, alias suffix and quote >31 PASS,
+CLEAN. PS12288 not peak. All four original DXR/bundle hashes replayed.
+Evidence HOME/tmp/dsh-scratch-v99.TXmJyG,dsh-scratch-link-v99.vz1h0ie5,
+dlink-strip-dsh-v76.56q9u6it,dsh-glob-scratch-v99.TgQxs5,
+dsh-run-c-test-v99.6Mw11T,dsh-v99-replay.z61t2zi2,
+dlink-strip-dsh-v76.8r3csxsa. Report pdp10-doc/USER/
+DSH-GLOB-SCRATCH-20261208-V99.MD. Production typed union integration,
+full standard/tape/pressure, runtime high-water and native KCC compact
+shell open. V94-V99 uncommitted; no install.
+
+## 2026-12-08: DSH packed alias pairs and shared assignments v98
+
+Private V97-derived C-only executor. Reserve fixed14-word pair of
+plain counted name/value records instead of24-word fixed structs.
+NAME=VALUE <=64 chars, combined payload <=12 words plus two headers.
+In-place replacement retains full capacity, no new allocation even
+under refusal/full table. Stable slots, listing, absent UNALIAS and
+full-table status retained; existing native equality/record copy and
+counted output. Direct alias expansion from packed value, preserve
+ALIAS bypass and quote/glob semantics. Share bare/SET/EXPORT split
+and store. Exact V94 control reproduced. Executor4972->4969 TEXT,
+DATA/BSS7/7 unchanged, image016755->016752, BSS003403/window1578.
+Initial10496->10493, deficit253. Per alias -10 requested heap words,
+8 exact extents200->120 incl V97 headers; not whole-shell peak saving.
+No new ASM or ABI/limit/reserve change. Guarded actual alias cases
+GCC/KCC SIMH exhaustive2016 name/value splits, denied replacement,
+full table, refusal, reuse, exact listing and guards PASS. First full
+AAP control timed out; v98b 85 selected partitions plus table cases
+PASS,8/8 old/new native runs with full SIMH and curated AAP. AAP
+fixture GCC679640->685654 (+0.885%), KCC962474->970718 (+0.857%),
+includes extra guard traversal, not pure alias speed. Accept for
+heap saving; full timing open. Full170/170 each V91 GCC/KCC,
+340/340 total, CLEAN, PS12288 not peak. Exact four hashes replayed.
+Other alias and shared slot trials larger. Evidence HOME/tmp/
+dsh-alias-v98.hWq1D2,dsh-alias-link-v98.z_sd81ua,
+dlink-strip-dsh-v76.07cyuk0l,dsh-alias-bound-v98b.i3bASG,
+dsh-v98-replay._gwkw1_s,dlink-strip-dsh-v76._81f1vyt.
+Report pdp10-doc/USER/DSH-ALIAS-PAIR-COMPACTION-20261208-V98.MD.
+Private alias pointers are opaque, production representation/types
+not integrated. V94-V98 uncommitted; no install. Standard/tape,
+pressure/high-water and native KCC compact shell still open.
+
+## 2026-12-08: DSH heap compaction v96/v97
+
+Private V95-derived C-only allocator optimization. V96 uses signed
+36-bit int for validated 18-bit extents, address ordering and page
+remaining counts; public unsigned guards and BRK failure checks stay.
+Two-word header unchanged; heap TEXT290->264, initial10524->10498.
+V97 uses one size word per live allocation; free next link occupies
+first former payload word. Minimum extent two words, release residual
+>=2, preserve overlapping split successor before writing. Native
+var/argv use public heap calls. Heap TEXT264->262, DATA/BSS0/1 unchanged;
+image017011->016757->016755, BSS003403/window1578 unchanged. Initial
+10496, deficit256; -28 initial since V95, -1 overhead word per live
+allocation. 64 simultaneous one-word blocks use192->128 actual BRK
+words, fully reclaimed. Not a whole-shell peak result. No new ASM,
+limits, stack reserve or kernel ABI change. Exact control objects
+reproduced; V77 unused try removal preserved in minimal candidate.
+V96 old/new V19/V22/V5 GCC/KCC SIMH/AAP24/24 PASS, all matched AAP
+fixtures faster (GCC3718->3485,6320->6007,1370->1324; KCC4705->4485,
+8007->7699,1596->1548). V97 independent occupancy model640 operations
+plus64 min extents, boundary cache eviction, minimum remainder,
+overlapping split, refused BRK, payload and reclamation tests; V96/V97
+GCC/KCC SIMH/AAP16/16 PASS. Boundary AAP GCC2452->2440,KCC3111->3084;
+model fixture1586833->1497545,1935321->1817077 includes oracle work.
+V96/V97 each149/149 on V91 GCC/KCC kernels,596/596 total, all CLEAN,
+PS12288 not peak. All eight original DXR/bundle hashes replayed.
+Shared free-list helpers and predecessor rescan larger/no gain.
+Evidence HOME/tmp/dsh-heap-v96.c8IvxU,dsh-heap-test-v96.d01EAz,
+dsh-heap-layout-v97.KdomnU,dsh-heap-boundary-v97.WbVdw5,
+dsh-heap-link-v96.sgitowt3,dlink-strip-dsh-v76.2s6uq8eb,
+dsh-heap-link-v97.j32fb5_i,dlink-strip-dsh-v76.rk5j0b9x,
+dsh-v96-replay.je56j3o7,dsh-v97-replay.acfbf2v6. Report pdp10-doc/
+USER/DSH-HEAP-COMPACTION-20261208-V96-V97.MD. Production allocator
+and old layout-dependent tests unchanged; integrate with new tests,
+no mixed live layouts. Full standard/tape/pressure, maximum runtime
+RAM and native KCC compact shell still open. V94-V97 uncommitted,
+no install. Preserve concurrent unrelated documentation changes.
+
+## 2026-12-08: DSH parser list compaction v95
+
+Private V94-derived C-only parser. Single list-link path, shared
+mandatory/optional keyword acceptance, cached simple token type,
+plain SIXBIT substitution scratch and direct tagged pack. Preserve
+reservation/stop/error order and postfix representation. Exact old
+parser/dispatch DOBJ reproduced. Parser1615->1575 TEXT, DATA/BSS0,
+window1618->1578, simple-parser local frame29->24; resident image017011
+unchanged, BSS003453->003403, initial10564->10524 (-40), deficit284.
+No new ASM or changed language/stack reserve/limits. Host166867 cases,
+32955 parsed,59909 relocated subtrees,362773 negatives PASS; actual
+V83 validator, V81 lexer and independent reference parser/lowerer.
+GCC SIMH/AAP PASS, matched AAP2083530->2085172 (+0.079%), accepted
+small fixture regression for RAM saving; no whole-shell timing claim.
+Full149/149 each V91 GCC/KCC minimal, CLEAN, PS12288 not peak. Exact
+normal/STRIP four DXR/bundle hashes replayed. Reader shared loop
+179->171 TEXT passes native V90 fixture but GCC+3.06%, KCC+4.61%
+instructions, rejected. Raw search executor4972->4951 but +22-word
+archive extraction offsets saving before folding; no link/test.
+Direct-dirent4947 unproven padding equivalence, not selected. Trial
+patches preserved in testkit. No production libc or regular parser
+change. Evidence HOME/tmp/dsh-compact-v95.DlrFPa,dsh-parser-link-v95.jqxuo3gv,
+dlink-strip-dsh-v76.nvkv44qm,dsh-validator-test-v83.fMl4Hj,
+dsh-v95-replay.jsw2sx96,dlink-strip-dsh-v76.jmkmwct5. Report
+pdp10-doc/USER/DSH-PARSER-LIST-COMPACTION-20261208-V95.MD.
+V94/V95 uncommitted; no install. Compact production integration,
+standard/tape/pressure and native KCC compact shell still open.
+
+## 2026-12-08: DSH common record normalization and bounded executor v94
+
+Private V93-derived C-only optimization. Exact control object reproduced.
+Reuse existing dsh_record_copy for tagged redirection records and worker
+substitution, normalize length header once. Compile-time bound proves
+18-word path scratch fits all four optional mask lanes; smaller worker
+scratch is already guarded by zero-mask/64-character admission. Trailing
+mask words outside counted payload are intentionally not consumed by
+syscalls. Reuse bounded signed counters in script, CASE, pipeline and
+label paths; retain resolved job pointer and current node type, remove
+unreachable reader-open failure after validated fd. No new ASM, ABI,
+limits, DATA/BSS or parser change. Executor5026->4972 TEXT, image017077
+->017011, BSS003453/window1618 unchanged; initial10618->10564 (-54),
+deficit324 to10240. Normal/STRIP manifests valid, exact four hashes replay.
+GCC/KCC SIMH/AAP old/new normalization fixture1040 cases per build PASS;
+matched GCC AAP397649->370967 (-6.71%), KCC542921->476959 (-12.15%).
+Initial fixture missing dsh_lex.h corrected, not a compiler bug.
+Full149/149 each V91 GCC/KCC minimal, CLEAN, PS12288 not peak. Additional
+real foreground CAT ! CAT STOP label, FG, Ctrl-C and failed pipeline RAW
+recovery PASS each, orderly HALT/CLEAN and zero DCS stalls/drops.
+Assignment and FD sharing trials larger; text reader consolidation trial
+smaller but unqualified, not selected. No whole-shell timing claim.
+Evidence HOME/tmp/dsh-c-compact-v94.y8w530,dsh-compact-link-v94.pnhlrbx7,
+dlink-strip-dsh-v76.qa14xyh5,dsh-record-normalize-v94.4zpA1W,
+dsh-v94-replay.nr44l_uj,dlink-strip-dsh-v76.6gns833h. Report
+pdp10-doc/USER/DSH-RECORD-EXECUTOR-COMPACTION-20261208-V94.MD.
+V93 checkpoint and all previous pending project changes pushed to main:
+DAIMOS67b7bdb7,testkitd242430,pdp10-doc3308757. V94 subsequent work
+uncommitted, no production compact integration/install. Standard/tape,
+pressure and native KCC compact shell still open.
+
 ## 2026-12-08: DSH builtin resolution and positional identity v93
 
 Resolve frozen language contract divergence in regular dsh_exec.c

@@ -81,9 +81,10 @@ Target (user decision 2026-12-07): <=10 KW (10240 words) initial
 minimal chained DSH, including the 1024-word stack and load origin.
 Current accepted V54: 12025 words, deficit 1785. Standard-111 initial
 13619; measured minimal runtime VM 13312. Intermediate initial
-milestone 11 KW (11264), achieved by V79. Private V93 now 10618,
-deficit 378. Live PS observed 12288, not a peak bound. At unchanged 776-word dynamic demand the
-10 KW initial target implies 11 KW observed runtime VM, not a bound.
+milestone 11 KW (11264), achieved by V79. Private V102 now 10233,
+seven words below the 10 KW initial target, including stack and origin.
+Live PS observed 11264 on both matched kernels, not a peak bound.
+Initial milestone reached in the private candidate; production integration open.
 The independent <=12 KW runtime qualification and long-term 8 KW
 goal remain; do not lower existing limits to meet the initial target.
 
@@ -371,8 +372,52 @@ reaches the same linked initial size without the additional assembly.
   V93 corrects frozen builtin-first/$0 rules, executor -4 TEXT,
   initial10618, no new ASM; focused and extended guest tests PASS,
   exact replay. See DSH-BUILTIN-POSITIONAL-CONTRACT-20261208-V93.MD.
-  Retype script owner for production. Candidate deficit378
-  to10240; V54 remains accepted. Continue C reductions with
+  V94 shared record normalization and bounded executor paths -54 TEXT,
+  initial10564, no new ASM; native normalization and 298 extended
+  guest probes PASS, real stopped pipeline/FG/RAW recovery PASS,
+  exact replay. See DSH-RECORD-EXECUTOR-COMPACTION-20261208-V94.MD.
+  V95 parser list reduction/shared keyword and smaller substitution
+  scratch -40 window words, local frame29->24; initial10524, exact
+  parser differential and 298 extended guest probes PASS. Matched
+  parser fixture +0.079%; reject reader trial +3-5% and raw search
+  archive overhead. See DSH-PARSER-LIST-COMPACTION-20261208-V95.MD.
+  V96/V97 bounded heap arithmetic and one-word live header -28 initial
+  words, heap TEXT290->262, dynamic overhead -1 per live allocation.
+  Native old/new allocator and occupancy/boundary tests PASS,596/596
+  extended guest probes PASS, exact replay. 64 one-word allocations
+  192->128 BRK words (fixture, not shell peak). Integrate new layout
+  with generalized tests; retain actual pressure/high-water gate.
+  See DSH-HEAP-COMPACTION-20261208-V96-V97.MD.
+  V98 fixed packed alias pairs24->14 words, retain no-allocation
+  replacement; shared assignment executor -3 TEXT, initial10493.
+  Native full SIMH/curated AAP guarded cases and340/340 extended
+  guest probes PASS, exact replay. Small fixture cost <1 percent,
+  full timing/high-water open. Integrate proper alias pointer types.
+  See DSH-ALIAS-PAIR-COMPACTION-20261208-V98.MD.
+  V99 shared typed glob/RUN scratch, local recursive frame79->22,
+  stream original quote masks without shifts, common path/argv encoder.
+  Executor -74 TEXT, initial10419, 340/340 extended and26/26 focused
+  guest probes PASS, native GCC/KCC tests PASS, exact replay.
+  Quote array remains48 words, wide RUN staging reuse still open.
+  See DSH-GLOB-SCRATCH-20261208-V99.MD.
+  V322/V325 installed GCC rebind: all13 V99 C DOBJ and four linked
+  DXR/bundle hashes exact V260. Use V322 for subsequent work.
+  V100b counted-only positional state, remove redundant args/arg0
+  pointers, shared numeric expansion: -35 TEXT/-2 BSS, initial10382.
+  Initial V100 local include mismatch in interactive overlay fixed
+  by authoritative header across all TUs, not compiler defect.
+  Native8/8 and corrected356/356 guest probes PASS, exact replay.
+  See DSH-GCC-REBIND-POSITIONAL-20261208-V100.MD.
+  V101b shared evaluator status exit and dense function lookup/definition,
+  executor -51 TEXT; V102 private null-diagnostic parser specialization
+  -98 window words. General diagnostic parser and argument counts retained.
+  Initial10233, seven below10240, normal/STRIP equal. Native function8/8,
+  independent parser166867 host cases and native GCC PASS,356/356 live
+  probes CLEAN, PS11264 (not peak), exact source and replay hashes.
+  Sink trials rejected for GCC speed regressions. See
+  DSH-10KW-EVALUATOR-PARSER-20261208-V102.MD.
+  Retype script owner for production. Private initial milestone reached;
+  V54 remains accepted. Continue C reductions toward runtime and 8 KW with
   bounded counters where justified, packed operand handling
   and fewer redundant passes.
   Preserve hotpath speed; coldpath slowdown only with measured
@@ -389,6 +434,14 @@ reaches the same linked initial size without the additional assembly.
   Measure actual shared allocation under fragmented full-pressure
   workloads. V54 remains accepted; no credit for unqualified
   object-only savings.
+- [ ] BLOCKED V103: V102 exceeds independent 12 KW runtime ceiling.
+  Legal 56 new variables (55 long names/values), eight aliases, nested
+  SOURCE and 24-argument expanded function command, all9 probes and64
+  assignment status witnesses PASS, CLEAN, exact no-reload PASS. Initial
+  rounded10240, raw BRK12883 (2643 heap extent), VM/PS13312, SP9962.
+  Excess595 raw/1024 rounded. Separate live allocations/free extents
+  and simultaneous lifetimes, reduce RAM without changing limits.
+  See DSH-RUNTIME-ACCEPTANCE-20261208-V103.MD. Do not deploy V102.
 - [ ] Measure matched whole-process high-water for every accepted stage,
   using v32 observer with exact manifests and BRK validation. Include raw BRK, allocator
   fragmentation, 64 variables, full aliases/jobs, wide argv, recursion,
