@@ -1,3 +1,27 @@
+## 2026-12-08: Obsolete-component cleanup v327
+
+Inventoried all sixteen HOME/git repositories. Remove 62 verified
+obsolete tracked files: DAS 4 native phase-chain/monolithic wrappers,
+daimos-testkit 26 archived files and 3 old DAS chain fixtures,
+pdp10-testkit 4 obsolete tests and 5 superseded ownership registers,
+TS10 20 unbuilt old source files. Retain Git history. Public native
+DAS/DOVL02 only; host DAS2 retained. New native overlay registration
+and compiler-dependency test aligned with current build contract.
+DAS host suite 18/18 and native overlay 1/1 PASS, native user
+extent 14336 words. Dependency regression PASS. Ownership 1348
+scripts, zero issues. TS10 stripped executable bit-identical before
+and after deletion. Source commits DAS 7f470db, daimos-testkit
+46f2793, pdp10-testkit 1be6faed, TS10 3f82cdf. TS10 concurrent
+remote build consolidation merged normally, no force push.
+No compiler or installation change.
+
+Preserve unrelated concurrent work, independent compiler/backends,
+and still-required exact historical replay dependencies. The inventory
+is not an exhaustive semantic dead-code proof. PCjs unrelated upstream
+old tools outside sparse PDP-10 scope unchanged. Phase G remains
+open, no KA10 work. See pdp10-doc/TOOLCHAIN/
+REPOSITORY-OBSOLETE-CLEANUP-20261208-V327.MD.
+
 ## 2026-12-08: Primary PDP-6 GCC cross compiler v326
 
 Installed GCC v322 (release v325, source e18fc827) is the
