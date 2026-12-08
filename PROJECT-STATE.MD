@@ -1,63 +1,39 @@
-## 2026-12-08: PDP-6 GCC scalar/address coverage v315
+## 2026-12-08: PDP-6 GCC consolidated repair and installed compiler v325
 
-Continue original v300 coverage on unchanged v301. Codes
-208/213/216/366/411: 716 actual recognized printer rows,
-no rejected cases or default length deviations. 358 positive
-and ten negative guest groups, 736 AAP/SIMH outcomes PASS,
-5728 positive checks. Register sign extension, pointer
-representation, all 35 nontrivial truncation widths, direct
-and indexed effective addresses, constant stack adjustment
-without address-half wrap. All sixteen ACs checked.
-Five additional bounded PASS roots; dynamic ledger 45 PASS,
-three failed/suspect, 73 remaining. Not full context closure.
-One manual test registered; 36 existing ownership issues.
-No obsolete retry files. Continue all coverage before the
-combined repair phase. No compiler change, install, commit
-or KA10 work.
-Manifest PDP6-GCC-SCALAR-ADDRESS-20261208-V315.json.
-SHA256 e09b6ed8b18f1e1ec17f6e74299c24d451996127d64ef988accaa93ebb329369.
-source_complete=false, deployment_ready=false.
+Installed compiler v322 at $PDP10_PREFIX (/home/theseus/cross);
+qualification/deployment v325. Source commit e18fc827 pushed
+to origin/master; testkit qualification 13017506 pushed to
+origin/main. All 121 original dynamic roots examined on v301.
+Combined repairs of codes56/57/100/101/147/390 and all 302
+measured conservative length discrepancies pass: 2914 printer
+rows, 2788 model runs, 24 TLZN layouts (48 model runs), 406
+earlier repair groups (812 model runs), natural 8-bit copy.
+All 36 ownership issues resolved; audit 1351 scripts, zero
+issues. Delete obsolete attempts only, retain needed evidence.
 
-## 2026-12-08: PDP-6 GCC native halfword store coverage v314
+Actual installed-versus-staged gate: 924 natural C cells.
+Old 308 PASS, 612 wrong results, four ICEs. Candidate all 924
+PASS, 616 gained, zero lost. Common 308 passing cells:
+total linked words +0.24%, text +3.14%, AAP steps -1.47%.
+133 images and 168 step counts individually grow; preserve
+remaining optimization work. Correctness takes priority.
 
-Continue original v300 coverage on unchanged v301. Codes
-53/56/57: 224 recognized printer rows, zero length deviations.
-80 positive and six negative guest groups pass, 172 model
-outcomes, 2560 positive checks. Corrected right-half pointer
-input (P=0,S=18). 32 groups without MEM_OFFSET fail on both
-models (64 outcomes), explicit MEM_OFFSET=2 cases pass.
-Codes56/57 output left-half stores in the absent-offset
-context. Direct RTL mismatch reproduced; natural reachability
-and valid metadata domain open. Code53 bounded PASS.
-Keep all confirmed defects and candidates for one repair phase
-after outstanding independent tests, per user instruction.
-No target fixes during testing. Delete 1387 superseded files.
-One manual test registered, 36 ownership issues unchanged.
-Manifest PDP6-GCC-HALFWORD-STORES-20261208-V314.json.
-SHA256 c640f0896f550470ed96d93679a418b81d5bcbb83df4892c8dea509434ee078a.
-No install, commit or KA10 work.
-source_complete=false, deployment_ready=false.
+Ten hash-bound compiler files installed, unrelated installed
+runtime libraries, headers and host tools preserved. Six
+post-install driver/ABI smoke checks and twelve natural
+field-copy model runs pass; no rollback. Backup:
+$HOME/tmp/gcc-pdp6-combined-repair-v322.iVavlCRt/install-backup-v325.
+Compiler SHA256 de3b1fa515fba2cb970c81f70f114146caff54d8be6756fab378f320f58d7403.
+Installation manifest PDP6-GCC-INSTALLED-20261208-V325.json
+SHA256 e65a8ffaffe64936bc9a132e40ecb050bcdd52d384d4d80d94c877f8a07696df.
+Completed report pdp10-doc/TOOLCHAIN/GCC-PDP6-COMBINED-REPAIR-INSTALL-20261208-V325.MD.
 
-## 2026-12-08: PDP-6 GCC scalar addition coverage v313
-
-Resume original incomplete v300 queue on private v301.
-Codes 147 and 148: four profiles, 464 accepted printer rows,
-96 conservative default-length overestimates, no underestimate.
-52 successful guest groups, 104 fresh model runs (eight
-intended negatives), 4400 positive vector/model checks.
-New direct code147 defect: two -2^35 constants sum to -2^36
-without target normalization; ADD literal contains TOOBIG.
-24 malformed printer rows, 12 isolated assembler failures,
-120 blocked vectors. DAS rejection correct. Six natural C
-controls fold earlier; natural reachability remains open.
-Code148 bounded direct evidence, code147 failed context.
-Continue independent remaining tests, then fix confirmed errors.
-Removed 48 redundant failed-group files; isolated reproducers
-retained. Two tests registered; 36 existing ownership issues.
-Manifest PDP6-GCC-ADDITION-20261208-V313.json.
-SHA256 7546df01733489981e2f16d1abf33b854d329355bfbf53d8ad9dbb1dc949f8f4.
-No target change, install, commit or KA10 work.
-source_complete=false, deployment_ready=false.
+Use the new installed compiler for subsequent work. Remaining
+Phase G: full context/semantic/lowering and producer/form/cost
+rebind to v322, G4 caller rebuild, G6/G7 acceptance reconciliation.
+Bounded root testing and comparative release are not complete
+global qualification. No KA10 work yet; full cross-CPU sweep
+deferred. Physical hardware calibration excluded.
 
 ## 2026-12-08: PDP-6 GCC unsigned range sequence requests/prices v312
 
