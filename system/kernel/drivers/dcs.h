@@ -22,8 +22,13 @@
 #define DCS_DEVICE              0300U
 /** Type 630 DCSB device: scanner-line readout and transmit-line selection. */
 #define DCSB_DEVICE             0304U
-/** Native Type 630 receiver PI level used by DAIMOS. */
+/** Type 136 PI3 must preempt terminal service on PDP-6.
+ * KA10 retains its qualified RM10/DCS PI2 chain. */
+#ifdef DAIMOS_KA10
 #define DCS_NATIVE_PI_LEVEL     2U
+#else
+#define DCS_NATIVE_PI_LEVEL     4U
+#endif
 /** Number of DCS terminal lines exposed by the PDP-6 configuration. */
 #define DCS_MAX_LINES           16U
 /** Low eight bits of a received/transmitted terminal character. */
@@ -71,7 +76,7 @@ kword_t dcs_getchar(unsigned int line);
  */
 int dcs_putchar(kword_t line_char);
 
-/** @brief Resident PI2 entry for Type 630 receiver-scanner events. */
+/** @brief Resident entry for Type 630 receiver-scanner events. */
 void dcs_pi_handler(void);
 
 #endif

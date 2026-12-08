@@ -35,7 +35,9 @@
         .globl kret_neg2
 
 /**
- * @brief Capture one stopped-scanner receive byte at PI2.
+ * @brief Capture one armed stopped-scanner receive byte.
+ * PDP-6 uses PI4 so the Type-136 PI3 data channel can preempt this
+ * handler, including its process wakeup scan. KA10 retains PI2.
  * @return Does not return normally; jumps to pdp10_pi_handler_return.
  *
  * AC1 is clobbered; AC2, AC3, and AC17 are preserved for the generic PI ABI.
@@ -44,17 +46,16 @@
  * scanner is simply disabled, preventing overwrite until a reader consumes it.
  */
 dcs_pi_handler:
-        .ifdef DAIMOS_KA10
-        ; PI2 is shared with RM10. A stopped but unarmed scanner
-        ; is not an interrupt source; do not fabricate an input byte.
+        ; Shared level: stopped AND assigned to this PI. An idle scanner
+        ; must not fabricate a byte during CTY/GE or RM10 service.
         coni 0300,1
         andi 1,017
+        .ifdef DAIMOS_KA10
         caie 1,012
-        jrst dcs_pi_tail
         .else
-        conso 0300,000010
-        jrst dcs_pi_tail
+        caie 1,014
         .endif
+        jrst dcs_pi_tail
         skipe dcs_rx_word
         jrst dcs_pi_disable
         coni 0304,1
@@ -103,7 +104,11 @@ dcs_getchar_loop:
         jumpn 2,dcs_getchar_ready
         setzm dcs_rx_event
         ; Clear-before-arm plus the second ready check prevents lost wakeups.
+        .ifdef DAIMOS_KA10
         cono 0300,000012
+        .else
+        cono 0300,000014
+        .endif
         skipe dcs_rx_word
         jrst dcs_getchar_loop
         movei 1,dcs_rx_event

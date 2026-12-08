@@ -110,6 +110,7 @@ u_putc(int fd, int ch)
         return 0;
 }
 
+#ifndef U_LIBC_NATIVE_OUTPUT
 int
 u_puts(int fd, const char *s)
 {
@@ -119,6 +120,7 @@ u_puts(int fd, const char *s)
                 if (u_putc(fd, (unsigned char)s[i]) != 0) return 1;
         return 0;
 }
+#endif
 
 int
 u_crlf(int fd)
@@ -126,7 +128,7 @@ u_crlf(int fd)
         return u_putc(fd, '\r') != 0 || u_putc(fd, '\n') != 0;
 }
 
-#ifndef U_LIBC_PACKED_ONLY
+#if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT)
 int
 u_put_s6(int fd, const kword_t *s)
 {
@@ -148,6 +150,7 @@ u_put_s6(int fd, const kword_t *s)
 
 #endif
 
+#ifndef U_LIBC_NATIVE_OUTPUT
 int
 u_put_uint(int fd, kword_t v)
 {
@@ -172,6 +175,7 @@ u_put_octal(int fd, kword_t v, unsigned int digits)
         }
         return 0;
 }
+#endif
 
 #ifndef U_LIBC_PACKED_ONLY
 int

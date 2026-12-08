@@ -39,35 +39,37 @@ and acceptance checks. Compiler/assembler bugs precede RAM optimization.
   fails on SIMH/AAP; private v260 r4 passes both, fresh chained v37 DSH
   and bundle byte-identical to v248). Compiler/assembler defects
   take priority over size optimization; no source-level bypasses.
-- [ ] Repair READ NAME to honor its documented S6REC contract.
-  V63 and V64 both fail READ from regular S6REC file; builtin
-  uses READCHAR, VFS accepts only device/pipe for character I/O.
-  Preserve terminal semantics and variable updates; test EOF,
-  repeated records, pipe, regular files, TTY and read-ahead.
-  Retain failing v64-read in daimos-testkit/probes/
-  daimos-dsh-builtin-20261207-v64.txt. Both controls36/37.
-- [ ] Requalify background SOURCE stress after kernel root-I/O diagnosis.
-  V54 and V59 both HALT in matched V42 GCC kernel at 004366 after
-  launching seven-command background list with SOURCE. V60 corrected
-  independent foreground record-budget failure, but did not rerun
-  the failing background stress. Kernel ownership: kcore-todo.md.
-  Reproducer: daimos-testkit/probes/daimos-dsh-ir-bg-source-20261207-v59.txt.
-- [ ] Complete remaining job-control acceptance. V42 fixes canonical
-  input extent recovery after a real stop and COOKED default for first
-  FG of a background job. Four stable slots, default FG recency, single
-  BG/WAIT re-stop, foreground handoff, raw/cooked restore, single and
-  multi-stage stop/continue, parent isolation and actual Ctrl-C/Ctrl-Z
-  pass on matched guests. V50 restores RAW after partial pipeline failure/refused CONT,
-  verifies actual Ctrl-C regression across all profiles and repeated
-  FG mode changes. Separate multi-job default BG and externally
-  stopped device-blocked reader remain to be tested. Preserve builtin/
-  function pipeline restrictions.
-- [ ] Reconcile the frozen builtin-first lookup and shell/script $0
-  contract with the current function-before-builtin lookup and function
-  name as $0. Source: dsh_exec_simple_expanded and dsh_exec_function.
-  Current docs distinguish both; decide the actual contract explicitly,
-  then test the collisions and positional-frame restoration. Do not
-  silently change the implementation.
+- [ ] Requalify V90 READ repair in final standard/tape profiles and
+  cooked partial-line EOF/pressure. The regular-file defect is repaired
+  in the production source and private V90: exact S6REC shared stdin,
+  no read-ahead across evaluation, buffered private SOURCE preserved.
+  GCC/KCC SIMH/AAP reader tests, original240 baseline probes and
+  corrected focused21/21 each private and regular GCC/KCC PASS.
+  See DSH-SHARED-STDIN-READ-20261208-V90.MD and versioned probes.
+- [x] Repair/requalify reproduced background SOURCE root-I/O HALT.
+  V91 identifies DCS PI2 blocking Type-136 PI3 (DRL), moves PDP-6 DCS
+  to PI4, keeps root fail-stop. Original and eight-repeat stress V54
+  and V90, both GCC/KCC kernels, PASS CLEAN; 196 real nested DCT
+  intervals, zero DRL. No shell size change. Wider multi-TTY,
+  pressure and tape remain independent gates. See kernel report
+  DCS-DCT-PRIORITY-20261208-V91.MD and kcore-todo.md.
+- [x] Complete remaining focused job-control acceptance.
+  V42/V50 foreground, pipeline, terminal-mode and signal tests retained.
+  V92 native default BG with distinct exit codes, reused lower slot,
+  older job preservation and reclamation PASS. External STOP of a
+  real sleeping DCS canonical reader, RAW/COOKED extent retirement,
+  CONT/continued SLEEP and exact resumed S6REC PASS. V54/V90 and
+  regular GCC/KCC minimal shells,12/12 focused guest sessions CLEAN.
+  No implementation changes. See DSH-BG-DEVICE-STOP-20261208-V92.MD.
+  Wider pressure/tape/multi-TTY and input completion during STOP remain
+  separate qualification scope. Preserve builtin/function restrictions.
+- [x] Reconcile builtin-first lookup and shell/script $0 contract.
+  V93 follows the frozen design, correcting both regular and private
+  executors. No new namespace restriction; functions cannot shadow
+  builtins and $0 is unchanged across calls. Native collision, nested
+  SHIFT/RETURN/SOURCE tests18/18 each private and regular GCC/KCC;
+  V90 negative14/18, full V93 extended149/149 each. Manual and design
+  reconciled. See DSH-BUILTIN-POSITIONAL-CONTRACT-20261208-V93.MD.
 
 ## P1. RAM-first optimization of the frozen language
 
@@ -79,8 +81,8 @@ Target (user decision 2026-12-07): <=10 KW (10240 words) initial
 minimal chained DSH, including the 1024-word stack and load origin.
 Current accepted V54: 12025 words, deficit 1785. Standard-111 initial
 13619; measured minimal runtime VM 13312. Intermediate initial
-milestone 11 KW (11264), achieved by private V79 (11237, deficit 997).
-V79 live PS observed 12288, not a peak bound. At unchanged 776-word dynamic demand the
+milestone 11 KW (11264), achieved by V79. Private V93 now 10618,
+deficit 378. Live PS observed 12288, not a peak bound. At unchanged 776-word dynamic demand the
 10 KW initial target implies 11 KW observed runtime VM, not a bound.
 The independent <=12 KW runtime qualification and long-term 8 KW
 goal remain; do not lower existing limits to meet the initial target.
@@ -90,6 +92,18 @@ common compact execution representation (P1.7), then select the
 measured net-saving executor/lexer/AST/arena changes, RUN staging,
 standard interactive overlay and general literal pooling. Detailed
 historical P1 identifiers remain stable.
+
+User decision 2026-12-08: C is the default for further DSH
+optimization. Convert C to hand-written assembler only if the
+functionally equivalent implementation saves at least 50 percent
+of the affected code words, including required helper code, with
+positive net linked savings. Compare against optimized C, not a
+deliberately weak baseline. Existing qualified native routines may
+remain and be reused. Prefer shared C paths, compact structures,
+lifetime reduction and existing library interfaces. Fix compiler
+defects at source rather than replacing affected C with assembler.
+V88 remains an unselected native experiment; V89 C-only candidate
+reaches the same linked initial size without the additional assembly.
 
 - [ ] Systematically reduce resident executor TEXT (6029 words at V54).
   V54 shares the AST clone operand traversal, -30 initial words
@@ -114,7 +128,7 @@ historical P1 identifiers remain stable.
   critical diagnostics and all resource limits. Compare total image,
   BSS, heap and stack, not individual object size alone.
 - [ ] Reduce pinned parser overlay footprint and its reserved window
-  (accepted V54: 1875 reserved/1872 TEXT; private V79: 1868/1865). V51 achieves the
+  (accepted V54: 1875 reserved/1872 TEXT; private V89: 1618/1615). V51 achieves the
   12K initial gate, -84 initial words and -1024 observed runtime words.
   See DSH-PARSER-WINDOW-20261207-V51.MD. Compare compact record
   access with the executor and lexer; retain one-shot DSHINIT, pinned
@@ -295,7 +309,69 @@ historical P1 identifiers remain stable.
   AAP whole parser fixture -1.04%. PS12288 not peak; standard/full
   pressure/native KCC shell open. See DSH-GLOB-RANGE-20261207-V78.MD
   and DSH-PARSER-CURSOR-20261207-V79.MD. Retain private candidate.
-  Retype script owner for production. Candidate deficit997
+  V80 native shared decimal format (18 TEXT), bounded expansion
+  indices and private native output wrapper: initial11122 (-115),
+  expansion frame -2, append frame -3. 142396 host comparisons,
+  native GCC/KCC SIMH/AAP and240 live probes PASS; matched AAP
+  output/expansion fixture -10.26%. Production wrapper remains open.
+  V81 shared lexer paths and single token-boundary check: parser
+  window1868->1809; initial11063 (-59); 103603 exact host lexer
+  comparisons, native GCC/KCC SIMH, full parser matrix and240 live
+  probes PASS. Matched AAP whole parser fixture -0.30%. Both exact
+  V81 hashes reproducible from testkit replay without old scratch.
+  See DAIMOS-LIBC-UINT-SIXBIT-20261207-V80.MD and
+  DSH-LEXER-SHARED-PATHS-20261207-V81.MD.
+  V82 native output archive members85 TEXT, initial11031 (-32),
+  native GCC/KCC SIMH/AAP and240 live probes PASS, AAP output
+  fixture -12.54%. STRIP changes archive order (equal size, valid
+  manifests), test both identities separately. V83 direct counted
+  builtin operands and bounded validator/PATH/script loops, executor
+  5214->5167, frame60->44; native text equality saves17
+  object TEXT. Initial10965 (-66), actual validator host/native
+  matrix and240 live probes PASS, AAP parser fixture -0.43%.
+  Exact normal and STRIP V83 hashes reproduced from testkit replay.
+  Alias pair records and single assignment record alternatives
+  increase executor TEXT before link; keep source diffs, measure
+  actual heap under pressure rather than accept static regression.
+  Sink remaining-count trial and native slice/find amortization open.
+  See DAIMOS-LIBC-NATIVE-OUTPUT-20261208-V82.MD and
+  DSH-DIRECT-BUILTIN-OPERANDS-20261208-V83.MD.
+  V84 native variable copy/scan256->230, AAP fixture -10.86%;
+  shared FOR/DEF parser and diagnostics1806->1700 TEXT; initial
+  10831 (-134). V85 native name range reuses variable scratch,
+  removes17-word local frame, combined var/env -4 TEXT; range
+  fixture -31.46%. Parser list/EOF simplification1700->1678,
+  window1681. Initial10803 (-28). Both full parser matrices and
+  240 live probes per candidate PASS. V85 parser fixture +0.044%
+  vs V83, no blanket speed parity claim. Exact normal/STRIP V85
+  hashes reproduced. See DSH-VARIABLE-COPY-NAMED-PARSER-
+  20261208-V84.MD and DSH-VARIABLE-RANGE-LIST-PARSER-20261208-V85.MD.
+  V86 one-word function descriptors (-8 BSS), shared lookup,
+  canonical constant names and bounded counts: initial10703 (-100),
+  native function fixture -1.14% instructions. V87 native arena
+  store/insert/erase128 TEXT, executor5075->5043, initial10671 (-32),
+  native arena fixture -2.50% instructions. GCC/KCC SIMH tests and
+  240 live probes per candidate PASS. Exact V87 replay verifies
+  normal/STRIP separately. KCC lacks stddef.h; native layout fixture
+  uses actual addresses, full KCC shell build remains open.
+  Quote masks unchanged; no storage credit for hypothetical sparse
+  representation or reduced reserve. See DSH-FUNCTION-DESCRIPTORS-
+  20261208-V86.MD and DSH-NATIVE-ARGUMENT-ARENA-20261208-V87.MD.
+  V89 C-only RUN extents/fd tail and single-pass job store, bounded
+  slot selection; executor5043->5017. Shared parser paths and one
+  pipeline/NOT/AND/OR loop, parser1678->1615, window1618. Initial10582
+  (-89). RUN and job native GCC/KCC differential, full parser matrix,
+  240 live probes PASS; matched AAP RUN -0.48%, parser -0.21%.
+  Exact V89 replay verified. V88 native trial unselected (same size);
+  smaller C word-copy trial rejected for +5.26% fixture instructions.
+  See DSH-C-FIRST-PARSER-RUN-JOBS-20261208-V89.MD.
+  V90 P0 READ repair adds40 initial words (10622), no new ASM;
+  real regular source and private candidate fixed, reader and focused
+  GCC/KCC guest tests PASS. See DSH-SHARED-STDIN-READ-20261208-V90.MD.
+  V93 corrects frozen builtin-first/$0 rules, executor -4 TEXT,
+  initial10618, no new ASM; focused and extended guest tests PASS,
+  exact replay. See DSH-BUILTIN-POSITIONAL-CONTRACT-20261208-V93.MD.
+  Retype script owner for production. Candidate deficit378
   to10240; V54 remains accepted. Continue C reductions with
   bounded counters where justified, packed operand handling
   and fewer redundant passes.

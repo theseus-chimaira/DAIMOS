@@ -227,7 +227,7 @@ but are not authorization to recreate superseded design layers.
 The production codec is the canonical v1421/v1464 D6 block
 format. D6LZ36 was removed from the active Stage-1, runtime and host
 producer paths; `system/kernel/core/D6CODEC-INTEGRATION-TODO-v054.md`
-contains an older staged plan and a newer production decision. Do not
+records residual source-matched qualification, not a cutover plan. Do not
 reintroduce dual-format runtime fallback. Restricted privileged MEMFS
 XIP is production-integrated within the v1469-v1485 accepted supported
 profiles; this does not assert that arbitrary or writable DXR2 user

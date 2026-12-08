@@ -1,3 +1,1264 @@
+## 2026-12-08: PDP-6 GCC scalar/address coverage v315
+
+Continue original v300 coverage on unchanged v301. Codes
+208/213/216/366/411: 716 actual recognized printer rows,
+no rejected cases or default length deviations. 358 positive
+and ten negative guest groups, 736 AAP/SIMH outcomes PASS,
+5728 positive checks. Register sign extension, pointer
+representation, all 35 nontrivial truncation widths, direct
+and indexed effective addresses, constant stack adjustment
+without address-half wrap. All sixteen ACs checked.
+Five additional bounded PASS roots; dynamic ledger 45 PASS,
+three failed/suspect, 73 remaining. Not full context closure.
+One manual test registered; 36 existing ownership issues.
+No obsolete retry files. Continue all coverage before the
+combined repair phase. No compiler change, install, commit
+or KA10 work.
+Manifest PDP6-GCC-SCALAR-ADDRESS-20261208-V315.json.
+SHA256 e09b6ed8b18f1e1ec17f6e74299c24d451996127d64ef988accaa93ebb329369.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC native halfword store coverage v314
+
+Continue original v300 coverage on unchanged v301. Codes
+53/56/57: 224 recognized printer rows, zero length deviations.
+80 positive and six negative guest groups pass, 172 model
+outcomes, 2560 positive checks. Corrected right-half pointer
+input (P=0,S=18). 32 groups without MEM_OFFSET fail on both
+models (64 outcomes), explicit MEM_OFFSET=2 cases pass.
+Codes56/57 output left-half stores in the absent-offset
+context. Direct RTL mismatch reproduced; natural reachability
+and valid metadata domain open. Code53 bounded PASS.
+Keep all confirmed defects and candidates for one repair phase
+after outstanding independent tests, per user instruction.
+No target fixes during testing. Delete 1387 superseded files.
+One manual test registered, 36 ownership issues unchanged.
+Manifest PDP6-GCC-HALFWORD-STORES-20261208-V314.json.
+SHA256 c640f0896f550470ed96d93679a418b81d5bcbb83df4892c8dea509434ee078a.
+No install, commit or KA10 work.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC scalar addition coverage v313
+
+Resume original incomplete v300 queue on private v301.
+Codes 147 and 148: four profiles, 464 accepted printer rows,
+96 conservative default-length overestimates, no underestimate.
+52 successful guest groups, 104 fresh model runs (eight
+intended negatives), 4400 positive vector/model checks.
+New direct code147 defect: two -2^35 constants sum to -2^36
+without target normalization; ADD literal contains TOOBIG.
+24 malformed printer rows, 12 isolated assembler failures,
+120 blocked vectors. DAS rejection correct. Six natural C
+controls fold earlier; natural reachability remains open.
+Code148 bounded direct evidence, code147 failed context.
+Continue independent remaining tests, then fix confirmed errors.
+Removed 48 redundant failed-group files; isolated reproducers
+retained. Two tests registered; 36 existing ownership issues.
+Manifest PDP6-GCC-ADDITION-20261208-V313.json.
+SHA256 7546df01733489981e2f16d1abf33b854d329355bfbf53d8ad9dbb1dc949f8f4.
+No target change, install, commit or KA10 work.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC unsigned range sequence requests/prices v312
+
+Private v301 unchanged. All 196 direct range sequences joined
+to exact v301 semantic oracles and reassembled. 2180 cases,
+15454 ordered requests, 6160 IT0 intervals PASS, repeat exact,
+five negative controls reject. Two private 16K core modules,
+fast ACs, initially idle banks. Modeled totals 9145..27471
+ticks, 161 distinct totals. No global context/cost closure.
+Incorrect index mask and macro warning corrected in test
+harness. Removed four obsolete entries, 403 files. Two manual
+tests registered, 36 ownership issues unchanged.
+Next resume original incomplete v300 coverage queue.
+Manifest PDP6-GCC-RANGE-SEQUENCE-20261208-V312.json.
+SHA256 fb842f5a89d4b9429d7a0db05e0cecad658e4d6ff9cfd8532db8b63f7c5946ec.
+No target change, install, commit or KA10 work.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC remaining runtime/G3 contexts v311
+
+Private v301 unchanged. All 346 remaining historical runtime/
+console link contexts pass: 334 exact guest images/maps, 668
+retained model results, ten changed checked-multiplication
+terminal images and 20 fresh model runs; two console link-only
+identities. Historical caller objects retained because the private
+prefix lacks full historical runtime/KCC headers; no claim of
+full G4 caller recompilation. All 72 G3 configurations recompiled:
+48 objects exact v261, 24 earlier pointer-family deltas confirmed
+exact v287, ABI/imports/exports/relocation forms checked, selected
+archive bodies identical. 24 independently linked changed G3
+images, 48 new model runs PASS. No new target errors.
+Two audit errors corrected (v261 object assumption, v163 manifest
+anchor). Removed five obsolete entries, 1019 files. One manual
+audit registered, 36 existing ownership issues unchanged.
+Next unsigned range request/sequence cost joins, then incomplete
+v300 coverage queue. No install, commit or KA10 work.
+Manifest PDP6-GCC-RUNTIME-CONTEXT-20261208-V311.json.
+SHA256 36fd05e55b9c6561ece1f004ab3b4d07cc8e8734d07369f0ccdd718da6b52c4c.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC runtime execution/divider return v310
+
+Private v301 unchanged. All 302 historical direct integer/FP
+runtime groups rebound. 284 identical images/maps, 568 retained
+model outcomes and 50088 calls. 18 changed images (including
+transitive checked multiplication), 36 new model runs and 3616
+calls PASS. Canonical unsigned result oracle changes 38 words,
+no input or preservation changes. Original FP provider choices
+and transitive multiply dependency accounted for.
+Exact TLNE/TLO return sequence at two added sites in each native
+archive: 750 cases, 2613 ordered requests, 1121 intervals PASS,
+repeat exact, four negatives reject. Model skip 4630 ticks;
+executed pair 9850 (4630+5150+70 core occupancy wait).
+Whole divider timing and global runtime context closure open.
+Deleted nine superseded temporary entries, 1021 files.
+Three manual tests registered, 36 ownership issues unchanged.
+Next remaining affected G3/optional runtime, range request/cost
+joins, then resume incomplete v300 queue. G2/G5-G7 remain open.
+No installation, commit or KA10 integration.
+Manifest PDP6-GCC-RUNTIME-EXECUTION-RETURN-20261208-V310.json.
+SHA256 b1338a053eed94f756fb000e74f896ef9fa0846e965a216bfd684259742fa78e.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: PDP-6 GCC static/dynamic observation rebind v309
+
+Cleanup policy: remove superseded failed attempts and temporary
+script copies once the corrected run succeeds. On user request,
+22 obsolete entries (1095 files) from v301/v306/v308/v309
+were deleted. Historical manifest hashes remain unchanged; hashes
+of discarded failed attempts no longer imply available artifacts.
+Successful current artifacts and actual replay dependencies remain.
+Final v309 audit repeated byte-identically after cleanup.
+
+Private v301 unchanged. 630 MD definitions/625 generated codes
+mapped: 616 exact, ten repaired range definitions, four literal
+zero IMUL guards. 508 original obligations preserved (494 exact
+definition identities, ten repaired, four retired). Three ledger
+negative controls reject. 64 strict profiles, 37952 records,
+58 exact objects; 556 forced retired IMUL printer records are
+not reachable evidence. 14 tail profiles, 976 accepted/104
+rejects, 14 exact objects. Eight focused SUBREG profiles, 1504
+exact accepted observations. Initial focused guest audit used
+wrong status casing; r2 verifies existing printer artifacts.
+48 dynamic profiles, 5104 exact observations/80 rejects.
+654 independently replayed historical no-library guest images,
+1308 retained model outcomes, no fresh guest runs. Static ledger
+441/441 nonempty reachable bounded observations, four retired,
+five zero-output/split dispositions. Dynamic 38/121 bounded
+evidence roots, 83 without; no full context closure. Seven
+manual audits registered; 36 existing ownership issues remain.
+Next runtime execution/ordered request and cost/form joins,
+then resume original incomplete v300 coverage queue. v261 last
+integrated; no installation, commit or KA10 work.
+Manifest PDP6-GCC-CONTEXT-REBIND-20261208-V309.json.
+SHA256 c232c80a72d7d97d32d4be7ea49977e3da91e7d8a2bc3e78d53429b9e91210fd.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC FP hooks/divider word prices v308
+
+Unchanged v301 compiler. 14 non-KA10 hook profiles PASS,
+624 natural observations and 336 synthetic controls exact.
+12 objects exact v261; two O0 objects each three MOVEM->HRRM
+replacements, independently confirmed exact v287 output.
+Six removed 202 and six added 542 AC4 indexed hook instances.
+Initial identity-only audit rejected the historical object
+delta; preserve attempt and corrected r2. Exact new divider
+words 603040400000 and 661100400000: 154 independent AAP
+interval/result/PC checks PASS, repeat exact, three negatives
+rejected. Isolated model ticks 4630 TLNE, 5150 TLO; no total
+division time or ordered-request closure. Two manual audits
+registered; 36 existing ownership issues remain.
+Next strict source/context rebind, runtime execution and affected
+form/ordered request joins; incomplete v300 queue before G6/G7.
+No install, commit or KA10 integration. v261 last integrated.
+Manifest PDP6-GCC-HOOK-DIVIDER-PRICE-20261207-V308.json.
+SHA256 fa2f0646dc5ad6815d117945743d7c51d1c1db9ff01405255f95d0ecdecd79e5.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC producer/FP/runtime word rebind v306-v307
+
+Unchanged private v301. Re-run 924 producer/376 scalar observer
+cells, all PASS; 23 explicit site mappings, unchanged 13628
+derived, 1404 scalar, zero split, 317183 late alternative events.
+All 300 FP TUs identical; reassemble 426 roots and independently
+replay all 126 FP images/maps/forms with current archives;
+252 retained model outcomes, no fresh guest runs.
+All 263 archive members mapped by body and symbols; 108 relocated
+offsets, 261 exact bodies, two changed divider bodies newly traced
+with matching object identity. Four extra TLNE AC1 and four
+extra TLO AC2 immediate normalized instances, no new normalized
+runtime form; exact contextual/sequence pricing remains open.
+Initial site-map label mismatch, incorrect frame path and final
+report Path type corrected, original attempts retained.
+Three manual audits registered, 36 pre-existing ownership issues
+unchanged. Next strict contexts, FP hooks, runtime execution and
+affected form/timing/ordered request joins, incomplete v300 queue.
+v261 last integrated; no install, commit or KA10 integration.
+Manifest PDP6-GCC-PRODUCER-FLOATING-RUNTIME-REBIND-20261207-V307.json.
+SHA256 389b561518d15298077a2a04bd81bb677c8d91a29f429d97727179423cc0dc8b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC natural/annotation rebind v305
+
+Recompile all 924 v288 natural C cells using v301. Bind source,
+commands, includes, old artifacts, current tools/archives;
+compare independently resolved member bodies despite relocated
+archive offsets. All 924 plain assembly/root objects/selected
+bodies identical, exact current image/map replay. Retain 1848
+historical model outcomes; no fresh guest runs. 722 annotated
+cells exact, 202 differ only in 676 anonymous MD name records
+(two unchanged definitions relocated by 32 source lines).
+All UID/alternative/length/payload and generated codes identical.
+Current inventory retained. No compiler/runtime source change,
+installation or commit. Two manual audits registered, 36 existing
+ownership issues remain. Next producer/source, runtime/FP,
+strict paths and form/timing rebind, then incomplete v300 queue.
+v301 private candidate, v261 last integrated; G2/G5-G7 open.
+Manifest PDP6-GCC-NATURAL-ANNOTATION-REBIND-20261207-V305.json.
+SHA256 0fc52256af89a2b5af7fc60a26f08655b229b41b027aca1b6582617b2d828244.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC legacy divider oracle migration v304
+
+Active v59m regression replaced by versioned v304; old source
+and historical evidence retained. All 300 calls, inputs and
+AC5..AC16/SP checks unchanged; eleven expected AC2 sign-copy
+bits corrected. Two native71 archive variants, four fresh
+AAP/SIMH executions, 1200 calls PASS and exact link replay.
+No later CPU test; private prefix lacks p10run, so direct
+link/model audit used. No compiler/runtime change. 36 existing
+ownership issues remain. Next current natural/root/archive
+evidence rebind. Manifest
+PDP6-GCC-LEGACY-DIVIDER-20261207-V304.json.
+SHA256 c4c526d42eb6e62e772c8f95b076e5477452b93cfce2010e25ba447fa3bb04d8.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC v300 failure repair v301-v303
+
+v300 test-only job stopped by provider, 637 records: 411 PASS,
+132 FAIL, 94 BLOCKED. User then authorized repair. Frozen v287
+unchanged. Three corrections: shared circular unsigned range
+selector and exact length for ten forms (20..29); disable four
+invalid modular IMUL folds (168..171), use existing exact MUL
+lowering; canonical native71 public unsigned divider/remainder
+return sign copy. One archive member each in base/native71 grows
+162->166 words, no new scratch/stack/subcall. Raw72 archives and
+other prefix files unchanged except cc1. Old clear-sign public
+helper result contract superseded; migrate enabled v59m legacy
+test oracle before deployment (historical evidence retained).
+v301 288 guest groups, v302 110, v303 eight. All 406 groups and
+812 model outcomes PASS, exact link replay. 132 failure joins:
+96 range, eight IMUL, seven divider, 19 invalid-domain count
+blocks (38 corrected legal-count groups pass), two timing harness
+failures already corrected in v300 r2. Initial replay duplicate
+extent and detached GDB continuation corrected; prior artifacts
+retained. 94 blocked attempts and untested contexts not closed.
+Four manual audits registered, 36 ownership issues unchanged.
+Current private compiler v301, cc1 SHA256
+61203e355aae2fe34b1d137d675de0dc5370b1d20ac2b24f9f9d448330ba1c3d.
+v261 last integrated; no installation, commit, KA10 work.
+Next affected current evidence rebind and original incomplete
+G2/G5 coverage queue, then G6/G7. Manifest
+PDP6-GCC-V300-FAILURE-REPAIR-20261207-V303.json.
+SHA256 30ea36876a291acc59e47ee35ee578a52dec11daace6aa08f3933f43c2451055.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC dynamic length and stack-address v298
+
+Unchanged v287 candidate. Rebind v282-v287 strict repair evidence:
+24 profiles, 2764 exact length/elision/output observations, 16
+unchanged rejects. Thirteen additional original dynamic roots
+joined. MOVEI_sp and move_from_sp: 84 actual printer cases,
+one word each; 16 fresh guest groups, 32 AAP/SIMH outcomes,
+588 positive vector checks and eight intentional negatives.
+Independent local address arithmetic and complete SP/register
+preservation checked. Fixed SP excluded as result. Initial GDB
+macro lookup corrected to hard RTL register; retain failed probe.
+121 original roots, 28 bounded current evidence joins, 93 without
+such a join. All qualification flags remain false; actual producer,
+ordered access and timing contexts remain open. Next original
+dynamic roots, lowering/semantic groups and remaining dependency
+rebind. Two manual audits registered; 36 existing ownership
+issues remain. No compiler source change, install or commit.
+v287 private candidate, v261 last integrated; G2/G5-G7 open.
+Manifest PDP6-GCC-DYNAMIC-LENGTH-STACK-20261207-V298.json.
+SHA256 647322e0c0c8192952b840775f9d9485c1f9d899158836903384f99ee38385ac.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC dynamic narrow-memory rebind v297
+
+Rebind thirteen original v274-v277 dynamic roots on unchanged v287.
+Five strict matrices, 20 profiles, 2256 accepted sequences with
+exact historical length/alternative/bytes, 64 unchanged rejects.
+Fresh signed-halfword/native-register/byte guest runs: 52 groups,
+104 model outcomes, 3576 positive checks, 20 intentional negatives.
+Exact historical guest sources, objects, images and maps; current
+model logs verified. No new loadhi guest runs. Preserve all 121
+original dynamic obligations; 13 bounded printer rebinds, 108
+original unreviewed roots. All remaining metadata, aliases, ordered
+requests, timing and producer-context obligations retained.
+Next join v282-v287 length-repair evidence, then original dynamic
+review queue. Two manual audits registered; 36 existing ownership
+issues remain. No compiler change, installation or commit.
+v287 private candidate, v261 last integrated; G2/G5-G7 open.
+Manifest PDP6-GCC-DYNAMIC-REBIND-20261207-V297.json.
+SHA256 7fab1666ec0d228730b97837ab5f9c74f4be9d41426035b6f58ab981dbbd4994.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC static tail observation rebind v296
+
+Remaining twelve nonempty static paths observed: ADJBP four,
+DIV literal one, carry five, scalar width two. Fourteen exact
+historical probe objects, 976 accepted observations and 104
+rejected invalid cases; all recognition/constraint/length/price
+markers identical. Current 445/445 nonempty paths observed,
+five separate zero-output/split-only dispositions, 450 total.
+Validate 448 retained guest groups and 896 historical model
+outcomes (96 intentional negatives, 59864 positive checks)
+by source/object/image/map/log hashes. No fresh guest runs.
+Static observation rebind complete, not universal context closure.
+Next dynamic/lowering/semantic, ordered-memory, timing and
+runtime/FP/hook evidence reconciliation. Two manual audits
+registered; 36 existing ownership issues remain. No compiler
+change, install or commit. v287 private candidate, v261 last
+integrated; G2/G5-G7 open.
+Manifest PDP6-GCC-STATIC-TAIL-REBIND-20261207-V296.json.
+SHA256 ff61441e0c74eed65d719a1082c19e5930b5206e44feef8cc1abf8649901c704.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC static/source rebind v295
+
+Unchanged v287 candidate. Historical 384 static paths -> current
+450: 382 exact identities, two reviewed successors, 66 added
+SUBREG paths. All 508 original v279 obligations mapped (121 dynamic,
+283 semantic, 104 lowering), 492 exact identities, 12 changed
+definitions, four successors. No semantic closure implied.
+64/64 strict profiles exact, 37952 cases, 58 identical objects,
+six recognition-only profiles. Retry eight constraint/XOR profiles
+after fixing marker handling; all pass. Initial exit-time script
+hash reflected edited retry script; actual initial/retry snapshots
+bound separately, audit now checks startup/exit hash.
+1504 fresh SUBREG printer cases, 276 AAP/SIMH runs including eight
+intentional negative outcomes, 10528 positive checks; all 66 new
+static paths and two successors observed. Join strict/focused and
+924 natural annotations: 433/445 nonempty paths observed, five
+zero-output/split-only dispositions. Remaining 12: ADJBP four,
+DIV literal one, carry five, scalar width guards two.
+Three manual audits registered; 36 existing ownership issues.
+No compiler change, install or commit. Next rebind 12 targeted
+static paths, then remaining dynamic/lowering/semantic, ordered
+requests, timing and runtime/FP/hook dependencies. v261 last
+integrated; G2/G5-G7 remain open.
+Manifest PDP6-GCC-STATIC-SOURCE-REBIND-20261207-V295.json.
+SHA256 c1080c0d9f03018dd574a0b00b0712116c675186375f32a66edfc0e94a0bda3b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC ILDB direct pointer and carry v293-v294
+
+Exact new linked ILDB AC0,Y0,index17 (octal), 216 occurrences.
+v293 3441 independent result/PC/pointer and AAP interval cases,
+17205 ordered requests including instruction fetch and fast ACs;
+all widths 1..36, initial P 0..36, direct inner pointer, 1305
+no-carry rollovers and selected physical aliases. Seven negative
+controls. v294 3976 additional rollover cases, 19880 ordered
+requests, all local nonwrapping carry lengths 0..13 within
+16K bank, 284 per length. Existing independent increment model
+adds max(0,20*n-15) ticks including overlap floor. Three negative
+controls. Initial carry pilot data at 01000 collided with code;
+corrected to 03000 for nine-bit carry. Both matrices repeat
+identically; combined 7417 intervals, 37085 requests, ten
+negative controls. All six new normalized forms now have bounded
+price joins. No arbitrary inner indexed/indirect ILDB, wrap,
+whole-sequence timing or global cost-model closure claimed.
+Next historical static/dynamic witnesses and remaining context/
+runtime/FP/hook rebind, then original G2/G5 queue and G6/G7.
+No source change, guest runs, install or commit. Two manual
+audits registered; 36 pre-existing ownership issues remain.
+v287 private candidate; v261 last integrated.
+Manifests: PDP6-GCC-ILDB-DIRECT-20261207-V293.json
+SHA256 29b6ab326fb4712dba093ec21e8232aae3d83aa0086be2ef3eb3cb6c9f53a871.
+PDP6-GCC-ILDB-CARRY-20261207-V294.json
+SHA256 5d0f93bc48f1ccc4708bc57745211a5d7998b6acf1993aff1774084aaecdf94f.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC natural form rebind and word price v291-v292
+
+Unchanged v287 candidate. 844 exact historical image identities
+retained; reconstruct both images for 80 changed cells, all 924
+pass. 263 archive members bound. 62 normalized form populations
+changed, net -12640 instruction instances, no removed forms; six
+new forms, projected historical aggregate 2254 -> 2260 (runtime/
+FP/hook populations provisionally retained). Exact seven linked
+machine words and 284 occurrences bound to root offsets and PCs.
+Five new ordinary word/control forms have 658 exact AAP/model
+intervals, identical repeats and six rejected negative controls.
+MOVE 480 samples, control 178, both outcomes per control form.
+ILDB AC0,index17 (octal), 216 occurrences, pending increment/
+rollover/ordered request and alias proof. Historical static/dynamic
+witnesses, current runtime/FP/hook dependencies and remaining
+cost contexts still open; no global G2/G5 closure. Three manual
+audits registered, 36 pre-existing ownership issues remain.
+No new compiler source, guest runs, install or commit.
+v261 last integrated; G2/G5-G7 remain open.
+Manifests: PDP6-GCC-NATURAL-FORM-REBIND-20261207-V291.json
+SHA256 bb97cd088a9eafff3869e6f63055663fffd8ecd4f18c32bf9258d8d4fd0c19fb.
+PDP6-GCC-NATURAL-FORM-WORD-PRICE-20261207-V292.json
+SHA256 bf4eb438864cc61f3dda4c1c569d6b1292d4ead01b92cffef1e869115116b596.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC historical producer rebind v290
+
+All remaining 844 producer translations and 320 scalar observers
+pass, exact v261 assembly. Full 924 producer / 376 scalar grid
+complete including the v289 changed-object scope. Eight specific
+derived site mappings (five direct, three v287 extraction wrappers)
+checked against source; all per-cell counters reconcile on unchanged
+objects, scalar/split/late exact. Totals 13628 derived, 1404 scalar,
+zero early split, 317183 late move observations. All 36 changed
+late-alternative cells checked: 56 SETZM and 24 MOVEM replaced
+by 80 HRRM at matching destination addresses; 56 MOVEI zero
+added. Consistent with v267; v288 guest evidence retained.
+Initial final audit raced report output, retry on complete report
+passes. No compiler change or new guest runs. Two audits registered,
+36 existing ownership issues remain. Historical observer rebind
+complete, not global semantic closure. Next reconcile affected
+forms, ordered requests, cost/timing and runtime/FP evidence;
+continue original G2/G5 queue then G6/G7. No install or commit.
+v287 private candidate; v261 last integrated.
+Manifest: PDP6-GCC-PRODUCER-REBIND-20261207-V290.json.
+SHA256: 098a7b81e753c1fc69a7c29d7339e7b870339c7f9e7a93d8c448a1b4cdaf4dd0.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC annotation and changed-object producer rebind v289
+
+All 924 annotated output pairs bound, 844 identical payloads:
+675813 paired records, 599235 exact, 69548 UID, 5340 length,
+1396 changed same-identity definitions, 294 anonymous names.
+No unresolved changed annotation name. Resolve initial 1400
+*HLL ambiguities via actual alternative suffix; invalid /3 rejected.
+80 changed objects retain separate form/length multiset deltas,
+48108 -> 48172 annotations. Regenerate MD output and codes:
+630 definitions, 625 generated rows. Candidate anonymous successors
+not semantic closure. Eight storehi length 1 -> 75 are known v275.
+Fresh producer traces for all 80 changed objects, 56 scalar cells,
+exact current assembly. Nine source/recognizer call-site mappings
+verified against exact old source and regenerated current recognizer.
+Residual 88 added halfword inserts, 88 retired gen_movhi predicates
+correlate per cell (v267); unchanged early splits. 36 late alternative
+delta cells (80 removed, 56 added observations) still need review.
+Initial physical source-line parsing corrected for form feeds.
+Remaining 844 producer and 320 scalar observer cells, source
+witnesses, ordered access and cost/timing rebind open. No new semantic
+closure, compiler source change, install or commit. Three audits
+registered; 36 existing ownership issues remain. v287 bounded
+candidate; v261 last integrated. G2/G5-G7 remain open.
+Manifest: PDP6-GCC-ANNOTATION-PRODUCER-20261207-V289.json.
+SHA256: 0a2c069e957a2d5f5534da44ee2c7e06190f5b14604b26cb0cafaf2906ecfb2a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC natural object/execution rebind v288
+
+Unchanged private v287 compiler; 924 historical v261 natural cells
+recompiled with exact bound inputs/commands. 844 identical assemblies,
+80 changed objects across six fixture families. Old controls reproduce
+all changed baselines; current independent link/image replay and 160
+fresh AAP/SIMH outcomes pass. Old object/image/map/log identities
+verified for 844 cells, 1688 retained outcomes. All 20 archive hashes
+and used historical tools match; KCC absent, not requalified.
+Aggregate text 877209 -> 864569 words (-12640), data/BSS unchanged;
+AAP stop steps 194932124 -> 194506488 (-425636), no changed cell
+increased root size or steps. Not calibrated timing or single-guest RAM.
+723985 current annotations, 98 exact, 826 changed. Natural object
+execution rebind complete within this grid; producer provenance,
+static/dynamic forms, request and cost-model rebind still open.
+Initial duplicate -o harness failure corrected; full grid repeated.
+Two new manual audits registered; 36 existing ownership issues remain.
+No compiler source change, install or commit. v287 remains candidate,
+v261 last integrated. G2/G5-G7 remain open.
+Manifest: PDP6-GCC-NATURAL-GUEST-REBIND-20261207-V288.json.
+SHA256: 2d05e01950dfd183f5dece8cb7818a3982529919353f156981dd3fe91fde5006.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC shared memory extraction length v287
+
+Pattern 30 shares selection, indirect predicate, static fragment
+geometry and fallback template with length query; preserve original
+large-model direct policy independent of length. 568 strict cases
+per compiler, 32 crossing four-word sequences, 16 unchanged rejected
+forms; exact printer identity and candidate lengths. Two initial
+synthetic probe failures (RTL chain and field alignment) corrected.
+68 natural cells and 136 fresh AAP/SIMH outcomes pass, all objects
+exact, 53505 text words unchanged. 24 trace cells, 12492 calls, zero
+final length discrepancies, zero late extension elisions. All original
+1078 v279 length observations resolved in the measured domain.
+Two manual testkit tests registered; 36 pre-existing ownership issues.
+No full producer/cost rebind, installation or commit. Next reconcile
+affected G2/G5 evidence, then continue original finite coverage.
+v287 bounded candidate; v261 last integrated. G2/G5-G7 remain open.
+Manifest: PDP6-GCC-MEMORY-EXTRACT-LENGTH-20261207-V287.json.
+SHA256: c22aa9014643ae2fa24df41b531de5abd300f02cab6b1ae4819f2b4c23108e64.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC shared doubleword move length v286
+
+Use the same movdi template selector for output and pre-KI length.
+Preserve partial-pair and volatile access behavior, register overlap
+and native-71 immediate sequences. 816 strict cases per compiler,
+all seven alternatives and four profiles pass. 68 natural cells and
+136 fresh AAP/SIMH outcomes pass; all 68 objects identical, aggregate
+text 53505 words unchanged. 24 trace cells, 12492 calls, 14 residual
+overestimates (all code 30), zero underestimates or late extension
+elisions in the observed domain. The six movdi observations resolved.
+Code 30 static packed fragments can cross a word boundary and need
+four words; do not blindly reduce the old two-word attribute.
+Two manual tests registered; 36 pre-existing ownership issues remain.
+No full producer/cost rebind, install or commit. v286 bounded
+candidate; v261 last integrated. G2/G5-G7 remain open.
+Manifest: PDP6-GCC-MOVDI-LENGTH-20261207-V286.json.
+SHA256: 02f902b91de9e75fca823e13e30a01b03190d5c7243d083b09ee4188a057e1d0.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC shared signed extraction length v285
+
+Share signed bit-field selector and template/word descriptor between
+three extv printers and the length attribute; keep existing scalar
+memory precision normalization. 600 strict cases per compiler, four
+profiles, exact printer output and candidate lengths. Initial probe
+used invalid indexed QI operands, corrected to legal pointer register;
+retained logs. All 68 original natural cells and 136 fresh AAP/SIMH
+outcomes pass, all objects exact, 53505 text words unchanged.
+24 trace cells: 12492 calls, 20 overestimates, zero underestimates,
+zero late extension elisions. Nine extv observations corrected.
+Remaining code 30 (14) and movdi (6). Two manual tests registered;
+36 pre-existing ownership issues remain. No full producer/cost rebind,
+install or commit. v285 bounded candidate; v261 last integrated.
+Manifest: PDP6-GCC-EXTV-LENGTH-20261207-V285.json.
+SHA256: 156679ba075359bdeabb0380998530c3b3d4bb67bb39cfb29e92afd9a2d328da.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC early extension elision v284
+
+Move seven history-dependent extension/mask elisions from the printer
+into an explicit final RTL pass after no-flow splitting and before
+branch shortening. New opt-in MACHINE_DEPENDENT_PRE_SHORTEN_BRANCHES
+hook; PDP-10 pdp10_elide_extensions walks surviving definitions and
+removes only proved same-AC no-ops; preserves AC0, frame operations,
+unproved inputs. Deleted definitions cannot establish a proof.
+Remove seven late-empty template paths. All 68 original v279 natural
+cells compiled, assembled, independently linked and run; 136 fresh
+AAP/SIMH outcomes pass, all 68 object files identical, aggregate text
+53505 words unchanged. 24 trace cells: 12492 calls (84 elisions removed),
+29 remaining discrepancies, zero underestimates in measured domain.
+Actual detached RTL pass: 672 cases, seven patterns, twelve contexts,
+base/PDP-6, ABI71/72, O0/O2; all pass. Initial probe failed on inline
+GCC helper, corrected to actual recog; retained initial logs.
+Remaining: code 30 (14), movdi (6), extv_memsi (5), extv_reg (4).
+Two registered manual tests; 36 unrelated ownership issues remain.
+No exhaustive skip/branch producer proof or full G2/G5 rebind.
+No install/commit; v261 last integrated, v284 bounded candidate.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-EARLY-EXTENSION-20261207-V284.json.
+SHA256: 404dd81ec28c124657a3022bf7e95b687b6735f2a20936e1e4da66db93b3a8bc.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC sign-extension length and corrected rebind v283
+
+The v281 parser omitted operandless TRNA: all 88 *cbranchltu
+observations are false positives, actual length four. Count bare
+opcodes, ignore only the known internal byte-pointer labels, reject
+unpaired/nested boundaries and unknown text. Initial strict parser
+attempt rejected internal labels; retained, corrected full replay.
+Repair sign_extendsi maximum length 1 -> 2, no printer/RTL change.
+Do not infer exact history-dependent elision during branch shortening
+without proving stability through final peepholes. All 24 original
+natural trace cells repeated on private v283: 12576 printer calls,
+identical instruction sequences/alternatives, 24 exact DOBJ outputs.
+Corrected baseline v277: 283 final discrepancies, 170 underestimates.
+v282 fixes 97 BLT, v283 fixes 73 sign-extension underestimates.
+Full v283 measurement: 113 discrepancies, zero underestimates in
+this domain. Remaining 84 late elisions, 14 code-30 memory extracts,
+6 movdi partial-pair moves, 9 extv_reg/extv_memsi. Review late-elision
+interaction with single-word skip targets, not merely code-size bounds.
+Registered v283 audit; 36 unrelated ownership issues remain.
+No fresh guest runs, integrated producer/cost rebind, install or commit.
+v261 last integrated, v283 bounded candidate. G2/G5-G7 remain open.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-LENGTH-REBIND-20261207-V283.json.
+SHA256: 57ee6eb3630f7d019281f6832866a921f423e4ca717a7dedbe92b44850981026.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC finalized-length diagnosis v281 / BLT repair v282
+
+Re-measure all 24 successful v279 natural boundary traces on frozen
+v277 with both insn_default_length and get_attr_length. Exact source,
+assembly and prior trace results: 12576 printer calls, 1078 default
+length differences, only 371 finalized differences. The 707 correct
+variable-length shortening cases (453 cbranchsi, 225 decrement/branch,
+23 move/skip, four extract/skip, two cbranchdf) are not defects.
+Repair missing pdp10_blt_setup length attribute: all four alternatives
+emit two inline words. Private v282 candidate, no template change.
+108 strict cases on each compiler, all old lengths one, new two,
+printer output exact. All 97 natural BLT setup calls now report two
+before and after branch shortening. All 24 fixture DOBJ outputs exact;
+retain prior model evidence, no fresh guest run claimed. 384 selection
+checks and eight unoptimized/later-CPU assembly controls pass.
+274 original length observations remain (baseline less the verified
+97 BLT calls); no full v282 remeasurement or producer/cost rebind.
+Next: sign_extendsi underestimates (73 two-word cases plus 20 elisions),
+*cbranchltu (88), other extension elisions (64), extraction (23),
+*movdi (6). Keep history-dependent elisions distinct from fixed-length
+errors. No KA10 integration, full sweep, installation or commit.
+Three new manual tools registered across v280-v282; existing ownership
+audit still has 36 unrelated issues. v261 remains last integrated
+qualified compiler; v282 bounded candidate. Source/deployment incomplete.
+Manifests: PDP6-GCC-FINAL-LENGTH-20261207-V281.json
+SHA256 2e3ebc41de59d8b7d8a78a1ebeae2fdfd645c82948a8e983200bf8c378da9816;
+PDP6-GCC-BLT-LENGTH-20261207-V282.json
+SHA256 472507cecd2ce5650befb182da2ec0951dc18704a83d92095b954cbe362a69c5.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC coverage small-block reconciliation v280
+
+Review report-only v279 small failures on the unchanged v277 cc1.
+Four control profiles failed because historical peephole codes
+560/562 now map to 622/624; resolve generated rows by stable MD
+identity. All 488 current printer cases and four complete DOBJ
+images match v261 after correct ID resolution. Four count profiles
+(3818 cases) differ only in comments; all encoded objects exact.
+Four logic profiles (16272 cases) differ in the same 36 sequences
+per profile, from HRRZ to MOVE/SETZ, the existing v265 high-part
+of zero-extraction repair. Do not revert the correct zero result
+or remove the required word read. Fresh v265 focused suite on v277:
+464 strict cases, 32 guest groups on AAP/SIMH (64 model outcomes,
+including four intentional negatives), all expected results pass.
+Three historical anonymous IDs mapped by exact RTL shape and
+reviewed successors (424,427,428); no new semantic group closure.
+New versioned testkit rebind audit registered, twelve profiles pass.
+No target source change, installation or commit. Script ownership
+audit still reports 36 unrelated pre-existing unconnected scripts;
+new v280 tool is registered. 1078 natural length observations from
+v279 remain to classify; compare finalized branch lengths with
+emitted words, not conservative default lengths alone. G2/G5-G7
+remain open; v261 remains the last integrated qualification.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-COVERAGE-SMALL-20261207-V280.json.
+SHA256: 609b1e0e12e099444494f6c89f81b2d07ff42c34af37e596a189700f47890911.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC original G2 byte memory review v277
+
+Review original dynamic roots 42,45,46,48 (*LDBzqi,
+*LDBEqi_sequence, *LDBqi, *DPBqi). For signed QI word-aligned
+loads share the existing MOVE/ASH selection predicate between
+printer and length; report 2 instead of 3 words on that path.
+No emitted instruction changes. Frozen v276 baseline 696
+accepted strict cases, 24 excessive lengths, 64 rejected
+address shapes. Final all accepted lengths exact; all printer
+sequences and rejections identical. Ten grouped guest cells,
+1792 positive checks, four intentional negative model outcomes,
+20 fresh model outcomes. Native QI9 register/core pointer,
+PRE_INC and four constant byte positions; preserve unrelated
+ACs, SP and neighboring memory. Six natural C fixtures, two
+ABIs, O0/O2: 24 annotated outputs identical to v276. Actual
+baseline final printer boundaries measured by GDB file offsets:
+272 root invocations, all exact lengths. A textual annotation
+heuristic falsely attributed a separate unannotated LDB to
+the preceding DPB in two cells; actual boundaries disprove
+those apparent deviations. Four baseline fixture cells lacked
+include options; reused successful cells and recovered the
+historical command before the compiler change. No new natural
+guest replay or global rebind claimed. Compiled 625 rows
+unchanged modulo anonymous MD line names, previous 64 target
+profile states retained. Final audit passed; 7
+manifests, 5 tools registered.
+Thirteen original dynamic roots reviewed in bounded domains;
+108 not yet reviewed (from 112). 197 original semantic groups
+and 104 lowering roots unreviewed. Residual metadata/history-
+dependent reconstruction, ordered access requests, timing and
+full producer rebind remain open. No full historical restart,
+installation or commit. v261 remains last integrated qualified
+compiler; v277 bounded candidate.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-BYTE-MEMORY-BOUNDED-20261207-V277.json.
+SHA256: 58bbaf9d6f84129c8e7b9ce0414471fcd946331973f5c2528f6e043d9513cb28.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC original G2 native register masks v276
+
+Review four original dynamic roots 72--75 (*native_qi_reg_load,
+*native_qi_reg_store, *native_hi_reg_load, *native_hi_reg_store).
+Correct their length attributes to one inline word for identical
+hard registers and two otherwise. No emitted sequence change.
+Frozen baseline 168 strict cases, 72 excessive lengths; repaired
+168/168, all byte-identical printer sequences. 14 grouped guest
+cells on both PDP-6 models, 1176 positive checks, four intentional
+negative model outcomes, 28 total fresh outcomes. Native QI9
+and HI16/18 masks, tied/disjoint AC0/1/14, seven input patterns.
+All ACs, SP and neighboring memory checked. Audit reconstructs
+images and verifies model logs. Exact attribute table delta,
+625 compiled rows unchanged modulo MD line names; previous
+64 target profile states retained. Scanned 924 hash-verified
+historical annotated outputs: none selects these four roots.
+This is not a natural producer or full allocation proof.
+Existing conservative RTL timing cost counts a possible copy;
+per-context timing and full producer rebind remain open.
+Final audit passed; 4 manifests, 3 tools.
+Nine original dynamic roots reviewed in bounded domains;
+112 not yet reviewed (from 116); 197 original semantic groups
+and 104 lowering roots still unreviewed. Continue original G2
+queue with byte-memory or related movement roots. No full
+historical restart, installation or commit; no new standalone
+SUBREG or formal verification project. v261 remains last
+integrated qualified compiler; v276 bounded candidate.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-NATIVE-REG-BOUNDED-20261207-V276.json.
+SHA256: 3e398592e725dbcbfed3174465d277fc1b57545cbb1158afc98de7728fa0340f.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC original G2 signed/store HI review v275
+
+Continue original G2 queue: *sloadhi_1, *sloadhi_2, storehi
+(original and current codes 78,79,80). Correct length attributes
+without altering printer bodies. Local signed aligned dynamic
+register/slot path 80 words, constant logical path 71 words;
+low-alignment signed register path 19 words, slot path 21,
+constant logical path 14. Dynamic store 75 words, constant
+logical store 67. Native constant cases retain exact short
+lengths. Length counts inline instructions including alternatives,
+not literal pool words or execution time. All 720 strict length
+cases pass; 456 original deviations. All emitted sequences
+byte-identical. Baseline harness initially used a nonexistent
+GDB alignment symbol and then expected the wrong root for
+24 stack cells; corrected harness on frozen v274 before any
+compiler change. No compiler error inferred from those runs.
+28 new guest cells on both models: 608 positive checks,
+12 intentional negative model runs, 56 total model outcomes.
+Native signed 18-bit reads and native/logical stores, register
+alias/disjoint and selected core pointer slots; compare all
+ACs, SP and surrounding words. No ordered memory request
+proof or per-path timing claim. All 48 natural C cells exact
+v274 image identity, 96 retained model outcomes. 625 compiled
+rows unchanged except anonymous MD source line names; previous
+64 target profile states retained. Final audit passed;
+7 manifests, 4 tools registered.
+Original dynamic context queue: five bounded reviews total,
+116 not yet reviewed (from 119 at v274). Other original queues:
+197 semantic groups unreviewed, 104 lowering roots pending.
+Residual signed logical/exact-width cases beyond natural
+fixtures, additional address classes, request/timing evidence
+and full producer rebind remain open. No full qualification
+or deployment claim. No installation or commit.
+v261 remains last integrated qualified compiler; v275 bounded
+candidate. Continue original context queue, grouping related
+roots; no standalone SUBREG search or formal verification.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SIGNED-STOREHI-BOUNDED-20261207-V275.json.
+SHA256: 53253527789d5a324fb751fcfc6a9c26db0b04afd804591f437507246bae1c8d.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC original G2 loadhi context review v274
+
+Return to the original G2/G5 work queue; stop standalone exhaustive
+SUBREG defect searches. Fix length attributes of *loadhi and
+*zloadhi (codes 76/77). Local unsigned halfword load printer emits
+18 inline instruction words for a register-held pointer, 20 for
+a memory/stack-held pointer, 13 for a constant logical bit pointer,
+and 1 for ordinary native constants. Length excludes literal pool
+words and dynamic loop iterations. Baseline 576 strict length cases,
+336 deviations; repaired 576/576, plus 96 indirect-slot/PRE_INC
+length and printer cases. No printer body changes. All 2032
+historical strict sequences from v263/v264 byte-identical (including
+32 invalid historical zero-displacement stack cases excluded from
+execution evidence). Retain 1432 prior model outcomes, including
+160 intentional negative outcomes, by exact sequence/tool/image/
+request evidence. 48 natural cells exact image identity; retain
+96 model outcomes and 16 previous exact-image cost measurements.
+1528 retained, zero new simulator executions. All 625 compiled
+rows unchanged except anonymous MD source-line names; generated
+attribute code changes only for 76/77. Prior 64 target profile
+states retained. Final audit passed; 8 manifests, 5 tools.
+No full historical restart, installation or commit.
+Original v230 dynamic context queue: two bounded reviews recorded,
+119 not yet reviewed (from 121). This is not a full closure count:
+native I=1/fast-memory alias, ordered PRE_INC/indirect-slot access
+requests, per-context timing and full producer rebind remain
+explicitly open. Original semantic groups 197 unreviewed and
+104 lowering roots pending. The 2 bounded reviews do not close
+all their residual obligations. v261 remains last integrated
+qualified compiler; v274 is a bounded candidate. Next continue
+the signed HI load and store dynamic family, then remaining
+original groups. No standalone SUBREG search; fix concrete
+failures discovered in the original plan.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-LOADHI-LENGTH-BOUNDED-20261207-V274.json.
+SHA256: 74538496f940aced7267cbc3343bcebe8d5f6f093fe651d6fb0599054bd6631b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded reload field address repair v273
+
+Fix find_reloads_subreg_address in reload.c. Physical addresses
+count words, SUBREG_BYTE counts C bytes. DI->SI byte offset 4
+formerly selected word +4 instead of +1. Narrow QI/HI fields
+of SI/DI memory equivalences formerly became plain narrow MEMs
+with raw byte offsets as addresses. Preserve the field view
+over the original MEM through address reload; the v266
+post-reload field lowering handles eligible plain SETs.
+Baseline 32 whole-word shapes / 16 deviations, 144 narrow
+shapes / 144 deviations from the retained-field representation.
+Final all 176 shapes pass. Strict actual helper-to-printer
+matrix: 160 accepted cases, 1120 positive checks, four negative
+model runs. Separate frozen v272 whole-word execution confirms
+four wrong cells on both models (second-word read/write in
+both ABIs); first-word controls pass. Final 20 fresh model
+outcomes and 96 retained outcomes from 48 selected natural
+C cells, all exact v272 image identity. Only reload.o differs
+among 170 compiler objects. 625 compiled rows unchanged;
+64 earlier target profile states retained. Two audits identical;
+10 manifests, 5 manual tools registered.
+No full historical restart, installation or commit.
+v261 remains last integrated qualified compiler; v273 bounded
+candidate. Synthetic active-reload probes, not a proof of
+natural reachability or all intermediate reload paths. Narrow
+native MEM, indexed address reloads, arbitrary PARALLELs,
+paradoxical memory views and other final consumers remain open.
+Volatile flag preservation and neighbor values checked; no
+ordered memory-request or timing proof in this slice.
+Next: review actual remaining reload/final consumers and
+volatile/indexed requests, then scoped historical rebind.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-RELOAD-ADDRESS-BOUNDED-20261207-V273.json.
+SHA256: c4d0536b94875116691e6c3a9a2ad748b8810213faa02cbf8e8a239b0091fc10.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded paradoxical SUBREG repair v272
+
+Extend expmed shared field normalizer through widening integer
+SUBREGs only when the entire selected field is in the defined
+low bits. Reject padding-overlapping requests from normalization.
+Old HI->SI/DI->QI injected read/sign/write cells: 24 ICEs, all
+started cells completed as far as compilation allowed. Fix
+simplify_subreg's byte-zero round-trip shortcut: a narrowing
+highpart followed by widening cannot recover the original value.
+Let existing offset arithmetic determine legal composition.
+Old 88 shape cases / 24 wrong folds (six highpart forms x four
+profiles); final all 88 pass. Separate O2 fold execution check
+on frozen old and new builds: four old wrong-result cells on
+both models, four new passing. Only original narrow defined
+bits compared; when simplifier declines, reference executes
+original narrow view, not a substitute compiler implementation.
+All 24 repaired expmed cells and four fold-execution cells pass:
+216 injections, 2592 positive result checks. All 112 natural C
+images identical to v271; reuse exact prior guest outcomes.
+Final slice 56 fresh and 224 retained model outcomes.
+625 compiled rows unchanged; only expmed.o and simplify-rtx.o
+changed among 170 objects. Retain 64 prior target profile states.
+Two final audits identical; 18 manifests, 5 manual tools.
+No full historical restart, installation or commit.
+v261 remains last integrated qualified compiler; v272 bounded
+candidate. Natural reachability of failing injected RTL remains
+unproven. No proof for accesses to unspecified paradoxical
+padding, arbitrary paradoxical memory views, or other targets.
+Next: remaining reload/final cleanup and actual volatile/indexed
+field access preservation, then dependency-scoped historical
+producer/cost rebind. Do not restart completed matrices unless
+their dependencies changed.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-PARADOXICAL-BOUNDED-20261207-V272.json.
+SHA256: ed7cd7493fc85256be84ca4219750da3cc5205b701ff52dd11ff3b5cbc404c3b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded memory extraction SUBREG repair v271
+
+Extend the shared expmed view normalizer to nonparadoxical integer
+SUBREG chains rooted at a constant SI ZERO_EXTRACT of an SI MEM.
+Map only bounded views wholly within the right-justified extract's
+defined value bits to the original word and physical bit position.
+Old direct controls 24/24 pass; nested baseline 20 compiler ICE
+cells plus four wrong-result cells on both models. All six started
+O0/O2 matrices complete before compiler changes. Final 48/48
+cells, 576 injections and 6912 positive checks pass. Both input
+words and source values checked. All 24 direct control images
+identical; their guest executions were repeated in the new
+matrix. All 112 natural C cells exact image identity, prior
+outcomes reused. Final slice 96 fresh and 224 retained model
+outcomes. 625 compiled rows unchanged; only expmed.o changed
+among 170 compiler objects. Retain 64 prior target profile states.
+Two final audits identical after correcting a stale audit build
+path; no simulator replay for audit correction. 20 manifests,
+3 manual tools registered. No full historical restart,
+installation or commit. v261 remains last integrated qualified
+compiler; v271 bounded candidate. No natural C reachability proof
+for the injected defects. Direct nonvolatile symbolic word memory
+with canonical extraction views tested; arbitrary partial/padded
+extractions, paradoxical chains, volatile/indexed access request
+semantics, remaining reload/final consumers and historical
+dependency-scoped rebind remain open.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-MEMORY-BOUNDED-20261207-V271.json.
+SHA256: 8fcb8754b31ac121e4c34de2b7837d8f1ef4d1fe1e22c13166d2567bef99fb4a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded nested expmed SUBREG repair v270
+
+Extend v269 register-field normalization to HI->QI and bounded
+nonparadoxical nested integer SUBREG chains. Replace the two
+special blocks with one shared helper summing actual byte offsets
+and checking each view's bounds/alignment. Preserve narrow-root
+right justification in the existing generic expander. Baseline
+96 complete wrong-result cells on both models before any change.
+All 96 repaired cells and 24 distinct-DI-word O0/O2 controls pass:
+2880 injected cases / 40320 positive checks. Rebind 48 direct
+v269 cells / 1728 injections, all identical images; 112 natural
+C cells also identical. Final slice 240 fresh and 320 retained
+model outcomes. 625 compiled rows unchanged; of 170 compiler
+objects only expmed.o changed. Retain 64 v269 target profile
+states by dependency identity (not freshly executed).
+Two final audits identical; 26 manifests, 5 manual tools.
+No full historical restart, installation or commit.
+v261 remains last integrated qualified compiler; v270 is a
+bounded candidate. Failing inputs synthetic, natural C producer
+reachability not established. Next review memory/extraction
+SUBREG consumers, remaining reload/final cleanup and affected
+producer/cost evidence. No arbitrary paradoxical-chain proof.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-NESTED-BOUNDED-20261207-V270.json.
+SHA256: 174d86f452edf6c13053aa888fff1e8ee942d54be828621d9cc94209a7e79794.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-08: DSH builtin resolution and positional identity v93
+
+Resolve frozen language contract divergence in regular dsh_exec.c
+and private V90-derived compact executor. Builtin lookup before
+function; alias preprocessing, assignment, external lookup and
+pipeline restrictions retained. Colliding definitions remain legal
+but cannot shadow builtins. Functions shadow external commands.
+$0 stays shell/script identity across function calls and SOURCE;
+other positional frame save/restore, SHIFT/RETURN unchanged.
+Intentional correction of old behavior, not a new language feature.
+Remove function name argument and $0 save/overwrite/restore. C only,
+executor5030->5026 TEXT, local function frame5->4, DATA/BSS7/7,
+image017103->017077, BSS003453/window1618 unchanged. Initial10622->10618,
+deficit378 to10240. Regular GCC12049->12046, KCC15406->15393.
+Exact V90 control reproduced; four expected contract failures14/18,
+orderly HALT and manual CLEAN. V93 focused18/18 each on V91 GCC/KCC,
+regular GCC/KCC18/18 each; extended149/149 each including 115 old,
+16 READ,13 new,5 harness. All six candidate sessions CLEAN. Exact
+normal/STRIP four DXR/bundle hashes reproduced. No timing/peak claim;
+function calls now classify builtin before function scan. Evidence
+HOME/tmp/dsh-lookup-v93.R8J7zd,dsh-lookup-link-v93.puvr1egv,
+dlink-strip-dsh-v76.1dfuip2w,dsh-v93-replay.r9z6n6d9,
+dlink-strip-dsh-v76.3qgo07mb. Report pdp10-doc/USER/
+DSH-BUILTIN-POSITIONAL-CONTRACT-20261208-V93.MD. Manual and current
+language docs reconciled. V54 historical accepted checkpoint; compact
+production integration, standard/tape/pressure and native KCC compact
+shell open. No install or commit. Lookup/positional P0 closed.
+
+## 2026-12-08: DSH default BG and device-blocked external STOP v92
+
+Qualification only, no production shell/kernel source change. Native
+BG92 helpers self-stop, check background foreground-group ownership,
+emit distinct A/B/C markers and return21/22/23. Default BG chooses
+newest creation rather than highest slot, including lower-slot reuse;
+older stopped job retained, explicit BG/WAIT and final empty BG
+status1, reclamation PASS. STOP9 parent launches canonical DCS reader
+in inherited foreground pgrp, verifies actual SLEEP with PROCINFO,
+TSTP PID/STOPPED WAIT/STOP, retires canonical extent via RAW/COOKED,
+CONT/CONTINUED WAIT/SLEEP. Host then supplies READOK CR; child verifies
+exact S6REC header, count and payload, exit27; parent exit0, shell
+JOBS clear and independent ECHO recovery PASS. Not a self-stop or
+Ctrl-Z simulation. Input completion while STOP before CONT not
+separately qualified, nor wider devices/pressure. Both V54 and V90
+on V91 GCC/KCC kernels and regular GCC/KCC monolithic minimal builds
+pass both focused suites,12/12 guest sessions CLEAN and zero DCS
+stalls/drops. Eight pack sessions40/40 basic probes. Matched GCC v260
+r4 native helpers; initial omitted libgcc fixed in fixture link, no
+compiler defect. Reproducible wrapper in testkit tests/validation/
+daimos-dsh-job-controls-20261208-v92.sh plus two C/Python fixtures.
+Evidence HOME/tmp/dsh-job-v92.ahHHAZ, dsh-job-controls-v92.4F8qU1,
+.L3WkOR,.6h8RhI,.wZLM9O. Report pdp10-doc/USER/
+DSH-BG-DEVICE-STOP-20261208-V92.MD. V90 initial10622, deficit382.
+No install or commit. Wider standard/tape/pressure/multi-TTY gates
+unchanged. Focused remaining job-control item completed.
+
+## 2026-12-08: PDP-6 DCS/Type-136 interrupt priority v91
+
+P0 background SOURCE/WAIT root-I/O HALT diagnosed and repaired.
+V42 V54/GCC and V90/KCC reproduce on matched V40 SIMH; KCC also on
+installed SIMH. DSK CONI001105004020 (DRL), error event -1, return
+-5, selected-root fail-stop. V54/GCC trace DCT tick1395964476,
+PI2 DCS receive and proc_wakeup_event scan, next DCT1395964965
+(489 vs100 units), DRL1395965029. Unlike earlier MM global PI lock,
+ordinary higher-priority DCS blocks PI3. PDP-6 DCS moves PI2->PI4;
+KINIT probe/register constant and scanner arm agree, CONI tests
+stopped+assigned before DATAI on shared CTY/DCS/GE chain. KA10 PI2
+unchanged. DCS73->75 TEXT, DATA0/BSS2; KCORE and DSK MRES exactly
+byte-identical per compiler. No shell, root fail-stop or DCT change.
+Fresh GCC v260 r4 and KCC full96K disk builds, original V90
+reproducer9/9 each CLEAN, repeated V54 and V90 stress23/23 each
+(32 launch/WAIT pairs), CLEAN. Actual trace nested DCT in DCS RX
+intervals V54 GCC6/KCC16, V90 GCC92/KCC82, total196, zero DRL and
+no unarmed DATAI. Original120 conformance each on both shell/kernel
+pairs PASS, additional16 READ each V90 PASS. Combined suite appended
+stress after deliberate four stopped-job exhaustion: 16 stress
+assertions per run failed JOB TABLE FULL, not a HALT; isolated
+repeats all PASS. All four combined runs orderly HALT. Sequential
+CTY/DCS/GE three logins and nine routed commands, CLEAN. Concurrent
+three-terminal burst not qualified; old and new bounded comparison
+both timeout after three logins, GE command echo incomplete. Separate
+DCS/multi-TTY gate remains open, not claimed repaired. First control
+harness edited while running, invalid syntax, not used as evidence.
+KCC/GCC current DCS priority validated only on PDP-6; KA10 unchanged.
+Evidence HOME/tmp/dsh-bg-source-v91.ACcZcz. Report pdp10-doc/KERNEL/
+DCS-DCT-PRIORITY-20261208-V91.MD. Testkit repeated probe and real
+trace parser/wrapper. V90 initial10622, deficit382 unchanged.
+No install or commit. Wider pressure/tape and multi-TTY remain open.
+
+## 2026-12-08: DSH shared stdin and S6REC READ v90
+
+P0 repair in real libc/text.c/.h and DSH dsh.c/dsh_exec.c, plus private
+V89-derived IR candidate. READ selects actual FD0 with ISATTY; nonterminal
+word streams use shared u_text_getpacked_fd, exact header/payload reads,
+no future records consumed. Same decoder as buffered reader, SOURCE
+keeps private buffered input. Nonterminal command stdin also uses exact
+reader so READ/children can consume later data. Empty sets empty value;
+EOF/error/overlength returns1 without assignment. Terminal character
+path retained, negative EOF returns1 rather than retry. No new ASM,
+kernel ABI, reader layout or limits. Reader150->179 TEXT, main199->197,
+executor5017->5030; initial10582->10622 (+40), image017033->017103,
+BSS003453 and parser window1618 unchanged. Deficit382 to10240.
+Native GCC/KCC SIMH/AAP reader fixture PASS with20 transfer maxima;
+original full120 probes pass on both private V90 kernel variants.
+Three new probe errors (wrong pipeline operator, oversized fixture
+command/operand, prefix on maximum-length expansion) corrected;
+focused21/21 each on V90 and regular monolithic GCC/KCC, all CLEAN.
+Regular GCC initial12049, KCC15406; PS13312/17408, private PS12288,
+not peak. Cooked partial EOF and full current standard/pressure still
+open. Exact V90 normal/STRIP four hashes reproduced. Shared stdin
+needs more word reads than read-ahead; no timing claim. Evidence HOME/tmp/
+dsh-read-v90.3Cw1U3,dsh-read-link-v90._ec86a4d,dlink-strip-dsh-v76.lqb778sv,
+text-shared-read-v90.BhbWoW,dsh-production-read-v90.KCBzJB,
+dsh-v90-replay.yd3gjhuf,dlink-strip-dsh-v76.d1z4r3pj.
+Report USER/DSH-SHARED-STDIN-READ-20261208-V90.MD in pdp10-doc.
+Compact IR production integration remains open. No install or commit.
+
+## 2026-12-08: DSH C-first parser, RUN and jobs v89
+
+Private V87-derived minimal candidate. No new hand-written assembler.
+RUN C encoders calculate end extents once, retain existing packed
+copy/pack/join calls, direct fd tail offsets. Compile-time wire/libc
+extent guard; DOBJ unchanged. Job store one pass (existing group
+before first free), stable pointer and explicit slot scan. Parser
+shares DO/list/DONE, first operand and FOR/WHEN scan with distinct
+error codes, count deltas; one pipeline/NOT/AND/OR loop, same grammar,
+IR and reservation order. Executor5043->5017 TEXT, parser1678->1615,
+window1681->1618; initial10671->10582 (-89), image017065->017033,
+BSS003552->003453. Deficit342 to10240. V88 native trial also10582;
+not selected under C-first policy. Smaller C word-copy trial slower
+(+5.26% RUN fixture), rejected. Existing assembler retained unchanged.
+GCC/KCC RUN and job differential PASS; matched GCC AAP RUN fixture
+1418826->1412005 (-0.48%), parser2087879->2083530 (-0.21%). Full
+parser matrix166867 host cases/32955 parsed/59909 subtrees/362773
+negatives and GCC SIMH/AAP PASS. Both manifest pairs valid, equal size
+but separate archive-order identities, normal/GCC and STRIP/KCC
+minimal120/120 each, CLEAN; PS12288 not peak. Exact layered replay
+verifies four original hashes without old scratch. Evidence HOME/tmp/
+dsh-c-first-link-v89.amuxttsd,dlink-strip-dsh-v76.epkqamt5,
+dsh-run-c-test-v89.dCPGvp,dsh-job-c-test-v89.PKNcRw,
+dsh-validator-test-v83.ad3WIq,dsh-v89-replay.2bj200qy,
+dlink-strip-dsh-v76.7i3bicd5. Report USER/DSH-C-FIRST-PARSER-RUN-JOBS-
+20261208-V89.MD in pdp10-doc. V54 remains accepted. Full pressure,
+native KCC shell, standard, no-reload observation and production
+integration open. No install or commit.
+
+## 2026-12-08: DSH C-first optimization policy
+
+User requires at least 50 percent code-word savings for further
+C-to-hand-written-assembler conversion. Compare equivalent optimized
+C and native implementation including required helpers; retain only
+positive net linked savings, with existing RAM/speed and correctness
+gates. Existing qualified assembler and reuse of existing routines
+remain permitted. Prioritize C algorithms, shared paths, structures
+and lifetimes, not incremental assembly rewrites. V88 native trial
+not promoted; V89 C-only candidate matches its linked size and is
+qualified at the same experimental level. See DSHTODO.MD.
+
+## 2026-12-08: DSH native argument arena v87
+
+Private V86-derived minimal candidate. Native store/insert/erase keep
+52-word arena layout, 24 arguments, 24 inline words, 16-word growth
+rounding, in-place grow then alloc/copy/rebase/free, checked SIXBIT
+pack. BLT copies payload and index downward; insert shifts backward.
+C layout assertions, GCC/KCC native callers check actual offsets.
+New helpers128 TEXT, residual executor4915, total5075->5043; DATA/BSS
+7/7 unchanged. Initial10703->10671 (-32), image017125->017065,
+BSS003552, parser window1681 unchanged. Deficit431 to10240.
+GCC/KCC SIMH old/new arena fixture PASS: 24-argument limit, lengths
+0..64, randomized insert/erase, move and grow, refusal and ownership.
+Initial refusal fixture used four instead of five 12-word records at
+48-word capacity; corrected fixture. KCC lacks stddef.h; runtime
+layout checks in fixture, both compilers PASS, private GCC candidate
+still has stddef.h assertions. Full native KCC shell open. Matched
+GCC AAP whole fixture3570709->3481364 (-2.50%). Both manifest pairs
+valid, normal/GCC and STRIP/KCC kernels full minimal120/120 each,
+CLEAN; PS12288 not peak. Exact layered replay verifies four original
+hashes, no original scratch dependency. Evidence HOME/tmp/
+dsh-executor-link-v87.snpdjyz9,dlink-strip-dsh-v76.t2rz3s3k,
+dsh-argv-test-v87.jHYy83,dsh-v87-replay.2fzyfgez,
+dlink-strip-dsh-v76.u9hyz3qi. Report USER/DSH-NATIVE-ARGUMENT-ARENA-
+20261208-V87.MD in pdp10-doc. V54 remains accepted. Full pressure,
+standard, no-reload observation and production integration open.
+No install or commit.
+
+## 2026-12-08: DSH one-word function descriptors v86
+
+Private V85-derived minimal candidate. Function descriptor retains
+only counted name pointer; preceding validated postfix root provides
+span/count for allocation start and budget. Four slots lose8 BSS.
+Shared lookup, bounded local counts, canonical SIXBIT PATH and BEGIN
+eliminate runtime text helper. No limits, heap replacement or ABI
+changes. Executor5167->5075 TEXT, BSS15->7; initial10803->10703
+(-100), image017261->017125, BSS003562->003552, window1681 unchanged.
+Both manifest pairs valid. GCC/KCC SIMH function descriptor fixture
+old/new PASS: four slots, eight nodes,96 replacements, failure and
+active-call restriction. Matched GCC AAP379333->374994 (-1.14%).
+Normal/GCC and STRIP/KCC full minimal120/120 each, CLEAN; PS12288 not
+peak. Evidence HOME/tmp/dsh-compact-v86.hCOs45,
+dsh-executor-link-v86.jwxagd2z,dlink-strip-dsh-v76.ptni7lre,
+dsh-function-test-v86.184wKl. Report USER/DSH-FUNCTION-DESCRIPTORS-
+20261208-V86.MD in pdp10-doc. Private source experiments in testkit.
+No install/commit.
+
+## 2026-12-08: DSH native variable range and list parser v85
+
+Private V84-derived minimal candidate. Native range lookup uses paired
+SIXBIT byte pointers and existing ephemeral 12-word variable scratch,
+clears last-word padding, then tail-calls shared getter. Only private
+expansion caller, nonnull validated input, no live scratch borrow; miss
+may overwrite scratch. 31 TEXT, expansion285->250, combined var/env
+515->511. Removes 17-word local range frame. Native GCC/KCC SIMH old/new
+750 cases plus3 invalid spans PASS; matched GCC AAP whole fixture
+3568516->2445646 (-31.46%). Parser trailing separator returns committed
+root directly; remove redundant EOF checks. TEXT1700->1678, window
+1703->1681. Full actual V83 validator/parser matrix166867 host cases,
+32955 parsed,59909 relocated subtrees,362773 negatives, GCC SIMH/AAP
+PASS. Parser fixture V83=2086952,V84=2088918,V85=2087879 (+0.044% vs
+V83). Initial10831->10803 (-28), image017267->017261, BSS003610->003562.
+Deficit563 to10240. Normal/STRIP manifest pairs valid, equal size but
+separate archive-order identities. Full minimal120/120 each normal/GCC
+kernel and STRIP/KCC kernel, CLEAN; PS12288 not peak. Exact layered
+replay from testkit verifies four original hashes without old scratch.
+Evidence HOME/tmp/dsh-range-link-v85.ses8w42x,dlink-strip-dsh-v76.fiok88h_,
+dsh-var-range-test-v85.gAT7x4,dsh-validator-test-v83.GiHV7W,
+dsh-v85-replay.osbz5vpb,dlink-strip-dsh-v76.odxluvif.
+Report USER/DSH-VARIABLE-RANGE-LIST-PARSER-20261208-V85.MD in pdp10-doc.
+V54 remains accepted. Full pressure, native KCC shell, standard,
+no-reload observation and production integration open. No install/commit.
+
+## 2026-12-08: DSH variable copy and named parser v84
+
+Private V83-derived minimal candidate. Native variables share GET/UNSET
+AOBJN scan, SET uses count/address iteration with first-free slot, BLT
+copy live words and clear only unused fixed-object tail. Unchanged ABI,
+representation, allocation and export rules. TEXT256->230, GCC/KCC
+SIMH V45 descriptor fixture PASS; matched GCC AAP733799->654134
+instructions (-10.86%). FOR/DEF share name and DO/list/DONE parser,
+subtree node counts from used delta, common separator skipping and
+constant expect diagnostics. Combined TEXT1806->1700, window1809->1703.
+Full parser/actual validator matrix and GCC SIMH/AAP PASS. Parser
+fixture2086952->2088918 (+0.094%, slight regression). Initial10965->10831
+(-134), image017323->017267, BSS003762->003610. Both manifest pairs valid,
+normal/GCC and STRIP/KCC kernel minimal120/120 each, CLEAN; PS12288
+not peak. Evidence HOME/tmp/dsh-var-v84.p9flco,dsh-parser-v84.hwCdmd,
+dsh-parser-var-link-v84.gcx9kysn,dlink-strip-dsh-v76.qynned6b,
+dsh-validator-test-v83.DSJzEO. Report USER/DSH-VARIABLE-COPY-NAMED-
+PARSER-20261208-V84.MD in pdp10-doc. Private source experiments in
+testkit; production source unchanged. No install/commit.
+
+## 2026-12-08: DSH direct builtin operands and bounded executor v83
+
+Private V82-derived minimal candidate. CD/numeric/job builtins borrow
+plain validated counted argv; remaining fixed variable/alias operands
+materialize only as needed. Bounded signed IR validator extents after
+unchanged unsigned guard, bounded assignment/PATH/script loops.
+Executor5214->5167 TEXT, builtin frame60->44. Native SIXBIT-to-C
+comparison28 TEXT, dsh_s6 132->115. Initial11031->10965 (-66),
+image017425->017323, BSS003762 and window1809 unchanged. Deficit725.
+Both manifest pairs validate, strip/no-strip same size but different
+archive extraction order (as V82). Exact original executor control;
+explicit flags conversion fixed host warning, DOBJ byte-identical.
+GCC/KCC SIMH equality tests PASS. Full parser matrix with actual
+V83 validator host166867 cases/32955 parsed/59909 subtrees/362773
+negatives and GCC SIMH/AAP PASS. Matched AAP whole fixture2095996
+->2086952 (-0.43%). Normal/GCC kernel and STRIP/KCC kernel minimal
+120/120 each, CLEAN; PS12288 not peak. Exact layered replay verifies
+all four original hashes without old scratch, matched tools required.
+Alias pair variants +60/+51/+39 executor TEXT; single assignment
+record +27 before unimplemented helper entries. Actual-length heap
+potential retained but no link/runtime proof; source diffs in testkit.
+Direct slice/find alternative5166 TEXT but needs +63 library TEXT;
+not selected. V54 remains accepted. Full pressure, native KCC shell,
+standard, no-reload observation and production integration open.
+Report USER/DSH-DIRECT-BUILTIN-OPERANDS-20261208-V83.MD in pdp10-doc.
+Evidence HOME/tmp/dsh-executor-link-v83.c_t_d1ge,
+dlink-strip-dsh-v76.brz_jgz9, dsh-validator-test-v83.OSqQXN,
+dsh-v83-replay.l4pinw1_, dlink-strip-dsh-v76.7uzmqc4d.
+No install or commit.
+
+## 2026-12-08: native libc output archive members v82
+
+Four independent native libc members: u_puts20, u_put_s6 24,
+u_put_uint12, u_put_octal29 TEXT; no DATA/BSS. Decimal reuses V80
+format and counted output. Archive-only U_LIBC_NATIVE_OUTPUT
+excludes duplicate C bodies; explicit ordinary builds retain C.
+Private DSH u TEXT289->179, dsh_s6 137->132 incl native wrapper
+preserving malformed 65/66 legacy getter path; +85 archive TEXT.
+Initial11063->11031 (-32), image017465->017425, BSS003762 unchanged.
+Both DOVL02 pairs valid, zero objects removed. STRIP roots pull
+u_puts earlier, library addresses and manifest identities differ;
+no byte equality claim. GCC/KCC full SIMH and curated AAP native
+output tests PASS. Matched AAP whole output fixture1525065->1333791
+(-12.54%). Normal/GCC kernel and STRIP/KCC kernel120/120 each,
+CLEAN; PS12288 not peak. Sink remaining-count trial169 vs179 TEXT
+not selected without qualification. Report USER/DAIMOS-LIBC-NATIVE-
+OUTPUT-20261208-V82.MD in pdp10-doc. Evidence HOME/tmp/
+dsh-output-link-v82.q_zv0h4t, dlink-strip-dsh-v76.hsb9eurd,
+libc-native-output-v82.TZEBao, dsh-output-speed-v82.CpiPCl.
+No install, production DSH integration or commit.
+
+## 2026-12-07: DSH shared lexer paths v81
+
+Private V80-derived minimal candidate. Single token-limit check before
+operator consumption, common escaped/ordinary append and quote-mask
+paths, no redundant fragment flag. Exact V79 parser control and V80
+dispatch reproduced. Combined TEXT1865->1806, pinned window1868->1809,
+image017465 unchanged, BSS004055->003762; initial11122->11063.
+Both DOVL02 manifests validate, strip/no-strip identical. Deficit823 to
+10240. Host103603 exact lexer comparisons, native GCC/KCC SIMH989 each,
+full parser host166867 cases/32955 parsed, SIMH/AAP PASS. Matched AAP
+whole parser fixture2102252->2095996 instructions (-0.30%). GCC/KCC
+kernel full minimal120/120 each, media CLEAN; PS12288 not peak proof.
+First native lexer fixture lacked __test_exit; repaired test, not a
+compiler fault. Exact replay from four changed testkit assembler inputs
+plus sixteen V79 inputs reproduces both original SHA256 hashes with and
+without STRIP; no original scratch dependency, matched tools required.
+Evidence HOME/tmp/dsh-lexer-link-v81.9uqd61g9,
+dlink-strip-dsh-v76.wayacbb3, dsh-v81-replay.k1zavb5l,
+dlink-strip-dsh-v76.v9q88few. Report USER/DSH-LEXER-SHARED-PATHS-
+20261207-V81.MD in pdp10-doc. Private V81 new size candidate; V54 remains
+accepted production shell. Standard, full pressure, native KCC shell,
+no-reload observation and production integration open. No install/commit.
+
+## 2026-12-07: native counted decimal formatter and DSH expansion v80
+
+New independent libc uint-s6-v1.s archive member u_uint_s6 writes a
+three-word counted SIXBIT decimal record for any unsigned 36-bit word.
+18 TEXT, zero DATA/BSS/stack. Private DSH uses formatter in expansion,
+24-word native output wrapper and bounded signed character positions.
+Expansion368->285 TEXT, frame15->13, decimal append frame8->5; libc/u
+339->289 TEXT (wrapper included), +18 library. Initial11237->11122,
+image017650->017465, BSS004055 unchanged. Both overlay manifests
+validate and strip/no-strip identical. GCC/KCC SIMH/AAP pass 365
+numeric and35 output failure/success cases each. Actual expansion
+142396 host comparisons PASS; matched native96 output/expansion pairs
+563193->505404 instructions (-10.26%). Both full live minimal kernel
+suites120/120 each, CLEAN; PS12288 not peak. Real formatter source
+integrated in libc; private emitted u_put_uint replacement and DSH
+call sites not production integration. No install/commit. Evidence
+HOME/tmp/dsh-decimal-link-v80.0ocuvxxm, dlink-strip-dsh-v76.pjud5bk2,
+libc-uint-s6-v80.9TZIv5, dsh-expand-decimal-v80.Pz0ch2,
+dsh-decimal-speed-v80.XhjGPv. Report USER/DAIMOS-LIBC-UINT-SIXBIT-
+20261207-V80.MD in pdp10-doc.
+
 ## 2026-12-07: DSH remaining-token parser cursor v79
 
 V79 private minimal on V78: parser keeps remaining tokens rather
@@ -677,6 +1938,20 @@ build, fresh KCC-shell build, installation or commit.
 Evidence $HOME/tmp/dsh-packed-append-v52.MCW4YT; see
 pdp10-doc/USER/DSH-PACKED-APPEND-20261207-V52.MD and DSHTODO.MD.
 
+## 2026-12-07: open-only TODO consolidation v51
+
+Removed completed checklist entries from 11 TODO files across DAIMOS,
+pdp10-doc, daimos-testkit, pdp10-testkit, DAS, GCC and PDP10-JS.
+Initial inventory 928 checked markers, including nested markers.
+Final audit of nine project repositories found zero checked markers.
+Superseded historical KCORE and D6 codec cutover checklists were
+removed from active queues; residual qualification remains in its
+current owner. No new acceptance is inferred from documentation
+cleanup. Existing source-linked evidence, current open conditions,
+default-OFF policy and release boundaries remain authoritative.
+DSHTODO.MD retains 42 open items; V51 initial 12K milestone achieved,
+runtime 12K, full pressure and media integration still open.
+
 ## 2026-12-07: DSH smaller pinned parser window v51
 
 Common lexer operator classifier and bounded line getter; shared
@@ -745,6 +2020,34 @@ install or commit. See DSHTODO.MD for remaining work and
 pdp10-doc/USER/DSH-COUNTED-WORKER-RUN-20261207-V49.MD.
 Evidence $HOME/tmp/dsh-worker-run-v49.rSuDDB.
 
+## 2026-12-07: PDP-6 GCC bounded expmed register SUBREG repair v269
+
+Fix physical intra-word position loss in store_bit_field and
+extract_bit_field for bounded QI/HI views of SI/DI registers.
+Baseline unsigned extraction, signed extraction and insertion
+matrices each complete all 16 cells before compiler changes;
+all 48 fail on both models. Normalize relative bit number to
+absolute position in the containing integer register before
+generic SUBREG stripping. No new stack slots or MD patterns.
+All 48 repaired main cells and 48 additional distinct-DI-word
+cells pass: 2880 injected cases, 40320 positive result checks.
+Additional DI tests distinguish both physical words and check
+the unaffected word. All 112 natural C cells have exact
+v268 image identity and reuse prior model results.
+Final slice 192 fresh and 224 retained model outcomes.
+625 compiled rows, 64 target profiles and generated instruction
+files unchanged. Two final audits identical; 18 manifests,
+4 manual tools registered. No full historical restart,
+install or commit. v261 remains last integrated qualified
+compiler; v269 bounded candidate. No natural C reachability
+proof for failing injected RTL. Direct SI/DI integer views
+only; HI->QI, nested SUBREG chains, memory-field consumers,
+remaining reload/final cleanup and affected producer/cost
+rebind remain open. No arithmetic DI qualification claim.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-SUBREG-BOUNDED-20261207-V269.json.
+SHA256: f83c2b369814e88a72ca5f40170ae7871436b9557c341a69d86e812e112ae206.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-07: DSH documentation consolidation v48
 
 DSHTODO.MD is the single active DSH implementation, optimization,
@@ -760,6 +2063,275 @@ Dated measurements, failed-run evidence and shared kernel/toolchain
 acceptance retained. V46 remains the accepted DSH baseline; V47 is
 experimental. Documentation-only changes; SIXMD validation and
 git diff --check PASS. No build, install or commit.
+
+## 2026-12-07: PDP-6 GCC bounded field address repair v268
+
+Fix offset_address in emit-rtl.c: a canonical memory-field
+SUBREG wraps ZERO_EXTRACT, not a memory address. Offset the
+underlying SI address, retain field width and bit position.
+Use physical word mode for field-address validation and
+underlying MEM attribute mode. Update temporary-slot address
+using actual MEM address in offset_address and replace_equiv_address.
+Four late synthetic offset profiles previously ICE in
+change_address_1; 192 other helper shape controls pass.
+Early injected offset_address: 16 complete baseline cells fail
+at first result on both models; generated LDB of field value
+then ADDI/ADD used that value as address. Final correct direct
+or indexed word address, no spurious field read. All 240 shape
+cases and 768 injections / 9216 positive checks pass.
+112 natural C cells pass, including seven fixtures; all 96
+previous v267 C images identical and reused, 16 word-stride
+cells fresh. Final slice 64 fresh and 192 retained model
+outcomes. 625 compiled rows, 64 profiles and generated
+instruction files identical. Two final audits identical;
+21 manifests, 4 manual tools registered. No full historical
+test restart, install or commit. v261 remains last integrated
+qualified compiler; v268 bounded candidate. No natural C
+reachability proof for the failing injected address shape.
+Remaining expmed nested bitfield consumers and reload/final
+cleanup review, temporary-slot/attribute semantics outside
+tested shape domain, and affected producer/cost rebind open.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-FIELD-ADDRESS-BOUNDED-20261207-V268.json.
+SHA256: 9d2c46d87b2a295d52f0fd19b9864322699d00a1e91fe95119b0e58c6b26403a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded memory SUBREG repair v267
+
+Repair remaining memory field producers and move consumers.
+Actual simplify_subreg baseline 352 cases / 144 shape deviations:
+wrong highpart wrapper in all 18 narrow SI/DI field positions,
+plus out-of-word positions for the six second-word DI fields.
+Correct word offset and intra-word position independently, use
+canonical lowpart of ZERO_EXTRACT. Actual gen_lowpart baseline
+64/64 wrong wrappers, corrected separately after natural C
+regressions exposed the additional producer. Respect actual
+SUBREG offset in movqi/movhi and restrict pdp10_fixup_subreg to
+lowparts. Eight old wrong highpart guest cells on both models.
+Remove unjustified MOVEM shortcut for explicit low-half HI
+insert: scalar flag is not proof of unused upper bits. All
+16 scalar-write diagnostic cells reproduce neighbor corruption
+on r2; final r3 correct. No new scratch AC or slot for direct
+field operations. All started matrices finished before changes.
+Final 416 shape cases, 320 strict cases / 2240 positive checks,
+8 intentional negative model runs; 2080 pre-reload injections /
+24960 positive checks, 96 natural C cells. First candidate 44
+natural wrong-result cells; all corrected. All 48 prior injection
+cells reused on exact image identity; 76 of 96 final natural
+cells reused, 20 new dual-model runs. Final slice 72 fresh and
+320 retained model outcomes. No global historical replay.
+625 compiled rows and 64 profiles unchanged; two move expander
+definitions changed, no code-number shift. Two final audits
+identical. 39 manifests and 12 manual test tools registered.
+No install or commit. v261 remains last integrated qualified
+compiler, v267-r3 bounded repair candidate. Remaining arbitrary
+nested SUBREG/bitfield consumers, memory transformations,
+request/timing proof and dependency-scoped historical rebind
+are open. Next review those consumer paths (including expmed,
+reload address helpers, final cleanup) and affected producer
+proofs, not an unconditional restart of earlier test suites.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-MEM-SUBREG-BOUNDED-20261207-V267.json.
+SHA256: c0ad23e2b9604ddf174f1f2ab6fe7868fa96cb53478ae81bc2ce40e30fb3535b.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded HI/DI fields and spill repair v266
+
+Extend v265 non-lowpart repair to HI->QI offset 0, DI->QI offsets
+0/1/2/4/5/6 and DI->HI offsets 0/4. Old matrix 320 strict cases,
+162 guest cells, 90 wrong-result cells on both models; 70 ordinary
+passing cells and two intentional negatives. Complete each matrix
+before repair. 45 explicit new instructions, old 580 rows mapped
+unchanged (codes 0..450 preserved; 451..579 shift by 45), 625 rows
+and 64 unchanged profile states. Early lowering selects full SI
+word and explicit field position. HI conversion uses value
+extension, not paradoxical storage view. First candidate four O0
+ICEs, second four O0 wrong results from spill byte offset loss.
+Fix actual post-reload SET lowering before cleanup_subreg_operands:
+explicit SI ZERO_EXTRACT/SIGN_EXTRACT read or insert, retaining
+word and bit offset; no new AC allocation or stack slots.
+Final candidate: 1504 strict register cases byte-identical to
+v265/v266-r1, 276 retained model runs; 720 new strict memory
+cases / 76 model runs / 5040 positive checks. Register HI/DI
+matrix 7280 positive checks. 1008 field injections / 14112
+positive checks: 8 fresh model runs, 24 reused from identical
+images. Pressure: 448 injections / 6272 positive checks plus
+20 live-word comparisons per result; all 16 cells byte-identical
+to v265 pressure baseline, 32 model runs retained. Each function
+contains 20 exact load/store pairs and 8..10 SP/FP-relative
+stores. No full historical rebind. 84 fresh and 332 retained
+model outcomes in the final bounded repair slice. Diagnostics
+retained separately. Two final audits identical. 14 manifests,
+8 manual tools registered. No installation or commit.
+v261 remains last integrated qualified compiler; v266 r3 bounded
+candidate. Physical field tests are not a 71-bit arithmetic
+qualification. Further consumer/reload forms, memory SUBREG
+simplification and dependency-scoped historical rebind remain
+open. No global semantic closure claim. Next: review narrow
+MEM simplification/remaining cleanup paths and use dependency
+checks to rebind affected evidence, before new optimization work.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SUBREG-SPILL-BOUNDED-20261207-V266.json.
+SHA256: ff2b2a39681e1237c492ce3f0fb105ef820895dda6f6feba4d7a5959130fe729.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded intra-word SUBREG repair v265
+
+Private v265 candidate repairs v264 synthetic SI-to-QI/HI non-lowpart
+field loss. Prevent lossy same-AC simplification and generic operand
+acceptance; explicit early move lowering via full SI extraction/
+insertion; direct late read, zero/sign extension, plain and strict
+field writes. Retain neighbor bits, no extra stack for direct forms.
+Correct old high-part-of-ZERO_EXTRACT patterns to return zero after
+the word read. Scope: SI register fields, QI offsets 0/1/2 and HI
+offset 0; lowpart controls unchanged. 464 strict printer cases,
+64 guest runs incl 4 intentional negatives, 3248 positive checks.
+448 pre-reload injections across 16 cells, 32 guest runs / 6272
+positive checks. All 64 natural regression cells / 128 model runs
+pass, with identical assembly, objects and linked images to v264.
+580 compiled rows, 17 new instructions, 4 changed old instruction
+rows and 2 changed move expanders. Old insn codes 0..433 preserved;
+old codes 434..562 shift by 17, full mapping recorded. All 64
+target profile states identical. Prior 32 synthetic wrong-result
+model outcomes repaired in tested domain. No natural failing C case
+previously demonstrated. Initial injector blocked in GDB Python
+stop callback; abort blocked infrastructure only (zero completed
+cells), run corrected command-list injector, keep prior matrices.
+Two final audits identical. 8 manifests, 4 manual tools registered.
+No full historical rebind, no install or commit. v261 remains last
+integrated qualified compiler; v265 is bounded repair candidate.
+Next: dependency-scoped revalidation, including pressure/spill
+contexts and remaining narrow mode pairs/producer reachability;
+rebind changed code identities and timing, retain unaffected proofs
+only after dependency checks. No global semantic closure claim.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SUBREG-REPAIR-BOUNDED-20261207-V265.json.
+SHA256: f91379c52d65386c3d48b044afdbc7a92f7118e18af70d6fdb7240983c673c15.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC constant loadhi and SUBREG review v264
+
+Frozen v262 r3 candidate unchanged; v261 remains last qualified
+compiler. Constant S=1 logical pointer path: 1728 strict cases in
+four profiles, all 36 start positions, 888 model runs including 24
+negative controls, 5184 positive checks, 2604 request intervals.
+Sentinel arithmetic exhausted for all 65536 sixteen-bit values.
+Scoped historical revalidation: inspect 924 anchored annotations,
+select 88 loadhi-family cells (80 old bitstream footprints), compile
+only those. Eight identical, 80 changed / 160 fresh guest runs pass.
+Each changed root saves 57..472 TEXT words, DATA/BSS unchanged.
+836 excluded cells retain v261 identity; no unconditional full rebind.
+Natural SUBREG field regression 16 cells / 32 model runs pass.
+Corrected producer trace observes 472 simplifications and 188 hard
+register conversions, all lowpart. Synthetic strict 48 cases accept
+all intra-word positions via codes 41/50; simplify_subreg maps them
+to same hard AC, final MOVE loses high offset. 40 guest cells / 80
+model runs confirm 16 wrong-result RTL cells (32 model outcomes).
+No natural failing C case yet established. Keep compiler repair
+priority: lower non-lowpart SUBREG before hard-register conversion;
+investigate producer reachability and destination semantics, not just
+MD reordering. No compiler modification, install or commit this turn.
+Constant logical pointer review complete in tested domain; candidate
+qualification and dependency-scoped rebind remain pending.
+86/283 historically closed semantic groups unchanged. Two audits
+byte-identical. Manifest: pdp10-testkit/manifests/PDP6-GCC-LOADHI-SUBREG-REVIEW-20261207-V264.json.
+SHA256: 51975eadc95774b120f5b8a8870303f2e272390b330223bdfd4d7168944b08d5.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC bounded loadhi access review v263
+
+Unchanged private v262 r3 compiler; v261 remains last qualified
+checkpoint. Freeze and finish every planned independent matrix cell.
+176 accepted / 16 rejected strict register/index contexts across
+four profiles, 96 valid SP-slot printer cases. 272 valid guest cells,
+544 AAP/SIMH runs (136 intentional wrong-result controls),
+7144 positive result checks, 3640 marked request intervals; all pass.
+All 200 initial guest cells retained and audited without re-execution.
+Correct trace parser for fixture marker initialization. 24 invalid
+SP+0 synthetic guest cells excluded (PLUS(SP,0) folded to register);
+replace only those with SP-1; SP-3 and nonoverlapping synthetic SP+3
+retained. 32 out-of-domain printer cases excluded. Three offline trace
+negative controls: lost/extra read and malformed marker.
+Native SP-slot path peak one temporary word, logical path peak two;
+exact target/slot read order, stack write counts, full AC and SP
+preservation except defined result, pointer and data/guard preservation
+in the tested domain. No compiler change and no full rebind.
+Constant logical pointer path and high SUBREG producer/legality
+remain open, then dependency-scoped revalidation. No additional
+semantic closure (86/283 historically qualified). 197 original groups,
+121 dynamic roots and 104 lowering roots still open.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-LOADHI-BOUNDED-REVIEW-20261207-V263.json.
+SHA256: 8de5314f9be060ad7d1711dd98cc21ae1b040237b897ad15eb313e13df93759a.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: GCC incremental qualification policy / v262 partial
+
+User-directed execution policy: complete each started test matrix,
+collect failures, batch repairs, then repeat through the last affected
+checkpoint. Do not restart the entire historical test suite after
+each compiler defect. Reuse earlier evidence after checking the relevant
+dependencies/artifact identities. Unknown dependencies remain pending.
+
+v261 remains the last qualified checkpoint (379 static witnesses and
+86 semantic groups). v262 is an unqualified private experiment.
+Unsigned dynamic HI load dispatch and logical S=1 bit-stream loop
+optimized in pdp10.c. Three candidate iterations each completed all
+48 C configurations (96 model runs each), no failures. Final r3:
+16 baseline signed/unsigned pointer test cells compared against
+retained images; 236..346 fewer initialized words, unchanged BSS and
+whole-program stack high water; AAP model ticks reduced. Native
+register path uses no extra stack words; native pointer-slot path
+uses one, logical path uses two (source-level sequence accounting).
+Strict synthetic MOVHI/MOVQI probe selects general codes 50/41 for
+high SUBREGs and emits MOVE; no natural failing C case yet found.
+Do not declare those semantic obligations closed. Need strict dynamic
+alias/access tests and producer/legality review before acceptance.
+No installation, no commit, no full rebind initiated.
+Partial private evidence: $HOME/tmp/gcc-narrow-v262.PSYAFv9x/partial-v262.json.
+SHA256: 22d42fec36e0d625a3bdf9328f643688c20895ac0843e2e7f522bd5ce7e680bb.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC narrow repair rebind v261
+
+Private v260 compiler unchanged. Rebuilt 20 archives / 263 members,
+72 G3 objects and 300 FP TUs identical. 924 natural C cells:
+912 unchanged, 12 packed-record deltas independently linked; 723921
+RTL annotations, 924 producer cells / 376 scalar observers, 8 exact
+late alternative count deltas. 5832 declarations, 24 injections /
+864 witnesses and 96 transaction configurations / 1536 intervals.
+39232 strict checks (including rejection controls), 2782 retained
+guest outcomes verified, 32 fresh volatile runs / 224 intervals.
+2254 natural/runtime/hook forms plus 8 independent index forms;
+2 MOVEI forms replace 2 retired forms, 540 exact new timing
+samples, repeat identical and 3 negative controls. 544 retained
+index samples replayed. 379/379 static witnesses and 86/283
+semantic groups current; no additional semantic closure.
+197 original groups / 199 paths, 121 dynamic and 104 lowering
+roots remain. Live DAS/KCC, broader timing and G6/G7 open.
+Two final audits identical. No compiler change, install or commit.
+Next: remaining narrow semantic obligations, MOVHI priority and
+dynamic loadhi stack/code cost.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-NARROW-REBIND-20261207-V261.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V261.json.
+SHA256: a128524325bcd4b095853590a9c7b711cf634efb98832c52a3d557de60651986.
+source_complete=false, deployment_ready=false.
+
+## 2026-12-07: PDP-6 GCC narrow conversion repair v260
+
+Three reproduced compiler defects repaired: HI->QI invalid memory
+extraction, same-mode logical precision widening, indirect HI
+byte-pointer selector loss (two combine transformations). Four old
+ICE controls / four repaired compiles; 120 final guest outcomes PASS
+on AAP/SIMH; 80 intermediate wrong-result outcomes retained.
+924 natural C cells: 912 identical, 12 changed and replayed CLEAN.
+Changed root TEXT: O0 +1, O2 -2, Os +1; DATA/BSS unchanged.
+563 generated codes / 64 profiles unchanged. Two final audits identical.
+Generic compiler changes invalidate current bindings: 379 static and
+86 reviewed semantic groups need rebind; 197 original groups / 199
+paths unreviewed, 121 dynamic and 104 lowering roots remain.
+Conservative subword MEM rule; dynamic loadhi stack/code cost open.
+No new semantic closure, install or commit. Next: v260 full bounded
+rebind, then remaining narrow semantic obligations and MOVHI priority.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-NARROW-REPAIR-20261207-V260.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-NARROW-REPAIR-FINAL-20261207-V260.json.
+SHA256: fa48be6caec9792cd0c385b646be8e76c80c53571bae16d51327ade7c6a46055.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-07: DSH resident literal pooling audit v47
 
@@ -952,6 +2524,25 @@ PS sample 14336. No new compiler defect, install or commit.
 No tape motion requirement.
 Docs: pdp10-doc/USER/DSH-SCOPE-ARENA-READER-20261207-V36.MD.
 
+## 2026-12-07: PDP-6 GCC precision repair rebind v259
+
+Full bounded rebind to unchanged private compiler v258.
+20 archives / 263 members, 72 G3 objects, 300 FP TUs,
+924 annotated outputs / 723913 annotations, 924 producer cells,
+376 scalar observers, 2262 forms, 96 transaction bindings,
+864 injection witnesses, 5832 declaration probes. 38376 strict
+replay cases, 2134 retained guest outcomes, 32 fresh volatile
+runs / 224 intervals / 16 lost-read controls. All 379 static
+witnesses and 86/283 reviewed semantic groups current.
+197 original groups / 199 paths unreviewed, 121 dynamic and
+104 lowering roots, timing, live tools and G6/G7 remain.
+Two strengthened final audits byte-identical. No compiler change,
+installation or commit. Concurrent DSH work preserved.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-PRECISION-REBIND-20261207-V259.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V259.json.
+SHA256: 5bf62ffa4e28faa1a547c7a424350f92b35b972d166c77d684e18da90ea6df7d.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-07: DSH typed AST v33 / nested SOURCE stack repair v34
 
 GCC v248 eight-word nodes share IF extra/SIMPLE flags. Six-word trial
@@ -980,6 +2571,28 @@ interactive process during normal operation (including loops/functions/
 SOURCE); separately account for one-time startup in new workers.
 V32 matched trace already supports this for the expansion workload.
 The acceptance requirements are consolidated in DSHTODO.MD.
+
+## 2026-12-07: PDP-6 GCC scalar QI precision repair v258
+
+Natural scalar size(6/7/8) load patterns 7/9 ignored precision.
+12/16 old C cells fail on both models (ID50); 16/16 new pass.
+Use count-dependent LSH/ASH and ANDI, guard 27..35, actual shift
+cost. No template growth. 576 valid / 80 invalid strict cases,
+32704 positive checks / 448 model runs (72 negative). Eight
+narrow/EA proofs reprinted identically on v258; 200 guest outcomes
+retained. All 924 old natural assemblies freshly identical.
+64 profiles / 563 generated codes; MD/table delta only 7/9.
+86/283 semantic reviews historical/current; ten current, 76 prior
+need rebind, 197 original / 199 current paths unreviewed.
+369/379 historical static witnesses pending rebind; full current
+provenance/runtime/archive/timing qualification pending. Code425
+recognizes as MOVHI in synthetic probe, natural defect unproven.
+121 dynamic / 104 lowering roots, live tools, G6/G7 open.
+Final audit twice byte-identical. Private v258 only, no install/commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-SCALAR-PRECISION-REPAIR-20261207-V258.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SCALAR-PRECISION-REPAIR-FINAL-20261207-V258.json.
+SHA256: 7c698a25790285daf384b758f88da22253c6e0b57712e107af36f45c847bb9f3.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-07: DSH chained sequential overlay bundle v32
 
@@ -1015,6 +2628,23 @@ boot packaging, install or commit. See pdp10-doc/USER/
 DSH-DYNAMIC-INTERACTIVE-20261207-V31.MD and TOOLCHAIN/
 DAS-DYNAMIC-WINDOW-20261207-V31.MD.
 
+## 2026-12-07: PDP-6 GCC Boolean/halfword semantic ledger v257
+
+30 new bounded word reviews and retained raw72 code274 XOR proof:
+2814+8 bit checks, 1096 strict printer cases, 27072 positive model
+checks / 448 runs (120 negative), 688 memory intervals (320 reads,
+368 RMW), 16 additional model runs / 1376 positive checks and
+eight extra-read controls. All original code254-307 obligations
+reviewed. 76/283 original groups closed; 207 groups / 209 paths
+open. All 379 static candidates current. Second/third audits
+byte-identical after isolated live DSH Makefile observation change.
+Compiler v252 unchanged. Timing, 121 dynamic / 104 lowering roots,
+live tools, G6/G7 open. No new defect, install or commit.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-BOOLEAN-HALFWORD-SEMANTICS-20261207-V257.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SEMANTIC-LEDGER-FINAL-20261207-V257.json.
+SHA256: 7b695f7565d6d486e603319a66c9665fed79d5609190dff9d90d834d91910e41.
+source_complete=false, deployment_ready=false.
+
 ## 2026-12-07: DSH native records v28 qualified / interactive startup v30
 
 V28 native record pack/unpack/count/copy saves 61 initial words;
@@ -1031,6 +2661,23 @@ implement the optional pinned post-BRK window (implemented in V31).
 No new compiler fault, install or commit. Docs:
 pdp10-doc/USER/DSH-NATIVE-RECORDS-20261207-V28.MD and
 pdp10-doc/USER/DSH-INTERACTIVE-SPLIT-20261207-V30.MD.
+
+## 2026-12-07: PDP-6 GCC Boolean memory semantic ledger v256
+
+28 bounded M/B word reviews closed (21 B, seven M): 112 algebraic
+bit cases, 1120 strict printer cases, 14000 positive model checks /
+336 guest runs (112 negative), 7056 RMW core intervals. 16 C
+configurations: 32 guest runs, 224 volatile intervals, 16 negative
+traces. Natural B lowering not established. 45/283 original groups
+closed, 238 groups / 240 current paths open; all 379 static witnesses
+current. Final audit after DevSpace interruption byte-identical;
+five additional negative controls. Compiler v252 unchanged.
+121 dynamic / 104 lowering roots, timing, live tools, G6/G7 open.
+No new defect, install or commit by this checkpoint.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-BOOLEAN-MEMORY-SEMANTICS-20261207-V256.MD.
+Manifest: pdp10-testkit/manifests/PDP6-GCC-SEMANTIC-LEDGER-FINAL-20261207-V256.json.
+SHA256: 6715d860cfe25e12d1789e8e0201f4f1eff315fa7bff7f7fb77cadc5d877bbb1.
+source_complete=false, deployment_ready=false.
 
 ## 2026-12-07: PDP-6 GCC indexed mask semantic ledger v255
 
@@ -1049,15 +2696,6 @@ Manifest: pdp10-testkit/manifests/PDP6-GCC-SEMANTIC-LEDGER-FINAL-20261207-V255.j
 SHA256: 2ad85175556310c4b7ecbc6d5dd2bf7044db6c799db5e31ac110cb0c4c9bf1f9.
 source_complete=false, deployment_ready=false.
 
-## 2026-12-07: DSH interactive/script overlay separation investigation queued
-
-User requested investigation of stronger interactive versus script
-separation using overlays. Added open P2 task and root TODO reference.
-Preserve the common language engine, script-required operations, pinned
-parser, minimal feature switches and no repeated media reads during
-translated execution. Compare measured memory and media costs before
-choosing a design. Planning only; no implementation or qualification.
-
 ## 2026-12-07: DSH packed lexer/AST records v27
 
 Counted SIXBIT text + type/mask flags in one header, sparse mask lanes,
@@ -1071,7 +2709,7 @@ peak 14336 both versions; max parent SP 12889, no range errors. No new
 APR saving. Native record 1040 cases and parser 493 comparisons each
 host/SIMH/AAP PASS, prior host tests PASS. Final 75/75 v27, 52/52 v26,
 first trial 33/33 DCS PASS; all CLEAN. Retain intermediate representation;
-reduce resident cost next, then typed AST. No new compiler fault,
+no accepted net resident reduction. No new compiler fault,
 full peak/physical RAM/pipeline/full-GCC/tape proof, install or commit.
 See pdp10-doc/USER/DSH-PACKED-TOKENS-20261207-V27.MD.
 
@@ -1106,7 +2744,7 @@ GCC v248 initial mono 12491, overlay 12696, standard 13887 (+165/+165/
 regressions PASS. Historical v25 compaction removed from production.
 Two pages to runtime 12K on measured workloads; full peak/physical RAM,
 stack pressure, full pipeline/full-GCC/tape acceptance open. No new
-compiler fault, install or commit. Next P1.2 compact lexer/AST payloads.
+compiler fault, install or commit.
 See pdp10-doc/USER/DSH-DIRECT-PACKED-ARGV-20261207-V26.MD.
 
 ## 2026-12-07: PDP-6 GCC complete v252 rebind / five pair witnesses v253
@@ -1141,8 +2779,8 @@ observer: initial 13312, PS 14336, peak 15360 both; parent SP 12791 ->
 fixture each PASS; AAP 216 boundary cases each PASS after original
 step-limit. Candidate 33/33 expansion + 19/19 positional DCS, matched
 19/19 each, all CLEAN. Prior host suite PASS. Retain intermediate
-candidate, no accepted total RAM gain; v24 baseline preserved. Next
-build packed argv directly during expansion/glob. No new compiler
+candidate, no accepted total RAM gain; v24 baseline preserved.
+No new compiler
 fault, install or commit. See
 pdp10-doc/USER/DSH-COMPACT-ARGV-20261207-V25.MD.
 
@@ -27914,7 +29552,7 @@ least 02200 octal image words must be eliminated.  The existing 036000
 image gate is no longer sufficient as the optimization goal.  GCC `-Oz`
 is unsupported (cc1 rejects it); baseline remains GCC `-Os`.  The
 prioritized, no-overlay measurement and shrink plan is in
-`userland/dsh/TODO.MD`.  No new code optimization is accepted in V21.
+`DSHTODO.MD`.  No new code optimization is accepted in V21.
 
 ## 2026-10-12 DSH V20 GCC-REQUIRED 32K BUILD POLICY
 
@@ -28563,7 +30201,7 @@ QUOTE/COMMENT CASES. THE INDEPENDENT REAL-DCS FOREGROUND/TTY TEST PASSES.
 SAME-BASE DXR COMPARISON: ORIGINAL IMAGE 035071 WORDS, CORRECTED 035273
 (+0202 OCTAL WORDS), BOTH WITH 014445 BSS WORDS. THE EXEC IMAGE REMAINS
 BELOW THE 036000-WORD LIMIT. BROADER RESOURCE-LIMIT FEATURE COVERAGE IS
-STILL OPEN AND IS TRACKED IN USERLAND/DSH/TODO.MD.
+STILL OPEN AND IS TRACKED IN DSHTODO.MD.
 
 ## DSH PIPELINE DISK-PI AND WAKEUP REGISTER FIX (2026-10-10)
 

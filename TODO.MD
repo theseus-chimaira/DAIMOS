@@ -20,7 +20,7 @@ combined native matrix also PASS. The v1808 change removes
 one removable MRES instruction; no fixed KCORE growth.
 K05/K06 implementation closed v1916/v1922; K07/K08 closed v1947
 after complete physical PI6/foreign refusal/recovery/WAIT replay.
-K09 production acceptance remains separate work.
+K09 functional acceptance closed v1959; release enablement remains separate.
 Clean unattached superseded refs were safely retired in v1809;
 only worktree-attached topic refs remain.
 Preserve existing dirty worktrees and default-OFF feature
@@ -30,7 +30,7 @@ and `design/kcore-k05-restore-reply-v1808.md`.
 
 # DAIMOS TODO - current open work (v1675r2)
 
-Updated: 2026-11-22 (v1809 ancestry). This is the consolidated
+Updated: 2026-12-07. This is the consolidated
 open-only backlog for DAIMOS mainline, including default-OFF
 PDP-6 PURE source history.
 Tasks are grouped by remaining acceptance condition, not by
@@ -71,11 +71,8 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 - [ ] **v1814 source-linked CAT/MAKE guest acceptance:** focused host
   CAT S6REC and native MAKE KCC/DAS frame tests pass; CAT and MAKE DXRs
-  link. The fresh 256K MAKE guest image was blocked by DSH TEXT
-  `036133` exceeding its `036000` limit. Reproduce and minimize the
-  actual DSH image or identify a source/compiler/folding regression;
-  do not raise the limit or claim physical runtime acceptance without
-  evidence. Retest native MAKE option/goal semantics and long CAT
+  link. The DSH image-size dependency is tracked in DSHTODO.MD (P0).
+  Retest native MAKE option/goal semantics and long CAT
   record behavior on a source-matched boot. See
   `design/cat-make-dirty-consolidation-v1814.md`.
 
@@ -102,12 +99,6 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   Execute actual guest-native selective-archive/missing-symbol and
   RH18/LH18 tests before claiming native runtime acceptance. See
   `design/toolchain-extern-expiry-v1812.md`.
-- [ ] **Permanent FILE and MM provider failures:** diagnose
-  missing/type/owner MM extents and permanently refused VFS/FILE,
-  PIPE/FIFO, display and process-teardown resources. Preserve exact
-  owners and readable diagnostics; provide safe bounded retry and
-  administrative recovery without forced release. Extend whole-system
-  fault injection to actual scheduler/EXIT/EXEC failure cases.
 - [ ] **Real `?RT` failures:** retain failing image, original media,
   full SIMH transcript and root/INIT handoff; reproduce and identify
   the fault rather than using a clean rebuild as a purported fix.
@@ -116,23 +107,6 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 ## P1. KCORE P1-E: swapless PURE RAW (release-blocking)
 
-- [ ] **PI6 reclaim/restore fault pressure:** test actual multi-process
-  RAW prefix reclamation and restoration with independently triggered
-  MM/pin/allocator, backing and real PI6 interruption conditions.
-  Preserve exact PROCESS/PACKED owner, TRANSITION, READY_ONCE and
-  source/backing lifetime on failure and retry; validate scheduler
-  progress, WAIT/EXIT and final conservation. Respect slot-0 FULL
-  serialization; do not fabricate impossible concurrent user dispatch.
-- [ ] **Uncertain MM failure policy:** fully exercise persistent
-  pin/free/rebase errors, restore cancellation and terminal/reaper
-  disposition under live RAW pressure. Fail closed if an owner cannot
-  be proved singly owned and unpinned; do not publish an ambiguous APR
-  or silently free the sole retained suffix.
-- [ ] **Executable source lifetime under pressure:** extend the real
-  physical RO/mount/provider failure and return tests to nine-child
-  RAW reclamation and bounded FULL fallback, including immutability,
-  source loss/replacement and owner-safe unmount refusal. Retain the
-  accepted v1643/v1650 failure and PI6 scheduling contracts.
 - [ ] **Alternate-root boot matrix:** source-build and physically test
   ROOT=auto for TSFS without AUXSTORE, positive DSK/DRM BACKSTORE,
   selected disk/drum roots, and missing or disappearing controllers.
@@ -145,94 +119,17 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   MRES cost. Compare feature OFF versus RAW with installed/transient
   KCORE+KINIT+MRES accounting and actual APR placement; no assumption
   of 32K full boot success.
-- [ ] **PDP-6 production PURE acceptance:**
-  v1809 integrated the source history into main and passed the native
-  matrix plus default-OFF build; K05 implementation closed v1916.
-  K06 closed v1922; K07/K08 closed v1947 after genuine physical
-  loss, distinct foreign refusal, same-medium recovery, READY_ONCE
-  and five exact WAITs with complete MM conservation. K09 production
-  safety/physical gates remain open, including
-  organic allocator fragmentation/descriptor
-  exhaustion and wider PI6 cases. PURE must remain OFF by default. Every named
-  DAIMOS and testkit topic tip is now reachable from local main.
-  v1809 retired 95 clean unattached local and 94 remote merged
-  topic refs. The remaining checked-out integration and dirty
-  worktrees retain their branch refs and ignored/untracked files;
-  do not remove them without separate preservation review.
-  Historical procedure: `design/daimos-branch-consolidation-v1677.md`;
-  current manifest: `design/daimos-branch-consolidation-v1809.md`.
-- [x] **Basic KA10 compatibility (mandatory K17 for 0.9, CLOSED v1974):** native
-  64K single-segment KA10 boot and ordinary PDP-6-equivalent operation.
-  Common low core and decoder at 062 verified; PDP-6 reuses 060/061.
-  v1964 native KA10 build reaches INIT, with byte-identical PDP-6
-  user binaries and Type270 controller/driver recovery tests passed.
-  Retain paper-tape bootstrap, existing essential drivers, TSFS DECtape
-  root and unmodified PDP-6 user binaries. v1965 additionally requires
-  Type 270/D6FS disk-root boot via paper-tape Stage1 and native
-  RM10-backed AUXSTORE/BACKSTORE and ordinary swap. v1967 requires
-  four root/drum profiles: TSFS and D6FS, both with and without RM10.
-  Both no-drum profiles reach INIT; RM10 integration and interactive
-  qualification remain open. RC10 final-word DMA defect corrected.
-  v1968 allocates the generic KA10 DF10 pair at 150/151, verifies
-  both no-drum boots and native DMA isolation, and audits all other
-  available KA10 devices; only RM10 is required for 0.9.
-  v1969 expands the workspace to two pairs at 150/151 and 152/153,
-  four words total. Both pass separate native DMA isolation tests.
-  Use the existing KA10 RC10/RM10 emulator (FHA) with a new minimal
-  removable native driver. Type 167/236 remains PDP-6-only; emulator
-  changes are restricted to demonstrated defect fixes. Direct
-  non-paper-tape read-in and drum-root boot remain deferred. Verify
-  native APR/protection,
-  PI/trap, context, shell and normal process/syscall behavior, plus PDP-6
-  regressions. Keep optional unqualified features OFF. Full KA10 support
-  is post-0.9 (P7); see kcore-todo.md for the precise acceptance boundary.
-  Schedule after K09 and before optional K10-K16 mode3.
-  v1974 all four usable root/terminal profiles, actual native
-  Type270 and both RM10 swap workloads, representative media
-  loss, active DCS/PI2, process/preemption/protection/fault
-  cleanup and matched PDP6 regressions PASS. K17 scoped 0.9
-  functional CLOSED; no physical hardware or full architecture
-  claim. See PROJECT-STATE.MD and pdp10-doc KERNEL/KA10-V1974.MD.
+- [ ] **PDP-6 production PURE enablement:** K05-K09 functional
+  contracts are closed (v1916-v1959). Keep RAW PURE OFF by default
+  until the remaining profile, net RAM and release gates pass.
+  Preserve exact ownership, source lifetime, bounded FULL fallback,
+  PI6/READY_ONCE and final WAIT/EXIT conservation. Do not reopen
+  the accepted functional matrices without a demonstrated defect
+  or a new source/profile acceptance requirement.
+
 
 ## P2. KCORE P1-E: optional compressed mutable RAM (mode3)
 
-- [x] **Executable opt-in policy:** finalize unused, backwards-compatible
-  DXR admission/header representation for COMPRESSIBLE_MUTABLE, keeping
-  COMPRESSED executable payload and BSS bits distinct; prove fork/EXEC
-  replacement, legacy/invalid headers and privileged admission.
-  v1976 current ABI accepted: TX2 high bit, root-approved file,
-  RUN/EXEC/detach/boot transfer; no existing FORK. +29 KCORE words,
-  zero BSS/slot growth. No mode3 activation. Future FORK inherits only
-  eligibility. See PROJECT-STATE.MD and design/kcore-k10-v1976.md.
-- [x] **Source-linked bounded overlap codec:** complete read-only
-  preflight, 35/36/37-word and sparse/dense tests, exact encoded size,
-  RAW fallback, partial overlap and forward/backward encoding/decoding.
-  Reject nonshrinking outputs. Do not rely on a disjoint codec test as
-  proof of in-place safety.
-  v1977 bounded directory codec leaf accepted (2760 cases each native
-  PDP6/KA10, four executed unsafe mutants, hard write-fault injection).
-  395 staged TEXT words, zero DATA/BSS; no installed mode3 change.
-  Ownership/restore integration remains K12-K16, not claimed here.
-- [x] **Temporary memory ownership:** v1978 staged prefix-only lease
-  accepted, with exact PROCESS/u-area witness, dirty escrow and RAW
-  cancel. Native PDP6/KA10 each72 calls plus allocator reuse and six
-  executed mutants PASS. +414 staged TEXT, 0 DATA/BSS, four temporary
-  caller-stack identity words. No new allocation/descriptor; no fit
-  selects RAW. Any later alternate bounded pinned scratch or exclusive
-  VFS workspace lease requires a separate proof. K13-K16 still own
-  live publication, restore, interrupt latency and deferred recovery.
-- [x] **Atomic mode3 DROP publication (staged):** v1979 directory
-  candidate exact comparison; single original descriptor shrinks,
-  changes type and consumes pin atomically under PI exclusion. Reclaim
-  source selects staged path; exact owner witness, RAW cancel or dirty
-  quarantine. Native PDP6/KA10 each47 calls, six unsafe mutants PASS.
-  Combined incremental staged TEXT1135, zero DATA/BSS. No installed
-  mode3 link; live lifecycle, restore and recovery still open.
-- [x] **Mode3 FULL restoration (staged):** v1980 bounded immutable
-  DXR loader, disjoint aligned pinned APR, directory decode/compare,
-  atomic MM finish, exact original-owner publication and rollback.
-  PDP6/KA10 each52 calls and six unsafe mutants PASS; +872 staged
-  TEXT, zero DATA/BSS. No installed restore dispatch yet.
 - [ ] **Mode3 process lifecycle and terminal path:** integrate actual
   wake/retry/EXIT/WAIT/finalizer, raw/bitmap terminal detach and VM
   destroy. Preserve exact pin/owner identity on every error path.
@@ -258,38 +155,6 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   terminal of three stopped mode3 owners and restored EXEC accepted;
   physical PREVM retry/fault matrix remains open. Keep permanent
   default refusal until safe.
-- [x] **Mode3 placement and matched 64K aligned capacity:** v1984
-  directory8 vs RAW9 despite31078 free. v1985 lower 0200-aligned
-  placement inside original atomic DROP, no extra descriptor or
-  published-owner move; native/source-build PASS. Matched actual
-  directory12 (fixture ceiling) vs9 RAW and8 old placement; relocated
-  FULL/finish, all12 checked WAITs, final MM/HALT PASS. Net11186.
-  Broader physical/dirty recovery acceptance remains in K15/K16.
-- [x] **Healthy 64K mode3 EXEC and nonresident terminal:** v1987
-  twelve children, three251-word stopped bitmaps destroyed without
-  restore, all10 TERM waits. Restored slot3 actual marked-to-unmarked
-  EXEC4096->2048, same slot/u-area, no reservation; exact all12 waits,
-  final MM/HALT, unchanged root tapes. Eleven negative traces reject.
-- [x] **64K mode3 known-pin terminal PREVM retry:** v1988 real
-  external pin on stopped bitmap slot4, original idle retry/backoff
-  16->32->64, exact original span/status and bytes, release pin,
-  all12 EXIT waits, final MM/HALT. Eleven negative traces reject.
-  Full original native finalizer21 calls/CPU/compiler, eight mutants.
-  K16 uncertain FULL/DROP ownership recovery remains open.
-- [x] **Staged exact directory FULL escrow/rollback:** v1989 exact
-  encoded length and original target/BRK retained without new process
-  words; explicit slot0 known-pin rollback, no HOLD recovery.
-  Host16,777,216 round trips; native82 FULL/80 recovery per CPU/compiler,
-  nine mutants reject. Optional TEXT +377/+458, OFF byte-identical.
-- [x] **Directory idle recovery and linked package:** v1990
-  authorized phases only, HOLD excluded, original shared backoff,
-  native actual deadline/armer/reaper and service. Eight mutants
-  reject per compiler, mixed RAW/directory; linked package both
-  compilers reproducible, no fixed KCORE/per-slot growth.
-- [x] **Physical FULL known-pin PAIR fault:** v1991 actual 64K
-  bootable v1990 package, three scoped leaf refusals, original
-  retry clock/backoff, exact rollback/normal FULL/EXEC, matched12
-  children and final MM/HALT. Eleven trace controls reject.
 - [ ] **Remaining directory recovery:** FREE/SOURCE physical
   fault coverage, dirty DROP and irrecoverable source-loss/
   corruption policy. Native known-pin rollback already accepted.
@@ -373,14 +238,16 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 ## P5. Toolchain, build and userland (0.9)
 
+All DSH-specific tasks are maintained in [DSHTODO.MD](DSHTODO.MD).
+
 - [ ] **Finish native KCC self-hosting:** once P0 compiler bugs are
   fixed, run native MAKE ALL/INSTALL, measure KPARSE/phase RAM and
   time, rebuild kernel and one controlled userland component using
   native CPP/KCC/libc/CRT0/libsys, then test full native rebuilding.
   The archived v1413 proposal for staging DAS/MAKE C-SIX sources and
   native MAKEFILEs was never guest-accepted; re-evaluate that source
-  before reusing it. Do not lift DSH_IMAGE_LIMIT from 036000 to
-  037000 merely to enable the staging phase. See v1823 in state.
+  before reusing it. Honor the DSH image-limit gate in DSHTODO.MD.
+  See v1823 in state.
 - [ ] **Native MAKE large-graph correctness:** test graph limits above
   768 dependency/384 recipe links, sorted-index cost, actual KCC
   graph invalidation, suffix rule ordering, and the exact required
@@ -395,11 +262,6 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   disk-testkit groups and complete an end-to-end clean matrix after
   toolchain fixes; previously passed individual groups are not new
   implementation tasks.
-- [ ] **DSH:** finish its dedicated test coverage and documentation,
-  frozen language/case/globbing, scripts/functions, external pipelines,
-  job-control TTY, bounded interactive editor, optional SIXMD
-  completion and acceptance. Detailed task authority:
-  `DSHTODO.MD` and `pdp10-doc/USER/DSH_DESIGN.MD`.
 - [ ] **Core userspace commands:** complete the genuinely missing
   required ECHO/BASENAME/DIRNAME/TRUE/FALSE/EXPR/CAT/CP/CMP/GREP/
   HEAD/WC/TEE/STRINGS/LS/FIND/STAT/MKDIR/RM/MV/PWD/CHMOD/XARGS/
@@ -409,24 +271,13 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   clock/media diagnostics and other native admin utilities without
   reviving obsolete DAIMOSv1 SYSCTL/DEVIO interfaces.
 - [ ] **Native ED/EX/VI (Elvis reference):** EDCORE shared line editor
-  and discardable history implemented; standard GCC v27 initial VM
-  14132 words; matched tape-profile D6FS diagnostic peak 14336,
-  strict 16K runtime gate still unproved. Complete bounded
-  line editor and history acceptance, then ED/EX and disk-backed text
+  and discardable history implemented. DSH-specific editor/history
+  acceptance and RAM limits are in DSHTODO.MD (P3/P1). Complete shared
+  EDCORE acceptance, then ED/EX and disk-backed text
   management before fullscreen VI. Include spelling, folding and optional
   syntax highlighting via abstract attributes. Target serial, Type 340/342,
-  III and Knight TV; no Tektronix or URL features. See DSH TODO and
+  III and Knight TV; no Tektronix or URL features. See DSHTODO.MD and
   pdp10-doc/USER/EDCORE-HISTORY-20261206-V5.MD.
-- [ ] **DSH DTFS/TSFS profile:** GCC, 12K then 8K, all programming
-  semantics and fixed limits preserved. Minimal switches off; shared
-  DSHINIT/DSHPARSE overlay pair implemented experimentally with pinned
-  parser, v9 function regression fixed. Investigate separate interactive
-  and script overlay lifetimes without repeated tape reads.
-  Reduce resident executor and
-  payloads; investigate pipeline root-I/O and full-GCC boot blockers;
-  complete current language/job-control, peak RAM and simulated tape
-  movement acceptance, integrate matched pair in boot packaging.
-  See DSHTODO.MD and pdp10-doc/USER/DSH-TAPE-PROFILE-20261206-V7.MD.
 - [ ] **Host image-tool regressions:** add target-source-format and
   roundtrip tests for MKDT, MKSTREAM and WORDS2PT; keep current
   production grouped-codec Stage-1/DXR/TSFS format fully matched.
@@ -447,9 +298,9 @@ XIP are production-integrated; do not reopen their obsolete proposals.
   physical faults/root profiles are accepted.
 - [ ] **Strict full 32K boot (deferred):** aim for fixed KCORE below
   octal 020000, preserve 8K boundary probe, measure total process/
-  DSH/LOGIN footprint and CTY-only build. Full 32K DSH/commands
-  are a separate size and userspace optimization goal, NOT a KCORE
-  0.9 feature acceptance blocker; kernel-only 32K tests remain mandatory.
+  LOGIN footprint and CTY-only build. Full 32K userspace is a separate
+  size goal, NOT a KCORE 0.9 feature acceptance blocker; the DSH-specific
+  part is tracked in DSHTODO.MD. Kernel-only 32K tests remain mandatory.
 - [ ] **LIBC assembly candidates (deferred):** profile bounded-RAM
   `qsort` and only then `strcpy`, `strncpy`, `strcat`, `strncat`,
   `strchr`, `strrchr`, with native timing, size, stack and semantic
@@ -506,7 +357,7 @@ XIP are production-integrated; do not reopen their obsolete proposals.
 
 - `PROJECT-STATE.MD` and `KCORE.MD` retain accepted chronological
   evidence; `SIZEOPT.MD` holds the deferred RAM optimization details.
-- `DSHTODO.MD` owns the DSH-specific functional checklist;
+- `DSHTODO.MD` owns all DSH-specific functional, RAM, profile and release tasks;
   `pdp10-doc` owns completed architecture descriptions, not handoffs.
 - Keep unresolved tasks here, in their proper section; do not append a
   new dated history entry for each completed test. Delete a completed

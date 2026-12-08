@@ -22,38 +22,9 @@
    detected errors. Add simulated power cuts at allocation, data, map and
    FCB transitions. This restores the documented V2 ordering but does **not**
    make appends fully crash-atomic (including writes inside existing blocks).
-2. **Crash-atomic HISTFILE records**: requires an independently recoverable
-   per-record commit protocol, not just moving an FCB write. Do not add a
-   journal or checksum to frozen V2 without an explicit version transition.
-
-## Candidate V3 bounded transaction contract (not yet accepted or coded)
-
-- Version-gated feature: older V2 readers must reject transactional media,
-  not interpret new metadata as ordinary file contents.
-- Support records of at most 31 words and no more than one file per operation.
-  All writers acquire the existing serialized filesystem provider entry.
-- Keep the old committed file extent/size reachable until a new snapshot is
-  fully initialized. Allocate shadow blocks for every modified data block;
-  never overwrite the old committed partial tail block in place.
-- Persist new data, map ownership, and a self-validating descriptor referencing
-  the new root/FCB state. The active commit selector needs a defined whole-
-  block durable-write guarantee and redundant generations; do not assume a
-  lone 36-bit word store is power-loss atomic.
-- On mount, select a fully verified committed generation; report and reclaim
-  unreachable staging allocations offline. A failed commit may be
-  *uncommitted* or *outcome unknown*; DSH must not automatically retry an
-  ambiguous write or it may duplicate a command.
-- Prove correctness under failure after each backing write, after each cache
-  invalidation, and during publication, including multiwriter reboot recovery.
-
-## Size/complexity gate
-
-Before implementation, measure kernel resident words, request dispatch
-cost, disk metadata and recovery complexity. A whole-file COW design can
-consume extra extent entries; seven inline extents may make it infeasible.
-Avoid a general-purpose journal added solely for DSH unless the cost is
-justified. Keep code and tests separate: DAIMOS runtime, daimos-testkit
-fault injection, and completed design documentation in pdp10-doc.
+The HISTFILE-specific transaction proposal and its acceptance gates are
+consolidated in DSHTODO.MD. The generic D6FS ordered-growth repair above
+is a separate filesystem task.
 
 **Status:** design investigation complete; no protocol selected, no crash-
 atomicity claim, no disk format or kernel mutation in this change.

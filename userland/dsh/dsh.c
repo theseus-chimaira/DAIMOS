@@ -15,8 +15,10 @@ dsh_read_line(struct u_text_reader *reader)
 {
         int n;
 
-        n = u_text_getpacked(reader, dsh_input_line.words,
-            DSH_LINE_MAX_WORDS);
+        /* NULL selects shared stdin: no unread records are borrowed. */
+        n = reader ? u_text_getpacked(reader, dsh_input_line.words,
+            DSH_LINE_MAX_WORDS) : u_text_getpacked_fd(0,
+            dsh_input_line.words, DSH_LINE_MAX_WORDS);
         if (n < 0)
                 return n;
         dsh_input_line.len = (unsigned int)n;
@@ -26,21 +28,17 @@ dsh_read_line(struct u_text_reader *reader)
 static int
 dsh_run_loop(struct dsh_state *st, int interactive, struct dsh_script *script)
 {
-        struct u_text_reader reader;
         unsigned int need_more;
         int rc;
         int status;
 
-        reader.fd = -1;
-        if (!interactive && u_text_open_fd(&reader, 0) != 0)
-                return DSH_ERROR;
         dsh_script_init(script);
         need_more = 0U;
         while (!st->exit_requested) {
                 if (interactive)
                         dsh_put_prompt(st, need_more);
                 rc = interactive ? dsh_getline_tty(st) :
-                    dsh_read_line(&reader);
+                    dsh_read_line(0);
                 if (rc < 0)
                         break;
                 if (rc > 0) {
@@ -68,7 +66,7 @@ dsh_run_loop(struct dsh_state *st, int interactive, struct dsh_script *script)
         }
         dsh_script_init(script);
         if (!interactive)
-                u_text_close(&reader);
+                (void)dsys_close(0);
         return st->exit_requested ? (int)st->exit_status : (int)st->status;
 }
 

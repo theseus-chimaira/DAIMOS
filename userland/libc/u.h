@@ -54,6 +54,11 @@ int u_s6_find(const kword_t *src, unsigned int len,
  */
 int u_s6_uint(const kword_t *src, unsigned int len,
     unsigned int first, unsigned int radix, unsigned int max);
+/* Format a full unsigned 36-bit value as a counted decimal SIXBIT
+ * record, including zero. Caller supplies three words; all are written.
+ * No sign, leading zeroes, or static scratch storage.
+ */
+void u_uint_s6(kword_t *dst, kword_t value);
 int u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent);
 

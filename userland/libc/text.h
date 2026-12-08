@@ -24,6 +24,9 @@ int u_text_copy_line(struct u_text_reader *r, int out_fd);
 /* Read packed payload without the counted-record header. Returns the
  * character count, U_TEXT_EOF or U_TEXT_ERROR. Zero-pads unused words. */
 int u_text_getpacked(struct u_text_reader *r, kword_t *buf, unsigned int words);
+/* Shared word stream: consume exactly one record, with no read-ahead.
+ * Does not close, seek or otherwise own the descriptor. */
+int u_text_getpacked_fd(int fd, kword_t *buf, unsigned int words);
 int u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words);
 void u_text_close(struct u_text_reader *r);
 

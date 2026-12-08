@@ -16,7 +16,8 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 	-I$(LIBC_ROOT)/../../system/kernel/storage \
 	-I$(PDP10_PREFIX)/include
 
-ASM_SRCS = memcpy.s memmove.s memset-v1.s memcmp-v2.s strlen-v1.s strcmp-v1.s strncmp-v1.s syscall.s sprintf-v33.s dformat-f0-v33.s s6_join-v1.s s6_slice-v1.s s6_find-v1.s s6_uint-v1.s \
+ASM_SRCS = memcpy.s memmove.s memset-v1.s memcmp-v2.s strlen-v1.s strcmp-v1.s strncmp-v1.s syscall.s sprintf-v33.s dformat-f0-v33.s s6_join-v1.s s6_slice-v1.s s6_find-v1.s s6_uint-v1.s uint-s6-v1.s \
+	puts-v1.s put-s6-v1.s put-octal-v1.s put-uint-v1.s \
 	strcpy-v2.s strncpy-v2.s strcat-v2.s strncat-v2.s strchr-v1.s strrchr-v1.s strcspn-v1.s strtok-v1.s
 C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c
 ASM_OBJS = $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
@@ -24,7 +25,8 @@ ASM_OBJS = $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/strlen-v1.dobj $(BUILD)/strcmp-v1.dobj \
 	$(BUILD)/strncmp-v1.dobj $(BUILD)/syscall.dobj \
 	$(BUILD)/sprintf-v33.dobj $(BUILD)/dformat-f0-v33.dobj \
-	$(BUILD)/s6_join-v1.dobj $(BUILD)/s6_slice-v1.dobj $(BUILD)/s6_find-v1.dobj $(BUILD)/s6_uint-v1.dobj \
+	$(BUILD)/s6_join-v1.dobj $(BUILD)/s6_slice-v1.dobj $(BUILD)/s6_find-v1.dobj $(BUILD)/s6_uint-v1.dobj $(BUILD)/uint-s6-v1.dobj \
+	$(BUILD)/puts-v1.dobj $(BUILD)/put-s6-v1.dobj $(BUILD)/put-octal-v1.dobj $(BUILD)/put-uint-v1.dobj \
 	$(BUILD)/strcpy-v2.dobj $(BUILD)/strncpy-v2.dobj $(BUILD)/strcat-v2.dobj $(BUILD)/strncat-v2.dobj \
 	$(BUILD)/strchr-v1.dobj $(BUILD)/strrchr-v1.dobj $(BUILD)/strcspn-v1.dobj $(BUILD)/strtok-v1.dobj
 C_OBJS = $(BUILD)/stdlib.dobj \
@@ -52,7 +54,8 @@ $(ASM_OBJS):
 $(C_OBJS):
 	@mkdir -p "$(BUILD)"
 	@src="$@"; src=$${src##*/}; src=$${src%.dobj}; \
-		"$(CC)" $(CFLAGS) $(CPPFLAGS) -S "$$src.c" -o "$(BUILD)/$$src.s"
+		case "$$src" in u) extra=-DU_LIBC_NATIVE_OUTPUT;; *) extra=;; esac; \
+		"$(CC)" $(CFLAGS) $(CPPFLAGS) $$extra -S "$$src.c" -o "$(BUILD)/$$src.s"
 	@src="$@"; src=$${src%.dobj}.s; \
 		"$(DAS)" $(DASFLAGS) -C -O "$@" "$$src"
 
@@ -70,6 +73,11 @@ $(BUILD)/s6_join-v1.dobj: s6_join-v1.s
 $(BUILD)/s6_slice-v1.dobj: s6_slice-v1.s
 $(BUILD)/s6_find-v1.dobj: s6_find-v1.s
 $(BUILD)/s6_uint-v1.dobj: s6_uint-v1.s
+$(BUILD)/uint-s6-v1.dobj: uint-s6-v1.s
+$(BUILD)/puts-v1.dobj: puts-v1.s
+$(BUILD)/put-s6-v1.dobj: put-s6-v1.s
+$(BUILD)/put-octal-v1.dobj: put-octal-v1.s
+$(BUILD)/put-uint-v1.dobj: put-uint-v1.s
 $(BUILD)/stdlib.dobj: stdlib.c
 $(BUILD)/strcpy-v2.dobj: strcpy-v2.s
 $(BUILD)/strncpy-v2.dobj: strncpy-v2.s
@@ -82,7 +90,7 @@ $(BUILD)/strtok-v1.dobj: strtok-v1.s
 $(BUILD)/printf.dobj: printf.c
 $(BUILD)/stat_time.dobj: stat_time.c
 $(BUILD)/process_ctype.dobj: process_ctype.c
-$(BUILD)/u.dobj: u.c
+$(BUILD)/u.dobj: u.c u.h Makefile
 
 $(LIBC): $(OBJS)
 	"$(DARC)" -o "$@" $(OBJS)

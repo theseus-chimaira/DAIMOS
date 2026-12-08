@@ -211,9 +211,9 @@ dsh_define_function(struct dsh_state *st, const struct dsh_node *nodes,
 
 static int
 dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
-    unsigned int argc, kword_t **argv, const struct dsh_s6 *name)
+    unsigned int argc, kword_t **argv)
 {
-        const struct dsh_s6 *saved_args, *saved_arg0;
+        const struct dsh_s6 *saved_args;
         kword_t **saved_counted;
         unsigned int saved_argc;
         int status;
@@ -223,10 +223,9 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
         saved_argc = st->argc;
         saved_args = st->args;
         saved_counted = st->counted_args;
-        saved_arg0 = st->arg0;
         /* The caller owns argv until evaluation returns. SHIFT changes
-         * only this view, never the outer argument records. */
-        st->arg0 = name;
+         * only this view, never the outer argument records. $0 retains
+         * the shell or script identity across function calls. */
         st->args = 0;
         st->counted_args = argv + 1U;
         st->argc = argc - 1U;
@@ -241,7 +240,6 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
         --st->call_depth;
         st->args = saved_args;
         st->counted_args = saved_counted;
-        st->arg0 = saved_arg0;
         st->argc = saved_argc;
         return status;
 }
@@ -530,20 +528,27 @@ dsh_builtin(struct dsh_state *st, unsigned int argc, struct dsh_s6 *argv,
 
                 if (argc != 2U)
                         return 2;
-                dsh_s6_clear(&value);
-                for (;;) {
-                        ch = dsys_readchar(0);
-                        if (ch == -2)
-                                continue;
-                        if (ch < 0)
+                if (dsys_isatty(0) < 0) {
+                        ch = u_text_getpacked_fd(0, value.words,
+                            DSH_S6_MAX_WORDS);
+                        if (ch < 0 || ch > (int)DSH_S6_MAX_CHARS)
                                 return 1;
-                        if (ch == '\r' || ch == '\n')
-                                break;
-                        if (ch >= 'a' && ch <= 'z')
-                                ch -= 'a' - 'A';
-                        if (ch >= 040 && ch <= 0137 &&
-                            dsh_s6_append(&value, ch) != 0)
-                                return 1;
+                        value.len = (unsigned int)ch;
+                } else {
+                        /* Preserve the character-oriented terminal path. */
+                        dsh_s6_clear(&value);
+                        for (;;) {
+                                ch = dsys_readchar(0);
+                                if (ch < 0)
+                                        return 1;
+                                if (ch == '\r' || ch == '\n')
+                                        break;
+                                if (ch >= 'a' && ch <= 'z')
+                                        ch -= 'a' - 'A';
+                                if (ch >= 040 && ch <= 0137 &&
+                                    dsh_s6_append(&value, ch) != 0)
+                                        return 1;
+                        }
                 }
                 return dsh_var_set(st, &argv[1], &value, 0) != 0;
         }
@@ -1614,19 +1619,22 @@ dsh_exec_simple_expanded(struct dsh_state *st, const struct dsh_node *n,
                 return launch_only ? 126 : 0;
         if (dsh_s6_from_counted(&name, argv[0]) != 0)
                 return DSH_ERROR;
-        fn = dsh_find_function(&name);
-        if (fn != 0) {
-                if (launch_only)
-                        return 126;
-                return dsh_exec_function(st, fn, argc, argv, &name);
-        }
-        if (argc == 1U && (eq = dsh_find_equal(&name)) > 0) {
-                return dsh_exec_assignment(st, &name, (unsigned int)eq,
-                    launch_only);
+        /* Builtins cannot be shadowed by a function. Assignments are
+         * language operations, not external command lookup. */
+        builtin = dsh_builtin_id(&name);
+        if (builtin == DSH_BI_NONE) {
+                fn = dsh_find_function(&name);
+                if (fn != 0) {
+                        if (launch_only)
+                                return 126;
+                        return dsh_exec_function(st, fn, argc, argv);
+                }
+                if (argc == 1U && (eq = dsh_find_equal(&name)) > 0)
+                        return dsh_exec_assignment(st, &name,
+                            (unsigned int)eq, launch_only);
         }
         if (dsh_open_node_fds(n, basein, baseout, &infd, &outfd) != 0)
                 return 1;
-        builtin = dsh_builtin_id(&name);
         if (launch_only) {
                 if (builtin != DSH_BI_NONE)
                         rc = 126;
