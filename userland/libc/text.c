@@ -180,17 +180,6 @@ u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
         return n;
 }
 
-void
-u_text_close(struct u_text_reader *r)
-{
-        if (r != 0 && r->fd >= 0) {
-                (void)dsys_close(r->fd);
-                r->fd = -1;
-                r->pos = 0U;
-                r->used = 0U;
-        }
-}
-
 #ifndef U_LIBC_PACKED_ONLY
 static int
 u_text_space(char ch)

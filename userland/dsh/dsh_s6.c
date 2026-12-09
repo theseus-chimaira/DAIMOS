@@ -44,12 +44,6 @@ dsh_keyword(int type, unsigned int len, kword_t first)
 }
 
 unsigned int
-dsh_tok_kw(const struct dsh_token *t)
-{
-        return t == 0 ? 0U : dsh_keyword(t->type, t->text.len, t->text.words[0]);
-}
-
-unsigned int
 dsh_record_kw(const kword_t *t)
 {
         unsigned int len;
@@ -412,3 +406,66 @@ dsh_mask_test(const struct dsh_mask *m, unsigned int pos)
 }
 
 #endif
+
+/* Both fixed strings and packed alias records expose raw SIXBIT words.
+ * Callers bound the range to the source length; destination is disjoint. */
+int
+dsh_copy_range_v200(struct dsh_s6 *dst, const kword_t *words,
+    unsigned int first, unsigned int last)
+{
+        if (first>last || last-first>DSH_S6_MAX_CHARS)
+                return -1;
+        dsh_s6_clear(dst);
+        dst->len=last-first;
+        u_s6_slice(dst->words,words,first,dst->len);
+        return 0;
+}
+
+int
+dsh_find_equal_v232(const kword_t *words,unsigned int len)
+{
+        return u_s6_find(words,len,0U,'='-040);
+}
+
+/* Both sides are bounded independently; callers bound the raw
+ * source and select the first equals sign before calling. */
+int
+dsh_split_assignment_v232(const kword_t *words,unsigned int len,
+    unsigned int eq,struct dsh_s6 *name,struct dsh_s6 *value)
+{
+        if(eq>=len) return -1;
+        if(dsh_copy_range_v200(name,words,0U,eq) ||
+            dsh_copy_range_v200(value,words,eq+1U,len)) return -1;
+        return 0;
+}
+
+
+/* One counted SIXBIT record of six-bit class values. Reuse
+ * the existing native record accessor; EOF is not a class. */
+int
+dsh_charclass_v234(int ch)
+{
+        static const kword_t classes[]={64UL,
+            0000400000000UL,
+            0030010110000UL,
+            0000000004040UL,
+            0404040404040UL,
+            0404000020500UL,
+            0060000202020UL,
+            0202020202020UL,
+            0202020202020UL,
+            0202020202020UL,
+            0202020202000UL,
+            0000000200000UL};
+        if(ch<32 || ch>95) return 0;
+        return dsh_record_get(classes,(unsigned int)(ch-32))-32;
+}
+
+/* Best-effort terminal diagnostics: preserve the old write ordering
+ * and always attempt CRLF, including after a failed text write. */
+void
+dsh_diag_line_v235(const char *s)
+{
+        (void)u_puts(2,s);
+        (void)u_crlf(2);
+}

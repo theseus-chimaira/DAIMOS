@@ -14,8 +14,8 @@ struct dsh_heap_block {
 };
 static struct dsh_heap_block *dsh_heap_free_list;
 
-static kword_t *
-dsh_heap_get(unsigned int words, int optional)
+kword_t *
+dsh_heap_alloc(unsigned int words)
 {
         struct dsh_heap_block **link;
         struct dsh_heap_block *block;
@@ -28,7 +28,6 @@ dsh_heap_get(unsigned int words, int optional)
         if (words == 0U || words > 0777777U - 2U)
                 return 0;
         need = words + 1U;
-retry:
         link = &dsh_heap_free_list;
         while ((block = *link) != 0) {
                 if (block->words >= need) {
@@ -50,36 +49,11 @@ retry:
         at = dsys_brk(0UL);
         if (at == (kword_t)-1L || need > 0777777 - (int)at)
                 return 0;
-        /* Never ask the kernel for new physical pages for optional data.
-         * A true BRK NOMEM can terminate the requester. Mandatory data
-         * gets one chance to reclaim the cache before crossing a page.
-         */
-        if (need > (int)((0UL - at) & 01777UL)) {
-                if (optional == 1)
-                        return 0;
-                if (optional == 0) {
-                        dsh_history_discard();
-                        optional = 2;
-                        goto retry;
-                }
-        }
         if (dsys_brk(at + need) != at + need)
                 return 0;
         block = (struct dsh_heap_block *)(unsigned long)at;
         block->words = need;
         return (kword_t *)block + 1U;
-}
-
-kword_t *
-dsh_heap_alloc(unsigned int words)
-{
-        return dsh_heap_get(words, 0);
-}
-
-kword_t *
-dsh_heap_try(unsigned int words)
-{
-        return dsh_heap_get(words, 1);
 }
 
 /* Grow a live allocation without relocating it. Use adjacent free
@@ -93,7 +67,6 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
         int need, span, remain, extra;
         int end;
         kword_t at;
-        int reclaimed = 0;
 
         if (payload == 0 || words == 0U || words > 0777777U - 2U)
                 return 0;
@@ -101,7 +74,6 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
         need = words + 1U;
         if (need <= block->words)
                 return 1;
-retry:
         link = &dsh_heap_free_list;
         end = (int)(unsigned long)((kword_t *)block + block->words);
         while ((cur = *link) != 0 && (int)(unsigned long)cur < end)
@@ -117,11 +89,6 @@ retry:
                 if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
                     extra > 0777777 - (int)at)
                         return 0;
-                if (!reclaimed && extra > (int)((0UL - at) & 01777UL)) {
-                        reclaimed = 1;
-                        dsh_history_discard();
-                        goto retry;
-                }
                 if (dsys_brk(at + extra) != at + extra)
                         return 0;
                 span = need;

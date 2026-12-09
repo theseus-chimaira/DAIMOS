@@ -1,13 +1,9 @@
 #include "dsh.h"
 
 static int
-dsh_name_char(int ch, int first)
+dsh_name_char(int ch,int first)
 {
-        if (ch >= 'A' && ch <= 'Z')
-                return 1;
-        if (!first && ch >= '0' && ch <= '9')
-                return 1;
-        return ch == '_';
+        return dsh_charclass_v234(ch)&(first?16:48);
 }
 
 /* Borrow a canonical counted positional record. */
@@ -193,7 +189,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 }
                 begin = out->len;
                 ch = dsh_record_get(in, i);
-                if (ch >= '0' && ch <= '9') {
+                if (dsh_charclass_v234(ch)&32) {
                         ++i;
                         n = (unsigned int)(ch - '0');
                         if (n == 0U) {

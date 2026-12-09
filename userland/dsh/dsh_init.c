@@ -2,31 +2,16 @@
 #include "dsh_init.h"
 
 static int
-dsh_split_env(const kword_t *record, struct dsh_s6 *name,
+dsh_split_env(const kword_t *record,struct dsh_s6 *name,
     struct dsh_s6 *value)
 {
-        unsigned int len;
-        unsigned int i;
-        int ch;
-        int seen;
-
-        len = (unsigned int)(record[0] & 0777777UL);
-        if (len > SYS_RUN_ARG_MAX_CHARS)
-                return -1;
-        dsh_s6_clear(name);
-        dsh_s6_clear(value);
-        seen = 0;
-        for (i = 0U; i < len; ++i) {
-                ch = (int)((record[1U + i / 6U] >>
-                    (30U - (i % 6U) * 6U)) & 077UL) + 040;
-                if (!seen && ch == '=') {
-                        seen = 1;
-                        continue;
-                }
-                if (dsh_s6_append(seen ? value : name, ch) != 0)
-                        return -1;
-        }
-        return seen ? 0 : -1;
+        unsigned int len=(unsigned int)(record[0]&0777777UL);
+        int eq;
+        if(len>SYS_RUN_ARG_MAX_CHARS) return -1;
+        eq=dsh_find_equal_v232(record+1U,len);
+        if(eq<0) return -1;
+        return dsh_split_assignment_v232(record+1U,len,(unsigned int)eq,
+            name,value);
 }
 
 void
@@ -56,7 +41,7 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         st->return_requested = 0U;
         st->return_status = 0U;
         st->call_depth = 0U;
-        st->job_serial = 0U;
+        st->job_recent_v219 = 0U;
         if (argc > 0 && argv != 0)
                 (void)dsh_s6_from_counted(&st->identity, argv[0]);
         {

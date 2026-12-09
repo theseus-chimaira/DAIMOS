@@ -26,57 +26,41 @@ dsh_read_line(struct u_text_reader *reader)
 }
 
 static int
-dsh_run_loop(struct dsh_state *st, int interactive, struct dsh_script *script)
+dsh_run_loop(struct dsh_state *st,int interactive,struct dsh_script *script)
 {
-        unsigned int need_more;
-        int rc;
-        int status;
-
+        int rc,status,read_rc;
         dsh_script_init(script);
-        need_more = 0U;
-        while (!st->exit_requested) {
-                /* A handler may have queued another event. Only poll here
-                 * when the parser owns no incomplete input. */
-                if (!need_more) (void)dsh_trap_poll(st);
-                if (st->exit_requested) break;
-                if (interactive)
-                        dsh_put_prompt(st, need_more);
-                rc = interactive ? dsh_getline_tty(st) :
-                    dsh_read_line(0);
-                if (rc < 0) {
-                        if (!dsh_trap_collect()) break;
-                        st->status = DSH_ERROR;
+        while(!st->exit_requested) {
+                (void)dsh_trap_poll(st);
+                if(st->exit_requested) break;
+                if(interactive) dsh_put_prompt(st,0);
+                rc=interactive?dsh_getline_tty(st):dsh_read_line(0);
+                read_rc=rc;
+                if(!rc) {
+                        rc=dsh_script_pull_v217(st,script,&dsh_input_line,
+                            0,interactive,&status,&read_rc);
+                        if(!rc) {st->status=status;continue;}
+                        if(!read_rc) {
+                                dsh_diag_line_v235("DSH: SYNTAX");
+                                st->status=DSH_ERROR;
+                                dsh_script_init(script);
+                                continue;
+                        }
+                        st->status=DSH_ERROR;
+                }
+                if(read_rc<0) {
+                        if(!dsh_trap_collect()) break;
+                        st->status=DSH_ERROR;
                         dsh_script_init(script);
-                        need_more = 0U;
-                        if (interactive) (void)u_crlf(1);
+                        if(interactive) (void)u_crlf(1);
                         (void)dsh_trap_poll(st);
-                        continue;
-                }
-                if (rc > 0) {
-                        st->status = 1U;
+                } else {
+                        st->status=1U;
                         dsh_script_init(script);
-                        need_more = 0U;
-                        continue;
                 }
-                rc = dsh_script_feed(st, script, &dsh_input_line,
-                    &status, &need_more);
-                if (rc != DSH_OK) {
-                        (void)u_puts(2, "DSH: SYNTAX");
-                        (void)u_crlf(2);
-                        st->status = DSH_ERROR;
-                        dsh_script_init(script);
-                        need_more = 0U;
-                        continue;
-                }
-                st->status = (unsigned int)status;
-        }
-        if (!st->exit_requested && script->ntokens != 0U) {
-                rc = dsh_script_finish(st, script, &status);
-                st->status = rc == DSH_OK ? (unsigned int)status :
-                    DSH_ERROR;
         }
         dsh_script_init(script);
-        return st->exit_requested ? (int)st->exit_status : (int)st->status;
+        return st->exit_requested?(int)st->exit_status:(int)st->status;
 }
 
 int

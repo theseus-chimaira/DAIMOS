@@ -6,12 +6,7 @@
  * temporary file, separate kernel operation or partial parent transfer. */
 #define DSH_PIPE_CHUNK 17U
 #define DSH_PIPE_MAGIC 0446350606160UL /* DSH P1, private snapshot V140 */
-struct dsh_pipe_writer {
-        kword_t *block;
-        /* All indices are bounded by DSH_RUN_WORDS. Count past the
-         * writable prefix but never past the admission bound. */
-        int used,limit,capacity,chunks,left;
-};
+
 
 static int
 dsh_pipe_put(struct dsh_pipe_writer *w, kword_t value)
@@ -66,25 +61,8 @@ static unsigned int
 dsh_snapshot_sections_v195(int builtin)
 {
 #if DSH_MINIMAL_PROFILE
-        switch (builtin) {
-        case DSH_BI_EXIT:
-        case DSH_BI_CD:
-        case DSH_BI_UMASK:
-                return 0U;
-        case DSH_BI_UNSET:
-        case DSH_BI_EXPORT:
-        case DSH_BI_READ:
-                return DSH_SNAP_VAR;
-        case DSH_BI_SHIFT:
-                return DSH_SNAP_POS;
-        case DSH_BI_GETOPTS:
-                return DSH_SNAP_VAR | DSH_SNAP_POS;
-        case DSH_BI_ALIAS:
-        case DSH_BI_UNALIAS:
-                return DSH_SNAP_ALIAS;
-        default:
-                break;
-        }
+        if(builtin>=0 && builtin<24)
+                return (unsigned int)((dsh_builtin_meta_v224[builtin][1]>>4)&15UL);
 #else
         (void)builtin;
 #endif
@@ -154,52 +132,10 @@ dsh_launch_pipeline_worker(struct dsh_state *st,unsigned int argc,
     kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin,
     const kword_t *body,unsigned int body_words)
 {
-        /* Path plus two counted arguments, DSH and -P140. The remaining
-         * arguments are opaque full-word transport records. */
-        static const kword_t prefix[]={020UL,0176371636445UL,0551745704543UL,
-                0174463500000UL,3UL,0446350000000UL,5UL,0156021242000UL};
-        struct dsh_pipe_writer w;
-        unsigned int used,words,chunks,fdmask,i;
-        unsigned int sections=dsh_snapshot_sections_v195(builtin);
-        int pid;
-        kword_t *block;
-        fdmask=dsh_run_fdmask_v202(0,1);
-        /* Ordinary short RUN and worker RUN use the same scratch policy:
-         * fill once while counting, then allocate exactly and replay only
-         * if the complete packet exceeds the resident scratch. */
-        block=dsh_run_block;
-        w.block=block;
-        w.used=SYS_RUN_V2_FIXED_WORDS+sizeof(prefix)/sizeof(prefix[0]);
-        w.limit=DSH_RUN_WORDS-3U;
-        w.capacity=DSH_RUN_LOCAL_WORDS;
-        w.chunks=w.left=0;
-        if(dsh_pipe_snapshot(&w,st,argc,argv,sections,body,body_words)) return DSH_ERROR;
-        chunks=(unsigned int)w.chunks;
-        used=(unsigned int)w.used;
-        words=used+dsh_run_map_count_v202(fdmask);
-        if(words>DSH_RUN_WORDS || chunks+2U>SYS_RUN_ARG_MAX) return DSH_ERROR;
-        if(words>DSH_RUN_LOCAL_WORDS) {
-                block=dsh_heap_alloc(words);
-                if(!block) return DSH_ERROR;
-                w.block=block;
-                w.used=SYS_RUN_V2_FIXED_WORDS+sizeof(prefix)/sizeof(prefix[0]);
-                w.limit=w.capacity=(int)used;
-                w.chunks=w.left=0;
-                if(dsh_pipe_snapshot(&w,st,argc,argv,sections,body,body_words) ||
-                    w.used!=(int)used || w.chunks!=(int)chunks) {
-                        dsh_heap_free(block);
-                        return DSH_ERROR;
-                }
-        }
-        for(i=0U;i<sizeof(prefix)/sizeof(prefix[0]);++i)
-                block[SYS_RUN_V2_FIXED_WORDS+i]=prefix[i];
-        if(dsh_run_finish_v202(block,words,used,chunks+2U,0U,
-            0,1,fdmask,mode,pgrp)!=(int)words) pid=-1;
-        else pid=dsys_run((struct sys_run_v2 *)block);
-        if(block!=dsh_run_block) dsh_heap_free(block);
-        if(pid<0) return DSH_ERROR;
-        *pidp=pid;
-        return 0;
+        /* Minimal profile does not launch a subtree by -P140. */
+        (void)body; (void)body_words;
+        return dsh_launch_request_v228(st,0,argc,argv,0,1,mode,pgrp,pidp,
+            dsh_snapshot_sections_v195(builtin));
 }
 
 static int

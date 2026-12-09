@@ -100,15 +100,16 @@ endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
-DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir dsys_getcwd \
+DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir \
         dsys_stat dsys_dirread dsys_read_words dsys_write_words \
         dsys_readchar dsys_writechar dsys_dup dsys_run dsys_wait dsys_exec \
-        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_seek dsys_sleep
+        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_sleep
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/put-s6-v1.s
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/put-s6-v1.s
 ifeq ($(COMPILER),gcc)
+DSH_S_SRCS += libc/puts-v1.s libc/put-uint-v1.s libc/put-octal-v1.s libc/uint-s6-v1.s
 DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
 endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
@@ -345,6 +346,7 @@ $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6 -DDSH_
 endif
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
+$(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h dsh/dsh_postfix_v197.h

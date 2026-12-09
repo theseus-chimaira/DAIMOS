@@ -31,7 +31,7 @@
 #define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
-#define DSH_MAX_JOBS            4U
+#define DSH_MAX_JOBS            2U
 #define DSH_MAX_FUNCS           4U
 #define DSH_FUNC_MAX_NODES      8U
 #define DSH_FUNC_MAX_CALLS      3U
@@ -132,7 +132,7 @@ struct dsh_job_progress {
 
 struct dsh_job {
         struct dsh_job_progress progress;
-        struct dsh_s6 command;
+        kword_t label[2];
 };
 
 struct dsh_state {
@@ -154,7 +154,8 @@ struct dsh_state {
         unsigned int return_requested;
         unsigned int return_status;
         unsigned int call_depth;
-        unsigned int job_serial;
+        unsigned int job_recent_v219;
+        struct dsh_job job_storage_v220[DSH_MAX_JOBS];
 };
 
 struct dsh_script {
@@ -202,6 +203,11 @@ void dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
     kword_t **envp);
 /* Native counted-record entry. Both lengths must be plain and bounded;
  * the payloads remain borrowed only through synchronous store. */
+/* Raw SIXBIT ranges are borrowed only during these calls. */
+int dsh_copy_range_v200(struct dsh_s6 *,const kword_t *,unsigned int,unsigned int);
+int dsh_find_equal_v232(const kword_t *,unsigned int);
+int dsh_split_assignment_v232(const kword_t *,unsigned int,unsigned int,
+    struct dsh_s6 *,struct dsh_s6 *);
 int dsh_var_set_counted_v213(struct dsh_state *,const kword_t *,
     const kword_t *,int);
 int dsh_var_set(struct dsh_state *st, const struct dsh_s6 *name,
@@ -243,8 +249,8 @@ int dsh_complete_line_v193(const struct dsh_line *line,struct dsh_s6 *word,
 int dsh_fd_open(kword_t *path, unsigned int flags);
 int dsh_fd_close(int fd);
 int dsh_fd_status(struct dsh_state *st, int rc);
-int dsh_trap_collect(void);
-int dsh_trap_poll(struct dsh_state *st);
+#define dsh_trap_collect() 0
+#define dsh_trap_poll(st) ((void)(st),0)
 int dsh_trap_finish(struct dsh_state *st, int status);
 int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
     struct dsh_script *script);
@@ -252,9 +258,18 @@ int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);
 /* Reset an initialized script; release any unfinished token arena. */
 void dsh_script_init(struct dsh_script *script);
 void dsh_script_workspace_set(struct dsh_script *script);
-int dsh_script_feed(struct dsh_state *st, struct dsh_script *script,
-    const struct dsh_line *line, int *status, unsigned int *need_more);
-int dsh_script_finish(struct dsh_state *st, struct dsh_script *script,
-    int *status);
+/* Private reader state. Mode 0 stdin/file, 1 tty, 2 single line. */
+struct dsh_pull_v217 {
+        struct dsh_state *st;
+        struct dsh_script *script;
+        struct u_text_reader *reader;
+        const struct dsh_line *line;
+        int mode,read_rc;
+};
+int dsh_pull_line_v217(struct dsh_pull_v217 *);
+int dsh_script_pull_v217(struct dsh_state *,struct dsh_script *,
+    const struct dsh_line *,struct u_text_reader *,int,int *,int *);
 
+int dsh_charclass_v234(int ch);
+void dsh_diag_line_v235(const char *);
 #endif

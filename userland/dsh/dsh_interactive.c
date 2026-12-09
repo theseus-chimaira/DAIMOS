@@ -142,24 +142,6 @@ dsh_history_evict(void)
 }
 #endif
 
-/* Invoked by the mandatory heap path before requesting another APR page.
- * No allocation, I/O, or references to a freed history record survive. */
-void
-dsh_history_discard(void)
-{
-#if DSH_ENABLE_HISTORY
-        kword_t *p;
-
-        while ((p = dsh_history) != 0) {
-                dsh_history = (kword_t *)(unsigned long)p[0];
-                dsh_heap_free(p);
-        }
-        dsh_history_count = 0U;
-        dsh_history_cost = 0U;
-        dsh_history_disk_dirty = 0;
-#endif
-}
-
 #if DSH_ENABLE_HISTORY
 static void
 dsh_history_remember(const struct dsh_line *line)
@@ -280,8 +262,7 @@ dsh_history_scan_v185(struct u_text_reader *reader,kword_t *words,kword_t *offse
                         dsh_history_persistent=DSH_HISTORY_PREFIX;
                 else if(dsh_history_persistent==DSH_HISTORY_READY)
                         dsh_history_persistent=DSH_HISTORY_BLOCKED;
-                (void)u_puts(2,"DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
-                (void)u_crlf(2);
+                dsh_diag_line_v235("DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
         }
         return count;
 }
@@ -439,8 +420,7 @@ dsh_history_add(void)
         if (dsh_history_persistent == DSH_HISTORY_CHECK) {
                 if (dsys_seek(fd,0UL,SYS_SEEK_SET)!=0UL) {
                         dsh_history_persistent=DSH_HISTORY_BLOCKED;
-                        (void)u_puts(2,"DSH: HISTFILE CHECK FAILED");
-                        (void)u_crlf(2);
+                        dsh_diag_line_v235("DSH: HISTFILE CHECK FAILED");
                 } else {
                         (void)u_text_open_fd(&reader,fd);
                         (void)dsh_history_scan_v185(&reader,rec+1U,0);
@@ -467,8 +447,7 @@ dsh_history_add(void)
                         dsh_history_persistent = DSH_HISTORY_BLOCKED;
                         (void)u_puts(2,"DSH: HISTFILE OUTCOME UNKNOWN; WRITES DISABLED");
                 } else
-                        (void)u_puts(2,"DSH: HISTFILE WRITE FAILED");
-                (void)u_crlf(2);
+                        dsh_diag_line_v235("DSH: HISTFILE WRITE FAILED");
         }
 }
 #endif
@@ -682,8 +661,7 @@ dsh_getline_tty(struct dsh_state *st)
                         if (!dsh_prompt_more) {
                                 int expanded=dsh_history_expand(&dsh_input_line);
                                 if (expanded<0) {
-                                        (void)u_puts(2,"DSH: HISTORY NOT FOUND");
-                                        (void)u_crlf(2);
+                                        dsh_diag_line_v235("DSH: HISTORY NOT FOUND");
                                         return 1;
                                 }
                                 if (expanded) {
