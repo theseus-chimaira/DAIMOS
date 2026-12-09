@@ -139,11 +139,14 @@ dsh_launch_pipeline_worker(struct dsh_state *st,unsigned int argc,
 }
 
 static int
-dsh_pipe_get(const kword_t **p,const kword_t *end,kword_t *value)
+dsh_pipe_count_v239(const kword_t **p,const kword_t *end,
+    unsigned int limit)
 {
+        kword_t value;
         if(*p>=end) return -1;
-        *value=*(*p)++;
-        return 0;
+        value=*(*p)++;
+        if(value>limit) return -1;
+        return (int)value;
 }
 
 static const kword_t *
@@ -212,32 +215,33 @@ dsh_pipeline_worker_v140(struct dsh_state *st,int argc,kword_t **argv)
 {
         kword_t *block,*posargs[DSH_MAX_ARGS],*cmdargs[DSH_MAX_ARGS];
         const kword_t *p,*end,*r,*name,*value;
-        kword_t v;
+        int v;
         unsigned int words,i,cmdc;
         int rc=DSH_ERROR;
         words=dsh_pipe_unpack_v214(argc,argv);
         if(!words) return DSH_ERROR;
         block=argv[2];
-        p=block;end=block+words;
-        if(dsh_pipe_get(&p,end,&v) || v!=DSH_PIPE_MAGIC ||
-            dsh_pipe_get(&p,end,&v) || v>0777777UL) goto done;
-        st->status=(unsigned int)v;
-        if(dsh_pipe_get(&p,end,&v) || v>7U) goto done;
-        dsh_pipe_mask=(unsigned int)v;
-        if(dsh_pipe_get(&p,end,&v) || (v>DSH_S6_MAX_CHARS && v!=S6OPT_END_OFFSET)) goto done;
-        dsh_opt_offset=(unsigned int)v;
+        end=block+words;
+        /* The fixed four-word prefix is admitted before reading any field. */
+        if(words<4U || block[0]!=DSH_PIPE_MAGIC || block[1]>0777777UL ||
+            block[2]>7U || (block[3]>DSH_S6_MAX_CHARS &&
+            block[3]!=S6OPT_END_OFFSET)) goto done;
+        st->status=(unsigned int)block[1];
+        dsh_pipe_mask=(unsigned int)block[2];
+        dsh_opt_offset=(unsigned int)block[3];
+        p=block+4U;
         r=dsh_pipe_next(&p,end);
         if(!r || dsh_s6_from_counted(&st->identity,r) ||
-            dsh_pipe_get(&p,end,&v) || v>DSH_MAX_ARGS) goto done;
+            (v=dsh_pipe_count_v239(&p,end,DSH_MAX_ARGS))<0) goto done;
         st->argc=(unsigned int)v;
         st->arg0=&st->identity;
         if(dsh_pipe_vector_v213(&p,end,posargs,st->argc)) goto done;
         st->counted_args=posargs;
         i=0U;
         for(;;) {
-                if(dsh_pipe_get(&p,end,&v)) goto done;
+                if((v=dsh_pipe_count_v239(&p,end,2U))<0) goto done;
                 if(!v) break;
-                if(++i>DSH_MAX_VARS || v>2U ||
+                if(++i>DSH_MAX_VARS ||
                     !(name=dsh_pipe_next(&p,end)) || !name[0] ||
                     !(value=dsh_pipe_next(&p,end)) ||
                     dsh_var_set_counted_v213(st,name,value,v==2U)) goto done;
@@ -255,14 +259,13 @@ dsh_pipeline_worker_v140(struct dsh_state *st,int argc,kword_t **argv)
                 dsh_alias_store_v213(st->aliases[i],name,value);
                 ++i;
         }
-        if(dsh_pipe_load_functions(&p,end) || dsh_pipe_get(&p,end,&v) ||
-            v>DSH_MAX_ARGS) goto done;
+        if(dsh_pipe_load_functions(&p,end) || (v=dsh_pipe_count_v239(&p,end,DSH_MAX_ARGS))<0) goto done;
         cmdc=(unsigned int)v;
         if(!cmdc) {
 #if DSH_MINIMAL_PROFILE
                 goto done;
 #else
-                if(dsh_pipe_get(&p,end,&v) || v!=(kword_t)(end-p) ||
+                if((v=dsh_pipe_count_v239(&p,end,PF62_MAX_WORDS))<0 || v!=end-p ||
                     pf62_validate(p,(unsigned int)v)) goto done;
                 dsh_pipeline_worker_active=1U;
                 rc=dsh_group_run_records(st,end-1U);
