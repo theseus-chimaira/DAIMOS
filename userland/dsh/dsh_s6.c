@@ -191,12 +191,12 @@ dsh_s6_append(struct dsh_s6 *s, int ch)
 
 /* The native implementation shares a pair of local byte pointers.
  * The portable implementation does not assume host struct layout. */
-static int
-dsh_append_words(struct dsh_s6 *dst, unsigned int len, const kword_t *words)
+int
+dsh_s6_append_words_v209(struct dsh_s6 *dst, unsigned int len, const kword_t *words)
 {
         unsigned int i;
 
-        if (dst == 0 || dst->len > DSH_S6_MAX_CHARS || len > 66U)
+        if (dst == 0 || words == 0 || dst->len > DSH_S6_MAX_CHARS || len > 66U)
                 return -1;
         for (i = 0U; i < len; ++i)
                 if (dsh_s6_append(dst, (int)((words[i / 6U] >>
@@ -208,13 +208,13 @@ dsh_append_words(struct dsh_s6 *dst, unsigned int len, const kword_t *words)
 int
 dsh_s6_append_s6(struct dsh_s6 *dst, const struct dsh_s6 *src)
 {
-        return src == 0 ? -1 : dsh_append_words(dst, src->len, src->words);
+        return src == 0 ? -1 : dsh_s6_append_words_v209(dst, src->len, src->words);
 }
 
 int
 dsh_s6_append_record(struct dsh_s6 *dst, const kword_t *src)
 {
-        return src == 0 ? -1 : dsh_append_words(dst, DSH_RECORD_LEN(src), src + 1U);
+        return src == 0 ? -1 : dsh_s6_append_words_v209(dst, DSH_RECORD_LEN(src), src + 1U);
 }
 
 int
@@ -354,14 +354,20 @@ dsh_s6_from_counted(struct dsh_s6 *dst, const kword_t *src)
 int
 dsh_s6_put(int fd, const struct dsh_s6 *s)
 {
+#ifndef DSH_NATIVE_OUTPUT_V200
         unsigned int i;
+#endif
 
         if (s == 0 || s->len > DSH_S6_MAX_WORDS * 6U)
                 return -1;
+#ifdef DSH_NATIVE_OUTPUT_V200
+        return u_put_s6(fd,(const kword_t *)s);
+#else
         for (i = 0U; i < s->len; ++i)
                 if (u_putc(fd, dsh_s6_get(s, i)) != 0)
                         return 1;
         return 0;
+#endif
 }
 
 #ifndef DSH_NATIVE_S6

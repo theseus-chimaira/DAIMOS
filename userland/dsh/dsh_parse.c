@@ -193,6 +193,8 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         kword_t *record = p->tokens[p->pos++];
                         unsigned int path = n->child[DSH_NODE_FLAGS] & DSH_REDIR_COUNT;
                         int rtype = DSH_RECORD_TYPE(record);
+                        if (DSH_MINIMAL_PROFILE && rtype == DSH_T_HERE)
+                                return dsh_mark_error(p, DSH_E_SYNTAX, DSH_PE_WORD);
                         if (path == DSH_REDIR_MAX)
                                 return dsh_mark_error(p, DSH_E_OVERFLOW, DSH_PE_WORD);
                         if (!DSH_IS_DUP(rtype)) {

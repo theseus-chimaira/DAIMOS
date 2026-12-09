@@ -64,7 +64,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/system/kernel/storage/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
-CHECK_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
+CHECK_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
 CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
@@ -90,7 +90,7 @@ LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
 include dsh/dsh_features.mk
 
-DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
 ifeq ($(DSH_ENABLE_EDITOR),1)
 DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
 endif
@@ -107,15 +107,15 @@ DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir dsys_getcwd \
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/put-s6-v1.s
 ifeq ($(COMPILER),gcc)
-DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
 endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
 DSH_MAP = $(USERLAND_BUILD)/dsh.map
 DSH_FOLD_PLAN = $(USERLAND_BUILD)/dsh.fold
-DSH_FEATURE_STAMP = $(USERLAND_BUILD)/.dsh-features-v7
+DSH_FEATURE_STAMP = $(USERLAND_BUILD)/.dsh-features-v198
 
 COMMAND_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/command/%.dobj)
 
@@ -291,15 +291,15 @@ $(USERLAND_BUILD)/login/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-.PHONY: force-dsh-features-v7
-$(DSH_FEATURE_STAMP): force-dsh-features-v7
+.PHONY: force-dsh-features-v198
+$(DSH_FEATURE_STAMP): force-dsh-features-v198
 	@mkdir -p $(dir $@)
 	@set -e; printf '%s\n' '$(DSH_FEATURE_KEY)' > $@.new; \
 	if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
 
 $(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
-	$(KCC) $(filter-out -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
+	$(KCC) $(filter-out -DDSH_MINIMAL_PROFILE=% -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
 $(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile
@@ -340,13 +340,14 @@ $(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) $(DSH_FEATURE_
 # DSH consumes native packed records; leave full C-string helpers in
 # all other userland builds. Both profiles use the same packed API.
 ifeq ($(COMPILER),gcc)
-$(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_RUN_V202 -DDSH_NATIVE_ARGV_V204
+$(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6 -DDSH_NATIVE_OUTPUT_V200
 endif
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
-$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h dsh/dsh_postfix_v197.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 $(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
@@ -376,9 +377,10 @@ endif
 # Share the existing DAS DOVL02 implementation and verified packer.
 DAS_REPO ?= $(PROJECT_ROOT)/../das
 DSH_OVL_DIR = $(USERLAND_BUILD)/dsh-overlay-v8
-DSH_OVL_WINDOW ?= 1875
-DSH_OVL_RESIDENT = $(filter-out %/dsh/dsh_init.dobj %/dsh/dsh_lex.dobj %/dsh/dsh_parse.dobj,$(DSH_C_OBJS))
-DSH_OVL_HEADERS = dsh/dsh_overlay_v8.h dsh/dsh_init.h dsh/dsh_lex.h dsh/dsh_parse.h dsh/dsh.h
+# V198 GCC flat lexer/postfix parser: 1623 TEXT plus 3 words slack.
+DSH_OVL_WINDOW ?= 1626
+DSH_OVL_RESIDENT = $(filter-out %/dsh/dsh_init.dobj %/dsh/dsh_lex.dobj %/dsh/dsh_postfix_parse_v197.dobj,$(DSH_C_OBJS))
+DSH_OVL_HEADERS = dsh/dsh_overlay_v8.h dsh/dsh_init.h dsh/dsh_lex.h dsh/dsh_parse.h dsh/dsh_postfix_v197.h dsh/dsh.h
 DSH_OVL_FLAGS = $(GCCFLAGS) $(DSH_FEATURE_FLAGS) $(CPPFLAGS) -I$(DAS_REPO) -DDAS_OVL_STREAM_V2
 
 # Experimental conditional interactive window, minimal profile only.
@@ -409,7 +411,7 @@ $(DSH_OVL_DIR)/init.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_init.c $(DSH_OVL_HEADE
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=0 -S $< -o $@
 	printf '\n\t.entry dsh_init_entry_v8\n' >> $@
 
-$(DSH_OVL_DIR)/parse.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_lex.c dsh/dsh_parse.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP) $(COMPILER_STAMP)
+$(DSH_OVL_DIR)/parse.s: dsh/dsh_overlay_stage_v8.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c $(DSH_OVL_HEADERS) $(KCC_TOOL_DEP) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(PDP10_GCC) $(DSH_OVL_FLAGS) -DDSH_OVERLAY_STAGE=1 -S $< -o $@
 	printf '\n\t.entry dsh_parse_entry_v8\n' >> $@

@@ -1,14 +1,7 @@
 #ifndef DSH_PIPE_IR_V140_H
 #define DSH_PIPE_IR_V140_H
 /* Pointer-free function wire format, shared with the compact executor. */
-#define PF62_MAX_WORDS (DSH_SCRIPT_MAX_TOKENS*16U+DSH_PARSE_MAX_NODES)
-#define PF62_TYPE(h) ((unsigned int)((h)&037UL))
-#define PF62_SPAN(h) ((unsigned int)(((h)>>5U)&01777UL))
-#define PF62_COUNT(h) ((unsigned int)(((h)>>15U)&037UL))
-#define PF62_ARGC(h) ((unsigned int)(((h)>>20U)&037UL))
-#define PF62_FLAGS(h) ((unsigned int)(((h)>>25U)&0777UL))
-#define PF62_START(p) ((p)+1U-PF62_SPAN(*(p)))
-#define PF62_SIMPLE_FLAGS(h) ((PF62_FLAGS(h)&017U)|((PF62_FLAGS(h)&0760U)<<4U))
+#include "dsh_postfix_v197.h"
 
 static const unsigned int shape[] = {
         16,20,18,18,18,18,17,19,21,18,18,17,0,29,29,22,17
@@ -107,7 +100,11 @@ check(const kword_t *body,int words,int arm,
                 len=dsh_record_words(r);
                 if(len>left)
                         return -1;
+#if DSH_MINIMAL_PROFILE
+                if (DSH_RECORD_TYPE(r)==DSH_T_HERE) return -1;
+#else
                 if (DSH_RECORD_TYPE(r)==DSH_T_HERE && !dsh_here_valid(r)) return -1;
+#endif
                 left-=len;
                 r+=len;
         }

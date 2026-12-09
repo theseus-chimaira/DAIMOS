@@ -3,8 +3,8 @@
 #if DSH_OVERLAY_STAGE == 0
 #define DSH_OVERLAY_INIT_ONLY 1
 #elif DSH_OVERLAY_STAGE == 1
-#define dsh_lex_s6_line dsh_ovl_lex_s6_line_v8
-#define dsh_parse_tokens dsh_ovl_parse_tokens_v8
+#define dsh_lex_flat_v198 dsh_ovl_lex_flat_v198
+#define dsh_parse_postfix_v197 dsh_ovl_parse_postfix_v197
 #endif
 #include "dsh_overlay_v8.h"
 
@@ -25,7 +25,7 @@ dsh_init_entry_v8(void *arg)
 #elif DSH_OVERLAY_STAGE == 1
 /* The combined parser is loaded once, not independently for each phase. */
 #include "dsh_lex.c"
-#include "dsh_parse.c"
+#include "dsh_postfix_parse_v197.c"
 int
 dsh_parse_entry_v8(void *arg)
 {
@@ -34,16 +34,17 @@ dsh_parse_entry_v8(void *arg)
         if (r == 0)
                 return DSH_OK;       /* Pin the verified final image. */
         if (r->operation == DSH_OVERLAY_LEX)
-                return dsh_lex_s6_line(r->request.lex.line,
-                    r->request.lex.tokens, r->request.lex.capacity,
+                return dsh_lex_flat_v198(r->request.lex.line,
+                    r->request.lex.capacity,
                     r->request.lex.used, r->request.lex.errpos,
                     r->request.lex.payload, r->request.lex.words);
         if (r->operation == DSH_OVERLAY_PARSE)
-                return dsh_parse_tokens(r->request.parse.tokens,
-                    r->request.parse.count, r->request.parse.nodes,
-                    r->request.parse.capacity, r->request.parse.args,
+                return dsh_parse_postfix_v197(r->request.parse.tokens,
+                    r->request.parse.count, r->request.parse.body,
+                    r->request.parse.capacity, r->request.parse.max_nodes,
                     r->request.parse.root, r->request.parse.used,
-                    r->request.parse.arg_used);
+                    r->request.parse.arg_used, r->request.parse.words, 0,
+                    r->request.parse.scratch);
         return DSH_E_ARG;
 }
 #else

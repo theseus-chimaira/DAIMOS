@@ -3,7 +3,10 @@
 
 #include "u.h"
 
-/* Feature policy only affects interactive input, never shell grammar. */
+/* Profile policy: minimal omits selected optional language features. */
+#ifndef DSH_MINIMAL_PROFILE
+#define DSH_MINIMAL_PROFILE 0
+#endif
 #ifndef DSH_ENABLE_EDITOR
 #define DSH_ENABLE_EDITOR 1
 #endif
@@ -115,29 +118,31 @@ typedef char dsh_var_native_word_check[
 #define DSH_VAR_PAYLOAD(v) ((v)->payload)
 #endif
 
-struct dsh_alias {
-        struct dsh_s6 name;
-        struct dsh_s6 value;
-};
+/* NAME=VALUE is bounded to 64 characters. Two counted records
+ * need at most 12 payload words and two headers in total. Keep
+ * fixed pair capacity so replacement never requires allocation. */
+#define DSH_ALIAS_PAIR_WORDS 14U
 
-struct dsh_job {
+struct dsh_job_progress {
         unsigned int pgrp;
         unsigned int last_pid;
         unsigned int remaining;
         kword_t meta;
+};
+
+struct dsh_job {
+        struct dsh_job_progress progress;
         struct dsh_s6 command;
 };
 
 struct dsh_state {
         struct dsh_var vars[DSH_MAX_VARS];
         /* Null slots consume no heap; slot numbers remain stable. */
-        struct dsh_alias *aliases[DSH_MAX_ALIASES];
+        kword_t *aliases[DSH_MAX_ALIASES];
         struct dsh_job *jobs[DSH_MAX_JOBS];
         struct dsh_s6 identity;
         const struct dsh_s6 *arg0;
-        /* Exactly one argument view is active: native startup records
-         * or a borrowed expanded argv owned by the active evaluator. */
-        const struct dsh_s6 *args;
+        /* Borrowed plain counted records, owned by startup or evaluator. */
         kword_t **counted_args;
         unsigned int argc;
         unsigned int status;
@@ -153,7 +158,7 @@ struct dsh_state {
 };
 
 struct dsh_script {
-        dsh_record *tokens;
+        kword_t *tokens; /* Consecutive packed records, owned by the script. */
         unsigned int words;
         unsigned int ntokens;
         unsigned int depth;
@@ -195,21 +200,35 @@ int dsh_line_get(const struct dsh_line *line, unsigned int pos);
 
 void dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
     kword_t **envp);
+/* Native counted-record entry. Both lengths must be plain and bounded;
+ * the payloads remain borrowed only through synchronous store. */
+int dsh_var_set_counted_v213(struct dsh_state *,const kword_t *,
+    const kword_t *,int);
 int dsh_var_set(struct dsh_state *st, const struct dsh_s6 *name,
     const struct dsh_s6 *value, int exported);
+/* LOCAL uses the same lookup and replacement primitive as assignment.
+ * The caller validates the operands and retains the old descriptor. */
+struct dsh_var *dsh_var_slot_v208(struct dsh_state *,const struct dsh_s6 *);
+int dsh_var_shadow_v208(struct dsh_var *,const struct dsh_s6 *,
+    const struct dsh_s6 *);
 int dsh_var_unset(struct dsh_state *st, const struct dsh_s6 *name);
 /* Shell assignment, including special-variable cursor reset. */
 int dsh_assign_var(struct dsh_state *st, const struct dsh_s6 *name,
     const struct dsh_s6 *value, int exported);
-const struct dsh_s6 *dsh_var_get(const struct dsh_state *st,
-    const struct dsh_s6 *name);
-int dsh_var_at(const struct dsh_state *st, unsigned int slot,
-    struct dsh_s6 *name, struct dsh_s6 *value);
+/* Borrow a visible value until its binding is changed. Empty values
+ * return a nonnull pointer with length zero; a missing/hidden value
+ * returns NULL. The view has no counted header or unused padding. */
+const kword_t *dsh_var_view_v209(const struct dsh_state *,
+    const struct dsh_s6 *, unsigned int *);
+int dsh_s6_append_words_v209(struct dsh_s6 *, unsigned int,
+    const kword_t *);
 int dsh_expand_record(struct dsh_state *st, const kword_t *record,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask);
 /* Expand a stored prompt template, with a virtual PWD and escaped dollars. */
+#if !DSH_MINIMAL_PROFILE
 int dsh_expand_prompt(struct dsh_state *st,
     const struct dsh_s6 *pattern, struct dsh_s6 *out);
+#endif
 #if DSH_ENABLE_COMPLETION
 int dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match);
 int dsh_candidate_v193(const struct dsh_s6 *word,const struct dsh_s6 *candidate,

@@ -6,18 +6,10 @@
 ; AC1..AC7 scratch, AC10..AC15 callee-preserved.
         .text
         .globl dsh_var_set
-        .globl dsh_var_get
+        .globl dsh_var_view_v209
         .globl dsh_var_unset
-        .globl dsh_var_at
-        .globl dsh_var_scratch
         .globl dsh_heap_alloc
         .globl dsh_heap_free
-
-; Slot AC5 = state AC10 + index AC14.
-dv_slot:
-        move    5,14
-        add     5,10
-        popj    17,
 
 ; Quotient AC6 = ceiling(AC6/6), remainder AC7 overwritten.
 dv_words:
@@ -69,32 +61,51 @@ dv_copy_in:
         movem   1,0(4)
         aoja    7,dv_ci_loop
 
-; AC5 base pointer, AC2 source offset, AC3 destination s6.
-; Clear all unused destination words, preserving canonical s6 form.
-dv_copy_out:
-        movei   7,1
- dv_co_clear:
-        move    4,3
-        add     4,7
-        setzm   0(4)
-        caige   7,013
-         aoja   7,dv_co_clear
-        move    6,0(3)
-        pushj   17,dv_words
-        movei   7,0
- dv_co_loop:
-        caml    7,6
-         popj   17,
-        move    4,5
-        add     4,2
-        add     4,7
-        move    1,0(4)
-        move    4,3
-        add     4,7
-        movem   1,1(4)
-        aoja    7,dv_co_loop
+; Common slot search: state AC10, name AC11. AC5 returns matching
+; slot or first free slot, or zero when full. AC14/15 are scratch.
+dv_find_v208:
+        move    5,10
+        movei   14,0100(10)
+        setz    15,
+dvf_loop_v208:
+        skipn   0(5)
+         jrst   dvf_free_v208
+        pushj   17,dv_nameeq
+        jumpn   1,dvf_done_v208
+dvf_next_v208:
+        addi    5,1
+        camge   5,14
+         jrst   dvf_loop_v208
+        move    5,15
+dvf_done_v208:
+        popj    17,
+dvf_free_v208:
+        skipn   15
+         move   15,5
+        jrst    dvf_next_v208
 
-; int dsh_var_set(state, name, value, exported)
+; struct dsh_var *dsh_var_slot_v208(state,name)
+; Requires a validated nonempty name. Hidden locals count as occupied.
+        .globl dsh_var_slot_v208
+dsh_var_slot_v208:
+        push    17,10
+        push    17,11
+        push    17,14
+        push    17,15
+        move    10,1
+        move    11,2
+        pushj   17,dv_find_v208
+        move    1,5
+        pop     17,15
+        pop     17,14
+        pop     17,11
+        pop     17,10
+        popj    17,
+
+; int dsh_var_set(state,name,value,exported)
+        .globl dsh_var_set_counted_v213
+; Both entry types have the same native length+packed-payload layout.
+dsh_var_set_counted_v213:
 dsh_var_set:
         push    17,10
         push    17,11
@@ -120,27 +131,32 @@ dsh_var_set:
         move    1,0(12)
         caile   1,0100
          jrst   dvs_fail
-        setz    14,
-        seto    15,                      ; first free slot
- dvs_scan:
-        pushj   17,dv_slot
-        skipn   0(5)
-         jrst   dvs_free
-        pushj   17,dv_nameeq
-        jumpn   1,dvs_store
- dvs_next:
-        addi    14,1
-        caige   14,0100
-         jrst   dvs_scan
-        jrst    dvs_use_free
- dvs_free:
-        jumpge  15,dvs_next
-        move    15,14
-        jrst    dvs_next
- dvs_use_free:
-        jumpl   15,dvs_fail
-        move    14,15
- dvs_store:
+        ; Preserve the public export convention for any positive value.
+        jumple 13,dvs_find_v208
+        movei   13,1
+dvs_find_v208:
+        pushj   17,dv_find_v208
+        jumpe   5,dvs_fail
+        move    14,5
+        jrst    dvs_store
+
+; int dsh_var_shadow_v208(slot,name,value)
+; Caller has validated lengths, chosen slot and retained its old
+; descriptor. Same allocator and packed copy; old payload stays owned
+; by the LOCAL frame. Failure leaves the descriptor unchanged.
+        .globl dsh_var_shadow_v208
+dsh_var_shadow_v208:
+        push    17,10
+        push    17,11
+        push    17,12
+        push    17,13
+        push    17,14
+        push    17,15
+        move    14,1
+        move    11,2
+        move    12,3
+        movei   13,2
+dvs_store:
 ; Allocate replacement before freeing old storage.  This also supports
 ; setting a variable to a value expanded from its current payload.
         move    6,0(11)
@@ -154,16 +170,21 @@ dsh_var_set:
         skipn   1
          jrst   dvs_fail
         move    15,1
-        pushj   17,dv_slot
-        ; A free slot is all zero, so its RH owns no payload.
+        move    5,14
+        ; Mode 2 is private to the LOCAL entry. Preserve the old extent.
         hrrz    2,0(5)
-        push    17,2
         move    1,0(5)
+        caie    13,2
+         jrst   dvs_ordinary_v208
+        setz    2,
+        move    1,[0040000000000]
+dvs_ordinary_v208:
+        push    17,2
         tlz     1,0537777               ; retain export and local flags
         hrri    1,0
         jumpl   13,dvs_meta
         tlz     1,0200000
-        skipg   13
+        caie    13,1
          jrst   dvs_meta
         tlo     1,0200000
  dvs_meta:
@@ -199,46 +220,40 @@ dsh_var_set:
         pop     17,10
         popj    17,
 
-; const struct dsh_s6 *dsh_var_get(state, name)
-dsh_var_get:
+; const kword_t *dsh_var_view_v209(state,name,lenp)
+; Borrow only the used packed value words. The caller owns lenp.
+dsh_var_view_v209:
         push    17,10
         push    17,11
+        push    17,12
         push    17,14
+        push    17,15
         move    10,1
         move    11,2
-        setz    14,
- dvg_scan:
-        pushj   17,dv_slot
+        move    12,3
+        pushj   17,dv_find_v208
+        jumpe   5,dvg_absent_v209
         skipn   0(5)
-         jrst   dvg_next
-        pushj   17,dv_nameeq
-        jumpn   1,dvg_found
- dvg_next:
-        addi    14,1
-        caige   14,0100
-         jrst   dvg_scan
-        setz    1,
-        jrst    dvg_done
- dvg_found:
+         jrst   dvg_absent_v209
         hlrz    1,0(5)
-        trne    1,0100000                ; unset local hides outer value
-         jrst   dvg_hidden_v134
+        trne    1,0100000
+         jrst   dvg_absent_v209
+        move    6,1
+        andi    6,0177
         lsh     1,-7
         andi    1,0177
-        movem   1,dsh_var_scratch
-        hlrz    6,0(5)
-        andi    6,0177
+        movem   1,0(12)
         pushj   17,dv_words
-        move    2,6
-        hrrz    5,0(5)
-        movei   3,dsh_var_scratch
-        pushj   17,dv_copy_out
-        movei   1,dsh_var_scratch
-        jrst    dvg_done
- dvg_hidden_v134:
+        hrrz    1,0(5)
+        add     1,6
+        jrst    dvg_done_v209
+dvg_absent_v209:
+        setzm   0(12)
         setz    1,
- dvg_done:
+dvg_done_v209:
+        pop     17,15
         pop     17,14
+        pop     17,12
         pop     17,11
         pop     17,10
         popj    17,
@@ -248,20 +263,13 @@ dsh_var_unset:
         push    17,10
         push    17,11
         push    17,14
+        push    17,15
         move    10,1
         move    11,2
-        setz    14,
- dvu_scan:
-        pushj   17,dv_slot
+        pushj   17,dv_find_v208
+        jumpe   5,dvu_absent_v208
         skipn   0(5)
-         jrst   dvu_next
-        pushj   17,dv_nameeq
-        jumpn   1,dvu_found
- dvu_next:
-        addi    14,1
-        caige   14,0100
-         jrst   dvu_scan
-        jrst    dvu_done
+         jrst   dvu_absent_v208
  dvu_found:
         move    1,0(5)
         tlne    1,040000                 ; local slot/name stay reserved
@@ -274,69 +282,11 @@ dsh_var_unset:
         tlz     1,0200000                ; hidden local never exported
         tlo     1,0100000
         movem   1,0(5)
+dvu_absent_v208:
  dvu_done:
+        pop     17,15
         setz    1,
         pop     17,14
-        pop     17,11
-        pop     17,10
-        popj    17,
-
-; int dsh_var_at(state, slot, name, value)
-dsh_var_at:
-        push    17,10
-        push    17,11
-        push    17,12
-        push    17,13
-        push    17,14
-        move    10,1
-        move    11,2
-        move    12,3
-        move    13,4
-        move    14,11
-        caige   14,0100
-         jrst   dva_slot
-        setz    1,
-        jrst    dva_done
- dva_slot:
-        pushj   17,dv_slot
-        skipn   0(5)
-         jrst   dva_none
-        hlrz    1,0(5)
-        trne    1,0100000
-         jrst   dva_none
-        andi    1,0177
-        movem   1,0(12)
-        move    6,1
-        pushj   17,dv_words
-        move    14,6                   ; save name-word offset
-        hrrz    5,0(5)
-        setz    2,
-        move    3,12
-        pushj   17,dv_copy_out
-        move    2,14
-        move    3,13
-        ; Metadata reload is through the original slot, not payload.
-        move    4,11
-        add     4,10
-        hlrz    1,0(4)
-        lsh     1,-7
-        andi    1,0177
-        movem   1,0(13)
-        pushj   17,dv_copy_out
-        movei   1,1
-        move    4,11
-        add     4,10
-        hlrz    2,0(4)
-        andi    2,0200000
-        jumpe   2,dva_done
-        movei   1,2
-        jrst    dva_done
- dva_none:
-        setz    1,
- dva_done:
-        pop     17,14
-        pop     17,13
-        pop     17,12
         pop     17,11
         pop     17,10
         popj    17,

@@ -93,6 +93,17 @@ dsh_s6_append_record:
         jumpe 1,s6_bad_v20
         jumpe 2,s6_bad_v20
         hrrz 3,(2)
+        addi 2,1
+        jrst s6_append_raw_v209
+
+; int dsh_s6_append_words_v209(dst,len,words)
+        .globl dsh_s6_append_words_v209
+dsh_s6_append_words_v209:
+        jumpe 1,s6_bad_v20
+        jumpe 3,s6_bad_v20
+        exch 2,3
+        jumpl 3,s6_bad_v20
+s6_append_raw_v209:
         caile 3,0102
          jrst s6_bad_v20
         move 4,(1)
@@ -107,7 +118,6 @@ dsh_s6_append_record:
         sub 3,7              ; unconsumed source count
         jumpe 7,s6_append_done_v52
         addm 7,(1)
-        addi 2,1
         hrli 2,0440600       ; P=36, S=6, first source word
         move 5,4
         idivi 5,6

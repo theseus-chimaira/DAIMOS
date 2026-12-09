@@ -3,7 +3,7 @@
 
 #include "dsh_init.h"
 #include "dsh_lex.h"
-#include "dsh_parse.h"
+#include "dsh_postfix_v197.h"
 
 /* Call records contain only resident or caller-owned storage. Neither
  * overlay may invoke the executor or leave a pointer into its own code. */
@@ -24,7 +24,6 @@ struct dsh_overlay_parse {
         union {
                 struct {
                         const struct dsh_line *line;
-                        dsh_record *tokens;
                         unsigned int capacity;
                         unsigned int *used;
                         int *errpos;
@@ -32,11 +31,12 @@ struct dsh_overlay_parse {
                         unsigned int *words;
                 } lex;
                 struct {
-                        const dsh_record *tokens;
+                        const kword_t *tokens;
                         unsigned int count;
-                        struct dsh_node *nodes;
-                        unsigned int capacity;
-                        dsh_record *args;
+                        kword_t *body;
+                        unsigned int capacity, max_nodes;
+                        kword_t *scratch;
+                        unsigned int *words;
                         unsigned int *root;
                         unsigned int *used;
                         unsigned int *arg_used;
@@ -44,7 +44,7 @@ struct dsh_overlay_parse {
         } request;
 };
 
-#define DSH_OVERLAY_LEX   1
-#define DSH_OVERLAY_PARSE 2
+#define DSH_OVERLAY_LEX   4 /* V198 flat lexer ABI */
+#define DSH_OVERLAY_PARSE 3 /* V197 postfix ABI */
 
 #endif

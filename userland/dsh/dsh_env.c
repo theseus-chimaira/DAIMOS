@@ -1,7 +1,5 @@
 #include "dsh.h"
 
-struct dsh_s6 dsh_var_scratch;
-
 static int
 dsh_name_char(int ch, int first)
 {
@@ -12,13 +10,11 @@ dsh_name_char(int ch, int first)
         return ch == '_';
 }
 
-/* Both argument views share the bounded packed append primitive. */
+/* Borrow a canonical counted positional record. */
 static int
 dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
     unsigned int index)
 {
-        if (st->args != 0)
-                return dsh_s6_append_s6(out, &st->args[index]);
         return dsh_s6_append_record(out, st->counted_args[index]);
 }
 
@@ -39,9 +35,9 @@ dsh_append_uint(struct dsh_s6 *out, unsigned int value)
         return 0;
 }
 
-static const struct dsh_s6 *
+static const kword_t *
 dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
-    unsigned int first, unsigned int last)
+    unsigned int first, unsigned int last, unsigned int *len)
 {
         struct dsh_s6 name;
         unsigned int i;
@@ -50,9 +46,10 @@ dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
         for (i = first; i < last; ++i)
                 if (dsh_s6_append(&name, dsh_record_get(in, i)) != 0)
                         return 0;
-        return dsh_var_get(st, &name);
+        return dsh_var_view_v209(st, &name, len);
 }
 
+#if !DSH_MINIMAL_PROFILE
 /* An operand is a bounded range of the original packed token. No second
  * lexer, temporary token, or variable-scratch pointer survives recursion. */
 #define DSH_PARAM_DEPTH 4U
@@ -88,7 +85,8 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
     const struct dsh_mask *masks, unsigned int first, unsigned int last,
     unsigned int *pos, unsigned int len, unsigned int depth)
 {
-        const struct dsh_s6 *value;
+        const kword_t *value;
+        unsigned int value_len;
         unsigned int start, end, nesting, begin, j;
         int op, ch, nonempty;
 
@@ -126,10 +124,10 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
         if (end == len)
                 return -1;
         *pos = end + 1U;
-        value = dsh_var_get_range(st, in, first, last);
-        nonempty = value != 0 && value->len != 0U;
+        value = dsh_var_get_range(st, in, first, last, &value_len);
+        nonempty = value != 0 && value_len != 0U;
         if (nonempty && op != '+')
-                return dsh_s6_append_s6(out, value);
+                return dsh_s6_append_words_v209(out, value_len, value);
         if (!nonempty && op == '+')
                 return 0;
         begin = out->len;
@@ -154,13 +152,16 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
         return 0;
 }
 
+#endif
+
 static int
 dsh_expand_range(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
     const struct dsh_mask *masks, unsigned int i, unsigned int len,
     int prompt, unsigned int depth)
 {
-        const struct dsh_s6 *value;
+        const kword_t *value;
+        unsigned int value_len;
         unsigned int begin;
         unsigned int first;
         unsigned int last;
@@ -168,10 +169,14 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
         int ch;
         int quoted;
 
+#if DSH_MINIMAL_PROFILE
+        (void)depth;
+#endif
+
         while (i < len) {
                 ch = dsh_record_get(in, i++);
                 /* Stored prompt templates have no lexer quote masks. */
-                if (prompt && ch == '\\' && i < len &&
+                if (!DSH_MINIMAL_PROFILE && prompt && ch == '\\' && i < len &&
                     (dsh_record_get(in, i) == '$' ||
                      dsh_record_get(in, i) == '\\')) {
                         if (dsh_s6_append(out, dsh_record_get(in, i++)) != 0)
@@ -247,6 +252,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                                 return -1;
                         last = i;
                         ch = dsh_record_get(in, i);
+#if !DSH_MINIMAL_PROFILE
                         if (ch == ':') {
                                 /* Stored prompts retain their read-only V115
                                  * expansion language and fallback behavior. */
@@ -256,6 +262,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                                         return -1;
                                 goto mark_quotes;
                         }
+#endif
                         if (ch != ']')
                                 return -1;
                         ++i;
@@ -271,7 +278,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 }
                 /* PWD is virtual only in a prompt, never a shell-table
                  * entry. Query the kernel after CD (or directory rename). */
-                if (prompt && last - first == 3 &&
+                if (!DSH_MINIMAL_PROFILE && prompt && last - first == 3 &&
                     dsh_record_get(in, first) == 'P' &&
                     dsh_record_get(in, first + 1U) == 'W' &&
                     dsh_record_get(in, first + 2U) == 'D') {
@@ -283,8 +290,8 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                                 return -1;
                         goto mark_quotes;
                 }
-                value = dsh_var_get_range(st, in, first, last);
-                if (value != 0 && dsh_s6_append_s6(out, value) != 0)
+                value = dsh_var_get_range(st, in, first, last, &value_len);
+                if (value != 0 && dsh_s6_append_words_v209(out, value_len, value) != 0)
                         return -1;
 mark_quotes:
                 if (quoted && out_quote_mask != 0)
@@ -315,7 +322,8 @@ dsh_expand_record(struct dsh_state *st, const kword_t *in,
         return dsh_expand(st, in, out, out_quote_mask, 0);
 }
 
-/* Snapshot the variable scratch before the first expansion lookup.
+#if !DSH_MINIMAL_PROFILE
+/* Snapshot the template before expanding into the output object.
  * One pass, no lexing, globbing, command execution or heap allocation. */
 int
 dsh_expand_prompt(struct dsh_state *st, const struct dsh_s6 *pattern,
@@ -327,3 +335,4 @@ dsh_expand_prompt(struct dsh_state *st, const struct dsh_s6 *pattern,
                 return -1;
         return dsh_expand(st, record, out, 0, 1);
 }
+#endif

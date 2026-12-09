@@ -124,14 +124,13 @@ fail:
 }
 
 int
-dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens,
+dsh_lex_flat_v198(const struct dsh_line *line,
     unsigned int max_tokens, unsigned int *ntokens, int *errpos, kword_t *payload, unsigned int *words)
 {
         struct dsh_overlay_parse r;
 
         r.operation = DSH_OVERLAY_LEX;
         r.request.lex.line = line;
-        r.request.lex.tokens = tokens;
         r.request.lex.capacity = max_tokens;
         r.request.lex.used = ntokens;
         r.request.lex.errpos = errpos;
@@ -141,20 +140,24 @@ dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens,
 }
 
 int
-dsh_parse_tokens(const dsh_record *tokens, unsigned int ntokens,
-    struct dsh_node *nodes, unsigned int max_nodes, dsh_record *args,
-    unsigned int *root, unsigned int *used, unsigned int *arg_used)
+dsh_parse_postfix_v197(const kword_t *tokens, unsigned int ntokens,
+    kword_t *body, unsigned int capacity, unsigned int max_nodes,
+    unsigned int *root, unsigned int *used, unsigned int *arg_used,
+    unsigned int *words, struct dsh_parse_diag *diag, kword_t *scratch)
 {
         struct dsh_overlay_parse r;
 
+        (void)diag;
         r.operation = DSH_OVERLAY_PARSE;
         r.request.parse.tokens = tokens;
         r.request.parse.count = ntokens;
-        r.request.parse.nodes = nodes;
-        r.request.parse.capacity = max_nodes;
-        r.request.parse.args = args;
+        r.request.parse.body = body;
+        r.request.parse.capacity = capacity;
+        r.request.parse.max_nodes = max_nodes;
         r.request.parse.root = root;
         r.request.parse.used = used;
         r.request.parse.arg_used = arg_used;
+        r.request.parse.words = words;
+        r.request.parse.scratch = scratch;
         return (*parser_entry)(&r);
 }

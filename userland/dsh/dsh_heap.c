@@ -2,9 +2,14 @@
 
 /* One shared heap owns persistent variable payloads and temporary argv.
  * Reclaimed blocks are sorted and coalesced, protecting active payloads
- * when a nested evaluation finishes.  Sizes are measured in PDP-10 words. */
+ * when a nested evaluation finishes. Sizes are measured in PDP-10 words.
+ * A live allocation has just one preceding size word. The first payload
+ * word becomes the next pointer only after release. Every extent is at
+ * least two words, so the free header always fits. No live payload is
+ * inspected as a free link. Internal sizes/addresses fit signed int on
+ * the native 36-bit target. Preserve public unsigned admission checks. */
 struct dsh_heap_block {
-        unsigned int words;
+        int words;
         struct dsh_heap_block *next;
 };
 static struct dsh_heap_block *dsh_heap_free_list;
@@ -15,20 +20,20 @@ dsh_heap_get(unsigned int words, int optional)
         struct dsh_heap_block **link;
         struct dsh_heap_block *block;
         struct dsh_heap_block *tail;
-        unsigned int need;
-        unsigned int remain;
+        int need;
+        int remain;
         kword_t at;
 
         /* Every caller requests at least one payload word. */
         if (words == 0U || words > 0777777U - 2U)
                 return 0;
-        need = words + 2U;
+        need = words + 1U;
 retry:
         link = &dsh_heap_free_list;
         while ((block = *link) != 0) {
                 if (block->words >= need) {
                         remain = block->words - need;
-                        if (remain > 2U) {
+                        if (remain > 1U) {
                                 tail = (struct dsh_heap_block *)
                                     ((kword_t *)block + need);
                                 tail->words = remain;
@@ -38,18 +43,18 @@ retry:
                         } else {
                                 *link = block->next;
                         }
-                        return (kword_t *)block + 2U;
+                        return (kword_t *)block + 1U;
                 }
                 link = &block->next;
         }
         at = dsys_brk(0UL);
-        if (at == (kword_t)-1L || (kword_t)need > 0777777UL - at)
+        if (at == (kword_t)-1L || need > 0777777 - (int)at)
                 return 0;
         /* Never ask the kernel for new physical pages for optional data.
          * A true BRK NOMEM can terminate the requester. Mandatory data
          * gets one chance to reclaim the cache before crossing a page.
          */
-        if (need > ((0UL - at) & 01777UL)) {
+        if (need > (int)((0UL - at) & 01777UL)) {
                 if (optional == 1)
                         return 0;
                 if (optional == 0) {
@@ -62,8 +67,7 @@ retry:
                 return 0;
         block = (struct dsh_heap_block *)(unsigned long)at;
         block->words = need;
-        block->next = 0;
-        return (kword_t *)block + 2U;
+        return (kword_t *)block + 1U;
 }
 
 kword_t *
@@ -86,23 +90,24 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
 {
         struct dsh_heap_block *block, *cur, *tail;
         struct dsh_heap_block **link;
-        unsigned int need, span, remain, extra;
-        kword_t end, at;
+        int need, span, remain, extra;
+        int end;
+        kword_t at;
         int reclaimed = 0;
 
         if (payload == 0 || words == 0U || words > 0777777U - 2U)
                 return 0;
-        block = (struct dsh_heap_block *)(payload - 2U);
-        need = words + 2U;
+        block = (struct dsh_heap_block *)(payload - 1U);
+        need = words + 1U;
         if (need <= block->words)
                 return 1;
 retry:
         link = &dsh_heap_free_list;
-        end = (kword_t)(unsigned long)((kword_t *)block + block->words);
-        while ((cur = *link) != 0 && (kword_t)(unsigned long)cur < end)
+        end = (int)(unsigned long)((kword_t *)block + block->words);
+        while ((cur = *link) != 0 && (int)(unsigned long)cur < end)
                 link = &cur->next;
         span = block->words;
-        if (cur != 0 && (kword_t)(unsigned long)cur == end)
+        if (cur != 0 && (int)(unsigned long)cur == end)
                 span += cur->words;
         else
                 cur = 0;
@@ -110,9 +115,9 @@ retry:
                 at = dsys_brk(0UL);
                 extra = need - span;
                 if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
-                    extra > 0777777UL - at)
+                    extra > 0777777 - (int)at)
                         return 0;
-                if (!reclaimed && extra > ((0UL - at) & 01777UL)) {
+                if (!reclaimed && extra > (int)((0UL - at) & 01777UL)) {
                         reclaimed = 1;
                         dsh_history_discard();
                         goto retry;
@@ -123,7 +128,7 @@ retry:
         }
         remain = span - need;
         if (cur != 0) {
-                if (remain > 2U) {
+                if (remain > 1U) {
                         /* Read the old link before replacing its storage. */
                         tail = (struct dsh_heap_block *)((kword_t *)block + need);
                         tail->next = cur->next;
@@ -138,27 +143,27 @@ retry:
 }
 
 /* Return an unused suffix through the ordinary coalescing free path.
- * A tiny remainder cannot hold a free header and payload. The live
+ * A one-word remainder cannot hold the free header. The live
  * prefix never moves, even when BRK shrink fails. */
 void
 dsh_heap_trim(kword_t *payload, unsigned int words)
 {
         struct dsh_heap_block *block, *tail;
-        unsigned int need, remain;
+        int need, remain;
 
         if (payload == 0 || words == 0U || words > 0777777U - 2U)
                 return;
-        block = (struct dsh_heap_block *)(payload - 2U);
-        need = words + 2U;
+        block = (struct dsh_heap_block *)(payload - 1U);
+        need = words + 1U;
         if (need >= block->words)
                 return;
         remain = block->words - need;
-        if (remain <= 2U)
+        if (remain <= 1U)
                 return;
         tail = (struct dsh_heap_block *)((kword_t *)block + need);
         tail->words = remain;
         block->words = need;
-        dsh_heap_free((kword_t *)tail + 2U);
+        dsh_heap_free((kword_t *)tail + 1U);
 }
 
 void
@@ -172,10 +177,10 @@ dsh_heap_free(kword_t *payload)
 
         if (payload == 0)
                 return;
-        block = (struct dsh_heap_block *)(payload - 2U);
+        block = (struct dsh_heap_block *)(payload - 1U);
         prev = 0;
         prev_link = link = &dsh_heap_free_list;
-        while ((cur = *link) != 0 && cur < block) {
+        while ((cur = *link) != 0 && (int)(unsigned long)cur < (int)(unsigned long)block) {
                 prev = cur;
                 prev_link = link;
                 link = &cur->next;

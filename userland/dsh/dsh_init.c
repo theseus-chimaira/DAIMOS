@@ -45,7 +45,6 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
                 st->jobs[i] = 0;
         dsh_s6_clear(&st->identity);
         st->arg0 = &st->identity;
-        st->args = 0;
         st->counted_args = 0;
         st->argc = 0U;
         st->status = 0U;
