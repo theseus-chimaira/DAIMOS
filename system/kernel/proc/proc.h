@@ -129,6 +129,11 @@
 #define PROC_FILE_CWD_OFFSET     0025UL
 #define PROC_FILE_TABLE_OFFSET   0026UL
 #define PROC_CRED_OFFSET         0066UL
+#define PROC_CRED_SCOPED         ((kword_t)1UL << 35U)
+/* Bits 32..34 of CRED are an owner-only native event catch mask.
+ * UID/GID/UMASK and executable identity remain independent. */
+#define PROC_CATCH_SHIFT             32U
+#define PROC_CATCH_MASK               07UL
 #define PROC_UMASK_SHIFT             9U
 #define PROC_UMASK_MASK           0777UL
 #define PROC_USTACK_BASE         0070UL
@@ -143,6 +148,8 @@
  * The pending bitmap is not a process-table allocation or a signal queue. */
 /* Event 7 uses one spare low control-word bit; events 0..6 stay packed. */
 #define PROC_PIPE_EVENT_BIT            01UL
+/* Mapping or EXEC VM transaction hold. With VM_NONE, only a saved
+ * executive continuation is eligible; never a user APR restore. */
 #define PROC_USER_MAP_BIT              02UL
 #define PROC_FATAL_CLOSE_BIT           04UL
 #define PROC_FINALIZE_OFFSET          067UL

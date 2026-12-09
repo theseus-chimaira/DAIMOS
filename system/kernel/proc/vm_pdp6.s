@@ -65,7 +65,8 @@ vm_user_words:
         add     1,4
         popj    17,
 
-; Mark the current process as holding a translated physical user mapping.
+; Mark a translated physical user mapping or in-flight EXEC VM transaction.
+; EXEC retains this exclusion across VM_NONE until replacement/rollback.
 ; Preserve AC0 and AC5 so callers can bracket an existing mapped argument
 ; without disturbing the native syscall ABI.  The bit lives in the already
 ; resident u-area control word and therefore adds no per-process storage.
@@ -1021,6 +1022,7 @@ vm_enter_initial_user_start:
  * Preserve startup ACs, activate the new APR mapping, reset the stable private
  * kernel stack, and enter with the same argc/argv/envp ABI as initial RUN.
  */
+        .globl proc_deferred_term_check_v926
         .globl proc_exec_enter
 proc_exec_enter:
         move 7,1                    ; new entry
@@ -1034,6 +1036,11 @@ proc_exec_enter:
         movei 17,070(5)              ; atomic PROC_USTACK_BASE selection
         movem 17,000021(5)
         movem 17,mach_kernel_sp
+        ; Committed EXEC has no old handler. Pending caught events become
+        ; default fatal, tested before a single replacement instruction.
+        movsi 1,0340000
+        andcam 1,066(5)
+        pushj 17,proc_deferred_term_check_v926
         setz 0,
         move 1,010
         move 2,011

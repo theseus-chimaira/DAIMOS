@@ -29,7 +29,7 @@
         .globl  proc_wait_status
         .globl  proc_control
         .globl  proc_rt_control
-        .globl  proc_sleep_ticks
+        .globl  proc_sleep_user_v130
         .globl  proc_tty_read_enter
         .globl  proc_tty_input
         .globl  proc_tty_line_take
@@ -44,6 +44,7 @@
         .globl  file_find
         .globl  file_node_from_fd
         .globl  exec_replace_current
+        .globl  file_close_mask_v117
         .globl  proc_exec_enter
         .globl  wall_time36
         .globl  wall_clock_set
@@ -191,7 +192,13 @@ native_sys_read_words_mapped:
         ; AC1 fd, AC2 buffer, AC3 word count.
         move    6,1
         move    7,3
+        ; LH=0 ordinary, 1 pipe-only, 2 D6FS record append.
+        hlrz    5,7
+        caile   5,2
+        jrst    kret_neg1
         jumpe   7,native_sys_write_words_zero
+        trnn    7,0777777
+        jrst    kret_neg1
         move    1,6
         pushj   17,file_find
         jumpe   1,native_sys_write_words_mapped
@@ -204,8 +211,14 @@ native_sys_read_words_mapped:
         hlrz    5,4
         caie    5,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
         jrst    native_sys_write_words_mapped
+        tlne    7,2
+        jrst    kret_neg1              ; record append is not a pipe write
         jrst    native_sys_pipe_write_words
 native_sys_write_words_mapped:
+        tlne    7,1
+        jrst    kret_neg1              ; modifier is pipe-only
+        tlne    7,2
+        jrst    native_sys_record_map_v172
         move    1,2
         pushj   17,native_sys_map_one
         jumpe   1,%L137
@@ -213,6 +226,29 @@ native_sys_write_words_mapped:
         hrrz    1,6
         hrrz    3,7
         pushj   17,file_write_words
+        jrst    native_sys_mapped_return
+; Validate the complete logical source span for a bounded record, not
+; merely the first mapped word. Keep the existing mapping hold across I/O.
+native_sys_record_map_v172:
+        hrrz    5,7
+        caile   5,037
+        jrst    kret_neg1
+        move    1,2
+        pushj   17,native_sys_map_one
+        jumpe   1,%L137
+        move    5,1
+        sub     5,4                    ; logical start
+        hrrz    0,7
+        add     5,0                    ; exclusive end
+        camle   5,3
+        jrst    native_sys_record_span_bad_v172
+        move    2,1
+        hrrz    1,6
+        move    3,7
+        pushj   17,file_write_words
+        jrst    native_sys_mapped_return
+native_sys_record_span_bad_v172:
+        seto    1,
         jrst    native_sys_mapped_return
 native_sys_write_words_zero:
         ; Zero-word device commands do not dereference a user buffer.  DPY0
@@ -304,7 +340,7 @@ native_sys_pipe_write_words:
         move    1,-012(17)
         pushj   17,native_sys_map_one
         jumpe   1,native_sys_pipe_write_bad
-        move    5,-010(17)
+        hrrz    5,-010(17)
         caile   5,010
         movei   5,010
         movei   2,-7(17)                ; kernel staging destination
@@ -315,6 +351,7 @@ native_sys_pipe_write_words:
         move    1,-011(17)
         movei   2,-7(17)
         move    3,5
+        hll     3,-010(17)              ; retain opt-in LH flag, not size
         pushj   17,file_write_words
 native_sys_pipe_write_done:
         sub     17,kconst_13_13
@@ -1048,6 +1085,17 @@ native_sys_exec:
         move    2,4
         add     2,3
         sub     2,1                    ; mapped parent words available
+        ; Save the optional V2 mask before the old image can disappear.
+        ; Do not read beyond the mapped span. exec_replace_current validates
+        ; version, counts, mask and complete stream before any commit.
+        setz    5,
+        caige   2,3
+        jrst    native_sys_exec_mask_v117
+        hlrz    6,(1)
+        cain    6,2
+        hlrz    5,1(1)
+native_sys_exec_mask_v117:
+        push    17,5
         ; Successful EXEC no longer needs the old saved user AC0..AC4.
         ; Use those five stable u-area words as the replacement startup
         ; result buffer instead of consuming five words on the already-tight
@@ -1055,15 +1103,43 @@ native_sys_exec:
         move    3,file_table
         subi    3,026                  ; stable u-area base / saved AC0
         pushj   17,exec_replace_current
+        pop     17,2                   ; mask survives either replacement path
         jumpe   1,native_sys_exec_commit
         came    1,[-2]                 ; EXEC_REPLACE_FATAL after low-core commit
         jrst    native_sys_exec_bad
         ; The old VM is gone, so keep the private kernel continuation
         ; until every FILE close succeeds. A rejected provider release
         ; must yield rather than strand the machine on the slot-0 stack.
+native_sys_exec_fatal_v117:
         movei   1,1
         jrst    proc_fatal_close_current_v879
 native_sys_exec_commit:
+        ; Provider close can sleep, replacing the shared u-area AC save
+        ; image. Copy the completed startup vector to the private stack
+        ; only on this path, after the deep loader frame has unwound.
+        jumpe   2,native_sys_exec_enter_v117
+        move    6,file_table
+        subi    6,026
+        push    17,(6)
+        push    17,1(6)
+        push    17,2(6)
+        push    17,3(6)
+        push    17,4(6)
+        move    1,2
+        pushj   17,vm_user_mapping_hold
+        pushj   17,file_close_mask_v117
+        pushj   17,vm_user_mapping_release
+        jumpn   1,native_sys_exec_close_fail_v120
+        pop     17,5
+        pop     17,4
+        pop     17,3
+        pop     17,2
+        pop     17,1
+        jrst    proc_exec_enter
+native_sys_exec_close_fail_v120:
+        sub     17,[5,,5]
+        jrst    native_sys_exec_fatal_v117
+native_sys_exec_enter_v117:
         move    6,file_table
         subi    6,026
         move    1,(6)                  ; replacement entry
@@ -1276,7 +1352,7 @@ native_sys_utime_fail:
 
 native_sys_sleep:
         hrrz    1,2
-        jrst    proc_sleep_ticks
+        jrst    proc_sleep_user_v130
 
 native_sys_rtctl:
         hrrz    1,2

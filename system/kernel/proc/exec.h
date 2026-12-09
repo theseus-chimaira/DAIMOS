@@ -45,7 +45,7 @@
  */
 int exec_load_process(struct proc *p, unsigned int owner,
     const kword_t *path);
-/** Transactionally replace the current process image from an EXEC V1 block. */
+/** Transactionally replace the current process image from an EXEC V1/V2 block. */
 int exec_replace_current(const kword_t *block,
     unsigned int available_words, kword_t *entry_startup);
 

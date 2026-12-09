@@ -103,7 +103,10 @@ proc_deferred_term_check_v926:
         push 17,3
         skipn 2,file_table
         jrst proc_deferred_term_return_v926
-        move 3,-2(2)
+        ldb 3,[POINT 3,040(2),3]    ; owner CRED catch bits
+        lsh 3,023                   ; align with FDCTL pending bitmap
+        setca 3,
+        and 3,-2(2)                 ; only uncaught events are fatal
         tlne 3,010
         jrst proc_deferred_hup_v970
         tlne 3,002

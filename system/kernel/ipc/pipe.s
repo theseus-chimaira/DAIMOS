@@ -337,10 +337,11 @@ pipe_write_words:
         push    17,012
         hrrz    010,1
         move    011,3                   ; source
-        hrrz    012,4                   ; requested words
+        move    012,4                   ; flag LH, requested words RH
         jumpe   010,pipe_write_words_bad
         jumpe   011,pipe_write_words_bad
-        jumpe   012,pipe_write_words_zero
+        trnn    012,0777777
+        jrst    pipe_write_words_zero
 pipe_write_words_retry:
         hlrz    4,3(010)
         jumpe   4,pipe_write_words_broken
@@ -348,8 +349,9 @@ pipe_write_words_retry:
         movei   6,010
         sub     6,5                     ; free slots
         jumpe   6,pipe_write_words_wait
-        camle   6,012
-        move    6,012                   ; transfer=min(free, request)
+        hrrz    7,012
+        camle   6,7
+        move    6,7                     ; transfer=min(free, request)
         move    012,6                   ; preserved return count
         hlrz    4,2(010)                ; head
         move    2,4
@@ -379,6 +381,8 @@ pipe_write_words_wait:
         jumpl   1,pipe_write_words_bad
         jrst    pipe_write_words_retry
 pipe_write_words_broken:
+        tlne    012,1                   ; explicit control write: no PIPE event
+        jrst    pipe_write_words_bad
         move    1,proc_current_slot
         movei   2,7                     ; SYS_EVENT_PIPE
         pushj   17,proc_event_apply

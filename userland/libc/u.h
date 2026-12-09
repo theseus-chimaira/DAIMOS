@@ -21,6 +21,7 @@ int u_put_octal(int fd, kword_t v, unsigned int digits);
 int u_crlf(int fd);
 int u_write_words_all(int fd, const kword_t *words, unsigned int nwords);
 int u_text_sink_attach(int fd);
+/* Flush pending text, keeping the sink attached; inactive is a no-op. */
 int u_text_sink_flush(void);
 int u_text_sink_detach(void);
 int u_s6_eq(const kword_t *s, const char *text);

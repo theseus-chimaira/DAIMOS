@@ -7,6 +7,10 @@
 #define DSH_START_COMMAND 1
 #define DSH_START_CAPTURE 2
 #define DSH_START_FILE    3
+#define DSH_START_IR62    4
+#define DSH_START_PIPE140 5
+int dsh_ir_worker_v62(struct dsh_state *st);
+int dsh_pipeline_worker_v140(struct dsh_state *st,int argc,kword_t **argv);
 
 /* One-shot initializer result, with no pointers into startup code/data. */
 struct dsh_start_plan {

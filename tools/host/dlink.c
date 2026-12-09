@@ -1527,9 +1527,19 @@ static int write_mres_object(const char *name, const char *package_symbol,
     if (layout(l, &tw, &dw, &bw) != 0)
         return -1;
     iw = tw + dw;
+    if (iw == 0UL) {
+        fprintf(stderr, "dlink: empty MRES image\n");
+        return -1;
+    }
     rw = (iw + 17UL) / 18UL;
     ew = ((unsigned long)export_count + 1UL) / 2UL;
     pw = 3UL + ew + iw + rw;
+    /* The package is one DOBJ1 DATA section. Its header must encode
+     * the complete image, exports and two-bit map without truncation. */
+    if (pw > HALF_MASK) {
+        fprintf(stderr, "dlink: MRES package exceeds DOBJ DATA extent\n");
+        return -1;
+    }
     image = (struct dobj_word *)calloc((size_t)iw, sizeof(*image));
     mresmap = (struct dobj_word *)calloc((size_t)rw, sizeof(*mresmap));
     if ((iw != 0UL && image == NULL) || (rw != 0UL && mresmap == NULL)) {
@@ -1725,6 +1735,7 @@ static void cleanup(struct linker *l)
 static void usage(void)
 {
     fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+                    "       dlink -R out.dobj -N package [-X export] ... [-M out.map] [-A map] [--fold-plan file] inputs...\n"
                     "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
 
@@ -1870,7 +1881,12 @@ int main(int argc, char **argv)
         fprintf(stderr, "dlink: --extended incompatible with legacy image options\n");
         return 1;
     }
-    if (out == NULL || first >= argc ||
+    /* -R without -o explicitly requests an MRES package only. MRES's
+     * two-bit relocation map can encode LH18, unlike the DXR map. Never
+     * silently omit a requested DXR or ignore DXR-only flags. */
+    if ((out == NULL && (mres_out == NULL || l.extended ||
+         purity_request != PURITY_UNKNOWN || xip_mode || rt_required || mutable)) ||
+        first >= argc ||
         ((mres_out == NULL) != (mres_symbol == NULL)) ||
         (mutable && (xip_mode || mres_out != NULL || rt_required)) ||
         (xip_mode && (purity_request != PURITY_PURE || rt_required ||
@@ -1938,22 +1954,23 @@ int main(int argc, char **argv)
         goto done;
     if (fold_plan != NULL && prepare_text_maps(&l) != 0)
         goto done;
-    if ((l.extended ? write_p10x(out, &l) :
+    if (out != NULL && (l.extended ? write_p10x(out, &l) :
          write_dxr(out, &l, purity_request, rt_required, xip_mode, mutable)) != 0) {
         fprintf(stderr, "dlink: link failed\n");
-        goto done;
-    }
-    if (map != NULL && write_map(map, &l) != 0) {
-        fprintf(stderr, "dlink: cannot write map\n");
-        remove(out);
         goto done;
     }
     if (mres_out != NULL &&
         write_mres_object(mres_out, mres_symbol, mres_exports,
                           mres_export_count, &l) != 0) {
         fprintf(stderr, "dlink: cannot write MRES package object\n");
-        remove(out);
-        if (map != NULL) remove(map);
+        if (out != NULL) remove(out);
+        goto done;
+    }
+    /* Both image writers perform layout before the address map is emitted. */
+    if (map != NULL && write_map(map, &l) != 0) {
+        fprintf(stderr, "dlink: cannot write map\n");
+        if (out != NULL) remove(out);
+        if (mres_out != NULL) remove(mres_out);
         goto done;
     }
     rc = 0;

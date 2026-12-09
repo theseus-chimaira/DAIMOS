@@ -201,17 +201,22 @@ fs_provider_serialized:
         hrli    0,1
         blt     0,(17)
 fs_provider_lock_retry:
-        ; A foreign fatal event may wake a waiter before the provider lease
-        ; becomes free. Abort the *undispatched* request on the original
-        ; private stack and let normal user-return event delivery act.
+        ; A pending uncaught fatal event forbids starting a transaction.
+        ; Caught events permit an immediately free lease, but interrupt
+        ; an undispatched wait. Active provider calls are never aborted.
         ; An already established fatal-close owner bypasses pending bits:
         ; it must still enter a free provider to finish its own closure.
         skipn   1,file_table
         jrst    fs_provider_lock_probe_v1090
+        move    2,1                   ; stable FILE table base
         move    1,-2(1)               ; packed FDCTL, before FILE table
         trne    1,04                  ; already in owner-side FILE teardown
         jrst    fs_provider_lock_probe_v1090
-        tlne    1,016                 ; pending INT/TERM/HUP
+        ldb     2,[POINT 3,040(2),3]  ; caught events do not forbid free lease
+        lsh     2,023
+        setca   2,
+        and     1,2
+        tlne    1,016                 ; uncaught pending INT/TERM/HUP
         jrst    fs_provider_lock_refuse_v917
         trne    1,01                  ; pending PIPE
         jrst    fs_provider_lock_refuse_v917
@@ -316,6 +321,8 @@ fs_provider_lock_foreign_v1078:
         skipn   1,file_table
         jrst    fs_provider_lock_sleep_v915
         move    1,-2(1)               ; u-area FDCTL before FILE table
+        tlne    1,016                 ; caught or fatal: do not block
+        jrst    fs_provider_lock_refuse_v917
         trnn    1,04                  ; skip wait when fatal-close is set
         jrst    fs_provider_lock_sleep_v915
         jrst    fs_provider_lock_refuse_v917
@@ -330,6 +337,16 @@ fs_provider_lock_refuse_v917:
 fs_provider_lock_sleep_v915:
         movei   1,fs_provider_wait_event_v917
         pushj   17,proc_wait_event
+        ; If interrupted while undispatched, return BUSY even if the
+        ; foreign lease became free before we resumed. Do not lose the
+        ; interruption or acquire a new transaction on the old request.
+        skipn   1,file_table
+        jrst    fs_provider_lock_retry
+        move    1,-2(1)
+        tlne    1,016
+        jrst    fs_provider_lock_refuse_v917
+        trne    1,1
+        jrst    fs_provider_lock_refuse_v917
         jrst    fs_provider_lock_retry
 
 fs_provider_unlock:

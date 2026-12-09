@@ -128,7 +128,15 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
         if (argc > 1) {
                 if (argv == 0 || dsh_s6_from_counted(&plan->path, argv[1]) != 0)
                         return DSH_ERROR;
-                if (dsh_s6_eq_text(&plan->path, "-L")) {
+                if (dsh_s6_eq_text(&plan->path, "-P140")) {
+                        if (argc<3 || argc>(int)SYS_RUN_ARG_MAX) return DSH_ERROR;
+                        plan->mode=DSH_START_PIPE140;
+                        return DSH_OK;
+                } else if (dsh_s6_eq_text(&plan->path, "-IR-V62")) {
+                        if (argc != 2) return DSH_ERROR;
+                        plan->mode=DSH_START_IR62;
+                        return DSH_OK;
+                } else if (dsh_s6_eq_text(&plan->path, "-L")) {
                         if (argc != 2)
                                 return DSH_ERROR;
                         plan->login = 1;
@@ -161,6 +169,7 @@ dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
         unsigned int first;
 
         dsh_state_init(st, argc, argv, envp);
+        if (plan->mode == DSH_START_PIPE140 || plan->mode == DSH_START_IR62) return;
         if (plan->mode == DSH_START_LOOP) {
                 st->interactive = plan->interactive ? 1U : 0U;
                 return;

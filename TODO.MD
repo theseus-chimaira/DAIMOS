@@ -207,7 +207,13 @@ All DSH-specific tasks are maintained in [DSHTODO.MD](DSHTODO.MD).
   clock/media diagnostics and other native admin utilities without
   reviving obsolete DAIMOSv1 SYSCTL/DEVIO interfaces.
 - [ ] **Native ED/EX/VI (Elvis reference):** EDCORE shared line editor
-  and discardable history implemented. DSH-specific editor/history
+  and discardable history implemented. V169 adds reusable packed range
+  erase/replace and VI e/r/cw/dw/C/D. Library-first: reuse and optimize
+  shared primitives instead of adding private copies; preserve separate
+  text mutation, VI action/motion and display/policy layers for ED/EX/VI.
+  V171 adds pure shared one-change checkpoint/restore and optional
+  transcript undo entry; DSH bounded VI implementation complete.
+  DSH-specific editor/history
   acceptance and RAM limits are in DSHTODO.MD (P3/P1). Complete shared
   EDCORE acceptance, then ED/EX and disk-backed text
   management before fullscreen VI. Include spelling, folding and optional

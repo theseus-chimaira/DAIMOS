@@ -159,13 +159,13 @@ dsh_var_set:
         hrrz    2,0(5)
         push    17,2
         move    1,0(5)
-        tlz     1,0577777               ; retain previous export flag
+        tlz     1,0537777               ; retain export and local flags
         hrri    1,0
         jumpl   13,dvs_meta
-        setz    1,
+        tlz     1,0200000
         skipg   13
          jrst   dvs_meta
-        movsi   1,0200000
+        tlo     1,0200000
  dvs_meta:
         move    2,0(12)
         lsh     2,7
@@ -221,6 +221,8 @@ dsh_var_get:
         jrst    dvg_done
  dvg_found:
         hlrz    1,0(5)
+        trne    1,0100000                ; unset local hides outer value
+         jrst   dvg_hidden_v134
         lsh     1,-7
         andi    1,0177
         movem   1,dsh_var_scratch
@@ -232,6 +234,9 @@ dsh_var_get:
         movei   3,dsh_var_scratch
         pushj   17,dv_copy_out
         movei   1,dsh_var_scratch
+        jrst    dvg_done
+ dvg_hidden_v134:
+        setz    1,
  dvg_done:
         pop     17,14
         pop     17,11
@@ -258,9 +263,17 @@ dsh_var_unset:
          jrst   dvu_scan
         jrst    dvu_done
  dvu_found:
-        hrrz    1,0(5)
+        move    1,0(5)
+        tlne    1,040000                 ; local slot/name stay reserved
+         jrst   dvu_local_v134
+        hrrz    1,1
         setzm   0(5)                    ; clear ownership and metadata
         pushj   17,dsh_heap_free
+        jrst    dvu_done
+ dvu_local_v134:
+        tlz     1,0200000                ; hidden local never exported
+        tlo     1,0100000
+        movem   1,0(5)
  dvu_done:
         setz    1,
         pop     17,14
@@ -289,6 +302,8 @@ dsh_var_at:
         skipn   0(5)
          jrst   dva_none
         hlrz    1,0(5)
+        trne    1,0100000
+         jrst   dva_none
         andi    1,0177
         movem   1,0(12)
         move    6,1

@@ -11,6 +11,13 @@
 #if DSH_ENABLE_HISTORY
 #define DSH_HISTORY_BUDGET 512U
 #define DSH_HISTORY_S6REC_TEXT (1UL << 30)
+/* Persistence state: disabled, first validation required, validated,
+ * damaged before any local append, or blocked after uncertainty.
+ * Cache discard must never clear a persistent write block. */
+#define DSH_HISTORY_CHECK 1U
+#define DSH_HISTORY_READY 2U
+#define DSH_HISTORY_PREFIX 3U
+#define DSH_HISTORY_BLOCKED 4U
 
 /* Each cache record contains next, character count, and packed payload.
  * The persistent file remains authoritative for evicted records.
@@ -195,7 +202,7 @@ dsh_history_path_init(struct dsh_state *st)
         if (value != 0) {
                 if (value->len != 0U &&
                     dsh_s6_copy(&dsh_history_path, value) == 0)
-                        dsh_history_persistent = 1U;
+                        dsh_history_persistent = DSH_HISTORY_CHECK;
                 return;
         }
         if (dsh_s6_literal(&name, "HOME") != 0)
@@ -214,81 +221,194 @@ dsh_history_path_init(struct dsh_state *st)
                         dsh_s6_clear(&dsh_history_path);
                         return;
                 }
-        dsh_history_persistent = 1U;
+        dsh_history_persistent = DSH_HISTORY_CHECK;
 }
 
-/* A cache miss scans the valid S6REC prefix, retaining only the offsets
- * of the last sixteen nonempty records. No heap is needed for disk recall.
- * Reopen the buffered reader at the selected record after seeking.
- */
+/* One matching policy for !PREFIX and interactive literal search.
+ * A null pattern selects every record. first skips the designator in
+ * !PREFIX; ordinary search is a substring, not a regular expression. */
 static int
-dsh_history_get(unsigned int index, struct dsh_line *line)
+dsh_history_match(const struct dsh_line *line,
+    const struct dsh_line *pattern, unsigned int first, int prefix)
 {
-        struct u_text_reader reader;
-        kword_t path[U_PATH_WORDS];
-        kword_t rec[DSH_LINE_MAX_WORDS + 1U];
-        kword_t offsets[DSH_HISTORY_MAX];
-        kword_t *p;
-        kword_t offset;
-        unsigned int i, words, count;
-        int fd, n;
+        unsigned int i, j, count, last;
 
-        if (index >= DSH_HISTORY_MAX)
-                return 0;
-        p = dsh_history;
-        for (i = 0U; p != 0 && i < index; ++i)
-                p = (kword_t *)(unsigned long)p[0];
-        if (p != 0) {
-                dsh_line_clear(line);
-                line->len = (unsigned int)p[1];
-                words = (unsigned int)(((int)line->len + 5) / 6);
-                for (i = 0U; i < words; ++i)
-                        line->words[i] = p[i + 2U];
-                return 1;
+        if (!pattern) return 1;
+        count=pattern->len-first;
+        if (count>line->len) return 0;
+        last=prefix?0U:line->len-count;
+        for(i=0U;i<=last;++i) {
+                for(j=0U;j<count;++j)
+                        if(dsh_line_get(line,i+j)!=dsh_line_get(pattern,first+j)) break;
+                if(j==count) return 1;
         }
-        if (!dsh_history_persistent || dsh_history_disk_dirty ||
-            dsh_s6_pack(&dsh_history_path, path, U_PATH_WORDS) != 0)
-                return 0;
-        fd = dsys_open(path, SYS_O_RDONLY);
-        if (fd < 0)
-                return 0;
-        (void)u_text_open_fd(&reader, fd);
-        offset = 0UL;
-        count = 0U;
-        while ((n = u_text_gets6(&reader, rec,
-            DSH_LINE_MAX_WORDS + 1U)) >= 0) {
-                if (n != 0) {
-                        offsets[count & (DSH_HISTORY_MAX - 1U)] = offset;
-                        ++count;
-                }
-                offset += (kword_t)(1 + (n + 5) / 6);
+        return 0;
+}
+
+/* Cache lookup never allocates or retains a pointer across file I/O. */
+static int
+dsh_history_cached(unsigned int index, struct dsh_line *line)
+{
+        kword_t *p=dsh_history;
+        unsigned int i, words;
+
+        while(p && index--) p=(kword_t *)(unsigned long)p[0];
+        if(!p) return 0;
+        dsh_line_clear(line);
+        line->len=(unsigned int)p[1];
+        words=(line->len+5U)/6U;
+        for(i=0U;i<words;++i) line->words[i]=p[i+2U];
+        return 1;
+}
+
+/* Read the valid prefix with the existing bounded reader. For append
+ * validation, offsets is null and no ring storage is required. */
+static unsigned int
+dsh_history_scan_v185(struct u_text_reader *reader,kword_t *words,kword_t *offsets)
+{
+        kword_t offset=0UL;
+        unsigned int count=0U;
+        int n;
+
+        while((n=u_text_getpacked(reader,words,DSH_LINE_MAX_WORDS))>=0) {
+                if(n && offsets) offsets[count++ & (DSH_HISTORY_MAX-1U)]=offset;
+                offset+=(kword_t)(1+(n+5)/6);
         }
-        if (n != U_TEXT_EOF) {
-                (void)u_puts(2, "DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
+        if(n!=U_TEXT_EOF) {
+                if(dsh_history_persistent==DSH_HISTORY_CHECK)
+                        dsh_history_persistent=DSH_HISTORY_PREFIX;
+                else if(dsh_history_persistent==DSH_HISTORY_READY)
+                        dsh_history_persistent=DSH_HISTORY_BLOCKED;
+                (void)u_puts(2,"DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
                 (void)u_crlf(2);
         }
-        n = -1;
-        if (index < count) {
-                offset = offsets[(count - index - 1U) &
-                    (DSH_HISTORY_MAX - 1U)];
-                if (dsys_seek(fd, offset, SYS_SEEK_SET) == offset) {
-                        (void)u_text_open_fd(&reader, fd);
-                        n = u_text_gets6(&reader, rec,
-                            DSH_LINE_MAX_WORDS + 1U);
+        return count;
+}
+
+/* One disk scan per lookup, even for an unsuccessful search. Keep the
+ * existing last-sixteen offset ring and test only retained records. Cache
+ * positions remain authoritative as in indexed recall. Never publish a
+ * result before closing its owned reader. */
+static int
+dsh_history_disk(int index,int step,const struct dsh_line *pattern,
+    unsigned int first,int prefix,struct dsh_line *line)
+{
+        struct u_text_reader reader;
+        kword_t path[U_PATH_WORDS], offsets[DSH_HISTORY_MAX];
+        kword_t offset;
+        unsigned int count,slot,age;
+        int fd,n,rc=0;
+
+        if(!dsh_history_persistent ||
+            (dsh_history_disk_dirty && dsh_history_persistent!=DSH_HISTORY_PREFIX) ||
+            dsh_s6_pack(&dsh_history_path,path,U_PATH_WORDS)!=0) return 0;
+        fd=dsh_fd_open(path,SYS_O_RDONLY);
+        if(fd<0) return 0;
+        if(dsys_seek(fd,0UL,SYS_SEEK_SET)!=0UL) {
+                (void)dsh_fd_close(fd);
+                return 0;
+        }
+        (void)u_text_open_fd(&reader,fd);
+        count=dsh_history_scan_v185(&reader,line->words,offsets);
+        while(index>=(int)dsh_history_count && index<(int)DSH_HISTORY_MAX) {
+                age=(unsigned int)index;
+                /* A damaged file found before our first write has no
+                 * cached local commands in its valid prefix. */
+                if(dsh_history_persistent==DSH_HISTORY_PREFIX)
+                        age-=dsh_history_count;
+                if(age<count) {
+                        slot=(count-age-1U)&(DSH_HISTORY_MAX-1U);
+                        offset=offsets[slot];
+                        if(dsys_seek(fd,offset,SYS_SEEK_SET)!=offset) break;
+                        (void)u_text_open_fd(&reader,fd);
+                        n=u_text_getpacked(&reader,line->words,DSH_LINE_MAX_WORDS);
+                        if(n<=0) break;
+                        line->len=(unsigned int)n;
+                        if(dsh_history_match(line,pattern,first,prefix)) {
+                                rc=index+1;
+                                break;
+                        }
+                }
+                if(!step) break;
+                index+=step;
+        }
+        if(dsh_fd_close(fd)!=0) return 0;
+        return rc;
+}
+
+/* Return the one-based age of the closest match, or zero. step==0
+ * selects exactly one record, +1 older and -1 newer. A disk miss never
+ * causes repeated full-file scans. Output is scratch on failure. */
+static int
+dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
+    unsigned int first,int prefix,struct dsh_line *line)
+{
+        int rc;
+
+        while(index>=0 && index<(int)DSH_HISTORY_MAX) {
+                if(index>=(int)dsh_history_count) {
+                        rc=dsh_history_disk(index,step,pattern,first,prefix,line);
+                        if(rc || step>=0 || !dsh_history_count) return rc;
+                        index=(int)dsh_history_count-1;
+                } else {
+                        if(dsh_history_cached((unsigned int)index,line) &&
+                            dsh_history_match(line,pattern,first,prefix)) return index+1;
+                        if(!step) break;
+                        index+=step;
                 }
         }
-        u_text_close(&reader);
-        if (n <= 0)
-                return 0;
-        line->len = (unsigned int)n;
-        for (i = 0U; i < DSH_LINE_MAX_WORDS; ++i)
-                line->words[i] = rec[i + 1U];
+        return 0;
+}
+
+static int
+dsh_history_get(unsigned int index,struct dsh_line *line)
+{
+        if(index>=DSH_HISTORY_MAX) return 0;
+        return dsh_history_lookup((int)index,0,0,0U,0,line)!=0;
+}
+
+/* Whole-line, one-pass substitution. !1 is the latest record, !16 the
+ * oldest retained record, !! is !1, and !PREFIX chooses the newest match.
+ * Whitespace/quotes/operators in the designator are not interpreted here.
+ * Do not change the input or consume history on a failed lookup. */
+static int
+dsh_history_expand(struct dsh_line *line)
+{
+        struct dsh_line found;
+        unsigned int i,n=0U;
+        int ch;
+        if (line->len<2U || dsh_line_get(line,0U)!='!') return 0;
+        ch=dsh_line_get(line,1U);
+        if (ch=='!' && line->len==2U) n=1U;
+        else if (ch>='0' && ch<='9') {
+                for (i=1U;i<line->len;++i) {
+                        ch=dsh_line_get(line,i);
+                        if (ch<'0'||ch>'9') return 0;
+                        n=n*10U+(unsigned int)(ch-'0');
+                        if (n>DSH_HISTORY_MAX) return -1;
+                }
+                if (!n) return -1;
+        } else {
+                for (i=1U;i<line->len;++i) {
+                        ch=dsh_line_get(line,i);
+                        if (!(ch>='A'&&ch<='Z') && !(ch>='0'&&ch<='9') &&
+                            ch!='_' && ch!='/' && ch!='.' && ch!='-') return 0;
+                }
+                if(dsh_history_lookup(0,1,line,1U,1,&found)) {
+                        *line=found;
+                        return 1;
+                }
+                return -1;
+        }
+        if (!dsh_history_get(n-1U,&found)) return -1;
+        *line=found;
         return 1;
 }
 
 static void
 dsh_history_add(void)
 {
+        struct u_text_reader reader;
         kword_t path[U_PATH_WORDS];
         kword_t rec[DSH_LINE_MAX_WORDS + 1U];
         unsigned int i;
@@ -303,78 +423,89 @@ dsh_history_add(void)
         if (!dsh_history_persistent ||
             dsh_s6_pack(&dsh_history_path, path, U_PATH_WORDS) != 0)
                 return;
-        fd = dsys_open(path, SYS_O_WRONLY | SYS_O_CREAT | SYS_O_APPEND);
+        if (dsh_history_persistent >= DSH_HISTORY_PREFIX) {
+                dsh_history_disk_dirty = dsh_history != 0;
+                return;
+        }
+        /* Validate through the same descriptor that will append. Once
+         * checked, cooperating record writers preserve the valid prefix.
+         * Never attempt automatic repair or append behind a damaged tail. */
+        fd = dsh_fd_open(path, SYS_O_RDWR | SYS_O_CREAT | SYS_O_APPEND);
         if (fd < 0) {
                 dsh_history_disk_dirty = dsh_history != 0;
                 return;
+        }
+        if (dsh_history_persistent == DSH_HISTORY_CHECK) {
+                if (dsys_seek(fd,0UL,SYS_SEEK_SET)!=0UL) {
+                        dsh_history_persistent=DSH_HISTORY_BLOCKED;
+                        (void)u_puts(2,"DSH: HISTFILE CHECK FAILED");
+                        (void)u_crlf(2);
+                } else {
+                        (void)u_text_open_fd(&reader,fd);
+                        (void)dsh_history_scan_v185(&reader,rec+1U,0);
+                        if (dsh_history_persistent==DSH_HISTORY_CHECK)
+                                dsh_history_persistent=DSH_HISTORY_READY;
+                }
+                if (dsh_history_persistent>=DSH_HISTORY_PREFIX) {
+                        dsh_history_disk_dirty=dsh_history!=0;
+                        (void)dsh_fd_close(fd);
+                        return;
+                }
         }
         count = 1U + (dsh_input_line.len + 5U) / 6U;
         rec[0] = DSH_HISTORY_S6REC_TEXT | (kword_t)dsh_input_line.len;
         for (i = 1U; i < count; ++i)
                 rec[i] = dsh_input_line.words[i - 1U];
-        /* A single WRITE_WORDS need not transfer the entire S6REC record.
-         * Retry the remaining words while the append descriptor is open.
-         * If writing or closing fails, do not silently claim persistence:
-         * startup will reject an incomplete trailing S6REC record. */
-        write_rc = u_write_words_all(fd, rec, count);
-        close_rc = dsys_close(fd);
-        if (write_rc != 0 || close_rc != 0) {
+        /* Exactly one all-or-nothing provider request. Never retry a
+         * suffix or an unknown outcome, even after cache eviction. */
+        write_rc = dsys_write_words(fd,rec,SYS_WRITE_RECORD_APPEND|count);
+        close_rc = dsh_fd_close(fd);
+        if (write_rc != (int)count || close_rc != 0) {
                 dsh_history_disk_dirty = dsh_history != 0;
-                (void)u_puts(2, "DSH: HISTFILE WRITE FAILED");
+                if (write_rc != -1 || close_rc != 0) {
+                        dsh_history_persistent = DSH_HISTORY_BLOCKED;
+                        (void)u_puts(2,"DSH: HISTFILE OUTCOME UNKNOWN; WRITES DISABLED");
+                } else
+                        (void)u_puts(2,"DSH: HISTFILE WRITE FAILED");
                 (void)u_crlf(2);
         }
 }
 #endif
 
+#if DSH_ENABLE_HISTORY || DSH_ENABLE_COMPLETION
+/* Both history substitution and completion distinguish PS1 from PS2. */
+static unsigned int dsh_prompt_more;
+#endif
+
 #if DSH_ENABLE_COMPLETION
+
 static int
-dsh_complete_tab(struct dsh_state *st, unsigned int *cursorp, int list_ambiguous)
+dsh_complete_tab(struct dsh_state *st, struct edcore_line *line,int list_ambiguous
+#if DSH_ENABLE_EDITOR
+    ,struct edcore_undo *undo
+#endif
+    )
 {
         struct dsh_s6 word;
         struct dsh_s6 match;
         unsigned int cursor;
-        unsigned int start;
         unsigned int i;
         int ch;
-        int mode;
 
-        cursor = *cursorp;
-        if (cursor != dsh_input_line.len)
-                return 0;
-        start = cursor;
-        while (start != 0U) {
-                ch = dsh_line_get(&dsh_input_line, start - 1U);
-                if (ch == ' ' || ch == '\t' || ch == ';' || ch == '!' ||
-                    ch == '&' || ch == '(' || ch == ')' || ch == '<' ||
-                    ch == '>')
-                        break;
-                --start;
-        }
-        if (cursor == start || cursor - start > DSH_S6_MAX_CHARS)
-                return 0;
-        dsh_s6_clear(&word);
-        for (i = start; i < cursor; ++i)
-                if (dsh_s6_append(&word,
-                    dsh_line_get(&dsh_input_line, i)) != 0)
-                        return 0;
-        /* Keep resident completion policy deliberately small.  The first
-         * word uses the generated command index; later words use filesystem
-         * completion.  Rich syntax-aware completion belongs here
-         * only if measurements later justify passing parser context. */
-        mode = start == 0U ? 'C' : 'P';
-        if (!dsh_complete(mode, &word, &match))
+        cursor = line->cursor;
+        if (cursor != dsh_input_line.len ||
+            !dsh_complete_line_v193(&dsh_input_line,&word,&match))
                 return 0;
         if (match.len == word.len) {
                 if (!list_ambiguous)
                         return 2;
                 if (u_crlf(1) != 0 ||
-                    !dsh_complete(mode == 'C' ? 'A' : 'L',
-                    &word, 0))
+                    !dsh_complete_line_v193(&dsh_input_line,&word,0))
                         return 0;
-                dsh_put_prompt(st, 0U);
+                dsh_put_prompt(st, dsh_prompt_more);
                 for (i = 0U; i < dsh_input_line.len; ++i)
                         (void)u_putc(1, dsh_line_get(&dsh_input_line, i));
-                *cursorp = dsh_input_line.len;
+                line->cursor = dsh_input_line.len;
                 return 1;
         }
         if (match.len < word.len)
@@ -382,19 +513,109 @@ dsh_complete_tab(struct dsh_state *st, unsigned int *cursorp, int list_ambiguous
         for (i = word.len; i < match.len; ++i) {
                 ch = dsh_s6_get(&match, i);
 #if DSH_ENABLE_EDITOR
-                if (edcore_s6_edit(dsh_input_line.words, &dsh_input_line.len,
-                    DSH_LINE_MAX_CHARS, cursor, ch - 040) != 0)
+                if (edcore_s6_key_undo(line,dsh_input_line.words,&dsh_input_line.len,
+                    DSH_LINE_MAX_CHARS,ch,undo)!=0) break;
 #else
-                if (dsh_basic_append(ch) != 0)
+                if (dsh_basic_append(ch)!=0) break;
+                (void)u_putc(1,ch);
 #endif
-                        break;
-                (void)u_putc(1, ch);
                 ++cursor;
         }
-        *cursorp = cursor;
+        line->cursor = cursor;
         return i > word.len;
 }
 
+#endif
+
+#if DSH_ENABLE_HISTORY && DSH_ENABLE_EDITOR
+struct dsh_history_nav {
+        struct dsh_line draft, pattern;
+        int pos, step;
+        unsigned int cursor;
+};
+
+static int
+dsh_history_search_input(struct dsh_state *st,struct dsh_line *pattern,
+    struct edcore_line *line,int key)
+{
+        struct edcore_line input;
+        int ch,accepted=0;
+        unsigned int i;
+
+        (void)u_crlf(1);
+        (void)u_putc(1,key);
+        dsh_line_clear(pattern);
+        input.cursor=0U;input.command=0;input.fd=1;
+        for(;;) {
+                ch=dsys_readchar(0);
+                if(ch==-2) continue;
+                if(ch<0) return -1;
+                if(ch==033 || ch==003) break;
+                if(ch=='\r' || ch=='\n') {accepted=pattern->len!=0U;break;}
+                if(ch==004) break;
+                if(edcore_s6_key(&input,pattern->words,&pattern->len,
+                    DSH_LINE_MAX_CHARS,ch)!=0) (void)u_putc(1,007);
+        }
+        (void)u_crlf(1);
+        dsh_put_prompt(st,dsh_prompt_more);
+        for(i=0U;i<dsh_input_line.len;++i)
+                (void)u_putc(1,dsh_line_get(&dsh_input_line,i));
+        dsh_echo_back(dsh_input_line.len-line->cursor);
+        return accepted;
+}
+
+/* EDCORE recognizes VI actions. History owns record selection and the
+ * draft. Ctrl-P is the existing shell binding, with insert-mode recall. */
+static int
+dsh_history_navigate(struct dsh_state *st,struct edcore_line *line,
+    struct dsh_history_nav *nav,int action)
+{
+        struct dsh_line recalled;
+        int age=0,vi=action!=0;
+
+        if(vi && dsh_prompt_more) {
+                (void)u_putc(1,007);
+                return 0;
+        }
+        if(action==EDCORE_NAV_NEXT) {
+                if(nav->pos==0) {
+                        dsh_echo_replace_line(&nav->draft,&line->cursor);
+                        nav->pos=-1;
+                        dsh_echo_back(line->cursor-nav->cursor);
+                        line->cursor=nav->cursor;
+                        return 1;
+                }
+                if(nav->pos>0) age=dsh_history_get((unsigned int)(nav->pos-1),&recalled)?nav->pos:0;
+        } else if(action==EDCORE_SEARCH_BACK || action==EDCORE_SEARCH_FORWARD ||
+            action==EDCORE_SEARCH_REPEAT) {
+                if(action!=EDCORE_SEARCH_REPEAT) {
+                        nav->step=0;
+                        age=dsh_history_search_input(st,&nav->pattern,line,
+                            action==EDCORE_SEARCH_BACK?'/':'?');
+                        if(age<0) return -1;
+                        if(age) nav->step=action==EDCORE_SEARCH_BACK?1:-1;
+                }
+                if(nav->step) {
+                        int start=nav->pos+nav->step;
+                        if(nav->pos<0) start=nav->step>0?0:(int)DSH_HISTORY_MAX-1;
+                        age=dsh_history_lookup(start,nav->step,&nav->pattern,0U,0,&recalled);
+                } else age=0;
+        } else {
+                age=dsh_history_get((unsigned int)(nav->pos+1),&recalled)?nav->pos+2:0;
+        }
+        if(age) {
+                if(nav->pos<0) {
+                        nav->draft=dsh_input_line;
+                        nav->cursor=line->cursor;
+                        if(nav->cursor==nav->draft.len && nav->cursor) --nav->cursor;
+                }
+                nav->pos=age-1;
+                dsh_echo_replace_line(&recalled,&line->cursor);
+                line->command=vi;
+                if(vi && line->cursor) {dsh_echo_back(1U);--line->cursor;}
+        } else if(vi) (void)u_putc(1,007);
+        return dsh_fd_status(st,0)==0?(age!=0):-1;
+}
 #endif
 
 int
@@ -403,8 +624,16 @@ dsh_getline_tty(struct dsh_state *st)
 #if DSH_ENABLE_EDITOR || DSH_ENABLE_HISTORY || DSH_ENABLE_COMPLETION
         struct edcore_line line;
 #endif
+#if DSH_ENABLE_EDITOR
+        struct edcore_undo undo;
+        kword_t undo_words[DSH_LINE_MAX_WORDS];
+#endif
 #if DSH_ENABLE_HISTORY
+#if DSH_ENABLE_EDITOR
+        struct dsh_history_nav nav;
+#else
         int history_pos;
+#endif
 #endif
 #if DSH_ENABLE_COMPLETION
         int tab_pending;
@@ -421,8 +650,17 @@ dsh_getline_tty(struct dsh_state *st)
         line.command = 0;
         line.fd = 1;
 #endif
+#if DSH_ENABLE_EDITOR
+        undo.words=undo_words;
+        undo.state=0;
+#endif
 #if DSH_ENABLE_HISTORY
+#if DSH_ENABLE_EDITOR
+        nav.pos=-1;
+        nav.step=0;
+#else
         history_pos = -1;
+#endif
 #endif
 #if DSH_ENABLE_COMPLETION
         tab_pending = 0;
@@ -440,7 +678,23 @@ dsh_getline_tty(struct dsh_state *st)
                 if (ch == '\r' || ch == '\n') {
                         (void)u_crlf(1);
 #if DSH_ENABLE_HISTORY
+                        if (!dsh_prompt_more) {
+                                int expanded=dsh_history_expand(&dsh_input_line);
+                                if (expanded<0) {
+                                        (void)u_puts(2,"DSH: HISTORY NOT FOUND");
+                                        (void)u_crlf(2);
+                                        return 1;
+                                }
+                                if (expanded) {
+                                        unsigned int i;
+                                        for(i=0U;i<dsh_input_line.len;++i)
+                                                (void)u_putc(1,dsh_line_get(&dsh_input_line,i));
+                                        (void)u_crlf(1);
+                                }
+                        }
                         dsh_history_add();
+                        if (dsh_fd_status(st, 0) != 0)
+                                return -1;
 #endif
                         return 0;
                 }
@@ -457,15 +711,20 @@ dsh_getline_tty(struct dsh_state *st)
                         return 1;
                 }
 #if DSH_ENABLE_HISTORY
-                if (ch == 020) {        /* Ctrl-P: older history */
+                if (ch == 020 && line.command<=1) {
+#if DSH_ENABLE_EDITOR
+                        int rc=dsh_history_navigate(st,&line,&nav,0);
+                        if(rc<0) return -1;
+                        if(rc) undo.state=0;
+#else
                         struct dsh_line recalled;
-
-                        if (dsh_history_get((unsigned int)(history_pos + 1),
-                            &recalled)) {
+                        if(dsh_history_get((unsigned int)(history_pos+1),&recalled)) {
                                 ++history_pos;
-                                dsh_echo_replace_line(&recalled, &line.cursor);
-                                line.command = 0;
+                                dsh_echo_replace_line(&recalled,&line.cursor);
+                                line.command=0;
                         }
+                        if(dsh_fd_status(st,0)!=0) return -1;
+#endif
                         continue;
                 }
 #endif
@@ -480,7 +739,13 @@ dsh_getline_tty(struct dsh_state *st)
                         int cr;
 
                         cr = line.command ? 0 :
-                            dsh_complete_tab(st, &line.cursor, tab_pending);
+                            dsh_complete_tab(st,&line,tab_pending
+#if DSH_ENABLE_EDITOR
+                            ,&undo
+#endif
+                            );
+                        if (dsh_fd_status(st, 0) != 0)
+                                return -1;
                         if (cr == 2) {
                                 tab_pending = 1;
                                 continue;
@@ -495,9 +760,18 @@ dsh_getline_tty(struct dsh_state *st)
                 /* With completion disabled, TAB remains a word separator. */
                 if (ch == '\t')
                         ch = ' ';
-                if (edcore_s6_key(&line, dsh_input_line.words,
-                    &dsh_input_line.len, DSH_LINE_MAX_CHARS, ch) != 0)
-                        (void)u_putc(1, 007);
+                {
+                        int action=edcore_s6_key_undo(&line,dsh_input_line.words,
+                            &dsh_input_line.len,DSH_LINE_MAX_CHARS,ch,&undo);
+#if DSH_ENABLE_HISTORY
+                        if(action>0) {
+                                int rc=dsh_history_navigate(st,&line,&nav,action);
+                                if(rc<0) return -1;
+                                if(rc) undo.state=0;
+                        } else
+#endif
+                        if(action) (void)u_putc(1,007);
+                }
 #else
                 dsh_basic_key(ch);
 #if DSH_ENABLE_HISTORY || DSH_ENABLE_COMPLETION
@@ -530,10 +804,13 @@ dsh_put_prompt(struct dsh_state *st, unsigned int more)
         struct dsh_s6 name;
         const struct dsh_s6 *value;
 
+#if DSH_ENABLE_HISTORY || DSH_ENABLE_COMPLETION
+        dsh_prompt_more = more;
+#endif
         if (dsh_s6_literal(&name, more ? "PS2" : "PS1") == 0) {
                 value = dsh_var_get(st, &name);
-                if (value != 0 && value->len != 0U) {
-                        (void)dsh_s6_put(1, value);
+                if (value != 0 && dsh_expand_prompt(st, value, &name) == 0) {
+                        (void)dsh_s6_put(1, &name);
                         return;
                 }
         }

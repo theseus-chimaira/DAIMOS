@@ -153,9 +153,26 @@ dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens, unsigned int ma
                 if (ch == '#')
                         break;
                 type = dsh_operator(ch);
-                if (ch == '$' && dsh_line_get(line, pos + 1U) == '(') {
+                if ((ch == '1' || ch == '2') &&
+                    dsh_line_get(line,pos+1U) == '>' &&
+                    dsh_line_get(line,pos+2U) == '&' &&
+                    dsh_line_get(line,pos+3U) == (ch == '1' ? '2' : '1')) {
+                        type = ch == '1' ? DSH_T_OUT_DUP : DSH_T_ERR_DUP;
+                        pos += 3U;
+                } else if (ch == '2' && dsh_line_get(line,pos+1U) == '>') {
+                        type = DSH_T_ERR_OUT;
+                        ++pos;
+                        if (dsh_line_get(line,pos+1U) == '>') {
+                                type = DSH_T_ERR_APPEND;
+                                ++pos;
+                        }
+                } else if (ch == '$' && dsh_line_get(line, pos + 1U) == '(') {
                         type = DSH_T_DOLLAR_LPAREN;
                         pos++;
+                } else if (type == DSH_T_REDIR_IN &&
+                    dsh_line_get(line,pos+1U)=='<') {
+                        type=DSH_T_HERE;
+                        ++pos;
                 } else if (type == DSH_T_REDIR_OUT &&
                     dsh_line_get(line, pos + 1U) == '>') {
                         type = DSH_T_APPEND;
@@ -167,9 +184,11 @@ dsh_lex_s6_line(const struct dsh_line *line, dsh_record *tokens, unsigned int ma
                         if (rc != DSH_OK) {
                                 /* Report the first character of a failed
                                  * two-character operator, not its suffix. */
-                                if (type == DSH_T_APPEND ||
-                                    type == DSH_T_DOLLAR_LPAREN)
-                                        pos--;
+                                if (DSH_IS_DUP(type)) pos -= 3U;
+                                else if (type == DSH_T_ERR_APPEND) pos -= 2U;
+                                else if (type == DSH_T_ERR_OUT ||
+                                    type == DSH_T_APPEND || type == DSH_T_HERE ||
+                                    type == DSH_T_DOLLAR_LPAREN) --pos;
                                 goto bad;
                         }
                         pos++;

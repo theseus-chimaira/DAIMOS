@@ -19,7 +19,7 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 ASM_SRCS = memcpy.s memmove.s memset-v1.s memcmp-v2.s strlen-v1.s strcmp-v1.s strncmp-v1.s syscall.s sprintf-v33.s dformat-f0-v33.s s6_join-v1.s s6_slice-v1.s s6_find-v1.s s6_uint-v1.s uint-s6-v1.s \
 	puts-v1.s put-s6-v1.s put-octal-v1.s put-uint-v1.s \
 	strcpy-v2.s strncpy-v2.s strcat-v2.s strncat-v2.s strchr-v1.s strrchr-v1.s strcspn-v1.s strtok-v1.s
-C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c
+C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c s6_getopt-v1.c
 ASM_OBJS = $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/memset-v1.dobj $(BUILD)/memcmp-v2.dobj \
 	$(BUILD)/strlen-v1.dobj $(BUILD)/strcmp-v1.dobj \
@@ -31,7 +31,7 @@ ASM_OBJS = $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/strchr-v1.dobj $(BUILD)/strrchr-v1.dobj $(BUILD)/strcspn-v1.dobj $(BUILD)/strtok-v1.dobj
 C_OBJS = $(BUILD)/stdlib.dobj \
 	$(BUILD)/printf.dobj \
-	$(BUILD)/stat_time.dobj $(BUILD)/process_ctype.dobj $(BUILD)/u.dobj
+	$(BUILD)/stat_time.dobj $(BUILD)/process_ctype.dobj $(BUILD)/u.dobj $(BUILD)/s6_getopt-v1.dobj
 OBJS = $(ASM_OBJS) $(C_OBJS)
 LIBC = $(BUILD)/libc.a
 
@@ -91,6 +91,7 @@ $(BUILD)/printf.dobj: printf.c
 $(BUILD)/stat_time.dobj: stat_time.c
 $(BUILD)/process_ctype.dobj: process_ctype.c
 $(BUILD)/u.dobj: u.c u.h Makefile
+$(BUILD)/s6_getopt-v1.dobj: s6_getopt-v1.c s6_getopt-v1.h
 
 $(LIBC): $(OBJS)
 	"$(DARC)" -o "$@" $(OBJS)

@@ -111,8 +111,9 @@ $(BUILD)/mkinitfs0: mkinitfs0.c | $(BUILD)
 $(BUILD)/mkbootbanner: mkbootbanner.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ mkbootbanner.c
 
-$(BUILD)/sixmd-check: sixmd-check.c | $(BUILD)
-	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ sixmd-check.c
+SIXMD_DESC_V189 = ../../userland/libhelp/sixmd-desc-v189.c
+$(BUILD)/sixmd-check: sixmd-check.c $(SIXMD_DESC_V189) ../../userland/libhelp/sixmd-desc-v189.h ../../userland/libhelp/sixmd-bundle-v192.h | $(BUILD)
+	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ sixmd-check.c $(SIXMD_DESC_V189)
 
 $(BUILD)/csix: csix.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ csix.c

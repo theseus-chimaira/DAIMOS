@@ -70,12 +70,12 @@ struct dsh_node {
          * The third word is IF's extra child or SIMPLE's flags. */
         unsigned int child[3];
         unsigned int argc;
-        dsh_record redir[2];
+        dsh_record redir[3];
         dsh_record *args;
 };
 #if defined(__PDP10__) || defined(__COMPILER_KCC__)
 typedef char dsh_node_native_stride[
-    sizeof(struct dsh_node) == 8U * sizeof(kword_t) ? 1 : -1];
+    sizeof(struct dsh_node) == 9U * sizeof(kword_t) ? 1 : -1];
 #endif
 
 void    dsh_node_clear(struct dsh_node *n, int type);

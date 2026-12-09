@@ -276,14 +276,8 @@ proc_select_rt:
         jrst    proc_select_return_slot
         jrst    proc_select_rt_fatal_check_v879
 proc_select_rt_vm_none_v879:
-        ; An untagged process with no VM can neither run nor swap in.
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_runq_start
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trnn    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_runq_start
+        pushj   17,proc_vm_none_kernel_v119
+        jumpe   2,proc_select_runq_start
         jrst    proc_select_return_slot
 proc_select_rt_fatal_check_v879:
         ; A post-commit EXEC failure may have no user VM at all. Its
@@ -355,13 +349,8 @@ proc_select_runq_start:
         movem   1,proc_sched_cursor
         jrst    proc_select_restore
 proc_select_ready_none_v879:
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_runq_normal_v851
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trnn    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_runq_normal_v851
+        pushj   17,proc_vm_none_kernel_v119
+        jumpe   2,proc_select_runq_normal_v851
         movem   1,proc_sched_cursor
         jrst    proc_select_restore
 proc_select_runq_normal_v851:
@@ -416,13 +405,8 @@ proc_select_candidate:
         jrst    proc_select_score
         jrst    proc_select_candidate_flag_v879
 proc_select_candidate_vm_none_v879:
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_next
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trnn    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_next
+        pushj   17,proc_vm_none_kernel_v119
+        jumpe   2,proc_select_next
         jrst    proc_select_score
 proc_select_candidate_flag_v879:
         move    2,(16)
@@ -534,13 +518,8 @@ proc_select_done:
         jrst    proc_select_return_best
         jrst    proc_select_done_flag_v879
 proc_select_done_vm_none_v879:
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_none
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trnn    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_none
+        pushj   17,proc_vm_none_kernel_v119
+        jumpe   2,proc_select_none
         jrst    proc_select_return_best
 proc_select_done_flag_v879:
         move    2,(16)
@@ -554,6 +533,27 @@ proc_select_done_swap_v879:
         movei   1,0400
         iorm    1,proc_sched_cursor
         jrst    proc_select_none
+
+/* Only a stable, explicitly held private executive continuation may
+ * run with VM_NONE. AC16=descriptor; return AC2 nonzero on admission.
+ * Preserve AC1 (ready-once slot) and the scheduler's AC10..AC16 tuple. */
+proc_vm_none_kernel_v119:
+        move    2,(16)
+        trnn    2,0400000
+        jrst    proc_vm_none_bad_v119
+        hlrz    2,2
+        jumpe   2,proc_vm_none_bad_v119
+        move    3,PROC_FDCTL_OFFSET(2)
+        trnn    3,PROC_FATAL_CLOSE_BIT+PROC_USER_MAP_BIT
+        jrst    proc_vm_none_bad_v119
+        skipn   3,CTX_PC(2)
+        jrst    proc_vm_none_bad_v119
+        tlne    3,010000               ; never resume user code without VM
+        jrst    proc_vm_none_bad_v119
+        popj    17,
+proc_vm_none_bad_v119:
+        setz    2,
+        popj    17,
 
 proc_select_return_best:
         move    1,11
@@ -847,6 +847,10 @@ proc_finish_vm_done:
         camn    10,proc_rt_owner
         setzm   proc_rt_owner
 proc_finish_uarea_retry_v881:
+        hlrz    3,(12)
+        move    4,PROC_CRED_OFFSET(3)
+        jumpl   4,proc_finish_scope_v152
+proc_finish_scope_ready_v152:
         move    1,10
         move    2,12
         pushj   17,proc_uarea_release
@@ -864,6 +868,11 @@ proc_finish_orphan_free_v1768:
         pushj   17,proc_trim_high
         setz    1,
         jrst    proc_finish_restore
+proc_finish_scope_v152:
+        move    1,10
+        pushj   17,proc_scope_drain_v152
+        jumpn   1,proc_finish_defer_uarea_v881
+        jrst    proc_finish_scope_ready_v152
 proc_finish_check_parent_v1768:
         ; Parent identity remains only a slot number while a pending
         ; EXIT retains its u-area. Never publish a zombie under a
@@ -871,6 +880,21 @@ proc_finish_check_parent_v1768:
         move    1,13
         pushj   17,proc_parent_waitable_v1768
         jumpn   1,proc_finish_zombie
+        ; A scoped parent may be in terminal or swap transition, but its
+        ; stable slot cannot be released before its direct children.
+        ; Keep the zombie linked for its finalizer (or later WAIT).
+        move    1,13
+        caml    1,proc_high_slot
+        jrst    proc_finish_default_adopt_v152
+        pushj   17,proc_slot_ptr
+        move    2,(1)
+        trnn    2,0400000
+        jrst    proc_finish_default_adopt_v152
+        hlrz    2,2
+        jumpe   2,proc_finish_default_adopt_v152
+        skipge  PROC_CRED_OFFSET(2)
+        jrst    proc_finish_zombie
+proc_finish_default_adopt_v152:
         ; Match orphan adoption: a healthy INIT inherits the zombie.
         ; If INIT too is exiting, reclaim this already-free child's
         ; slot rather than retaining an unreachable WAIT record.
@@ -2009,6 +2033,11 @@ proc_session_teardown_return:
 ; Hot validated event-delivery path.  AC10=slot, AC11=event, AC12=descriptor
 ; survive calls into the existing resource/runq/parent-notify helpers.
 proc_event_apply:
+        setz    3,                    ; mandatory kernel delivery
+        jrst    proc_event_apply_common_v130
+proc_event_apply_user_v130:
+        movei   3,1                   ; ordinary PID/PGRP/TTY event
+proc_event_apply_common_v130:
         push    17,010
         push    17,011
         push    17,012
@@ -2027,14 +2056,22 @@ proc_event_apply:
         jrst    proc_event_fatal_close_busy_v879
         hlrz    1,1
         jumpe   1,proc_event_fatal_close_busy_v879
-        move    1,PROC_FDCTL_OFFSET(1)
-        trne    1,PROC_FATAL_CLOSE_BIT
+        move    2,PROC_FDCTL_OFFSET(1)
+        trne    2,PROC_FATAL_CLOSE_BIT
         jrst    proc_event_fatal_close_busy_v879
 
-        ; INT/TERM/HUP (0..2) and PIPE (7) are fatal.
+        ; Ordinary caught events queue without closing resources. Mandatory
+        ; kernel delivery follows the original fatal path; only a committed
+        ; deferred fatal request revokes the corresponding catch bit.
         caile   011,2
         jrst    proc_event_check_pipe
+        jumpe   3,proc_event_fatal
+        movei   2,1
+        lsh     2,0(011)
+        lsh     2,040                 ; CRED bits 32..34
+        tdnn    2,PROC_CRED_OFFSET(1)
         jrst    proc_event_fatal
+        jrst    evt_def_bits_v970
 proc_event_check_pipe:
         caie    011,7
         jrst    proc_event_nonfatal
@@ -2045,8 +2082,11 @@ proc_event_fatal:
         ; selection. Self-delivery must coalesce rather than replace it
         ; with an immediate, potentially lower-priority exit status.
         hlrz    1,(012)
-        move    2,PROC_FDCTL_OFFSET(1)
-        tlne    2,016
+        ldb     2,[POINT 3,PROC_CRED_OFFSET(1),3]
+        lsh     2,023
+        setca   2,
+        and     2,PROC_FDCTL_OFFSET(1)
+        tlne    2,016                 ; uncaught pending fatal events
         jrst    proc_event_fatal_other_defer_term_v926
         trne    2,1
         jrst    proc_event_fatal_other_defer_term_v926
@@ -2072,8 +2112,11 @@ proc_event_fatal_other:
         ; Once a fatal event is pending, its owning process chooses the
         ; final status. Do not race a later foreign close against it.
         hlrz    1,(012)
-        move    2,PROC_FDCTL_OFFSET(1)
-        tlne    2,016                 ; pending INT, TERM or HUP
+        ldb     2,[POINT 3,PROC_CRED_OFFSET(1),3]
+        lsh     2,023
+        setca   2,
+        and     2,PROC_FDCTL_OFFSET(1)
+        tlne    2,016                 ; uncaught pending fatal events
         jrst    proc_event_fatal_other_defer_term_v926
         trne    2,1                   ; pending PIPE
         jrst    proc_event_fatal_other_defer_term_v926
@@ -2142,14 +2185,28 @@ proc_event_fatal_other_close_fail_v867:
         pop     17,010
         jrst    kret_neg1
 
-; All four fatal events can be deferred. Their pending bits coalesce;
-; the owner selects HUP > INT > TERM > PIPE at its user-return boundary.
+; Fatal and caught events share the pending bitmap and owner wait wakeup.
+; The owner selects uncaught HUP > INT > TERM > PIPE at user return.
 ; Never touch another process's private executive stack or resources.
+proc_scope_queue_v152:
+        push    17,010
+        push    17,011
+        push    17,012
+        move    010,1
+        movei   011,1                  ; mandatory TERM
+        move    012,2
 proc_event_fatal_other_defer_term_v926:
         hlrz    1,(012)
         caie    011,7
-        jrst    evt_def_bits_v970
+        jrst    evt_def_fatal_bits_v130
         movei   2,1                   ; PIPE has a dedicated RH bit
+        jrst    evt_def_record_v970
+evt_def_fatal_bits_v130:
+        movei   2,1
+        lsh     2,0(011)
+        lsh     2,040
+        andcam  2,PROC_CRED_OFFSET(1) ; accepted mandatory/default fatal
+        lsh     2,-015
         jrst    evt_def_record_v970
 evt_def_bits_v970:
         movei   2,1
@@ -2157,6 +2214,34 @@ evt_def_bits_v970:
         lsh     2,023                 ; event bits begin at bit 19
 evt_def_record_v970:
         iorm    2,PROC_FDCTL_OFFSET(1)
+        ; A caught event leaves a stopped job stopped. An uncaught fatal
+        ; event must not depend on a future user CONT (session teardown
+        ; would otherwise retry forever). Remove only the job stop reason;
+        ; leave memory-stop ownership and noninterruptible I/O intact.
+        move    5,2(012)
+        hlrz    6,5
+        andi    6,PROC_STATE_LH_MASK
+        caie    6,PROC_STATE_STOP
+        jrst    evt_def_class_v131
+        caie    011,7
+        jrst    evt_def_stop_mask_v131
+        jrst    evt_def_stop_fatal_v131
+evt_def_stop_mask_v131:
+        lsh     2,015
+        tdne    2,PROC_CRED_OFFSET(1)
+        jrst    evt_def_done_v1090
+evt_def_stop_fatal_v131:
+        move    3,PROC_FDCTL_OFFSET(1)
+        tlz     3,0400                ; remove JOB stop only
+        movem   3,PROC_FDCTL_OFFSET(1)
+        tlne    3,01000               ; preserve MM stop ownership
+        jrst    evt_def_done_v1090
+        tlz     5,PROC_STATE_LH_MASK
+        tlo     5,PROC_STATE_SLEEP
+        movem   5,2(012)
+        tlnn    5,PROC_WAIT_LH_MASK   ; saved runnable continuation
+        jrst    evt_def_wake_v1261
+evt_def_class_v131:
         ; Interruptible PIPE/FIFO and CHILD waiters must unwind their
         ; *own* saved executive stacks after fatal delivery. WAIT_CHILD
         ; checks fatal events on resume, but a child which never exits
@@ -2176,6 +2261,8 @@ evt_def_fs_class_v1261:
         caie    6,PROC_WAIT_EVENT_LH
         jrst    evt_def_done_v1090
 evt_def_fs_check_v1090:
+        trne    5,PROC_TIMER_TAG_RH    ; timed user sleep; teardown excluded
+        jrst    evt_def_wake_v1261
         hrrz    6,5                   ; exact gateway wait-event address
         caie    6,fs_provider_wait_event_v917
         jrst    evt_def_done_v1090
@@ -2258,6 +2345,28 @@ proc_event_cont:
         pushj   17,proc_runq_add
         jrst    proc_event_cont_report
 proc_event_cont_sleep:
+        ; Resume a stopped interruptible waiter with a pending event.
+        tlne    4,0116
+        jrst    proc_event_cont_pending_v130
+        trnn    4,1
+        jrst    proc_event_cont_rearm_v130
+proc_event_cont_pending_v130:
+        caie    3,1                   ; CHILD/INTR always interruptible
+        jrst    proc_event_cont_wake_v130
+        trne    5,PROC_TIMER_TAG_RH
+        jrst    proc_event_cont_wake_v130
+        hrrz    6,5
+        caie    6,fs_provider_wait_event_v917
+        jrst    proc_event_cont_rearm_v130
+proc_event_cont_wake_v130:
+        movsi   5,0600077
+        and     5,2(012)
+        tlz     5,0400000             ; STOP -> RUN
+        movem   5,2(012)
+        move    1,010
+        pushj   17,proc_runq_add
+        jrst    proc_event_cont_report
+proc_event_cont_rearm_v130:
         tlz     5,PROC_STATE_LH_MASK
         tlo     5,PROC_STATE_SLEEP
         movem   5,2(012)
@@ -2383,7 +2492,7 @@ proc_event_send_group_loop:
 proc_event_send_group_apply:
         move    1,6
         move    2,011
-        pushj   17,proc_event_apply
+        pushj   17,proc_event_apply_user_v130
         jumpn   1,proc_event_send_fail
 proc_event_send_group_next:
         aoja    014,proc_event_send_group_loop
@@ -2400,7 +2509,7 @@ proc_event_send_apply_tail:
         hrli    0,-4(17)
         blt     0,014
         sub     17,kconst_5_5
-        jrst    proc_event_apply
+        jrst    proc_event_apply_user_v130
 
 proc_event_send_fail:
         seto    1,
@@ -2621,6 +2730,12 @@ proc_child_set:
         .globl  proc_tty_release_session
 proc_control:
         jumpl   1,kret_neg1
+        caie    1,055
+        jrst    proc_control_range_v130
+        jrst    proc_control_eventmask_v130
+proc_control_range_v130:
+        cain    1,056
+        jrst    proc_scope_cancel_v153
         caile   1,041
         jrst    kret_neg1
         ; AC3 is the current slot/session identity used by NEWSESSION,
@@ -2891,13 +3006,33 @@ proc_control_newdomain:
 proc_control_getevents:
         jumpn   2,kret_neg1
         hlrz    5,(4)
+        ldb     6,[POINT 3,PROC_CRED_OFFSET(5),3]
+        iori    6,0170                ; TSTP/CONT/ALRM/CHLD always readable
         ldb     1,[POINT 7,PROC_FDCTL_OFFSET(5),16]
-        move    6,PROC_FDCTL_OFFSET(5)
-        trne    6,1
-        iori    1,0200
-        hrloi   6,0777401
-        andcmi  6,1
-        andm    6,PROC_FDCTL_OFFSET(5)
+        and     1,6                   ; leave uncaught fatal bits and PIPE
+        lsh     6,023
+        andcam  6,PROC_FDCTL_OFFSET(5)
+        popj    17,
+
+proc_control_eventmask_v130:
+        jumpl   2,kret_neg1
+        caile   2,010
+        jrst    kret_neg1
+        move    4,proc_current_ptr
+        hlrz    5,(4)
+        ldb     1,[POINT 3,PROC_CRED_OFFSET(5),3]
+        cain    2,010
+        popj    17,
+        ; A pending default-fatal event must not be retroactively caught.
+        move    7,1
+        setca   7,
+        and     7,2
+        ldb     6,[POINT 7,PROC_FDCTL_OFFSET(5),16]
+        tdne    7,6
+        jrst    kret_neg1
+        dpb     2,[POINT 3,PROC_CRED_OFFSET(5),3]
+        ; Disabling a pending caught event restores its fatal disposition
+        ; at the same owner-return gate, not by silently dropping it.
         popj    17,
 
 proc_control_event_pid:
@@ -3300,10 +3435,11 @@ proc_tty_line_take_byte:
         jrst    proc_tty_line_take_ret
         trne    6,0400000              ; newline remains for next read
         jrst    proc_tty_line_take_ret
-        push    17,1                   ; final byte of partial ^D line
-        move    1,-1(17)               ; tty below saved byte
-        pushj   17,proc_tty_line_reset
-        pop     17,1
+        ; Preserve a one-shot EOF after the last byte of a partial ^D
+        ; line, as an empty READY EOF record. Neither a following byte
+        ; read nor a word read may consume the next line or replay data.
+        move    6,[000001200000]
+        movem   6,0(7)
 proc_tty_line_take_ret:
         sub     17,kconst_1_1              ; discard saved tty
         popj    17,
@@ -3506,8 +3642,12 @@ proc_tty_read_enter:
 proc_tty_read_enter_retry:
         move    5,proc_current_ptr
         hlrz    6,(5)
-        hlrz    1,PROC_FDCTL_OFFSET(6)
-        lsh     1,-014                 ; packed TTY state
+        move    1,PROC_FDCTL_OFFSET(6)
+        tlne    1,016                 ; pending native INT/TERM/HUP
+        jrst    kret_neg1
+        trne    1,1
+        jrst    kret_neg1
+        lsh     1,-036                 ; packed TTY state
         jumpe   1,kret_zero       ; NO_TTY -> historical CTY
         subi    1,2                    ; attached state -> tty id
         jumpl   1,kret_neg1        ; DETACHED becomes -1
@@ -3574,7 +3714,7 @@ proc_tty_input_attached:
         movei   2,0                    ; SYS_EVENT_INT
         movei   3,1
         pushj   17,proc_event_send
-        jrst    kret_neg3         ; consumed: caller retries
+        jrst    kret_neg1         ; interrupted, including a caught self INT
 proc_tty_input_tstp:
         caie    5,032                  ; ^Z
         jrst    proc_tty_input_mode
@@ -3693,6 +3833,24 @@ proc_tty_pending_store:
  * addresses live below that range. proc_timer_next keeps only the nearest
  * deadline, so ordinary clock ticks do not scan the process table.
  */
+        .globl  proc_sleep_user_v130
+proc_sleep_user_v130:
+        push    17,1
+        pushj   17,proc_sleep_check_v130
+        pop     17,2
+        jumpn   1,kret_neg1
+        move    1,2
+        pushj   17,proc_sleep_ticks
+        jumpn   1,kret_neg1
+proc_sleep_check_v130:
+        move    2,file_table
+        move    2,-2(2)
+        tlne    2,016
+        jrst    kret_neg1
+        trne    2,1
+        jrst    kret_neg1
+        jrst    kret_zero
+
 proc_sleep_ticks:
         hrrz    1,1
         jumpe   1,kret_zero
@@ -3752,7 +3910,7 @@ proc_wait_event_intr:
         jrst    proc_wait_event
         move    2,file_table
         move    2,-2(2)                 ; packed process control word
-        tlne    2,0116                  ; ALRM or fatal INT/TERM/HUP
+        tlne    2,0116                  ; ALRM or pending INT/TERM/HUP
         jrst    kret_neg1
         trne    2,1                     ; fatal PIPE event
         jrst    kret_neg1
@@ -3803,7 +3961,7 @@ proc_wait_raced:
 proc_wait_intr_return:
         move    2,file_table
         move    2,-2(2)
-        tlne    2,0116                  ; ALRM or fatal INT/TERM/HUP
+        tlne    2,0116                  ; ALRM or pending INT/TERM/HUP
         jrst    kret_neg1
         trne    2,1                     ; fatal PIPE event
         jrst    kret_neg1
@@ -3831,7 +3989,7 @@ proc_wait_child:
         jrst    kret_neg1
         move    2,file_table
         move    2,-2(2)
-        tlne    2,0116                  ; ALRM or fatal INT/TERM/HUP
+        tlne    2,0116                  ; ALRM or pending INT/TERM/HUP
         jrst    kret_neg1
         trne    2,1                     ; fatal PIPE
         jrst    kret_neg1
@@ -4066,16 +4224,16 @@ proc_restore_kernel_tail:
         movem   1,mach_syscall_save
         move    1,CTX_KSP(2)
         movem   1,mach_kernel_sp
-        ; A VM-less post-commit EXEC fatal continuation must not program
-        ; the APR from VM_SPACE_NONE. It runs only executive close code and
-        ; never returns to a user image.
+        ; A VM-less EXEC replacement or fatal-close continuation must not
+        ; program an APR from VM_NONE. Selection already validated its
+        ; private executive PC and transaction/fatal ownership.
         move    1,proc_current_ptr
         move    3,1(1)
         camn    3,[-1]                 ; vm_space_destroy publishes NONE=-1
-        jrst    proc_restore_kernel_vm_none_v879
+        jrst    proc_restore_kernel_no_vm_v879
         trne    3,0777777
         jrst    proc_restore_kernel_apr_v879
-proc_restore_kernel_vm_none_v879:
+        ; A zero-base fatal owner uses the existing separate admission.
         hlrz    3,(1)
         move    3,PROC_FDCTL_OFFSET(3)
         trne    3,PROC_FATAL_CLOSE_BIT
@@ -4596,3 +4754,120 @@ proc_comm_words:
         .word   0636741606045          ; SIXBIT /SWAPPE/
         .word   0515651640000          ; SIXBIT /INIT  /
         .word   0656345620000          ; SIXBIT /USER  /
+
+        .text
+; AC1 = exiting scoped owner. Runs only after VM destruction, before
+; u-area release. Non-sleeping scan; never remotely close a child's FILE.
+; All children inherited scope at RUN publication. A zombie therefore
+; represents a fully finished subtree. A SIDL discard retains the slot
+; until its own exact rollback succeeds. Return 1 while any live child
+; remains, to reuse the existing post-VM finalizer retry clock.
+proc_scope_drain_v152:
+        push    17,010
+        push    17,011
+        push    17,012
+        push    17,013
+        move    010,1
+        movei   011,1
+        move    012,proc_table
+        addi    012,PROC_WORDS
+        setz    013,
+proc_scope_scan_v152:
+        caml    011,proc_high_slot
+        jrst    proc_scope_done_v152
+        move    1,2(012)
+        lsh     1,-041
+        jumpe   1,proc_scope_next_v152
+        move    2,(012)
+        lsh     2,-010
+        andi    2,0377
+        came    2,010
+        jrst    proc_scope_next_v152
+        cain    1,4
+        jrst    proc_scope_reap_v152
+        movei   013,1
+        ; Unpublished or transitioning children must retain ownership.
+        cain    1,1
+        jrst    proc_scope_next_v152
+        move    2,(012)
+        trne    2,PROC_TRANSITION_RH
+        jrst    proc_scope_next_v152
+        trnn    2,0400000
+        jrst    proc_scope_next_v152
+        hlrz    2,2
+        jumpe   2,proc_scope_next_v152
+        move    3,PROC_FDCTL_OFFSET(2)
+        trne    3,PROC_FATAL_CLOSE_BIT
+        jrst    proc_scope_next_v152
+        move    1,011
+        move    2,012
+        pushj   17,proc_scope_queue_v152
+        jrst    proc_scope_next_v152
+proc_scope_reap_v152:
+        setzm   (012)
+        setom   1(012)
+        setzm   2(012)
+proc_scope_next_v152:
+        addi    012,PROC_WORDS
+        aoja    011,proc_scope_scan_v152
+proc_scope_done_v152:
+        pushj   17,proc_trim_high
+        move    1,013
+        pop     17,013
+        pop     17,012
+        pop     17,011
+        pop     17,010
+        popj    17,
+
+        .text
+; Explicit lifetime cancellation, not generic event delivery. Authority
+; is the exact direct-parent relation plus the irreversible scoped bit
+; established at RUN. Ordinary PID/PGRP permissions are unchanged.
+; A scoped child cannot detach that lifetime by changing domain/UID.
+; Return 0 when queued or already terminal, -2 for temporary transition,
+; -1 for invalid/unowned/unmarked live child. No remote FILE close.
+proc_scope_cancel_v153:
+        jumpe   2,kret_neg1
+        caml    2,proc_high_slot
+        jrst    kret_neg1
+        move    7,2
+        move    1,2
+        pushj   17,proc_slot_ptr
+        move    6,1
+        move    3,(6)
+        lsh     3,-010
+        andi    3,0377
+        came    3,proc_current_slot
+        jrst    kret_neg1
+        move    3,2(6)
+        lsh     3,-041
+        jumpe   3,kret_neg1
+        cain    3,4
+        jrst    kret_zero             ; already reaped resources
+        cain    3,1
+        jrst    kret_neg1             ; unpublished RUN, not caller's PID
+        move    4,(6)
+        trnn    4,0400000
+        jrst    kret_neg1
+        hlrz    5,4
+        jumpe   5,kret_neg1
+        skipge  PROC_CRED_OFFSET(5)
+        jrst    proc_scope_cancel_owned_v153
+        jrst    kret_neg1
+proc_scope_cancel_owned_v153:
+        move    3,PROC_FDCTL_OFFSET(5)
+        trne    3,PROC_FATAL_CLOSE_BIT
+        jrst    kret_zero
+        trnn    4,PROC_TRANSITION_RH
+        jrst    proc_scope_cancel_queue_v153
+        move    3,PROC_FINALIZE_OFFSET(5)
+        tlnn    3,PROC_FINALIZE_MARK_LH
+        jrst    proc_scope_cancel_busy_v153
+        jrst    kret_zero             ; terminal finalizer already owns EXIT
+proc_scope_cancel_busy_v153:
+        movni   1,2
+        popj    17,
+proc_scope_cancel_queue_v153:
+        move    1,7
+        move    2,6
+        jrst    proc_scope_queue_v152

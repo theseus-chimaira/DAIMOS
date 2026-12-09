@@ -47,6 +47,7 @@ int dsys_logctl(unsigned int op, kword_t arg, kword_t *buf);
         dsys_procctl(SYS_PROCCTL_UMASK, (unsigned int)(mask))
 kword_t dsys_pipe(void);
 int dsys_mkfifo(kword_t *p, unsigned int mode);
+/* Common V1/V2 layout; V2 closes the selected descriptors only on commit. */
 int dsys_exec(struct sys_exec_v1 *args);
 kword_t dsys_gettime(void);
 int dsys_settime(kword_t value);

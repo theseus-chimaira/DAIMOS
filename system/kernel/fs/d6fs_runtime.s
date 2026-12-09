@@ -1763,10 +1763,24 @@ d6fs_provider_parent_done:
         .globl  d6fs_reader_write_words
 d6fs_provider_write_words:
         jumpe   3,kret_neg1
-        add     17,[037,,037]
+        add     17,[040,,040]
         movem   1,-4(17)                 ; node
         movem   2,-3(17)                 ; off
         movem   3,-2(17)                 ; buf
+        hlrz    5,4
+        movem   5,-037(17)               ; record mode, zero for ordinary write
+        jumpe   5,d6fs_record_count_v172
+        caie    5,2
+        jrst    d6fs_provider_write_words_fail
+        camn    2,[-1]                  ; only provider-resolved EOF
+        jrst    d6fs_record_flagged_v172
+        jrst    d6fs_provider_write_words_fail
+d6fs_record_flagged_v172:
+        hrrz    4,4
+        jumpe   4,d6fs_provider_write_words_fail
+        caile   4,037
+        jrst    d6fs_provider_write_words_fail
+d6fs_record_count_v172:
         movem   4,-1(17)                 ; nwords
         movei   2,-036(17)
         movei   3,-016(17)
@@ -1832,7 +1846,7 @@ clkbind_dfr1:
         hrrz    2,-4(17)
         movei   3,-036(17)
         pushj   17,d6fs_reader_put_fcb
-        jumpn   1,d6fs_provider_write_words_fail
+        jumpn   1,d6fs_record_publish_failed_v172
         move    1,(17)
         jrst    d6fs_provider_write_words_done
 d6fs_provider_write_words_store_fail:
@@ -1847,10 +1861,15 @@ d6fs_provider_write_words_abort_stage:
         ; If rollback itself fails, d6fsck must recover leaked blocks.
         ; Do not claim a successful write or publish the extended FCB.
         jrst    d6fs_provider_write_words_fail
+d6fs_record_publish_failed_v172:
+        skipn   -037(17)
+        jrst    d6fs_provider_write_words_fail
+        movni   1,2                     ; publication may have reached media
+        jrst    d6fs_provider_write_words_done
 d6fs_provider_write_words_fail:
         seto    1,
 d6fs_provider_write_words_done:
-        sub     17,[037,,037]
+        sub     17,[040,,040]
         popj    17,
 
 ; int d6fs_provider_readdir(vnode_t dir, unsigned int off,

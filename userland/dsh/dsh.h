@@ -97,6 +97,8 @@ struct dsh_line {
 #define DSH_VAR_NAME_SHIFT 18U
 #define DSH_VAR_VALUE_SHIFT 25U
 #define DSH_VAR_EXPORTED 0200000000000UL
+#define DSH_VAR_LOCAL    0040000000000UL
+#define DSH_VAR_HIDDEN   0100000000000UL
 
 struct dsh_var {
         kword_t meta;
@@ -196,15 +198,35 @@ void dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
 int dsh_var_set(struct dsh_state *st, const struct dsh_s6 *name,
     const struct dsh_s6 *value, int exported);
 int dsh_var_unset(struct dsh_state *st, const struct dsh_s6 *name);
+/* Shell assignment, including special-variable cursor reset. */
+int dsh_assign_var(struct dsh_state *st, const struct dsh_s6 *name,
+    const struct dsh_s6 *value, int exported);
 const struct dsh_s6 *dsh_var_get(const struct dsh_state *st,
     const struct dsh_s6 *name);
 int dsh_var_at(const struct dsh_state *st, unsigned int slot,
     struct dsh_s6 *name, struct dsh_s6 *value);
-int dsh_expand_record(const struct dsh_state *st, const kword_t *record,
+int dsh_expand_record(struct dsh_state *st, const kword_t *record,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask);
+/* Expand a stored prompt template, with a virtual PWD and escaped dollars. */
+int dsh_expand_prompt(struct dsh_state *st,
+    const struct dsh_s6 *pattern, struct dsh_s6 *out);
 #if DSH_ENABLE_COMPLETION
 int dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match);
+int dsh_candidate_v193(const struct dsh_s6 *word,const struct dsh_s6 *candidate,
+    struct dsh_s6 *match,unsigned int start,int found,int directory);
+int dsh_complete_command_v193(const struct dsh_s6 *word,struct dsh_s6 *match);
+int dsh_complete_path_v193(unsigned int kind,const struct dsh_s6 *word,
+    struct dsh_s6 *match);
+int dsh_complete_line_v193(const struct dsh_line *line,struct dsh_s6 *word,
+    struct dsh_s6 *match);
 #endif
+/* Shared private FILE ownership, including optional interactive clients. */
+int dsh_fd_open(kword_t *path, unsigned int flags);
+int dsh_fd_close(int fd);
+int dsh_fd_status(struct dsh_state *st, int rc);
+int dsh_trap_collect(void);
+int dsh_trap_poll(struct dsh_state *st);
+int dsh_trap_finish(struct dsh_state *st, int status);
 int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
     struct dsh_script *script);
 int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);

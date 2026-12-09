@@ -57,6 +57,7 @@ dsh_node_clear(struct dsh_node *n, int type)
         n->argc = 0U;
         n->redir[0] = 0;
         n->redir[1] = 0;
+        n->redir[2] = 0;
         n->args = 0;
 }
 
@@ -176,14 +177,6 @@ dsh_take_arg(struct dsh_parser *p, struct dsh_node *n)
         ++n->argc;
 }
 
-/* The path is an independent counted record in the shared payload. */
-static void
-dsh_take_redir(struct dsh_parser *p, struct dsh_node *n,
-    unsigned int path)
-{
-        n->redir[path] = p->tokens[p->pos++];
-}
-
 static int
 dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
@@ -196,25 +189,24 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 return rc;
         n = &p->nodes[node];
         while (p->pos < p->ntokens && !dsh_at_stop(p, stops)) {
-                if (DSH_RECORD_TYPE(p->tokens[p->pos]) == DSH_T_REDIR_IN ||
-                    DSH_RECORD_TYPE(p->tokens[p->pos]) == DSH_T_REDIR_OUT ||
-                    DSH_RECORD_TYPE(p->tokens[p->pos]) == DSH_T_APPEND) {
-                        int rtype;
-                        unsigned int path;
-
-                        rtype = DSH_RECORD_TYPE(p->tokens[p->pos]);
-                        p->pos++;
-                        if (p->pos >= p->ntokens ||
-                            DSH_RECORD_TYPE(p->tokens[p->pos]) != DSH_T_WORD)
-                                return dsh_mark_error(p, DSH_E_SYNTAX,
-                                    DSH_PE_WORD);
-                        path = rtype == DSH_T_REDIR_IN ?
-                            DSH_PATH_IN : DSH_PATH_OUT;
-                        dsh_take_redir(p, n, path);
-                        n->child[DSH_NODE_FLAGS] |= path == DSH_PATH_IN ?
-                            DSH_REDIR_IN : DSH_REDIR_OUT;
-                        if (rtype == DSH_T_APPEND)
-                                n->child[DSH_NODE_FLAGS] |= DSH_REDIR_APPEND;
+                if (DSH_IS_REDIR(DSH_RECORD_TYPE(p->tokens[p->pos]))) {
+                        kword_t *record = p->tokens[p->pos++];
+                        unsigned int path = n->child[DSH_NODE_FLAGS] & DSH_REDIR_COUNT;
+                        int rtype = DSH_RECORD_TYPE(record);
+                        if (path == DSH_REDIR_MAX)
+                                return dsh_mark_error(p, DSH_E_OVERFLOW, DSH_PE_WORD);
+                        if (!DSH_IS_DUP(rtype)) {
+                                if (p->pos >= p->ntokens ||
+                                    (rtype==DSH_T_HERE ?
+                                     (DSH_RECORD_TYPE(p->tokens[p->pos])!=DSH_T_HERE || !DSH_RECORD_QUOTED(p->tokens[p->pos])) :
+                                     DSH_RECORD_TYPE(p->tokens[p->pos])!=DSH_T_WORD))
+                                        return dsh_mark_error(p, DSH_E_SYNTAX, DSH_PE_WORD);
+                                record = p->tokens[p->pos++];
+                                record[0] = (record[0] & ~((kword_t)DSH_T_TYPE_MASK <<
+                                    DSH_RECORD_TYPE_SHIFT)) | ((kword_t)rtype << DSH_RECORD_TYPE_SHIFT);
+                        }
+                        n->redir[path] = record;
+                        ++n->child[DSH_NODE_FLAGS];
                         continue;
                 }
                 if (DSH_RECORD_TYPE(p->tokens[p->pos]) ==

@@ -15,6 +15,7 @@
 
         .text
         .globl ge_pi_handler
+        .globl ge_pi_tail_v159
         .globl ge_getchar
         .globl ge_putchar
         .globl proc_tty_pending_take
@@ -37,7 +38,7 @@
  */
 ge_pi_handler:
         conso 0070,00010
-        jrst pdp10_pi_handler_return
+        jrst ge_pi_tail_v159
         skipe ge_rx_word
         jrst ge_pi_gtyi_disable
         datai 0070,1
@@ -48,6 +49,7 @@ ge_pi_handler:
         pushj 17,proc_wakeup_event
 ge_pi_gtyi_disable:
         cono 0070,0
+ge_pi_tail_v159:
         jrst pdp10_pi_handler_return
 
 /**

@@ -5,5 +5,10 @@
 #define BASE 040
 #define MAX_PRINT 0137
 #define KEY edcore_s6_key
+#define KEY_UNDO edcore_s6_key_undo
 #define EDIT edcore_s6_edit
-#include "edcore_line_v1.inc"
+#define ERASE_RANGE edcore_s6_erase_range
+#define REPLACE edcore_s6_replace
+#define UNDO_SAVE edcore_s6_undo_save
+#define UNDO_RESTORE edcore_s6_undo_restore
+#include "edcore_line_v171.inc"

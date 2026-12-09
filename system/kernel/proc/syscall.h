@@ -27,6 +27,14 @@
 #define SYS_TRUNCATE         054U
 #define SYS_READ_WORDS       055U
 #define SYS_WRITE_WORDS      056U
+/* Pipe-only WRITE_WORDS count modifier: return -1 on broken reader. */
+#define SYS_WRITE_PIPE_NOEVENT 01000000U
+/* D6FS-only O_APPEND transaction, 1..31 words, no partial success.
+ * Positive count: committed; -1: not published; -2: final FCB uncertain.
+ * This is a whole-block ordered-write contract, not torn-media immunity. */
+#define SYS_WRITE_RECORD_APPEND 02000000U
+#define SYS_WRITE_RECORD_MAX 037U
+#define SYS_WRITE_RECORD_UNKNOWN (-2)
 #define SYS_PROCINFO         057U
 #define SYS_MEMINFO          060U
 #define SYS_READCHAR         061U
@@ -53,6 +61,8 @@
 #define SYS_EXT_EXEC               022U
 #define SYS_EXT_GETTIME            023U
 #define SYS_EXT_DUP2               024U
+/* DUP2(fd, fd | flag) opts a regular file into shared seek position. */
+#define SYS_DUP2_SHARE_CURSOR      0400000U
 #define SYS_EXT_SEEK               032U
 #define SYS_EXT_CHOWN              033U
 #define SYS_EXT_RMDIR              034U
@@ -143,6 +153,16 @@ struct sys_fsinfo {
 #define SYS_PROCCTL_GETGID       016U
 #define SYS_PROCCTL_SETUID       017U
 #define SYS_PROCCTL_GETTEARDOWN  041U
+/* EVENTMASK: arg 0..7 replaces INT/TERM/HUP catch bits and returns the
+ * previous mask; arg 010 queries without modifying it. RUN and committed
+ * EXEC start with default dispositions. GETEVENTS consumes only caught
+ * or nonfatal events. Pending uncaught fatal events cannot be drained. */
+#define SYS_PROCCTL_EVENTMASK    055U
+/* Cancel only an explicitly scoped direct child. -2 means retry. */
+#define SYS_PROCCTL_SCOPE_CANCEL 056U
+#define SYS_SCOPE_CANCEL_BUSY    (-2)
+#define SYS_EVENTMASK_QUERY       010U
+#define SYS_EVENTMASK_CATCH       007U
 #define SYS_PROCCTL_SETGID       025U
 #define SYS_PROCCTL_TTY_GETMODE  026U
 #define SYS_PROCCTL_TTY_SETMODE  027U
@@ -269,6 +289,8 @@ struct sys_fsinfo {
 #define SYS_RUN_PGRP_INHERIT    0U
 #define SYS_RUN_PGRP_NEW        1U
 #define SYS_RUN_PGRP_JOIN       2U
+/* Explicit structured lifetime; inherited by descendants, survives EXEC. */
+#define SYS_RUN_SCOPED          4U
 #define SYS_RUN_FD_MAP(child_fd, parent_fd) \
         ((((kword_t)(child_fd) & 017UL) << 18U) | \
         ((kword_t)(parent_fd) & 017UL))
@@ -279,6 +301,13 @@ struct sys_fsinfo {
 #define SYS_EXEC_VERSION_1        1U
 #define SYS_EXEC_V1_FIXED_WORDS   3U
 #define SYS_EXEC_V1_MIN_WORDS     5U
+/* V2 has the same three-word header and record stream. The LH of
+ * argc is a close-on-success mask (bits 0..15 select FD 0..15).
+ * The remaining two LH bits must be zero. V1 requires the whole LH zero. */
+#define SYS_EXEC_VERSION_2        2U
+#define SYS_EXEC_V2_FD_MASK       0177777UL
+#define SYS_EXEC_V2_ARGC(argc, close_mask) \
+        (((kword_t)(close_mask) << 18U) | (kword_t)(argc))
 
 #define SYS_WAIT_NOHANG         0001U
 #define SYS_WAIT_PGRP_FLAG      0400U
@@ -337,6 +366,7 @@ struct sys_run_v2 {
         kword_t path[1];
 };
 
+/* Common layout: argc is a pure RH count in V1, mask,,count in V2. */
 struct sys_exec_v1 {
         kword_t version_words;
         kword_t argc;

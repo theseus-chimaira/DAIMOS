@@ -3,6 +3,7 @@
 #include "dsh.h"
 #if DSH_ENABLE_COMPLETION
 #include "text.h"
+#include "../libhelp/sixmd-desc-v189.h"
 
 /* /SYSTEM/MANUAL/COMMANDS, counted SIXBIT path. */
 static kword_t command_index_v44[] = {
@@ -12,8 +13,8 @@ static kword_t command_index_v44[] = {
 
 /* Return -1 on output error, 0 for no match, 1 for a match. Only
  * shorten the common prefix; never append into a truncated record. */
-static int
-complete_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
+int
+dsh_candidate_v193(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
     struct dsh_s6 *match, unsigned int start, int found, int directory)
 {
         unsigned int i, j;
@@ -23,6 +24,20 @@ complete_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
         for (i = start; i < word->len; ++i)
                 if (dsh_s6_get(word, i) != dsh_s6_get(candidate, i - start))
                         return 0;
+        /* Never insert an unescaped shell operator, quote or expansion
+         * character into an editor line. Literal prefixes can be quoted;
+         * the suffix is deliberately safe in either quoting context. */
+        if (match != 0) {
+                int ch;
+                for (j = word->len - start; j < candidate->len; ++j) {
+                        ch = dsh_s6_get(candidate,j);
+                        if (ch == ' ' || ch == '\'' || ch == '"' || ch == '\\' ||
+                            ch == '$' || ch == '#' || ch == '*' || ch == '?' ||
+                            ch == '[' || ch == ']' || ch == ';' || ch == '!' ||
+                            ch == '&' || ch == '(' || ch == ')' || ch == '<' || ch == '>')
+                                return 0;
+                }
+        }
         if (match == 0) {
                 for (j = 0U; j < start; ++j)
                         if (u_putc(1, dsh_s6_get(word, j)) != 0)
@@ -49,8 +64,8 @@ complete_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
         return 1;
 }
 
-static int
-complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
+int
+dsh_complete_command_v193(const struct dsh_s6 *word, struct dsh_s6 *match)
 {
         struct u_text_reader reader;
         struct vfs_stat st;
@@ -59,7 +74,7 @@ complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
 
         if (dsys_stat(command_index_v44, &st) != 0 || st.type != VFS_TYPE_REG)
                 return 0;
-        fd = dsys_open(command_index_v44, SYS_O_RDONLY);
+        fd = dsh_fd_open(command_index_v44, SYS_O_RDONLY);
         if (fd < 0)
                 return 0;
         (void)u_text_open_fd(&reader, fd);
@@ -71,19 +86,20 @@ complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
                         break;
                 }
                 candidate.len = (unsigned int)n;
-                rc = complete_candidate(word, &candidate, match, 0U, found, 0);
+                rc = dsh_candidate_v193(word, &candidate, match, 0U, found, 0);
                 if (rc < 0) {
                         found = 0;
                         break;
                 }
                 found |= rc;
         }
-        u_text_close(&reader);
+        if (dsh_fd_close(reader.fd) != 0)
+                return 0;
         return n == U_TEXT_EOF && found;
 }
 
-static int
-complete_path(const struct dsh_s6 *word, struct dsh_s6 *match)
+int
+dsh_complete_path_v193(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *match)
 {
         struct vfs_dirent ent;
         struct dsh_s6 candidate;
@@ -104,17 +120,26 @@ complete_path(const struct dsh_s6 *word, struct dsh_s6 *match)
                 if (dsh_s6_pack(&candidate, record, U_PATH_WORDS) != 0)
                         return 0;
         }
-        fd = dsys_open(record, SYS_O_RDONLY);
+        fd = dsh_fd_open(record, SYS_O_RDONLY);
         if (fd < 0)
                 return 0;
         found = 0;
         while ((rc = dsys_dirread(fd, &ent)) > 0) {
+                if (kind == SCD_DIR_V189 && ent.type != VFS_TYPE_DIR)
+                        continue;
+                if (kind == SCD_FILE_V189 && ent.type != VFS_TYPE_DIR &&
+                    ent.type != VFS_TYPE_REG && ent.type != VFS_TYPE_SYMLINK)
+                        continue;
+                if (kind == SCD_DEVICE_V189 && ent.type != VFS_TYPE_DIR &&
+                    ent.type != VFS_TYPE_CHAR && ent.type != VFS_TYPE_BLOCK &&
+                    ent.type != VFS_TYPE_MOUNTSRC)
+                        continue;
                 if (ent.name.chars > DSH_S6_MAX_CHARS - slash ||
                     ent.name.chars > VFS_NAME_WORDS * 6U ||
                     u_s6_from_dirent(record, U_PATH_WORDS, &ent) != 0 ||
                     dsh_s6_from_counted(&candidate, record) != 0)
                         continue;
-                accepted = complete_candidate(word, &candidate, match, slash, found,
+                accepted = dsh_candidate_v193(word, &candidate, match, slash, found,
                     ent.type == VFS_TYPE_DIR);
                 if (accepted < 0) {
                         found = 0;
@@ -122,8 +147,7 @@ complete_path(const struct dsh_s6 *word, struct dsh_s6 *match)
                 }
                 found |= accepted;
         }
-        (void)dsys_close(fd);
-        return rc == 0 && found;
+        return dsh_fd_close(fd) == 0 && rc == 0 && found;
 }
 
 int
@@ -134,9 +158,9 @@ dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match)
         if ((mode == 'C' || mode == 'P') && match == 0)
                 return 0;
         if (mode == 'C' || mode == 'A')
-                return complete_command(word, mode == 'A' ? 0 : match);
+                return dsh_complete_command_v193(word, mode == 'A' ? 0 : match);
         if (mode == 'P' || mode == 'L')
-                return complete_path(word, mode == 'L' ? 0 : match);
+                return dsh_complete_path_v193(SCD_PATH_V189,word,mode == 'L' ? 0 : match);
         return 0;
 }
 #endif

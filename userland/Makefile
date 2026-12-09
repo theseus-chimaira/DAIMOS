@@ -64,7 +64,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/system/kernel/storage/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
-CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
+CHECK_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
 CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
@@ -90,21 +90,24 @@ LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
 include dsh/dsh_features.mk
 
-DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
 ifeq ($(DSH_ENABLE_EDITOR),1)
 DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
 endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
-DSH_C_SRCS += dsh/dsh_complete_v44.c
+DSH_C_SRCS += dsh/dsh_complete_v44.c dsh/dsh_semantic_v193.c libhelp/sixmd-desc-v189.c libhelp/sixmd-bundle-v192.c
 endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
 DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir dsys_getcwd \
         dsys_stat dsys_dirread dsys_read_words dsys_write_words \
-        dsys_readchar dsys_writechar dsys_dup dsys_run dsys_wait \
-        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_seek
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s
+        dsys_readchar dsys_writechar dsys_dup dsys_run dsys_wait dsys_exec \
+        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_seek dsys_sleep
+ifeq ($(DSH_ENABLE_COMPLETION),1)
+DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
+endif
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s
 endif
@@ -267,8 +270,8 @@ $(USERLAND_BUILD)/check/%.s: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $@
 
-$(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed_v3.inc
-$(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line_v1.inc
+$(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed_v171.inc
+$(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line_v171.inc
 
 $(USERLAND_BUILD)/init/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
@@ -342,13 +345,17 @@ endif
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
+$(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 $(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
-$(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v3.inc edcore/edcore_line_v1.inc
+$(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed_v171.inc edcore/edcore_line_v171.inc
 $(filter %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_interactive.h
 $(filter %/dsh/dsh.dobj %/dsh/dsh_init.dobj,$(DSH_C_OBJS)): dsh/dsh_init.h
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
+
+$(filter %/dsh_semantic_v193.dobj %/dsh_complete_v44.dobj %/sixmd-desc-v189.dobj %/sixmd-bundle-v192.dobj,$(DSH_C_OBJS)): libhelp/sixmd-desc-v189.h libhelp/sixmd-bundle-v192.h
 
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
 	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
@@ -382,7 +389,7 @@ DSH_OVL_RESIDENT := $(filter-out %/dsh/dsh_interactive.dobj,$(DSH_OVL_RESIDENT))
 DSH_OVL_FLAGS += -DDSH_DYNAMIC_INTERACTIVE
 DSH_OVL_HEADERS += dsh/dsh_interactive_overlay_v31.h dsh/dsh_interactive.h
 ifeq ($(DSH_DYNAMIC_INTERACTIVE),2)
-DSH_INT_CAPACITY ?= 426
+DSH_INT_CAPACITY ?= 429
 else
 DSH_INT_CAPACITY ?= 512
 endif

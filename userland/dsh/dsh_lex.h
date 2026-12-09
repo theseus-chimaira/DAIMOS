@@ -16,6 +16,17 @@
 #define DSH_T_LPAREN           8
 #define DSH_T_RPAREN           9
 #define DSH_T_DOLLAR_LPAREN   10
+#define DSH_T_ERR_OUT        11
+#define DSH_T_ERR_APPEND     12
+#define DSH_T_ERR_DUP        13
+#define DSH_T_OUT_DUP        14
+#define DSH_T_HERE           15
+#define DSH_HERE_WORDS        8U /* native PIPE_BUFFER_WORDS */
+#define DSH_REDIR_MAX         3U
+#define DSH_REDIR_COUNT       3U
+#define DSH_IS_REDIR(t) (((t)>=DSH_T_REDIR_IN && (t)<=DSH_T_APPEND) || \
+                         ((t)>=DSH_T_ERR_OUT && (t)<=DSH_T_HERE))
+#define DSH_IS_DUP(t) ((t)==DSH_T_ERR_DUP || (t)==DSH_T_OUT_DUP)
 #define DSH_T_TYPE_MASK       017
 #define DSH_T_QUOTED          020
 

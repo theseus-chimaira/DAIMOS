@@ -82,6 +82,7 @@ mfsdev_present_mark(unsigned int id)
 #define GE_X_HANDLER            0U
 #define GE_X_GETCHAR            1U
 #define GE_X_PUTCHAR            2U
+#define GE_X_PI_TAIL            3U
 #define DPY_X_HANDLER           0U
 #define DPY_X_CLOCK_HANDLER     1U
 #define DPY_X_CLK_TICK_LOAD     2U
@@ -130,7 +131,12 @@ mfsdev_present_mark(unsigned int id)
 
 #define DRM_PROBE_PI              7U
 #define DRM_PI_MASK               0000007UL
+#ifdef DAIMOS_KA10
 #define DRM_NATIVE_PI_LEVEL       2U
+#else
+/* DMA completion must not delay the Type-136 PI3 word transfer. */
+#define DRM_NATIVE_PI_LEVEL       4U
+#endif
 #define SLV_DPY_ALT_PI_LEVEL       6U
 
 static unsigned int diag_putchar_addr;
@@ -896,7 +902,8 @@ ge_minit(void)
 
         base = minit_install(name);
         minit_register(name, GE_NATIVE_PI_LEVEL,
-            minit_export(name, base, GE_X_HANDLER), 0U);
+            minit_export(name, base, GE_X_HANDLER),
+            minit_export(name, base, GE_X_PI_TAIL));
 
         module_service_set(MODULE_SERVICE_GE_GETCHAR,
             minit_export(name, base, GE_X_GETCHAR));

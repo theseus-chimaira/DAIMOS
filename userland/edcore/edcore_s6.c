@@ -3,4 +3,8 @@
 #define SLOTS 6U
 #define PAD 0U
 #define EDIT edcore_s6_edit
-#include "edcore_packed_v3.inc"
+#define ERASE_RANGE edcore_s6_erase_range
+#define REPLACE edcore_s6_replace
+#define UNDO_SAVE edcore_s6_undo_save
+#define UNDO_RESTORE edcore_s6_undo_restore
+#include "edcore_packed_v171.inc"

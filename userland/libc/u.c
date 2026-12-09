@@ -73,7 +73,7 @@ u_text_sink_attach(int fd)
 int
 u_text_sink_flush(void)
 {
-        return u_text_sink_emit(0);
+        return u_text_sink_fd < 0 ? 0 : u_text_sink_emit(0);
 }
 
 int

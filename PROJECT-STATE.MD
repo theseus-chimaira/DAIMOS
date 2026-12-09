@@ -1,3 +1,285 @@
+## 2026-12-09: DSH semantic completion V193
+
+Standard interactive DSH consumes the bounded V192 basename bundle with
+V193 packed descriptor version2. Audited leading, ONCE and ANYWHERE
+option placement is declared in SIXMD (no command-specific hooks).
+Options/values, positional/repeat classes, literal quote/escape prefixes,
+segment and redirection context; unsafe suffix insertion rejected.
+Uncertain expanded context uses conservative fallback or no completion;
+no command evaluation. Existing streaming candidate/path search reused.
+USER lookup uses permitted /CONFIG/PASSWD access; PROCESS uses PROCINFO;
+NUMBER/STRING do not request lookup. No executable freshness checks.
+Native descriptor/bundle/help GCC/KCC x SIMH/AAP12/12 PASS. Host V44
+21 cases plus2 close refusals and V193 semantic/FD cases PASS. Real DCS
+GCC/KCC shells on V178 KCC96K kernel27/27 each, CLEAN media after HALT.
+First fixture incorrectly used /TEMP (MEMFS masks disk files), corrected
+to /SCRATCH with positive existence checks. Both runs private diagnostics.
+Bundle64 names/121 payload/442 words, SHA256
+3cc98aa6c46937e2ece5850a85e4ce80b941b9655b5f42cb7cde1bb4e003179b.
+Default manual-check PASS; host checker installed4eca16a9a743d3cd5789d8dd7c7f753711dc13020632271877816655077c6e90
+with V192 backup. Standard disk packaging includes COMPLETE.V193;
+private regular packaging extraction byte exact and CLEAN; minimal
+completion deps/args empty. No regular full image release.
+GCC diagnostic image046607/BSS000373, initial21138 (V19119718 +1420);
+KCC image060567/BSS000373. Sample logical VM22528/27648, not peak.
+GCC gate unchanged and rejects; KCC also above release ceiling. Peak
+stack, latency, pressure, no-worker-code/overlay and tape qualification
+remain open. USER/DEVICE/PROCESS lookup coverage beyond host fixtures
+and native structural tests remains open. Next phase RAM reduction,
+retain existing release gates. Evidence HOME/tmp/dsh-semantic-v193.EDZSZR4W,
+corrected live fixture paths in live-{gcc,kcc}-v193b.log.
+
+## 2026-12-09: GCC alias repair V191 and SIXMD name bundle V192
+
+V191 qualifies exact V190 candidate against frozen V432 corpus1386:
+1336 exact assemblies,34 object-identical,16 changed packed O0 objects.
+All16 independently relinked and executed on SIMH/AAP32/32 PASS;
+aggregate changed images -1124 words/-28564 AAP steps vs V450. New
+independent-TU alias regression 32/32 (71/72 x base/pdp6 x O0/1/2/s x
+SIMH/AAP). Actual current DAIMOS 96K GCC KCORE, KINIT and boot words
+byte identical old/new; standard history-on DSH22 objects/map exact,
+both rejected unchanged initial19718/image043773 gate. Exact two-file
+compiler patch committed ecf953f8b944842a3d1daa2aad1df34f14077d0e.
+Working host cc1 promoted atomically SHA256
+ ea61988580308912054b85bfd212d20f90c61d153d762d85f98c5c151a161b4a.
+Prior installed v429 saved in V192 evidence gcc-promotion-v191.
+Postinstall independent alias8/8 PASS, V189 and V192 GCC/KCC x SIMH/AAP
+4/4 each. No final Phase G acceptance, native bootstrap or runtime
+archive replacement. Historical exact v429 audits retain their original
+baseline; remaining Phase G rebind required. Corpus replay scripts/logs
+HOME/tmp/sixmd-descriptor-v189.mYxRsXmB/corpus-v191 and siblings;
+all-profile evidence path in alias-all-v191.log.
+
+User explicitly approved advisory basename lookup, stale valid hints
+accepted; no executable checksum, mtime, generation or VFS/D6FS change.
+V192 --bundle-v192 shares host validator/parser. One sorted SCB header
+and five-word entries (4 packed name words, length,,word offset), then
+V189 descriptors. Bounded on-demand binary lookup, borrowed fd, no
+resident index/heap; read/seek/extent/version/descriptor errors return
+miss. Standard boot80 pages ->64 names/121 payload/442 total words.
+Independent packing/ordering/duplicate/invalid controls, 83 lookup
+cases plus all I/O failures for one key, structural mutations; host and
+both native compilers/models PASS. Source integrated; experimental Make
+target COMPLETE.V192.bin exact SHA256
+91e2f21d131e4aa2c1c59d58cca31f5eaa4b8e3093cfc1c0667a9f5ad7123ea4.
+Host sixmd-check installed SHA256
+83b367d5cd537e0e07c93cf5bfea70bc8cd25469cbc8eb24c3854a3693c0cffe
+(previous V188 backed up). Default manual-check exact, 110/110 and32
+controls. Evidence HOME/tmp/sixmd-bundle-v192.9dzbVFLd, installed bundle
+sixmd-bundle-tests-v192.eWoFeT4e, installed desc-v189.jwFeAftU.
+No runtime DSH integration or root packaging yet; no real D6FS bundle
+read test, peak stack/latency unmeasured. Next DSH consumer and option
+parser policy audit, actual guest and footprint qualification, then
+regular package/ABI freeze. DSH and SIXMD design docs updated.
+
+## 2026-12-09: SIXMD packed syntax V189; blocking GCC alias-unit defect V190
+
+V189 experimental --descriptor-v189 integrated into sixmd-check source,
+shared libhelp decoder (not linked into DSH). No second grammar parser.
+92/110 pages emit 171 words (29x1,52x2,8x3,2x4,1x6), 18 decline with
+empty output/status3. Independent source oracle exact, bounded17 words
+at36 options/23 operands. Host and native decoder checks, invalid length,
+magic/version/flags, duplicate/class/ordering/padding mutations. Existing
+V188 110 pages/32 controls and host Makefile/manual-check PASS. Installed
+checker stays V188; no descriptor packaging or runtime integration.
+Syntactic layout experimental: parser policy and resolved-executable
+freshness binding remain open. VFS stat has no reliable generation.
+
+V190 compiler blocker discovered by native decoder mutation: installed
+GCC v429 drops local array field clear before OR at -O1/-Os. Exact minimal
+repro with separate TU and escaped array. RTL .15.cse2 same FP+12 address
+read MEM_OFFSET12 vs store48; .16.life drops clear. Candidate fixes
+adjust_address_1 physical word to C-unit metadata, metadata-only callers
+retain C units; alignment and BLK size use consistent C units; alias.c
+nonoverlapping_memrefs_p converts declaration-base displacement. Private
+cc1 based on installed f268c7a2/v429, SHA256
+ ea61988580308912054b85bfd212d20f90c61d153d762d85f98c5c151a161b4a.
+Patch SHA256 311d0c410968c8c9db492bcb8fa1fbaf76e68f1ec69461e7b6bf6baf3e5c4d75
+applies cleanly; no live GCC source patch/install, concurrent Phase G
+work noted in GCC TODO.md. Expanded regression candidate8/8; installed
+baseline controls8/8 reproduce four wrong outcomes (-O1/-Os x both
+models, -O0/-O2 correct). Full V189 decoder host + candidate GCC/KCC x
+SIMH/AAP4/4 PASS. Testkit permanent independent compiler and descriptor
+fixtures. Evidence HOME/tmp/sixmd-descriptor-v189.mYxRsXmB,
+sixmd-desc-tests-v189.Kao2o0i6,gcc-alias-storage-v190.czwylwjs,
+gcc-alias-storage-v190.en64_atg. No workarounds, commits or installation.
+Next: priority GCC alias/packed/narrow/wide/ABI and Phase G corpus
+requalification, then actual descriptor policy/binding and DSH consumer.
+USER/SIXMD.MD documents experimental syntax, not frozen ABI.
+
+## 2026-12-09: SIXMD native manual normalization V188
+
+Normalized all 79 main pages, 27 remaining optional ASMUTILS pages, and
+4 external DAS/daimos-tools pages; removed obsolete optional RM manual
+(no source/installation remains). 110 valid pages, actual interface
+headings first, explicit NONE., canonical NAME CLASS and optional/repeated
+syntax, option summaries and source-derived exit statuses. Ordinary
+OPTIONS/OPERANDS document unsupported grammars (no partial or inferred
+semantic descriptor). Corrected stale HEAD/TAIL/CUT/CAL, DD, DSH builtin
+and DTFS interfaces. External DLINK retains its distinct option set.
+MKSWAP planned and ASMUTILS package overview are not fake executables.
+Host sixmd-check enforces anchored context, option uniqueness/classes,
+operand ordering, explicit empty interface, exit codes, strict SIXBIT
+and record bounds. Installed qualified host checker SHA256
+ aaf76386f482cc0c04397b69f4799c028df097f71751633e8ad79e2abdfc9fb6
+(previous binary retained). HELP selects both interface heading forms.
+110/110 inventory, 32 validator controls, old inventory v1820 PASS;
+GCC/KCC x SIMH/AAP libhelp4/4 PASS. Native manual-check and standard boot
+packing PASS: exact80 pages, 3295 S6REC source records, 80 index entries,
+103 command entries. No regular image build/install or commits. Evidence
+HOME/tmp/sixmd-normalize-v188.59VJ8Q0p,
+HOME/tmp/sixmd-profile-v188.9425qh10, libhelp-tests-v188.NTpHBr.
+Tests in daimos-testkit V188, USER/SIXMD.MD updated in pdp10-doc.
+Source audit found existing unrelated command defects: HEAD count0 can
+inspect uninitialized rc; DD unlimited COUNT0 can report success on a
+copy-loop error. DD limitation documented; fix and regression separately,
+not falsely claimed fixed by normalization. Next compact descriptor
+producer and DSH consumer; no runtime grammar inference.
+
+## 2026-12-09: DSH ordered persistent history V185-V187
+
+V185 replaces u_write_words_all by one SYS_WRITE_RECORD_APPEND per
+S6REC. Initial RDWR append descriptor checks existing S6REC prefix;
+no suffix retry, truncation or repair. Known -1 retains RAM recall;
+unknown/short result or close failure blocks persistent writes for the
+session, not reset by cache discard. Damaged-before-first-write prefix
+remains recallable behind local unpersisted cache; later divergence
+retains conservative disk-fallback policy. Cooperative writers only:
+external file modification/replacement during sessions unsupported.
+No new permanent data, existing 16/512 cache. First validation uses
+existing reader and caller record scratch; peak stack not measured.
+Actual-source host controls PASS (unknown committed/uncommitted, damage,
+short, seek/read/open/close failure, eviction, interleaving), VI19/19,
+GCC heap-pressure SIMH/AAP PASS. Minimal interactive objects exact
+old/new GCC/KCC. Standard images GCC 043614->043773 (+111 words),
+KCC 055146->055350 (+130); BSS 000373 unchanged. GCC initial19718
+rejected unchanged gate, KCC oversized as before; diagnostic images
+only, KCC V178 96K kernel. 29/29 DCS probes each compiler, identical
+29 complete S6REC records/558 words, sampled VM21504/25600 (not peak).
+V186 preseeded damaged five-word file: two boots each compiler, 6/6
+probes CLEAN, exact original bytes, valid prefix and local recall.
+V187 two actual CTY/DCS sessions, 8 simultaneous submission rounds
+per compiler; 16 exact appended commands plus HALT, unchanged old
+prefix, reboot recall and CLEAN each. Three-session CTY/DCS/GE first
+command stall on candidate AND original GCC DSH; no root cause yet.
+Source dsh_interactive.c exact qualified SHA256
+1876700dad5db1180a9123c489c7c737c86ef0e55e12e087e1f50be67282819c
+adopted in regular checkout. Manual and pdp10-doc history updated.
+No commit/install. Evidence HOME/tmp/dsh-history-v185.ovxwtCkD,
+edcore-dsh-live-v4-kcc-on.eF48zn and .84p1BH,
+dsh-history-damaged-v186.NUzauIde and .aR6vJY3v,
+dsh-history-sessions-v187.A34gtG9v (other paths in logs).
+Next semantic completion from SIXMD, then RAM optimization; retain
+multitty stall, full source-matched regular image and runtime gates.
+
+## 2026-12-09: D6FS explicit record append qualified and integrated V179-V184
+
+V179 installed KCC V178 compiles V172 contract and new concurrent witness,
+KCC96K guest7/7 CLEAN with explicit compact DSH fixture. Independent
+O_APPEND opens, two live processes, 32 gated rounds, 64 records/1984
+appended words exact, per-writer cursor, full seed/readback and process/
+FILE-slot checks. No forced lock contention measurement.
+V180 four actual CPU HALT cuts, DIRTY and clone repair; immediate reuse
+of DCS ports blocks reboot relay. V181 fresh clones/new ports PASS4/4.
+V182 reproducible seven cuts (zero block, map, summary, staged allocation,
+first payload, final payload, final FCB), all actual successful backing
+writes, distinct HALT PCs, offline d6fsck repair, fresh guest boot/readback
+and HALT CLEAN. Before FCB exact124 old words; after FCB exact155 words.
+All interrupted disk member checksums unchanged. Pre-publication map
+allocations reclaimed; zero and published cases only superblock repair.
+Test-only hook state confined to isolated source; no torn-media claim.
+V183 initial fixture wrongly checks CLEAN=1 (actual0); invalid run fails,
+corrected fresh media seven single-block extents with occupied successor.
+Reject 31 crossing capacity, accept4 in existing capacity, reject1 at
+full, unlink blocker, append31 by contiguous extension. Guest2/2 CLEAN,
+independent exact927 words and FCB7 extents/last2/blocker freed.
+V184 git apply exact V172 four-file patch SHA256
+9b82b12dabda5669f2e2ab7c3ce11989b8cd2e04bc9a8aab820921a5be4639cf.
+All342 compared kernel/boot/libc sources match qualified snapshot; four
+modified files exact, reverse check PASS. +48 resident TEXT, +17 D6FS
+MRES TEXT, no permanent data, one stack word, prior outcomes48/48.
+No commit/install/DSH change. Tests permanently in daimos-testkit,
+shared witness/repack helper, current D6FS.MD protocol updated.
+Evidence HOME/tmp/d6fs-record-v179.xSZtFxRD,
+edcore-dsh-live-v4-kcc-off.JDYavq,d6fs-record-cuts-v182.GUEWfi9W,
+d6fs-record-extents-v183.2ah270LN,d6fs-record-integration-v184.5lociUuB.
+Next persistent DSH history with explicit append, damaged-tail handling,
+unknown outcome/no retry, concurrent shell sessions and pressure. Full
+regular DSH size gate, live secondary returned-error and release gates
+remain distinct work.
+
+## 2026-12-09: KCC independent qualification and working host deployment V178
+
+V178 independently builds exact V177 source; host hash differs from
+prior relink, fresh qualification. Complete hosted phase gate PASS
+(138 input/mode, 24 separate-TU, 24 identifier and 24 UCN, 180 constraints,
+40 limits). V173 4/4 and V172 provider 48/48 PASS before/after install.
+Old/new native PDP6 SIMH/AAP matrix48/48 each; all 24 AAP DXRs exact,
+18514 image words and 401530 AAP instructions each. Identical V172
+snapshot KINIT/KCORE links old/V174/V178, regular minimal DSH also
+byte-identical old/V178 (046705 image, 000351 BSS, gate 036000 rejected).
+No size/step delta in measured sample. Fresh V178 KINIT/KCORE boot
+words in private V166 guest packaging with explicit compact DSH bundle
+and reused other user programs. GCC record witness on KCC96K kernel:
+DCS6/6 PASS, d6fsck 179196 blocks/240 FCBs CLEAN. Not regular shell
+acceptance or physical crash/concurrency proof.
+Only PDP10_PREFIX/bin/kcc atomically replaced; working host promotion.
+SHA256 c73516096e7514a2d7facdd9ad84e5154d5aeccfc5fb580c499013c83bf64545.
+Local source commit 5bca714c09d4e2b63d327df6ab0fd820f3576600 (Theseus).
+Native bootstrap/runtime unchanged, no push. Old host backed up in
+HOME/tmp/kcc-v178-qualification.Jxh7W5CF/promotion-v178/kcc-before-v178.
+Full compiler matrix/native bootstrap qualification separate. V172
+remains private; physical crash/reboot and concurrent writer acceptance,
+KCC-built guest witness, damaged-tail policy and integration next.
+Evidence HOME/tmp/kcc-v178-qualification.Jxh7W5CF,
+HOME/tmp/edcore-dsh-live-v4-kcc-off.KDO3VN.
+Report pdp10-doc/TOOLCHAIN/KCC-ADD-RETARGET-QUALIFICATION-20261209-V178.MD.
+
+## 2026-12-09: KCC ADD retargeting lifetime and dependency repair V175-V177
+
+V175 V174 hosted phase byte-identity PASS (138 input/mode, 24 separate-TU,
+24 identifier and 24 UCN linkage, 180 constraints, 40 limits), native
+PDP6 SIMH/AAP matrix48/48 and fresh KINIT/KCORE V172 snapshot links PASS.
+No boot. Direct actual-producer witness reveals cascaded ADD clobbers SP;
+extended controls show live VREG, nonadjacent swap, self operand, reordered
+operand and live intermediate failures (V174 68/140). V176 shared guards
+140/140; fixed AC15/16 extensions expose 16 further failures (208/224).
+V177 allocator-range, reservation, allocation, adjacency, skip and
+operand-dependency checks protect all fixed/live ACs. V177 224/224 direct
+register/immediate controls (64/16 rings, wrap, positive folds), V173
+4/4, V172 outcomes48/48, native matrix48/48 and V66X130/130 PASS.
+Registered test in pdp10-testkit, shared producer fixture harness;
+1463 scripts, zero ownership issues. Host candidate relinks clean V176
+with only ccopt.o changed; SHA256
+ dbc1e5ae66d4d3d3238ce80a4a23bf9fbffd3be2dde483b77456e96ebc283dee.
+Exact V177 ccopt.c adopted; no commit/install. Patch HOME/tmp/
+kcc-v175-qualification.mMepW4FE/source-v177.patch SHA256
+c7bb1de6536b0fe4e1555b79e3a86783d2a4576f8128fd7a90d8e171d4b2b48d.
+V177 independent clean phase/kernel/size rebind remains; V175 results
+must not be claimed for V177. Full native bootstrap/matrix separate.
+V172 private, physical crash/concurrency and integration remain open.
+Report pdp10-doc/TOOLCHAIN/KCC-ADD-RETARGET-LIFETIME-20261209-V177.MD.
+
+## 2026-12-09: KCC live ABI indexed-store repair V174
+
+V173 trace shows foldplus register-register ADD retargeting clobbers
+incoming AC1 despite fnargkeepmask=2 octal. Both corresponding ADD
+retargeting guards now use Register_Nopreserve and exclude R_SP.
+Second guard corrected by inspection, not a separate failure witness.
+Clean host candidate from 3f7bc1f SHA256
+1d2d931937c2438e744e4330ca82d445aa9160ac09c6d8061c4c439a46be4503.
+V173 -O=gen/all SIMH/AAP 4/4 PASS; V172 provider outcome injection
+GCC/KCC x SIMH/AAP 48/48 PASS; existing V66X actual producer tests
+130/130 PASS on 64/16-entry rings. Corrected source in regular KCC
+checkout, explanatory comments only beyond the tested guard changes.
+Installed compiler unchanged; no commit or full split-native/system
+qualification. V172 private patch remains unapplied. Proceed with
+compiler acceptance and V172 physical/concurrent/reboot qualification.
+Evidence HOME/tmp/kcc-v174-clean.FNXgR0i2,
+HOME/tmp/kcc-index-store-v173.DaHC4i,
+HOME/tmp/d6fs-record-outcomes-v172.fCa41a. Completed focused repair
+report pdp10-doc/TOOLCHAIN/KCC-LIVE-ABI-INDEX-STORE-20261209-V174.MD.
+
 ## 2026-12-08: STDIO source consolidation v329
 
 Remove duplicate GCC-only formatter p10stdio-format-v1.c (328
@@ -988,6 +1270,1229 @@ producer/cost evidence. No arbitrary paradoxical-chain proof.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-EXPMED-NESTED-BOUNDED-20261207-V270.json.
 SHA256: 174d86f452edf6c13053aa888fff1e8ee942d54be828621d9cc94209a7e79794.
 source_complete=false, deployment_ready=false.
+
+## 2026-12-08: DSH semantic SIXMD completion approved
+
+User removed the previous semantic-completion deferral after V144.
+Include declarative semantic completion in the current feature phase,
+before size optimization, standard interactive profile only. Existing
+SIXMD command-manual profile is authoritative (pdp10-doc/USER/SIXMD.MD);
+generate compact versioned option/operand descriptors at build time.
+Read only the resolved command's descriptor on TAB; reuse existing
+streaming completion and command lookup, no full resident metadata,
+manual parser, helper processes or executable command-specific hooks.
+Nine existing completion classes only; prefer 4-bit class encoding,
+measure before freezing format. NUMBER/STRING do not complete names;
+separate variable/job completion remains outside scope. Safe fallback
+for missing/stale/invalid metadata. No changes to minimal/tape workers,
+release RAM goals or ordinary command execution. DSHTODO.MD updated.
+This is feature approval, not implementation or qualification; no code
+changes or pdp10-doc contract changes at this stage.
+
+## 2026-12-08: D6FS explicit record append V172; KCC indexed store regression V173
+
+V172 private candidate reuses serialized D6FS ordered growth, existing
+128-word workspace, synchronous payload before final FCB/EOF. Explicit
+SYS_WRITE_RECORD_APPEND count LH2 (1..31 RH words), validates full logical
+source span under mapping hold and writable regular D6FS O_APPEND FD.
+Reject other providers/pipes, combined modifiers, zero/oversize, wrong
+access. FILE passes mode in count to provider; provider strips before size
+math and keeps one transient stack word. Positive exact count after FCB
+success; -1 before publication (possibly leaked allocation requiring fsck),
+-2 uncertain final publication; ordinary WRITE_WORDS unchanged. Contract
+only for whole-block ordered backing writes, not arbitrary torn-media
+power loss. Root fail-stop and poisoned secondary policy unchanged.
+No extra resident DATA/BSS. Relative to exact V166 build FILE1257->1282,
+dispatch929->952, D6FS1433->1450 TEXT (+48 resident, +17 MRES), one stack
+word in provider. First test fixture incorrectly called dsys_pipe with two
+arguments; corrected packed result. First guest detected ordinary write
+regression from record-validation fall-through, moved validation out of
+normal flow and rebuilt. Final GCC96K guest6/6 CLEAN incl two independent
+append descriptors, 124->155->186 words across block boundary, exact
+readback, invalid size/flags/buffer/FD, MEMFS/PIPE/TTY refusal. No true
+concurrent process stress or physical/reboot cut matrix yet.
+Exact provider entry extracted with injected FCB read/resize/payload
+failure, short payload, rollback refusal, final publication error,
+normal/record modes and invalid requests: GCC SIMH/AAP12/12 each PASS.
+KCC fails first case; independent V173 compiler witness proves optimizer
+wrong code for p[0]=1; p[1]=0; p[7]=124; optimized code emits ADD 1,2
+on live incoming pointer then MOVEM 4,7(1) (writes p[8]). -O=gen passes
+SIMH/AAP, full -O fails both. Current installed host KCC SHA256
+05451a81eba0cb4ad11130a63604956be4339d436ef8a9034f27babf67ba03a4;
+private archived source HEAD3f7bc1f reproduces. DEBUG_KCC=1 legacy debug
+build crashes at startup; targeted traces at foldplus two MOVE/ADD
+branches and rrpre1 successful commutation did not trigger. Exact faulty
+peephole rule still open; do not disable optimization or change C witness.
+Compiler fix now priority before further DSH work. Reproducer and runner
+in testkit tests/validation/daimos-kcc-index-store-20261208-v173.{c,sh}.
+V172 candidate not applied; four-file patch git apply --check PASS,
+SHA256 9b82b12dabda5669f2e2ab7c3ce11989b8cd2e04bc9a8aab820921a5be4639cf,
+testkit tests/experiments/daimos-d6fs-record-integration-20261208-v172.patch.
+DSH unchanged: only after provider qualification use one record call,
+never retry an unknown commit or silently truncate damaged tail. History
+crash/reboot across allocation/data/FCB cuts, concurrent writers, seven
+extents, KCC full kernel and integration remain open. No install/commit.
+Tests daimos-d6fs-record-20261208-v172.{c,sh},
+daimos-d6fs-record-outcomes-20261208-v172.{c,sh}, matching record probe.
+Evidence HOME/tmp/d6fs-record-v172.PJgB7q,d6fs-record-outcomes-v172.1pDwqp,
+edcore-dsh-live-v4-gcc-off.n4Wpei,kcc-index-v173.1pSG1T,
+kcc-index-store-v173.ishfqU. No completed protocol document yet.
+
+## 2026-12-08: Shared EDCORE one-change undo V171
+
+Reusable pure packed checkpoint/restore functions edcore_{s6,a7}_undo_save
+and _undo_restore share edcore_packed_v171.inc, no terminal dependency.
+Caller owns distinct same-capacity snapshot storage; save occupied words
+only. One closed checkpoint or open insertion/change group, ESC closes,
+command u consumes checkpoint, no redo. No-op replacement, motion and
+refused edits do not overwrite checkpoint. Restore clears vacated words;
+saved cursor available after restore. Existing key ABI preserved, new
+key_undo entry accepts optional caller checkpoint; query editor uses old
+entry. Shared transcript restore uses existing cursor renderer. DSH owns
+30-word snapshot plus four-word descriptor on getline stack only when
+editor enabled. TAB uses same library key/undo path rather than separate
+packed mutation and echo; successful history/draft replacement invalidates
+undo, failed search preserves it. No static/heap/worker growth.
+Host + GCC/KCC x SIMH/AAP line matrix PASS, pure packed regression with
+180-char checkpoints/155-char erase and empty restore host/GCC/KCC PASS;
+DSH input10/10 (including completion undo), combined history19/19 PASS
+plus existing cache regressions. Final exact GCC regular standard image
+initial19607 (+235 vs V170), gate rejects unchanged16K/036000. Diagnostic
+relink same objects on V166 GCC96K kernel: DCS25/25 PASS CLEAN, sampled
+logical VM21504 (V17020480), not high-water or physical residency.
+First run14/25 because single-prompt harness accepted history redraw as
+completion; full transcript showed correct output including undo; corrected
+three probe terminal modes to existing dsh-redraw, unchanged image then
+25/25. No code change to hide harness failure. GCC TEXT packed+line
+SIXBIT 313+591 ->412+719 (+227); ASCII7 277+583 ->376+699 (+215).
+All four DATA/BSS zero. Full KCC standard guest/overlay/pressure and
+size acceptance remain open. Integrated11-file patch (retire old
+includes), eight code files byte-identical to candidate; Makefile only
+updated dependencies. SHA256 2441aa660b759af3f931131f47a3318cefc90c9a0a0af7458d99670202d4684a,
+daimos-testkit/tests/experiments/daimos-edcore-undo-integration-20261208-v171.patch.
+Tests in testkit: validation/daimos-edcore-line-20261208-v171.{c,sh},
+daimos-edcore-packed-20261208-v171.{c,sh}, host/daimos-edcore-dsh-input-
+20261208-v171.{c,sh}, host/daimos-dsh-history-vi-20261208-v171.{c,sh},
+probes/daimos-dsh-undo-20261208-v171.txt. Evidence HOME/tmp/
+edcore-undo-v171.HnEVMm,edcore-line-v171.OD70zJ,
+edcore-packed-20261208-v171.KhbFU6,edcore-dsh-live-v4-gcc-on.hXIfyC
+and .tAYHIM. No install/commit/push. Bounded VI feature implementation
+complete. Next history persistence audit and approved semantic completion;
+full standard overlay and RAM optimization later. No feature creep.
+
+## 2026-12-08: Shared EDCORE navigation and DSH history search V170
+
+EDCORE line V170 recognizes command-mode j/k, /, ?, n and returns five
+positive caller action codes without mutating text/cursor; SIXBIT and
+ASCII7 use one implementation. Pending r/c/d still consumes its key
+before any navigation dispatch. Shell-independent action contract for
+future ED/EX/VI. DSH history policy handles local navigation, draft
+restoration and literal substring search (no regex, no wrap), / older,
+? newer, n repeats direction, last16 records. Search query is edited
+with the existing EDCORE insert/key primitives; CR accepts query only,
+ESC/Ctrl-C cancel the query, redraw current prompt and input. VI history
+requests refuse at PS2; legacy Ctrl-P recall retains insert-mode behavior.
+Search and draft live only on the current getline stack (two31-word
+lines plus three scalars); no additional permanent data or heap growth.
+Reuse history lookup for existing !PREFIX and indexed recall. On cache
+miss retain existing 16-offset ring, scan file once, seek/test only
+retained records in requested order using existing bounded S6REC reader
+and dsh_line_get. No repeated full-file scan per candidate, cache remains
+authoritative and old damaged-tail/dirty-cache/close behavior retained.
+Host original cache regression PASS; added VI14/14 PASS, zero-cache
+search and one file open per successful/unsuccessful lookup, draft,
+no-match/cancel, PS2 refusal and rj. No-history DSH input7/7 PASS.
+EDCORE host and GCC/KCC x SIMH/AAP matrix PASS, new action codes and
+unchanged line/cursor tested in both formats. Line TEXT SIXBIT581->591,
+ASCII7 573->583, packed library unchanged, DATA/BSS zero.
+GCC regular standard with history and completion linked exact objects,
+unchanged gate rejects initial19372 (image043241/BSS000373 octal).
+Explicit diagnostic relink of same objects on V166 GCC96K kernel:
+DCS20/20 PASS CLEAN, actual sampled logical VM20480. Not a standard
+release build or deployment. Full KCC standard guest/overlay and
+pressure/latency acceptance remain open. No changed gate.
+Integrated seven-file patch (old line include retired), five code
+files byte-identical to tested snapshot; Makefile dependency-only edit.
+SHA256 6065c585c8115e0c45221f36038e789868f20851f988963df983052ef6465877,
+daimos-testkit/tests/experiments/daimos-edcore-history-integration-20261208-v170.patch.
+Tests host/daimos-dsh-history-vi-20261208-v170.{c,sh}, validation/
+daimos-edcore-line-20261208-v170.{c,sh}, matching live probe in probes/.
+Host cache fixture reusable test entry macro added. Evidence HOME/tmp/
+edcore-history-v170.LBXcYL,edcore-line-v170.2lXouD,
+dsh-history-vi-v170.Vks5vR,edcore-dsh-live-v4-gcc-on.FoHe8o.
+No install, commit or push. Next bounded reusable undo; history crash
+atomicity and semantic completion remain; optimize after features.
+
+## 2026-12-08: Shared EDCORE VI and packed library V168/V169
+
+User requires reusable VI components and library-first development:
+reuse/extend existing library primitives, optimize their shared
+implementation before introducing private copies. Preserve EDCORE as a
+shell-independent library for future native ED/EX/VI; keep shell history,
+completion, prompt and TTY policy in the caller, not the packed editor.
+V168 adds e,r,cw,dw,C,D to shared transcript line state machine; small
+word classes and existing cursor/display primitives reused. Store pending
+r/c/d in existing command word; no new state words. V169 moves mutation
+out of line code into common packed library edcore_packed_v169.inc:
+public edcore_{s6,a7}_erase_range and _replace, reuse one-character ERASE
+through range primitive, preserve existing single-edit API and insertion
+carry loop. Range deletion shifts by whole words and residual bits in
+one forward pass, clears vacated words, no temporary buffer/allocation.
+Replacement masks exactly one field. Shared source for both formats,
+no ASCII7 dependency for SIXBIT DSH. Ordinary libc memmove is not an
+appropriate packed 6/7-bit operation; u_s6_slice has a disjoint-buffer
+SIXBIT-only contract. Reuse the appropriate library abstraction.
+V168 and V169 source-matched line tests pass host/GCC SIMH/AAP; final
+V169 line matrix host plus GCC/KCC x SIMH/AAP PASS. Packed original
+regression and extended independent range/replace oracle pass host,
+GCC/KCC SIMH (host exhaustive original insert/erase, sampled long-range
+counts; native selected boundary cases). DSH source-linked input7/7
+PASS including PS2 redraw. GCC -Os object measurements V168->V169:
+SIXBIT packed131->313, line624->581, total755->894 (+139);
+ASCII7 packed122->277, line602->573, total724->850 (+126).
+All four objects DATA/BSS zero. Wordwise deletion improves work per
+range; no quantitative instruction/time benchmark yet. Larger library
+TEXT is a measured trade-off; consolidate/optimize in later size pass.
+Transcript rendering remains in edcore_line; pure packed mutation is
+reusable without terminal; future fullscreen VI should reuse/extract
+shared motion/action logic rather than duplicate it. No full-screen
+editor, history search/undo, standard overlay or release acceptance.
+Integrated V169 into regular source, seven EDCORE files byte-identical
+to candidate (comment-only padding clarification), old v1/v3 includes
+retired, dependency updates only. Patch SHA256
+ e471e6c677e5072b562d43dc4600d869d15b26870b47c916f4e4e45c91dec5a4
+ daimos-testkit/tests/experiments/daimos-edcore-library-integration-20261208-v169.patch.
+Tests in daimos-testkit/tests/validation: daimos-edcore-line-20261208-v168.c,
+ daimos-edcore-line-20261208-v169.sh, daimos-edcore-packed-20261208-v169.{c,sh}.
+Evidence HOME/tmp/edcore-vi-v168.vnOyM9,edcore-library-v169.7THbTU,
+ edcore-line-v168.e9WYeU,edcore-line-v168.ZUVEQq,edcore-line-v169.Bb9O6D,
+ edcore-packed-20261208-v169.8drPI4. No install/commit/push. Next VI
+history j/k, /,?,n and bounded undo with library reuse; full native
+standard DSH/overlay and release size gates unchanged.
+
+## 2026-12-08: Scoped worker integration V166/V167
+
+V162 fresh private snapshot of live DAIMOS plus exact V156 patch and
+integrated V160 DRM fix, GCC/KCC full96K kernel builds PASS. GCC KCORE
+byte-identical to V160 (9c483367842d15b1743a7331cad55452d5548412aca4b42f2365e7e4e07daa3e).
+V162 12K extra BSS per witness exceeded admission (ready count failure);
+V163 8K extra BSS reached cancellation but timed sibling could already
+be zombie. V164 replaces sibling timer by explicit pipe gate: both
+kernel variants pass scope and slot/FILE checks, but no observed swapped
+scope member. V165 uses actual MonitorFS STATE S6REC plus incremental
+parent BRK: normal phase PASS, forced phase lacks SWAP observation
+(last growth not inspected). V166 checks after every growth, at most
+20K extra parent BRK; actual scope-member SWAP in both normal EXIT and
+mandatory SCOPE_CANCEL phases. GCC and KCC native7/7 CLEAN each using
+explicit V156 compact shell fixture. Normal phase grows6144 words on
+both; forced phase GCC16384/KCC18432. Three SWAP observations each.
+Parent WAIT returns only after root and both descendant slots retire;
+pipe EOF, sibling gate/status, inherited scope through EXEC, caught TERM,
+stopped leaf, domain isolation, repeated cancellation, invalid targets,
+parent BSS sentinels, process/FILE slot balance verified. Not an exact
+physical BACKSTORE bitmap/extent audit; genuine late RUN interruption,
+provider/MM release refusal, broad STOP/CONT and full release gates open.
+V167 integrates exact V156 eight-file patch into live DAIMOS after
+V166 success. SHA256 ae699d22c6d667b53a0e63615f3259e5d7829958de251803a87fefb7276cd47b;
+all eight destination files byte-identical to qualified snapshot.
+Inherited irreversible scope, mandatory direct-child cancel, local
+background supervisors, exact PID cleanup including refused cancellation
+now production source. No new permanent words, kernel +134 TEXT vs V149;
+compact initial14752, executor8584 TEXT/7 DATA/17 BSS, PS16384 sampled.
+Regular V155 diagnostic16854 initial (before V156), gate still unchanged;
+not a compact overlay deployment or full regular KCC qualification.
+Unwaited local jobs deliberately cancelled on worker exit; WAIT/JOBS
+local, FG/BG refused126. Scope applies to external pipeline stages as
+well as shell workers; ordinary foreground RUN remains unmarked.
+No install, commit or push. Proceed with interactive editor/history and
+standard-only semantic SIXMD completion before size optimization.
+Evidence HOME/tmp/dsh-scope-pressure-v162.nPAAcU,
+proc-scoped-pressure-v166.xen07R,proc-scoped-pressure-v166.wtwPLL,
+edcore-dsh-live-v4-gcc-off.Z8lB8o,edcore-dsh-live-v4-kcc-off.YICBVT.
+Witness tests daimos-testkit/tests/validation/
+daimos-proc-scoped-pressure-20261208-v166.{c,sh}; matching probe in probes/.
+
+## 2026-12-08: DSK DRL from DRM PI2 completion, V158-V161
+
+V158 reproduces the reduced two-job V157 probe on unchanged V155 and
+V156, exact prior scoped GCC96K kernel, installed SIMH. V155 first
+iteration HALT004370; V156 second. Actual device/history evidence:
+DCT DATI tick517569205, PI2 vector044 -> DRM handler034121, Type167
+CONI0, Type236 CONI0102 (DONE+PI2), DESELECT, completion event and
+proc_wakeup_event020156 scan. Next DCT DATI517569896 (691-unit gap);
+DSK CONI001105004020 at517569960, DRL, D6FS ROOT fail-stop. This
+establishes the DRM PI2 latency conflict, independent of V156 cleanup.
+V159 private moves PDP6 DRM completion to PI4 using existing PI4 chain:
+GE exports one patchable tail; KINIT appends DRM after GE (or previous
+present terminal module), no resident dispatch table. KA10 RM10 PI2
+unchanged. V159 traced V156 run passes four pairs without DRL but times
+out during fifth after both job IDs; no HALT, cause not established.
+V160 adds active request and actual DR PIA4 guard, so unrelated PI4
+cannot acknowledge unowned/polled DMA during boot or admission.
+DRM object TEXT149->155 (+6), GE TEXT93/BSS3 unchanged; no DATA/BSS
+increase. KCORE DXR byte-identical on exact V156 scoped kernel, SHA256
+9c483367842d15b1743a7331cad55452d5548412aca4b42f2365e7e4e07daa3e.
+V160 GCC96K V155 traced and V156 untraced repeat each18/18 CLEAN,
+24 actual two-job pairs, 28291 DSK status records in traced control,
+no DRL. Native real DRM read/write, queued handoff on PI4 PASS;
+V161 adds actual polled DMA completion guards (unowned and claimed
+but not armed) PASS, guard-removal mutant fails exact case025.
+V1247 AC preservation and four negative mutants PASS; V1079 watchdog
+FIFO/no double-completion PASS. Driver fix only integrated five files
+into live DAIMOS, exact original sources matched private baseline,
+patch check PASS; no scoped DSH/kernel adoption, install, commit or
+push. Root fail-stop and controller timing unchanged. Full independent
+live kernel rebuild/regression, KCC/KA10, simultaneous terminal/device
+stress, V159 timeout and scope pressure/swap/physical refusal remain.
+Patch daimos-testkit/tests/experiments/drm-pi4-20261208-v160/
+integration-v160.patch SHA256
+1df8598247f9c852064bc4c2a1e8faca90a39fe8ca8161d52827161e5d7c4c8f.
+Native tests daimos-drm236-online-20261208-v160/v161.{s,sh} in testkit.
+Evidence HOME/tmp/dsh-drl-v158.lD1lAg,
+edcore-dsh-live-v4-gcc-off.GRSUAu and .Qi324J,
+drm-pi4-v159.Re6Jsi,edcore-dsh-live-v4-gcc-off.OqZsBr,
+drm-pi4-v160.TVdGwb,edcore-dsh-live-v4-gcc-off.6IVLPe and .NTSFtH.
+
+## 2026-12-08: DSH cancellation cleanup V156; DSK DRL blocker V157
+
+V156 private candidate corrects V155 mixed cancellation refusal: queue
+all exact started PIDs, retry only explicit BUSY with sleep, record
+refusals in a bounded local bitmap, WAIT all accepted roots before refused
+roots. Preserve failure result; no fallback group TERM, no new static
+or descriptor data. Unexpected refused live child can still require
+natural exit (ownership retained during exact WAIT). Exact shared helper
+host8/8 PASS including BUSY, mixed/all refusal, interrupted WAIT and
+STOP/CONT reports. First generator matched the forward declaration,
+not definition; corrected exact signature and rebuilt. Compact
+initial14752 (+18), executor8584 TEXT/7 DATA/17 BSS, normal/STRIP bundles
+PASS. KCC96K full kernel/KINIT build succeeds, extended native scope
+witness7/7 CLEAN using explicit GCC compact fixture. No regular KCC DSH
+acceptance. GCC96K initial V156 extended jobs run aborts at second local
+job launch: unexpected HALT PC004370, not orderly HALT. Same exact
+V153 kernel bytes, unchanged V155 control full jobs22/22 CLEAN, V156
+with history also22/22 CLEAN. V157 reduced repeat probe reproduces
+HALT on first iteration, same V156 shell and kernel. Trace4096 captures
+actual DSK PI5 entry033425 CONI001105004020, error low020 DRL, DCT BLKI
+in preceding trace, dsk_pi_error033463, dsk_fail_runtime033513 sets
+request event056711=-1 at033517, dsk_runtime_finish033620 returns -5,
+D6FS get-block reader050515 logical001050 calls ROOT failure gate
+at046067; PC004370 is root HALT (not backstore). Controller active
+transfer, not BUSY, no evidence of actual media detach. Local SIMS
+PDP10/pdp6_dsk.c defines DRL0020 and sets it when read dct_write(...,2)
+returns0. Installed simulator boot reports fc6a8e0a+uncommitted-changes,
+local checkout7211d5a; do not assume binaries identical. Root policy
+intentionally unchanged. Need reproduce reduced case with V155 control,
+resolve exact DSK/DCT timing/handshake and toolchain/simulator provenance
+before production adoption. Pressure/swap/physical refusal not qualified.
+No production code change; no docs contract change. V156 integration
+patch checked (8 files) SHA256
+ ae699d22c6d667b53a0e63615f3259e5d7829958de251803a87fefb7276cd47b
+ daimos-testkit/tests/experiments/daimos-scoped-bgworker-integration-20261208-v156.patch.
+Host tests daimos-dsh-scope-cleanup-20261208-v156.{c,sh}; reduced
+probe daimos-dsh-scope-repeat-20261208-v157.txt in testkit. Evidence
+HOME/tmp/dsh-scope-cleanup-v156.5PkeNz,dsh-heap-source-v156.r92f6_bv,
+dlink-scope-cleanup-v156.tz90fliq,edcore-dsh-live-v4-gcc-off.04sMR8,
+edcore-dsh-live-v4-kcc-off.6APdKH,edcore-dsh-live-v4-gcc-off.hHZpUt,
+dsh-scope-root-halt-v157.t5w2nI,edcore-dsh-live-v4-gcc-off.rH7QMb,
+edcore-dsh-live-v4-gcc-off.xBlYB8/run/simh.log (actual failing history).
+
+## 2026-12-08: DSH scoped cancellation and local background jobs V153-V155
+
+V153 extends exact private V152 with PROCCTL056 SCOPE_CANCEL: exact
+parent relation and explicit inherited scoped lifetime authorize mandatory
+TERM on a live direct child; not generic PID/PGRP authority. Reject zero,
+self, non-child, unmarked live child and unpublished SIDL; direct zombie
+is already complete. Temporary nonterminal TRANSITION returns -2;
+private fatal-close or terminal finalizer already owns EXIT. Queue using
+existing deferred-fatal wake path, never foreign FILE close. Scope is
+intentionally irreversible across UID/domain/session changes; ordinary
+events retain their original scope checks. This is a new opt-in lifetime
+policy, not a general permission relaxation. V153 +43 TEXT over V152,
+proc_pdp6 3316 vs3199 V149, proc_run265 vs248: total +134 TEXT,
+DATA/BSS unchanged. Native GCC96K7/7 twice CLEAN: caught TERM at root and
+both generations, stopped leaf, repeated cancel, unauthorized targets,
+EXEC/default INIT adoption, sibling isolation; extended test root changes
+domain, ordinary TERM denied, explicit scoped parent cancel succeeds.
+V154 private DSH marks pipeline stage and background group RUN scoped;
+ordinary external foreground RUN unmodified (scope inherited in workers).
+Use exact started PIDs for partial launch, job-table-full and group
+transfer failure, retry temporary -2 with sleep. No group-wide TERM for
+these paths. New sleep veneer generated from authoritative syscall.s;
+first compact link omitted it and archive selection caused duplicate
+DSYS_CLOSE, corrected selection in fixture and private Makefile. Compact
+initial14616, TEXT8448 DATA7 BSS17, both bundles PASS. GCC96K native
+nested/group/cancellation12/12 and nested/here/SOURCE45/45 CLEAN.
+V155 local background jobs inside pipeline worker: one scoped supervisor
+per job, inherited outer pgrp; atomic RUN snapshot extends command-count0
+with bounded validated postfix body (ordinary command snapshot unchanged).
+Snapshot includes visible variables, aliases, functions, positional state;
+no inherited jobs/traps/restore frames. Regular lowerer and compact direct
+postfix both supported; local job selector is exact supervisor PID,
+WAIT/JOBS and %slot work; FG/BG within isolated worker deliberately return
+126 (outer shell owns pgrp/TTY). Supervisor exit cancels outstanding
+unwaited jobs via scoped kernel contract; explicit WAIT lets them finish.
+No extra job-table slots or global state. Local job label BG; job IDs
+emitted through existing S6REC sink on non-TTY output. Initial regular
+run failed because positive lowerer node count was misread as error;
+corrected <0/>=0 tests, same96K kernel. Final compact initial14734,
+TEXT8566 DATA7 BSS17, sampled PS16384; regular diagnostic16854 initial,
+PS18432, unchanged16K size gate rejects. Both final basic suites20/20
+and extended local jobs22/22 CLEAN (nested simple/pipe/group, variables,
+alias/function, two local IDs, WAIT%1, status, JOBS, no orphan after
+unwaited long sleep, FG refusal). No KCC full kernel, real suspended RUN,
+physical close/MM refusal, swap/pressure or full release qualification.
+Unexpected scope-cancel -1 currently skips WAIT even for other accepted
+roots; valid scoped direct PID is expected not to reject but strengthen
+this failure path before integration. Review broad opt-in scope on all
+pipeline stage roots, including single external background commands,
+and cross-domain lifetime policy. Capture worker remains unscoped as
+before; normal explicit outer job control unchanged. No production code
+applied yet. Integration patch (8 files) git apply --check PASS,
+SHA256 569fa2352d9b96b80cba150fb8a55286681bb748be24ddd25c99ba70d92993a0,
+daimos-testkit/tests/experiments/daimos-scoped-bgworker-integration-20261208-v155.patch.
+Private generator proc-scoped-cancel-20261208-v153/patch.py; compact
+executor daimos-dsh-executor-bgworker-20261208-v155.c, linker scripts
+V154/V155 and probes/validation in testkit. No install/commit/push,
+no size optimization. Next: refusal cleanup/pressure/lifetime review,
+production integration, then remaining interactive and semantic features.
+Evidence HOME/tmp/proc-cancel-guest-v153.n8JqaX,
+proc-scoped-cancel-v153.H2Qa9s,proc-scoped-cancel-v153b.ZVyRY4,
+edcore-dsh-live-v4-gcc-off.Z8NmRE,edcore-dsh-live-v4-gcc-off.EYf926,
+dsh-heap-source-v154.xjmjkmn3,dlink-scope-v154.fnc029xd,
+edcore-dsh-live-v4-gcc-off.8BKlRc,dsh-bgworker-v155.Rx2WgJ,
+dsh-heap-source-v155.px_c44zq,dlink-bgworker-v155.c6bky5kx,
+edcore-dsh-live-v4-gcc-off.lj3vhE,edcore-dsh-live-v4-gcc-off.OEn4t9,
+edcore-dsh-live-v4-gcc-off.VTjGEn,edcore-dsh-live-v4-gcc-off.R95jIo.
+
+## 2026-12-08: DSH scoped process lifetime V152 private candidate
+
+Replaces V151 connected-subtree snapshot approach with an explicit
+SYS_RUN_SCOPED modifier04 orthogonal to RUN group modes0..2. Previously
+unused CRED bit35 marks inherited irreversible scope; no new process
+word. Committed EXEC preserves scope. After existing FILE and VM
+teardown, before stable u-area release, a scoped owner scans direct
+children: reap completed zombies, queue mandatory deferred TERM for
+stable live children, retain unpublished/transition/private-close
+owners. Reuse existing post-VM finalizer clock on remaining children;
+never publish owner zombie before descendants are finished. A child
+zombie keeps its scoped parent even if temporarily non-WAITable, rather
+than becoming an INIT child. Transitive invariant from RUN inheritance.
+Ordinary unmarked adoption unchanged. No foreign recursive FILE close,
+new wait class or group kill. RUN publication checks owner uncaught
+fatal mask immediately before acquiring FD refs/SRUN; reject through
+existing speculative discard, caught/nonfatal events do not reject.
+Measured exact objects proc_pdp6 TEXT3199->3273 (+74), proc_run248->265
+(+17), DATA/BSS unchanged. GCC96K native original and extended witnesses
+7/7 CLEAN each: normal EXIT and forced ordinary root TERM with stopped
+leaf and caught TERM in two descendant generations, root WAIT only
+after both descendant slots free, pipe EOF, same-group sibling survives;
+extended test intermediate committed EXEC before spawning grandchild,
+ordinary unmarked orphan adopted by INIT, invalid RUN flags rejected.
+Exact native publication tail SIMH/AAP five cases each PASS, removal
+mutants fail expected case3. Test doubles observe commit/queue/rollback,
+not full actual suspended RUN; real concurrent loader interruption open.
+Private generator/design/test in daimos-testkit/tests/experiments/
+proc-scoped-lifetime-20261208-v152/ and native validation witnesses
+ daimos-proc-scoped-lifetime-20261208-v152{,b}.sh. No production change.
+Open: permission-checked mandatory cancellation of a scoped direct root
+with caught TERM, DSH worker adoption and local background-job lifetime
+policy (prototype scoped normal EXIT cancels remaining descendants),
+review scope across credential/domain/session changes, real late RUN,
+physical close/MM refusal, swap/pressure, KCC full kernel and regressions.
+No nested background feature enabled; no install, commit or push.
+Evidence HOME/tmp/proc-scope-guest-v152.5PRHPV,
+proc-scoped-lifetime-v152.OHqRTR,proc-scoped-lifetime-v152b.PtxJdo,
+proc-run-commit-v152.ko44S4,edcore-dsh-live-v4-gcc-off.KGuFtW,
+edcore-dsh-live-v4-gcc-off.40ttUI.
+
+## 2026-12-08: DSH indirect child cancellation V151 private prototype
+
+V151 investigates an explicit connected direct-child subtree TERM operation
+(PROCCTL056, prototype only). Ordinary PID/PGRP delivery can perform
+foreign FILE close and immediate adoption, so cannot safely walk ancestry
+while delivering events. Candidate uses two non-sleeping process table
+scans with bounded parent-chain walks; preflight validates direct-child
+root, stable live members, same domain and existing UID/root rule, before
+any marking. Commit uses existing mandatory deferred TERM wake path,
+revokes TERM catch, never closes another process's FILEs or changes
+parent links. No new permanent words or descriptor fields. Candidate
+proc_pdp6 object TEXT3300 vs3199 (+101), DATA3 BSS4 unchanged. Initial
+assembler failure was a misspelled CAIN; initial successful candidate
+placed appended routine in DATA, corrected explicit .text and rebuilt.
+Both original and final extended GCC96K native witnesses7/7 CLEAN.
+Root and leaf catch TERM, leaf stopped, both exit on mandatory request;
+invalid non-child/self/zero targets reject, unrelated same-group sibling
+exits normally, pipe EOF and PS confirm no leftover witness process.
+Final extended witness additionally proves cross-domain subtree refusal
+before any marking (root/leaf exit19/18 normally). Not a complete
+lifetime contract: previously adopted descendants are not identifiable,
+a suspended RUN may publish after scan, unstable/transition ownership
+refuses, and accepted TERM is not synchronous reaping. Need explicit
+lifetime ownership across RUN/EXIT/adoption and pending-fatal publication
+before DSH can use this safely. Do not enable nested background jobs or
+replace direct PID cancellation yet. No production code change; no
+installation, commit or push. No new production documentation contract.
+Prototype generator and design: daimos-testkit/tests/experiments/
+proc-tree-cancel-20261208-v151/. Witness scripts under tests/validation (daimos-proc-tree-term-20261208-v151{,b}.sh).
+Evidence HOME/tmp/proc-tree-guest-v151.AdGSXV,
+proc-tree-term-v151.wVpcqp,proc-tree-term-v151b.uX7gJW,
+edcore-dsh-live-v4-gcc-off.COka5D,edcore-dsh-live-v4-gcc-off.xc6DjG.
+
+## 2026-12-08: DSH control-channel broken-reader recovery V149/V150
+
+V149 explicit SYS_WRITE_PIPE_NOEVENT (01000000U in WRITE_WORDS count)
+requests a nonfatal broken-reader result on a native word pipe only.
+Count LH=1 is opt-in; zero flagged count, other LH bits and nonpipe
+FDs reject. Preserve flag through staged native transfer and pipe wait;
+ordinary unflagged broken pipe retains fatal PIPE event. No permanent
+state or descriptor growth. Kernel pipe TEXT334->338, dispatcher921->929,
+DATA/BSS unchanged. Regular and compact DSH group transfer use modifier
+only on writes, preserving read and normal data-pipe semantics. Existing
+failed-transfer cancellation/reaping remains in use. V149 compact initial
+14638, executor8474 TEXT/7 DATA/17 BSS, sampled PS16384; exact V148
+control, normal/STRIP bundle validation PASS. Native GCC96K7/7 CLEAN:
+short writes, data integrity, invalid flags/read FD/nonpipe, closed reader,
+legacy fatal PIPE, blocked full-pipe writer woken by reader close.
+Normal compact here+SOURCE regression32/32 CLEAN. V150 test-only early
+receiver return injected into exact V149 executor; 11/11 CLEAN, twice
+failed group start returns2, WAIT0, parent remains alive, orderly halt.
+Both source-extracted host control transport/receiver tests10/10 PASS.
+Regular GCC gate correctly refuses16713 initial; isolated diagnostic
+linked from exact objects. First native run failed on background TTY
+output interleaved into the input echo of WAIT; revised fixture redirects
+SOURCE output and checks it after WAIT. Final regular diagnostic32/32
+CLEAN, sampled PS18432. Original failure retained, no production workaround.
+Four-file integration patch SHA256
+adf7fe5c41684974e1712eaef2d75bb2e332d7127ce02a8daf87ca4b60b83b32;
+git apply --check PASS; regular sources byte-identical to candidate.
+No compiler changes, install, commit or push. KCC kernel, full
+pressure and terminal interleaving qualification remain. Unexpected reader
+death during transfer no longer kills control sender; no claim that
+arbitrary descendant trees are cancelled. Existing kernel adoption
+reparents orphans to INIT, so indirect descendant cancellation and
+background jobs within pipeline workers still need a native ownership
+solution. No optimization. Evidence HOME/tmp/dsh-controlpipe-v149.TCn0wA,
+pipe-noevent-v149.kj2mz3,dsh-heap-source-v149.dlig60wa,
+dlink-controlpipe-v149.1jtpj3ru,dlink-deadreceiver-v150.gzqrm5ob,
+edcore-dsh-live-v4-gcc-off.Z0btZP,edcore-dsh-live-v4-gcc-off.HWzMzx,
+edcore-dsh-live-v4-gcc-off.JlIWbe,edcore-dsh-live-v4-gcc-off.RlDFKf,
+edcore-dsh-live-v4-gcc-off.lg7ZUl.
+Revised probe: daimos-testkit/probes/daimos-dsh-group-controlpipe-20261208-v149.txt.
+
+## 2026-12-08: DSH nested foreground and background here documents V146-V148
+
+V146 regular and compact executor allow nested foreground pipelines in
+isolated workers. Native RUN inherits containing process group; retain
+at most eight direct stage PIDs on stack, including successful RUN with
+subsequent descriptor-restore failure. WAIT exact PID through STOP/CONT
+and caught interruption, last stage exit status; partial launch failure
+closes endpoints, sends TERM only to started direct PIDs, waits/reaps.
+Does not kill containing group. No new kernel ABI or permanent state.
+Compact initial14629 (+98 vs V145), TEXT8465 DATA7 BSS17; bundles PASS.
+Native GCC96K18/18 and process-group/long-sleep cancellation12/12 CLEAN;
+4 host exact-helper cases PASS. Direct child only: cancellation of
+indirect descendants, actual STOP/CONT, refused TERM/WAIT and pressure
+remain open. Background jobs inside pipeline worker still rejected126.
+V147 regular executor replaces source emitter with existing compact
+0137 postfix background worker wire (-IR-V62), using the existing
+lower/lift/validation routines, raw writer mode, same original bounded
+record/span limits and exported environment only. Preserve literal here
+records, quoting and ordered redirects; no source reconstruction. Native
+regular GCC diagnostic14/14 CLEAN. Initial16664, gate rejects unchanged.
+First link revealed removed shared dsh_s6_from_text dependency; restored
+helper, not compiler workaround. V148 regular materializes only active
+postfix subtree with sequential LIST traversal (same compact policy),
+retains SOURCE node budget. Both worker receivers drain promised body
+on heap refusal instead of abandoning parent transfer. Host exact
+receivers8/8 each PASS (including truncated/invalid body, short transfer,
+allocation refusal). Existing control-pipe transport is still vulnerable
+if a receiver unexpectedly dies before/during transfer; real pressure
+and forced worker termination not yet qualified. No new bound or kernel
+change. Final regular diagnostic16712 initial, sampled18432; production
+GCC size gate rejects, manually linked exact objects for isolated native
+fixture without altering gate. Compact exact V146 control, V148
+TEXT8473 DATA7 BSS17, initial14637 (+8), sampled16384, normal/STRIP
+bundles PASS. Final here+SOURCE regression32/32 regular and32/32 compact
+GCC96K both CLEAN (8 long SOURCE repetitions each). Full regular KCC,
+standard/tape, pressure, and indirect child cleanup remain open.
+Tests in daimos-testkit, manuals and DSH docs updated. No installation,
+commit, push or dedicated size optimization. Next: safe descendant
+cancellation and bounded background jobs within isolated workers.
+Evidence HOME/tmp/dsh-nested-v146.ADE0Vd,dsh-heap-source-v146.jzkrculi,
+dlink-nested-v146.tfyakpdc,dsh-v146-guest.4u7ac2,
+dsh-v146-group.PFOoBP,edcore-dsh-live-v4-gcc-off.HAN0zi,
+edcore-dsh-live-v4-gcc-off.Ri0BFc,dsh-group-v147.IEezSd,
+edcore-dsh-live-v4-gcc-off.oZzCbc,dsh-group-v148.cet6v5,
+dsh-heap-source-v148.5hp_ja0e,dlink-group-v148.cf6b6kt0,
+edcore-dsh-live-v4-gcc-off.qx7SUx,edcore-dsh-live-v4-gcc-off.35e3lR.
+
+## 2026-12-08: DSH shared cursor production-source integration V145
+
+Applied the tested V144 five-file patch, SHA256
+91d516786162ca25a884ee664e4921863202e092a76a07dd243e1b0744c7255f,
+with git apply --check; all five source files byte-identical to the
+qualified V144 snapshot at integration. Ordinary independent-offset
+DUP/RUN retained; explicit self-promotion flag0400000 only. No additional
+runtime words beyond V144. Native tests link actual integrated FILE:
+GCC/KCC x SIMH/AAP all four PASS (original FILE baseline +29 cursor
+cases each). First KCC fixture lacked installed pdp10-sixbit.h include
+path; corrected test include, not production code. Updated K02 v1722
+extraction to use actual file_commit_refs_v142/file_cursor_drop_v142;
+production and both negative mutants PASS. Fresh GCC96K kinit build
+from regular sources, compact exact V144 DSH fixture: real MM/D6FS7/7,
+including 160 reuse cycles and concurrent writers; DSH redirect31/31,
+both filesystem CLEAN. No new size claim; compact initial14531,
+sampled PS16384, FILE +142 TEXT and 3 dynamic cursor words per promoted
+regular file. DSH.SIXMD, DSHTODO, pdp10-doc FILE and DSH updated.
+Regular DSH integration build/runtime, full KCC kernel, held-cursor
+STOP/CONT/TERM, physical provider refusal, full pressure/tape and old
+extraction-suite migration remain open. No install/commit/push. Next
+nested foreground pipelines and background lifetime in isolated workers;
+need inherited process group and direct-child cancellation/reaping,
+not group TERM against the containing worker. Semantic completion now
+in approved feature list. No optimization.
+Evidence HOME/tmp/cursor-integrate-v145.jJJE3e,
+cursor-v145-unit.zOCVG6,cursor-v145-unit-r2.prG9N0,
+file-cursor-test-v145.0EZDzj,edcore-dsh-live-v4-gcc-off.nrJPaL,
+edcore-dsh-live-v4-gcc-off.0c3vGU.
+
+## 2026-12-08: DSH explicit shared regular-file cursor V142-V144 (private candidate)
+
+V142 isolated native prototype, V143 full 96K GCC kernel and DSH guest,
+V144 final high-bit opt-in. Preserve approved V400/V417 ordinary DUP/DUP2
+and RUN independent-offset semantics. SYS_DUP2_SHARE_CURSOR=0400000
+is an explicit self-promotion flag in the existing DUP2 replacement FD
+argument; invalid FD16 remains invalid, mismatched source/destination or
+extra flag bits reject. Regular descriptors use previously unused LH040
+for shared cursor address in second word; ordinary descriptors remain
+2 words, inline full 36-bit offset. No new u-area words or permanent BSS.
+Cursor extent: 3 words (offset, references, unlocked/wait event), MM
+KERNEL_DYNAMIC owner015; one existing MM extent-table slot per cursor.
+Nonregular promotion is a no-op. DUP/DUP2 clone shared refs, RUN commits
+refs only after every map validates. Hold cursor lease across provider
+I/O/SEEK, including sleeping provider; interruptible wait before acquiring.
+Last CLOSE frees exact MM owner only after sync; refusal retains entry/ref.
+Poisoned-volume explicit FD abandonment drops the same cursor ownership.
+V144 native FILE29 cases plus original FILE baseline PASS. Old test fixture
+needed missing newer provider-guard stubs; no production workaround.
+Real GCC96K D6FS witness7/7 CLEAN: two simultaneous child writers, 48
+words verified (24 of each), four late invalid RUNs, old independent seek,
+invalid16/high-bit validation, 160 repeated open/promote/dup/close cycles,
+process and FILE slot balance. V144 DSH31/31 CLEAN: both merge directions,
+left-to-right order, append, pipe ordering, successive external commands
+and READ in a redirected function, builtin stdout/GETOPTS diagnostic,
+not-found stderr and rollback. Initial V143 failure was a fixture exceeding
+the existing total function-node bound; redefine existing function instead.
+No workaround. DSH promotes every file redirection before clone/RUN,
+promotes explicitly duplicated source; flush pending stdout before direct
+S6REC stderr diagnostic. Compact executor8367 TEXT/7 DATA/17 BSS, initial
+14531 (+1 vs V141), sampled PS16384. Normal/STRIP manifests PASS; exact
+V141 control. Native FILE object +142 TEXT words vs V130 fixture;
+RUN object unchanged size; no new permanent DATA/BSS. This is measured
+private candidate, not full production acceptance. The regular DSH source
+adapter is in the patch but regular runtime/size gate remain open.
+Integrable patch (5 files), git apply --check PASS, in daimos-testkit:
+tests/experiments/file-shared-cursor-20261208-v144/integration-v144.patch
+SHA256 91d516786162ca25a884ee664e4921863202e092a76a07dd243e1b0744c7255f.
+Not applied to production: preserve explicit FILE design agreement and
+concurrent kernel changes until adoption. No install/commit/push. No
+pdp10-doc production contract update until adoption. Existing native
+extraction fixtures need new helper dependencies on integration; real
+STOP/CONT/termination while cursor-held, physical provider and MM refusal,
+all profiles and KCC qualification remain open. No optimization begun.
+Evidence HOME/tmp/file-cursor-test-v142.aHpSZc,
+dsh-cursor-v143.GbLb3f,edcore-dsh-live-v4-gcc-off.zTBAex,
+edcore-dsh-live-v4-gcc-off.D9tFqx,dlink-cursor-v143.vyopa6m3,
+dsh-cursor-v144.wVY9SN,file-cursor-test-v144.ENRxh1,
+dsh-heap-source-v144.06mdpr17,dlink-cursor-v144.8dhy0qyq,
+edcore-dsh-live-v4-gcc-off.IZ2dvp,edcore-dsh-live-v4-gcc-off.gokemO.
+
+## 2026-12-08: DSH remaining language features V137-V141
+
+V137 ordered redirects (three max, typed records, original order, new
+0137 compact IR packet), V138 safe terminal/known-pipe duplication and
+native S6REC builtin stdout/selected stderr diagnostics. The V137 witness
+proved data overwrite when DUP/RUN clones regular-file offsets; this is
+an explicit existing decision, not a compiler or general kernel defect.
+See design/file-descriptor-mount-redesign-20261026-v400.md. V138 refuses
+unsupported duplication, never applies an append workaround. Kernel and
+other system components unchanged by this DSH work. V138 compact initial
+13108, executor6970 TEXT, 7 DATA,16 BSS; native redirect guest22/22 CLEAN.
+History-only interactive implementation: whole-line !!, !1..16 relative,
+!PREFIX, no PS2 or script expansion. History-only GCC initial15805;
+focused 7 cases, full standard harness had 7 unrelated baseline failures
+because editor/completion disabled. Correct minimal harness with that
+explicit history-enabled binary gives12/12 CLEAN; sampled PS17408.
+V139 literal here-doc last << DELIM on physical line, one document,
+8 S6REC words including headers, uses existing token arena and native pipe
+prefill; no extra worker or persistent state. Oversize drains delimiter.
+Regular source-emitting background group cannot serialize opaque body
+and explicitly rejects it. Compact GCC96K17/17 CLEAN; executor7371 TEXT,
+parser1526, window1529, initial13529; PS15360. First here-pipeline fixture
+blocked on terminal CAT; corrected to ECHO UNUSED ! CAT << ENDH.
+V140 isolated builtin/function pipeline worker uses atomic native RUN
+snapshot, not a control pipe (PIPE write to dead reader is fatal).
+Snapshot carries visible variables/export flags, alias definitions,
+validated pointer-free function postfix bodies, positional and expanded
+argument vectors, status/GETOPTS cursor and known pipe mask. Preflight
+counts native full-word counted chunks; total RUN packet <=192 words,
+including all headers, path and maps. Oversize fails2 before launch.
+Child owns its heap and executes existing dispatch, normal descendants
+inherit worker process group; no nested pipelines/background or inherited
+jobs/traps/restoration frames. Regular lowers/lifts function AST, compact
+uses postfix directly. V140 compact executor8355 TEXT,7 DATA,17 BSS,
+initial14519 (+990 from V139, +1728 from V136), sampled PS16384.
+Normal and STRIP overlay validation PASS, exact V139 control. Native
+compact GCC96K16/16 pipeline and34/34 here+redirect regression CLEAN.
+Regular GCC link produces17016 initial and is correctly refused by existing
+16K/image gate; KCC links image047117 BSS0351, above release budget.
+V141 corrects compact variable-length alias pair encode/decode versus the
+regular fixed alias object. V140 extended suite first used invalid alias
+and overlong assignment syntax, then exposed the real compact alias bug.
+V141 exact V140 control, executor8366 TEXT,7 DATA,17 BSS, initial14530;
+normal/STRIP verified. Final 39/39 native GCC96K bounds suite CLEAN,
+including alias use inside function, nested function calls, 14 full
+64-character variables, refusal before launch and after earlier stage
+launch, and continued parent operation. Sampled PS16384.
+Regular native worker, malformed packet, stack/RAM peak, standard/tape,
+legacy host fixture and pressure/job control qualification remain open.
+Language work is not fully accepted: shared file offsets require a separate
+native design decision; worker restrictions and regular size gate remain.
+No optimization, install, commit or push.
+Evidence HOME/tmp/dsh-v137-guest.3KWLk4,dsh-v138-test.q1cXBQ,
+dlink-redir-v138.qbjczpqz,dsh-v138-history-r2.TppNqU,
+dsh-v139-guest-r2.B6NKHe,dlink-here-v139.ejitfzcz,
+dsh-v140-link.SnEhxJ,dsh-v140-regular.WxLoDS,
+dsh-heap-source-v140.82wsqitm,dlink-pipe-v140.gh21631z,
+dsh-v140-guest.kzO7Yi,dsh-v140-regression.qbL6Pz,
+dsh-v140-bounds.RwvFJn,dsh-v140-bounds-r2.5gSjh7,
+dsh-v141-link.0ABwC0,dsh-heap-source-v141.phxu44mn,
+dlink-pipe-v141.5_brmts6,dsh-v141-bounds.GuMZHt,
+edcore-dsh-live-v4-gcc-off.QVM0zg.
+
+## 2026-12-08: DSH multiple READ and terminal EOF V136
+
+READ NAME [NAME ...] uses the counted argv path in regular and compact
+executors, up to existing 23 operand limit. One destination receives the
+entire original bounded line including spaces. Multiple destinations split
+on SIXBIT space, last gets trimmed remainder preserving internal spaces;
+missing fields empty. Validate all names before reading. No IFS, secondary
+lexer, new heap structures, or read-ahead on shared stdin. Maximum input
+64 chars remains. Empty S6REC/terminal line assigns empty with status0;
+empty EOF, malformed/oversized record or I/O error status1, no stores.
+Nonempty terminal ^D (raw byte004 or cooked READCHAR -2) assigns partial
+line and returns1. Drain overlong terminal line to boundary before failure.
+Caught native interruption returns2 without modifying targets; invalid
+names/status2 before input. Assignment allocation failure returns1;
+previously successful left-to-right stores are not rolled back. Existing
+READ assignment export policy unchanged. Kernel proc_tty_line_take_byte
+previously freed the buffer immediately at final partial ^D byte, losing
+EOF boundary. Replace with existing empty READY EOF header in same buffer;
+next READCHAR consumes -2, word EOF path can consume empty EOF without
+replaying data. No additional per-TTY/process storage. GCC96K kernel image
+build PASS. Exact V135 compact executor control, TEXT6544->6714, DATA7 and
+BSS15 unchanged, both normal/STRIP bundles verified. Initial12621->12791
+(+170), sampled PS14336 (not peak). Regular GCC/KCC minimal links PASS
+initial14609/18433. Host22/22 exact shared helper using real text reader;
+old packed-reader suite2896 cases each full/packed-only PASS. Real DCS
+GCC96K READ37/37 and trap24/24 both CLEAN, including raw/cooked partial
+and empty ^D followed by distinct next line, shared input/no read-ahead,
+65-char rejection/drain, multiple targets, native TERM preserving both.
+First probe run CR lost during Python text copy; corrected bytes. Second
+run two expected-output mismatches (bracket variable boundary and cooked
+echo before EOF); corrected probes, same V136 binary, final37/37. No
+full standard/tape/compact KCC/stack/pressure qualification or standalone
+mixed READCHAR/word EOF test. No install/commit/push. Next FD redirects
+and bounded here-documents, optimization deferred.
+Evidence HOME/tmp/dsh-heap-source-v136.z00md_5h,dlink-read-v136.i07y6gqr,
+dsh-v136-link.7B0qNf,proc-read-v136-build.K8SF3Y,
+dsh-read-host-v136.VZezdl,dsh-v136-regular.7WaqIp,
+dsh-v136-guest.FYES4N,dsh-v136-guest-r2.zLj8v3,dsh-v136-guest-r3.VH8iOn,
+edcore-dsh-live-v4-gcc-off.rUTpLm,dsh-v136-trap-guest.YXNAWQ,
+edcore-dsh-live-v4-gcc-off.6P6YBs.
+
+## 2026-12-08: DSH native traps V132/V133 and local variables V134/V135
+
+V132/V133 TRAP EVENT FUNCTION, or TRAP EVENT - to restore default. Handler
+references existing function slot, no copied body, 3 BSS words. Dispatch
+at safe evaluator/input boundaries, nonrecursive pending coalescing,
+empty positional view and preserved status, EXIT once on normal exit/EOF
+(handler may explicitly replace exit status). Uses native EVENTMASK and
+GETEVENTS; RAW+SIGNALS when INT caught. Interrupted foreground/background
+WAIT retains group and job ownership; full job table defers handler until
+child completion. READ interruption returns2 without assignment; capture
+worker cancellation/reap path added in V133 (focused capture interruption
+and recursive event stress not yet qualified). Negative EVENTMASK input
+rejected by new kernel guard; GCC image rebuilt. V132 guest20/20,
+V133 guest24/24 CLEAN including real Ctrl-C, READ/WAIT, EXIT/EOF. Compact
+initial11924->12258->12317; sampled PS14336. No full pressure/tape/compact
+KCC acceptance. V133 regular source final build not separately measured.
+
+V134 LOCAL NAME [VALUE] uses four bounded entries per function, including
+nested dynamic scope and SOURCE. Default empty/unexported. Duplicate in
+same frame, fifth declaration, invalid name/outside function or allocation
+failure status2, unchanged original descriptor. Existing local slot is
+reserved on UNSET (hidden flag); lookup/list/child export excludes hidden,
+subsequent assignment reuses the slot. Two previously spare descriptor
+bits, no per-variable growth. Local declaration allocates actual packed
+name/value payload and transfers original descriptor ownership to stack.
+Restore in reverse order by freeing local payload and republishing exact
+original descriptor; no allocation even at full table or exhausted heap.
+OPTIND also saves/restores GETOPTS cursor. 13-word native frame and saved
+frame pointer, plus 1 BSS word, stack reserve unchanged. No general
+TYPESET/full LOCAL. First guest run two test functions exceeded existing
+8-node store; use SOURCE fixtures without relaxing bounds. Second run
+exposed existing file/SOURCE EOF status loss: empty script finalization
+reset last status to0. V135 skips empty finalization, preserves last status.
+Exact compact V133->134->135 source/object control, executor6254->6543->6544
+TEXT, variable261->274 TEXT, BSS+1. Initial12317->12620->12621 (+304),
+normal/STRIP bundles verified. Native descriptor/local test (actual
+extracted identical C helper plus checked allocator, real native variable
+routines) GCC/KCC x regular/compact x SIMH/AAP 8/8 PASS, includes full
+64-slot table, allocation failure, hidden nested restore, export, limit,
+allocation-free unwind. V135 real GCC96K guest37/37 CLEAN incl. native
+SOURCE/file failure status1 and local limit2. Regular GCC/KCC minimal
+links PASS initial14437/18249. Sampled PS14336, not high water; 12K/16K
+KCC goals still unmet; full native stack/pressure/tape/standard/compact
+KCC and prior trap stress remain open. No installation/commit/push.
+Next multiple READ variables and EOF semantics. Evidence HOME/tmp/
+dsh-heap-source-v133.2aym18jz,dlink-trap-v133.4yw0ntnd,
+edcore-dsh-live-v4-gcc-off.M4w3RC,dsh-heap-source-v134.q_yn0rt7,
+dlink-local-v134.wunihm3t,dsh-v134-guest.kktddA,dsh-v134-guest-r2.9UlTT4,
+dsh-local-native-v134.fd9Hfz,dsh-v134-native.IdxsXC,
+dsh-heap-source-v135.5g9ctoo0,dlink-local-v135.whgajv0s,
+dsh-v135-guest.XpwXyU,edcore-dsh-live-v4-gcc-off.wR5wEP,
+dsh-v134-regular.M9HDzC.
+
+## 2026-12-08: Native event catch ABI V130/V131 (DSH prerequisite)
+
+Implemented PROCCTL EVENTMASK055: argument0..7 replaces INT/TERM/HUP
+catch mask and returns previous mask,010 queries. Three existing CRED
+bits32..34, no descriptor/u-area growth. GETEVENTS returns/clears caught
+and nonfatal events, leaves uncaught fatal and PIPE. Pending default
+fatal cannot be retroactively caught; disabling a pending catch restores
+fatal disposition. Default fatal priority HUP>INT>TERM>PIPE retained.
+Ordinary PID/PGRP/TTY delivery queues caught events and wakes interruptible
+owner continuations; mandatory session/swap/PIPE delivery remains fatal.
+WAIT, PIPE, TTY READCHAR and user SLEEP interruption. Internal cleanup
+sleep unchanged. FS gateway permits an immediately available lease with
+caught pending bits but refuses an undispatched contended or interrupted
+request; never releases foreign lease or aborts an active transaction.
+RUN clears catch+exec identity bits and uses UID9 for reserved slot policy.
+Failed EXEC preserves catch; committed EXEC clears catch and checks
+pending fatal at owner boundary before replacement code. V131 releases
+only JOB stop for accepted uncaught fatal (retains MM stop, preserves
+noninterruptible wait); ordinary caught STOP waits for CONT. Fixed
+CONT rearm with pending interruptible event. Native TTY signals mode
+returns interruption for ^C rather than retrying blocked read.
+
+Exact current assembly object controls (before V130 snapshots, unchanged
+compiler prefix): proc_pdp6 TEXT3100->3199, proc_run247->248, fs_mres260->275,
+vm_backend_pdp6668->671, mach_user_pdp699->103, syscall_dispatch921 unchanged.
+Sum +122 TEXT, DATA/BSS unchanged; not a measured final folded link delta.
+No process RAM increase. Full GCC and KCC KCORE links PASS. Regular KCC
+boot distribution rejects oversized monolithic DSH image041462 >036000;
+diagnostic boot explicitly uses existing compact V129 DXR, no limit
+relaxation. Both GCC/KCC96K real DCS native tests7/7 CLEAN incl. self and
+foreign, coalescing, query/reset, default fatal, failed/successful EXEC,
+RUN default, WAIT/PIPE/SLEEP, group, STOP/CONT and physical DCS Ctrl-C.
+V131 separate CTY boot/forced session HUP test PASS with caught running
+and stopped sleeping members; leader retries documented EXIT refusal,
+then parent reaps HUP statuses and reattaches TTY. Initial V130 guest
+failed on test packing overwrite, corrected counted-record fixture;
+second run exposed caught-pending FS gateway overrestriction, corrected.
+Old V130 forced-session control reached unexpected user HALT after EXIT
+refusal (different retry fixture); final V131 succeeds, no exact matched
+negative claimed. Native pre/post wait regression v1261 +four mutants PASS.
+Seven older extracted leaf scripts failed linking (preexisting missing
+proc_exec_stack_busy_v1937, proc_exec_reserve_v1933, PREVM constants);
+not classified as behavioral failures or PASS. Further physical provider,
+swap/low-memory and full legacy regression qualification open. No DSH
+TRAP implementation yet; next return to DSH feature phase. No install,
+commit or push. Evidence HOME/tmp/proc-catch-v130.FOoy1f,
+proc-catch-live-v130-r3.Abokl2,proc-catch-stop-v131.N7X5uo,
+proc-catch-session-control-v131.Hh4dCM,proc-catch-session-v131-test.hnLjpQ,
+proc-catch-live-v131.TYfUYi,proc-catch-tty-v131.exgzUo,
+proc-catch-kcc-v131.K10G3x,proc-catch-kcc-live-v131.1kEPI4,
+proc-catch-size-v131.GXE86d,proc-catch-regression-v130.PmpDc4;
+final GCC/KCC DCS edcore-dsh-live-v4-gcc-off.UrSzlD and
+edcore-dsh-live-v4-kcc-off.YPwVnP.
+
+## 2026-12-08: DSH loop control V129; native trap prerequisite identified
+
+V129 implements BREAK/CONTINUE [N] in ordinary and compact executor. Two
+resident words track active loop depth and signed pending level. N defaults
+1, must be positive and no greater than active depth; invalid usage returns2.
+Each crossed loop consumes exactly one level via normal returns (no jumps
+past argv, FD or script cleanup). Function and SOURCE save/reset/restore
+loop depth; cannot break/continue a caller's loops. LIST, IF, AND, OR and
+NOT respect pending control. Check RETURN/EXIT also after loop conditions,
+fixing a previous path that could run a body after a return request.
+Exact V128 executor control; TEXT5795->5892, DATA7 unchanged, BSS9->11;
+compact initial11825->11924 (+99), rounded12288 unchanged, both normal and
+STRIP overlay pairs validated. Compact GCC shell and regular GCC/KCC shells
+on the same GCC96K kernel each26/26 live DCS probes CLEAN, 78 total. Includes
+nested two-level break/continue, bad count, all loop types, conditional
+control, caller isolation, RETURN from WHILE condition, WHENCE. Host
+builtin classification38/38. Regular initial13734/17428; PS sampled
+15360/19456; compact PS13312. Not a high-water test, 12K and KCC16K remain
+unmet. Full native pressure/tape/profile and compact KCC still pending.
+No install/commit/push, no kernel changes.
+
+Trap prerequisite audit: proc_event_apply treats INT/TERM/HUP and PIPE
+as fatal; proc_deferred_term_check_v926 consumes fatal bits and exits at
+owner UUO-return boundary; GETEVENTS only reads/clears bitmap. No catch
+registration exists. Candidate bits32..34 of credential word066 lie above
+UID9 and PURE executable identity bits27..31, subject to all-user audit.
+Need native catch-mask semantics, safe pending-bit transitions, owner-only
+GETEVENTS consumption, return filtering, wait cancellation and RUN/EXEC
+lifetime. Preserve fatal default/priority and teardown exclusion, do not
+turn provider-owned continuations into user callbacks. RAW editor byte003
+handling must integrate with native TTY event delivery; do not emulate
+traps with polling or redefine fatal signals in DSH. Work order changed:
+complete independent loop feature before kernel trap implementation;
+DSHTODO records native prerequisite, no new event API or trap advertised.
+Evidence HOME/tmp/dsh-heap-source-v129.q2a_b7cs,dlink-loop-v129.axf7n9et,
+dsh-v129-link.RPCe5X,dsh-v129-guest.Rx5kg9,
+edcore-dsh-live-v4-gcc-off.DnsxTq,dsh-dispatch-host-v13.O8vYYb,
+dsh-v129-regular.cuYbpc,dsh-v129-regular-live.KkrVSb,
+edcore-dsh-live-v4-gcc-off.18wqVs,edcore-dsh-live-v4-gcc-off.NQxRdD.
+
+## 2026-12-08: DSH extended parameter expansion V128
+
+Use existing SIXBIT $[NAME] notation with :-, :=, :+, :? and one
+bounded operand word. Null/unset test; selected operand recursively uses
+same packed range evaluator, original literal and quote masks, no second
+lexer or copied token. Find matching bracket before branch evaluation;
+four bracket levels, 64-character word/expansion limits unchanged. Quote
+outer expansion as before; literal escaped closing bracket is operand data.
+:= publishes only after successful operand expansion, preserves export and
+calls common assignment entry (including OPTIND cursor reset). Previously
+completed assignments are not rolled back by later expansion errors. :?
+emits parameter diagnostic and fails command with status2; does not force
+shell exit. Stored prompt language remains V115 read-only (extended
+operators cause fallback). No positional extended operators or command
+substitution inside operands. Quote an operand containing spaces or shell
+metacharacters using the existing lexer. Compact repeated-operand sharing
+excludes bracket expansions, preserving left-to-right side effects (X XX
+witness). No additional persistent data or heap structures.
+Exact V127 compact executor/env object controls: env TEXT336->716,
+executor5762->5795, unchanged DATA/BSS. Initial11412->11825 (+413), rounded
+12288 unchanged; both overlay pairs verified. GCC96K real guest24/24 CLEAN,
+PS13312 sampled, not high-water. New host25/25, six legacy host suites
+PASS, including126016 exact ordinary expansion comparisons,18 prompts,
+7 editor cases. Regular GCC/KCC minimal links PASS, initial13648/17326;
+KCC still exceeds16K. Full tape/profile/pressure and deepest native stack
+measurement remain open. No install/commit/push. Feature phase continues;
+next native event/trap, bounded locals and BREAK/CONTINUE tasks.
+Evidence HOME/tmp/dsh-heap-source-v128.5qtz3uhv,dlink-parameter-v128.ijbjsptv,
+dsh-v128-link.8ZnRBU,dsh-v128-guest.zb5gu1,
+edcore-dsh-live-v4-gcc-off.EuHNmO,dsh-param-host-v128.FL0cNm,
+dsh-v128-regression.45MxqJ,dsh-v128-regular.tLzvSG.
+
+## 2026-12-08: DSH GETOPTS and common SIXBIT library V127
+
+User requests library extraction of GETOPTS. New libc/s6_getopt-v1.c/.h
+is independent of shell, has no global state or heap and returns borrowed
+argument slices with caller-owned cursor/advance. Supports grouped
+SIXBIT alphanumeric short options, required attached/separate/empty values,
+--, first operand/end, leading-colon silent errors. DSH adapter manages
+OPTIND (unset means1, bounded1..25), OPTARG, result variable, diagnostics;
+explicit operands or current borrowed positional view. Successful assignment
+or unset of OPTIND resets group/end cursor. Option result name cannot be
+OPTIND/OPTARG. Status0 option/error report,1 end,2 invalid usage or resource
+failure; variable publication on resource failure not atomic, cursor commits
+only after all writes. No change to positional view or argument limits.
+Reusable static archive member (libc/Makefile) and directly linked DSH
+module; no runtime loader or reload. Regular builds explicitly link
+existing s6_uint-v1/s6_slice-v1 native helpers (already in private archive),
+and shared FD declarations moved outside completion conditional.
+Exact V125 object control, compact executor TEXT5428->5762, DATA unchanged,
+BSS8->9; generic scanner198 TEXT/0 DATA/0 BSS. Initial10838->11412 (+574),
+rounded11264->12288, normal/STRIP bundle verification PASS. Sampled PS13312,
+12K runtime target not met. Host scanner23/23; native GCC/KCC SIMH/AAP
+23/23 each (92 native cases); builtin34/34. First guest run two fixture
+failures from existing parser/function size bounds; split probes without
+relaxing bounds, same DXR: corrected real GCC96K guest24/24 CLEAN, incl.
+options/argument errors, explicit reset within group, --, function positional
+view, two-digit index. Regular source GCC/KCC links PASS after explicit
+helper dependencies, initial13302/16954; monolithic KCC above16K target.
+Independent libc archive build PASS. Full profile/pressure/tape/compact
+KCC acceptance remains pending; no installation/commit/push. No further
+size work during feature phase. Next extended parameter expansion.
+Evidence HOME/tmp/dsh-heap-source-v127.xp947q84,dlink-getopts-v127.urbyh1l5,
+dsh-v127-tests.ZjW380,s6-getopt-test-v127.34M4ST,
+edcore-dsh-live-v4-gcc-off.Vi2aam,dsh-v127-guest-retry.c8TXh4,
+edcore-dsh-live-v4-gcc-off.mFPNgd,dsh-v127-regular.l8Kb3e,
+libc-getopts-v127.q7ApN2.
+
+## 2026-12-08: DLINK V124/V126 deployment, DSH RUN FD ownership V125
+
+V124 builds exact V123 source candidate and qualifies independent MRES-only
+126 fixtures (all four two-bit codes), 126 paired cases, 378 existing DXR
+cases (72 expected rejects), 9 failure/cleanup cases. Rebind of 2700 prior
+DXR/map pairs and 612 dependency links plus two console links PASS; no fresh
+model/compiler evidence inferred. Atomically installed V124, backup V338.
+Normal installed-tool GCC96K build passes. V126 additionally rejects the
+complete MRES DATA section extent >0777777 before allocating/writing.
+Reproduced prior V124 success with corrupt length at 248344 image words,
+max without exports248343. 12 boundary cases (0/1/32 exports, MRES-only
+and paired, exact maximum and first overflow) plus old negative control
+PASS. Repeated all V124 relocation and rebind matrices PASS. First V126
+rebind stopped on concurrent KCC hash change; link-only retry anchors all
+historical inputs/outputs and explicitly binds observed current KCC hash
+without crediting it with old compiler/model results. V126 installed
+atomically; V124 retained. Current DLINK SHA256
+89bf9d4e4e5acea3921642707c69a092f3717268061e0c77e24571aba310c302.
+No compiler, DAS, DARC, library or installed DSH change by this work.
+Tape v1615/17/18/19 diagnostic source now reads actual MRES package, not
+invalid DXR companion. RBN export proof compares raw image, BSS and complete
+relocation map with original export prefix. 126 matrix +3 real boot package
+reader cases,18 invalid package mutations, script syntax PASS. Historical
+fixed-address physical trace replay not rerun without matching artifacts.
+
+V125 shares executor-owned FD open/close/status with standard history and
+completion. Failed private close remains owned, recall/completion does not
+claim success, append reports persistence failure. RUN only maps present
+standard streams, probes unchanged inherited slots once per launch attempt
+before size/fill. No inherited nonstandard or private descriptors propagated
+by RUN; EXEC preserves its existing contract. Exact V122 executor control,
+TEXT5378->5428, initial10788->10838 (+50), DATA/BSS unchanged; both overlay
+pairs verified. Real GCC96K minimal V125 EXEC18/18 and RUN7/7 CLEAN (native
+witness16 RUN child cases for 8 stdio patterns with and without redirection,
+different PID, inherited FD7 and script reader absent in child). Packed host
+4225 lengths +8 map variants, ownership, history write/read close refusal,
+completion21+2 close refusals, EDCORE7 PASS. Regular standard GCC/KCC
+builds PASS; GCC initial13720 with history disabled, history enabled14330.
+First history live test used history-disabled override, invalid qualification
+fixture. Explicit history-on build succeeds (14330 initial), but corrected
+live run timed out at DCS LOGIN handshake before shell start; no native
+history PASS/FAIL inferred. Completion and history close-refusal host
+controls pass. Remaining physical provider failure, native history live
+retry, full native KCC/standard/tape/pressure
+and final integration. Next feature GETOPTS, optimization deferred.
+Evidence HOME/tmp/dlink-rebind-v124.BfWOrf,dlink-mres-matrix-v124.5l467ihy,
+dlink-install-v124.Bnb9Dc,dlink-mres-limit-v126-build.OjmnGG,
+dlink-mres-limit-test-v126.iofalj0l,dlink-mres-matrix-v124.vkw9jyu3,
+dlink-rebind-v126.KHmnNW,dlink-install-v126.tFnrz8,
+mres-diagnostics-v126.tkr6dq45,dsh-v125-host.Bdx73w,
+dsh-heap-source-v125.h0vqu2pm,dlink-prompt-v115.4mxi75lb,
+dsh-v125-qualification.694GkQ,dsh-v125-regular.ouKxvb,
+dsh-v125-history-on.QZHPam,dsh-v125-history-live.uQ9jN1.
+No commit/push; only host DLINK installed.
+
+## 2026-12-08: EXEC continuation/FD ownership V119-V122, MRES-only DLINK V123
+
+V119 paired V1/V2 controls reproduce the inherited VM_NONE idle deadlock.
+V120 keeps existing mapping/transaction exclusion from old VM destruction
+through replacement, and admits only held saved executive continuations
+with stable u-area and non-user PC across VM_NONE (ordinary, RT, ready-once
+selection). Never restore APR from NONE. Saves the five startup words on
+private stack only on V2 close path before any provider sleep. Kernel TEXT
+V117->V120 exec580->577, proc_pdp6 3105->3100, dispatcher905->921 (+8 total),
+unchanged DATA/BSS; +46 versus pre-V117. 256K forced plain V1/V2 and canonical
+block-compressed V1/V2 <HE/HALT PASS. Earlier legacy d6lz fixture invalid
+for current block-only loader; canonical d6block and complete success
+witness required. Selector18 +2 negative controls, earlier native rollback
+and lowmem ownership, resident tie, PURE1935 controls PASS. V121 actual
+EXEC dispatcher/FILE close loop, controlled provider sleep overwriting old
+AC save, precommit rejection, postcommit refusal and unsafe mutant PASS.
+
+V122 regular and private executor reserves private FILEs above 2 via
+nonmutating DUP2 self-presence and free slot selection only when necessary.
+Original closed stdio is represented in save state and restored by CLOSE.
+Refused restore retains saved descriptor, marks failed rollback in spare
+mask bit and stops shell evaluation rather than launching with damaged FDs.
+Preserves inherited nonstandard FDs, no new BSS. Exact V118 executor
+control, TEXT5256->5378, initial10666->10788, normal/STRIP verified. Host all
+8 stdio patterns, open/pipe/map/rollback/full-table/failure PASS. Actual
+native DSH replacement across nested SOURCE with redirected stdout,
+all8 stdio patterns and inherited FD7, same PID and exact FILE presence
+PASS. V120 kernel96K and V122 compact guest EXEC18/18, FD7/7 CLEAN, PS12288
+sampled. Old V118 host cleanup/expansion rechecked. Full physical provider
+failure, standard history/completion ownership, RUN absent-stdio behavior,
+KCC/standard/tape/full pressure gates remain open.
+
+V123 installed v338 DLINK is correct to reject base-zero paired DXR LH18.
+Three boot targets (tape/MEMFS/D6FS) requested an invalid unused companion.
+Host dlink.c now accepts explicit -R/-N without -o, retaining all other
+paired and DXR validation. MRES writer uses its existing two-bit map; no
+format change. Those three Makefile rules request MRES/map only. Other
+valid DXR companions retained for diagnostics. Source-built V123 host
+linker builds full GCC96K image used above. Real package/map byte identity
+against older valid MRES output: tape391 words/1 LH18, MEMFS1879/7,
+D6FS2423/9; 15 package/flag cases pass. New tool not installed, default
+build requires deployment of compatible DLINK; old tape DXR diagnostics
+need migration to MRES package. No rollback of v338 or relaxed DXR guard.
+Evidence HOME/tmp/exec-matrix-control-v119.tq26S1,exec-matrix-trace-v119.QqkkCE,
+exec-kernel-v120.9DpL9J,exec-matrix-v120.QrqzGx,exec-matrix-canonical-v120.DxGqMV,
+exec-native-v120.iFVi9g,sched-vm-none-v120.j3NY1M,
+exec-close-continuation-v121.rPfUfp,dsh-fds-host-v122.6UhZ6F,
+dsh-heap-source-v122.19qm76bu,dlink-prompt-v115.uycm_bi8,
+dlink-mres-only-v123.iU15OD,dlink-mres-only-test-v123.m6jl8zcc,
+dsh-kernel-v122.IiB5cS,dsh-v122-qualification.GUuxOT. No install/commit/push.
+
+## 2026-12-08: Native EXEC V2 mask V117, DSH EXEC V118 (partial acceptance)
+
+EXEC V2 retains the three-word V1 header and record layout; argc LH is
+sixteen-bit close-on-success mask, top two bits rejected. V1 still requires
+zero LH. Native dispatcher saves mask before replacement and closes selected
+live FILEs only after commit with mapping held; failure after irreversible
+commit uses existing fatal-close path. Kernel object controls TEXT
+exec575->580, file_runtime1096->1115, syscall_dispatch891->905, +38 total,
+DATA/BSS unchanged. V1 login and malformed requests, V2 rejected reserved
+bits/missing path and selected FD3/5/15 (5 absent), retained FDs, PID/pgrp
+passed real GCC96K disk native test6/6 CLEAN.
+V118 regular and V116-derived compact DSH implement EXEC [--] PROGRAM ARGS;
+shared RUN/EXEC counted path/argv/env builder, 192-word limit, tracked
+executor-private FD mask, TTY restore on return, inactive sink flush no-op.
+Functions now use normal redirection mapping. Compact exact V116 executor,
+libc and syscall controls: TEXT5086->5256, libc179->185, veneer26->30,
+BSS+1, initial10487->10666, both normal/STRIP verified. Real GCC96K18/18
+CLEAN incl. nested SOURCE, redirects, function, substitution, exported env,
+actual same PID, all13 private FD slots available after replacement, missing
+127 / invalid image126 / usage2. PS12288 sampled, not high-water. Host RUN/
+EXEC 4225 length pairs, builtin32, expansion and group cleanup PASS.
+Regular minimal GCC12522 and KCC build linked. No install/commit/push.
+BLOCKED full EXEC acceptance: 256K forced-pressure fixture first GUI timeout;
+headless reached <H, timed out PC020410 in proc_idle_loop, no E/HALT witness.
+Repeated breakpoint run hit bootstrap low address then ?RT, not a valid
+lowmem trace. Need exact V1 pressure control and lowmem/fatal trace. Also
+standard/private close failures, absent stdio and restoration refusal remain
+open. Do not treat successful ordinary EXEC as full release approval.
+Evidence HOME/tmp/dsh-exec-kernel-v117.60Rrrb,exec-mask-run-v117.TgHBCP,
+edcore-dsh-live-v4-gcc-off.qbzFnl,exec-mask-size-v117.VGSEmz,
+dsh-heap-source-v118.4t3s8te4,dlink-prompt-v115.qmnd8qv8,
+dsh-exec-run-v118.4RWgur,edcore-dsh-live-v4-gcc-off.MIOI5v,
+dsh-v118-regular.wGP5mc,exec-mask-pressure-headless-v117.Bb4l5I.
+
+## 2026-12-08: DSH COMMAND/WHENCE V116
+
+Feature-first V116 implements COMMAND prefix, COMMAND -V and WHENCE in
+regular C and a V115-derived compact executor. Reuses counted argv,
+builtin classification, existing alias/function tables and PATH search;
+no second alias/expansion pass or separate command process. Prefix skips
+functions, retains builtins; lookup reports alias/builtin/function or
+first existing explicit/PATH candidate (not a DXR validity guarantee).
+Query uses STAT only for external candidates, same stopping rule as failed
+RUN. Missing127, invalid usage2; external COMMAND pipeline supported,
+state-changing builtin pipeline remains rejected126. Exact V115 executor
+control, GCC V322/V325 candidate TEXT4877->5086, initial10278->10487,
+rounded floor11264 unchanged; normal/STRIP manifest verification PASS.
+Real GCC96K minimal disk21/21 CLEAN (16 new probes,5 baseline), PS12288
+sampled. Regular source GCC minimal initial12351 and KCC15757 links
+PASS; KCC monolithic shell on matched KCC96K kernel21/21 CLEAN,
+PS17408 sampled (not compact KCC qualification). Regular host builtin
+classification30/30 and packed RUN length pair4225 checked (3847 accepted),
+both fixture runs PASS. Frozen replay reproduces all four DXR/bundle
+hashes. No install or commit. Evidence HOME/tmp/dsh-heap-source-v116.5t596tgr,
+dlink-prompt-v115.l33de4ef, edcore-dsh-live-v4-gcc-off.kZ1bLk,
+dsh-v116-regular.uxkgR8, edcore-dsh-live-v4-kcc-off.DvGfPp,
+dsh-v116-replay.q5h8n7ip.
+EXEC still open: EXEC V1 has no fd-map/close-on-commit contract. Need
+transactional handling of shell-owned descriptors across SOURCE/redirect
+and failed replacement, not a RUN/WAIT workaround. See DSHTODO.MD.
+
+## 2026-12-08: DSH feature-first phase, dynamic prompts V115
+
+User directs implementation of pending features before further size work;
+only semantic SIXMD completion remains deferred among feature proposals.
+Compiler/assembler correctness and final 12/16 KW runtime gates unchanged.
+Regular dsh_env.c and dsh_interactive.c implement single-pass PS1/PS2
+expansion, prompt-only virtual PWD via GETCWD, escaped dollar/backslash,
+explicit empty output, default on unset/invalid/overflow. Snapshot packed
+lookup scratch; no heap or command substitution, no state mutation.
+Standard completion redraw keeps PS2 (one standard-only state word).
+V114-derived private GCC V322/V325 V115 exact old env/interactive object
+controls: TEXT238->336, interactive426->429, BSS unchanged. Initial
+10180->10278, rounded floor10240->11264, normal and STRIP manifest
+verification PASS. Regular source GCC minimal12156, standard13173 initial;
+regular chained interactive object429. No limit raised. Host prompt18/18,
+ordinary expansion differential126016, positional/bracketed/packed argv,
+EDCORE7 incl. PS2 redraw and history cache PASS. Real private minimal
+GCC96K guest16/16 CLEAN, PS12288 sampled (not high-water). Full native
+KCC, standard guest, tape and pressure/no-reload acceptance remain open.
+Evidence HOME/tmp/dsh-prompt-source-v115.p9u52lcj,
+dlink-prompt-v115.gxzrgoub,edcore-dsh-live-v4-gcc-off.rYb7Rj,
+dsh-v115-regular.5EKJDp. No install/commit/push. See DSHTODO.MD.
+
+## 2026-12-08: DSH expansion reuse and direct pinned parser V109-V114
+
+V109 full ARGV value-search dedup adds94 executor TEXT, initial10319,
+crossing10 KW; V110 direct typed parser entries and INIT-only interactive
+reservation reduce parser1477->1446/window1480->1449, dispatch192->147,
+interactive dispatch102->68. INIT420->465 overwritten. Initial10210.
+V112 adjacent value-search plus extra-reference count initial10211.
+V113 exact common-oracle timing rejects both search variants: GCC AAP
+distinct last-char case150374->518126/184574 instructions.
+V114 shares consecutive identical complete IR tokens only when ordinary
+non-globbing operands, never the command word or substitution command.
+Reuse immutable expanded arena records, no new ASM or arena fields;
+original native insert/erase/rebase. Executor4877, initial10180
+(normal/STRIP), net -50 vs V108. Corrected equal-work native actual
+expansion/argv boundary 8/8 GCC/KCC SIMH/AAP PASS, matched whole-fixture
+GCC592220->549255 and KCC629265->583022; not full-shell timing.
+Focused real guest14/14 CLEAN including mutation snapshot, SHIFT,
+alias, quote/glob and substitution; ordinary PS11264. V110/V114
+original V103 pressure each9/9,64 assignment witnesses CLEAN:
+raw12208, peakVM12288, PS12288, SP9959,80 raw margin, no reload
+2357 startup words/25 reads. New V111 distinct 23x64-char argument
+witness keeps same other pressure: both9/9 CLEAN but raw12497,
+VM13312, PS12288;209 raw deficit remains. General12 KW gate FAIL.
+Select V114 private candidate, not installed or production integrated.
+V110/V114 exact source controls and four frozen replay hashes PASS.
+Next qualify full suite/standard/tape and attack distinct ARGV/RUN
+lifetime; proposed9 KW initial floor requires964 more linked words.
+No reduced limits, stack reserve or kernel ABI; no install/commit/push.
+Report pdp10-doc/USER/DSH-EXPANSION-REUSE-20261208-V109-V114.MD.
+Evidence HOME/tmp/dsh-v110-qualification.YPP5Z0,
+dsh-v114-qualification.dLG845,dsh-expansion-reuse-test-v114.azMYMW,
+dsh-v114-replay.cy0o_15x.
+
+## 2026-12-08: DSH heap lifetime V105-V108 and PROCINFO correction
+
+V107 kernel fix: reproduced PS HALT with V105/V106 layout; old
+sys_procinfo used current VM end minus02000 instead of immutable
+initial BRK floor. Read u-area0507 LH, check UAREA/no TRANSITION,
+APR-aligned floor, physical bounds and writable startup argc/envc,
+logical argv[0] and complete record bounds. Empty/malformed name
+falls back USER. Existing SWAPPE/INIT/zombie policy unchanged.
+TEXT123->173, zero DATA/BSS/per-process growth. Native actual16
+cases PDP6 SIMH/AAP and KA10 SIMH PASS; exact old code fails case2
+as expected. Fresh current-source full96K GCC/KCC builds: V102,
+V105 argv26 and V106 upper split each pressure9/9,54/54 CLEAN;
+PS COMM DSH, no prior HALT. Old fixture assembly syntax and new
+repack native-DAS path corrected; no compiler/assembler defect.
+Full KA10/optional mode3 guest qualification remains open.
+Report pdp10-doc/KERNEL/PROCINFO-STARTUP-BRK-20261208-V107.MD.
+
+V105 read-only free-list observer exact folded code and stable
+allocator boundaries: V102 raw BRK12883=floor10240+interactive426
++live1789+free428,37 holes/max14,911 observations. ARGV26 same
+initial size, two additional stack words, no page improvement,
+not selected. V106 high-end free split preserves ordered prefix,
+heap TEXT262->261, initial10232, raw BRK12854/free399/35 holes;
+8/8 native boundary comparisons GCC/KCC SIMH/AAP, AAP whole fixture
+3406->3411 and4184->4190. V106 full356/356 guest probes CLEAN.
+V108 independently based on V102: retain dead evaluated body as
+next script token buffer, omit premature trim, preserve ancestor
+ownership and nested SOURCE cleanup, no new state. Executor
+4821->4818, initial10230 normal/STRIP. Actual V103 pressure:
+561 samples, raw BRK12497, live1814/free17/3 holes, SP9959,
+PS12288 but VM peak13312. Save386 raw words and411 free words;
+209 raw deficit to12288 remains. 18/18 uninstrumented GCC/KCC
+pressure plus9/9 observed CLEAN; full356/356 live CLEAN. Exact
+no-reload for V102/V106/V108,2343 startup words/25 reads.
+Both V106 and V108 exact four source and frozen replay hashes.
+Select private V108 for further development, not installed or
+production integrated; V106 not combined. Next wide argv lifetime
+and reusable arena high-capacity/alternating-line/failure pressure,
+full occupancy, standard/tape and compact native KCC. No resource
+or stack-limit reduction. No whole-shell speed claim. Evidence
+HOME/tmp/procinfo-v107.o1fbNE; dsh-heap-source-v106.7t0dmq0e,
+dsh-heap-source-v108.y87b66p8; dlink-strip-dsh-v76.cm0ni49t.
+Report pdp10-doc/USER/DSH-HEAP-REUSE-20261208-V108.MD.
+V104 installed unchanged. No commit/push/install of this stage.
 
 ## 2026-12-08: V104 installed checkpoint and consolidated open work
 

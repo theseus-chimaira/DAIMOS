@@ -18,7 +18,9 @@
 
 /*
  * FILE descriptors use two words.  The complete 36-bit word offset is
- * kept intact.  FILE restricts provider and local kind to three bits each,
+ * kept intact for ordinary descriptors. Explicitly shared descriptors
+ * store an absolute kernel cursor address in the second word instead.
+ * FILE restricts provider and local kind to three bits each,
  * preserving the canonical six-bit mount identity directly in node_meta.
  * Six metadata bits occupy otherwise unused positions. No mount bitmap or
  * duplication-family token is required. This is the v417 encoding.
@@ -27,6 +29,7 @@
  *   LH 400000  readable
  *   LH 200000  writable
  *   LH 100000  directory
+ *   LH 000040  opt-in shared regular-file cursor
  *   LH 000030  regular/lock state: 0 other, 1 regular, 2 shared, 3 exclusive
  *   LH 100000  directory when state=0; O_APPEND when regular state!=0.
  *              Directory/regular state is disjoint, saving a tenth bit.
@@ -42,6 +45,7 @@ struct file {
 #define FILE_META_DIR              0100000000000UL
 #define FILE_META_STATE_MASK       0000030000000UL
 #define FILE_META_REGULAR          0000010000000UL
+#define FILE_META_SHARED_CURSOR    000040000000UL
 #define FILE_META_APPEND           FILE_META_DIR
 #define FILE_META_LOCK_SHARED      0000020000000UL
 #define FILE_META_LOCK_EXCL        0000030000000UL

@@ -562,9 +562,15 @@ DSH_DXR = $(USERLAND_BUILD_ROOT)/userland/dsh.dxr
 DSH_IMAGE_LIMIT ?= 036000
 include $(PROJECT_ROOT)/userland/dsh/dsh_features.mk
 ifeq ($(DSH_ENABLE_COMPLETION),1)
-DSH_COMPLETION_SOURCE = $(PROJECT_ROOT)/userland/dsh/dsh_complete_v44.c
-DSH_COMPLETION_INDEX_DEP = $(SYSTEM_COMMAND_INDEX)
-DSH_COMPLETION_INDEX_ARG = -f "/SYSTEM/MANUAL/COMMANDS:$(SYSTEM_COMMAND_INDEX):444:binwords"
+DSH_COMPLETION_SOURCE = $(PROJECT_ROOT)/userland/dsh/dsh_complete_v44.c \
+	$(PROJECT_ROOT)/userland/dsh/dsh_semantic_v193.c \
+	$(PROJECT_ROOT)/userland/libhelp/sixmd-desc-v189.c \
+	$(PROJECT_ROOT)/userland/libhelp/sixmd-desc-v189.h \
+	$(PROJECT_ROOT)/userland/libhelp/sixmd-bundle-v192.c \
+	$(PROJECT_ROOT)/userland/libhelp/sixmd-bundle-v192.h
+DSH_COMPLETION_INDEX_DEP = $(SYSTEM_COMMAND_INDEX) $(SYSTEM_COMPLETION_DESC_V193)
+DSH_COMPLETION_INDEX_ARG = -f "/SYSTEM/MANUAL/COMMANDS:$(SYSTEM_COMMAND_INDEX):444:binwords" \
+	-f "/SYSTEM/MANUAL/COMPLETE.V193:$(SYSTEM_COMPLETION_DESC_V193):444:binwords"
 endif
 DSH_BOOT_FEATURE_STAMP = $(BUILD)/.dsh-features-v7
 XARGS_DXR = $(USERLAND_BUILD_ROOT)/userland/xargs.dxr
@@ -675,6 +681,8 @@ SYSTEM_MANUAL_NAMES = $(notdir $(SYSTEM_MANUAL_SRCS:.SIXMD=))
 SYSTEM_MANUAL_PAGES = $(MANUAL_BUILD)/PAGES.s6rec
 SYSTEM_MANUAL_INDEX = $(MANUAL_BUILD)/INDEX.s6rec
 SYSTEM_COMMAND_INDEX = $(MANUAL_BUILD)/COMMANDS.s6rec
+# Standard-profile advisory completion metadata.
+SYSTEM_COMPLETION_DESC_V193 = $(MANUAL_BUILD)/COMPLETE.V193.bin
 SYSTEM_MANUALS = $(SYSTEM_MANUAL_PAGES) $(SYSTEM_MANUAL_INDEX) \
 	$(DSH_COMPLETION_INDEX_DEP)
 SYSTEM_MANUAL_ARGS = -f "/SYSTEM/MANUAL/PAGES:$(SYSTEM_MANUAL_PAGES):444:binwords" \
@@ -710,7 +718,7 @@ KCC_BOOT_ARGS = -D /OPTION/BASE/LIBEXEC/KCC:0755 \
 	$(foreach n,KCPP KPARSE KGEN KOPT,-f "/OPTION/BASE/LIBEXEC/KCC/$(n):$(KCC_BOOT_BUILD)/$(n).dxr:555:dxr")
 USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
 	$(PROJECT_ROOT)/userland/dsh/dsh_features.mk \
-	$(filter-out %/dsh_complete_v44.c,$(wildcard $(PROJECT_ROOT)/userland/dsh/*.[ch])) $(DSH_COMPLETION_SOURCE) \
+	$(filter-out %/dsh_complete_v44.c %/dsh_semantic_v193.c,$(wildcard $(PROJECT_ROOT)/userland/dsh/*.[ch])) $(DSH_COMPLETION_SOURCE) \
 	$(PROJECT_ROOT)/userland/Makefile \
 	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.[ch]) \
 	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.inc) \
@@ -1163,7 +1171,7 @@ $(GE_MRES_FOLD_PLAN): $(BUILD)/ge_io.dobj $(P10FOLD_DEP)
 $(GE_MRES_OBJ): $(BUILD)/ge_io.dobj $(KCORE_MAP) $(GE_MRES_FOLD_PLAN)
 	$(DLINK) -b 0 -A $(KCORE_MAP) -o $(BUILD)/ge-mres.dxr -M $(BUILD)/ge-mres.map \
 	    --fold-plan $(GE_MRES_FOLD_PLAN) \
-	    -R $@ -N ge_mres_package -X ge_pi_handler -X ge_getchar -X ge_putchar \
+	    -R $@ -N ge_mres_package -X ge_pi_handler -X ge_getchar -X ge_putchar -X ge_pi_tail_v159 \
 	    $(BUILD)/ge_io.dobj
 
 $(DPY_MRES_OBJ): $(BUILD)/dpy_io.dobj $(BUILD)/dpy_text.dobj $(KCORE_MAP)
@@ -1209,7 +1217,8 @@ $(DRM_MRES_OBJ): $(BUILD)/drm236_io.dobj $(KCORE_MAP)
 	    $(BUILD)/drm236_io.dobj
 
 $(TAPE_MRES_OBJ): $(BUILD)/tape_io.dobj $(KCORE_MAP)
-	$(DLINK) -b 0 -A $(KCORE_MAP) -o $(BUILD)/tape-mres.dxr -M $(BUILD)/tape-mres.map \
+	# MRES supports LH18 load fixups; DXR does not. No invalid companion.
+	$(DLINK) -b 0 -A $(KCORE_MAP) -M $(BUILD)/tape-mres.map \
 	    -R $@ -N tape_mres_package -X tape_pi_handler -X dtc_read_block \
 	    -X mtc_service -X dtc_write_block -X tape_dct_handler \
 	    -X tape_watchdog_tick_v1089 $(BUILD)/tape_io.dobj
@@ -1219,7 +1228,7 @@ $(SLV_MRES_OBJ): $(BUILD)/slv_io.dobj $(KCORE_MAP)
 	    -R $@ -N slv_mres_package -X slv_pi_handler $(BUILD)/slv_io.dobj
 
 $(MEMFS_MRES_OBJ): $(BUILD)/memfs_data.dobj $(BUILD)/memfs_snapshot.dobj $(BUILD)/memfs_runtime.dobj $(KCORE_MAP)
-	$(DLINK) -b 0 -A $(KCORE_MAP) -o $(BUILD)/memfs-mres.dxr -M $(BUILD)/memfs-mres.map \
+	$(DLINK) -b 0 -A $(KCORE_MAP) -M $(BUILD)/memfs-mres.map \
 	    -R $@ -N memfs_mres_package -X memfs_mres_dispatch -X memfs_mres_usage -X memfs_data_reclaim -X memfs_mres_shutdown \
 	    -X clkbind_mfr0 -X clkbind_mfr1 \
 	    $(BUILD)/memfs_data.dobj $(BUILD)/memfs_snapshot.dobj $(BUILD)/memfs_runtime.dobj
@@ -1285,7 +1294,7 @@ $(D6FS_MRES_FOLD_PLAN): $(BUILD)/fs_backing.dobj $(BUILD)/d6fs_provider.dobj \
 	    $(BUILD)/d6fs_validate.dobj $(BUILD)/d6fs_runtime.dobj >/dev/null
 
 $(D6FS_MRES_OBJ): $(BUILD)/fs_backing.dobj $(BUILD)/d6fs_provider.dobj $(BUILD)/d6fs_validate.dobj $(BUILD)/d6fs_runtime.dobj $(KCORE_MAP) $(D6FS_MRES_FOLD_PLAN)
-	$(DLINK) -b 0 -A $(KCORE_MAP) -o $(BUILD)/d6fs-mres.dxr -M $(BUILD)/d6fs-mres.map \
+	$(DLINK) -b 0 -A $(KCORE_MAP) -M $(BUILD)/d6fs-mres.map \
 	    --fold-plan $(D6FS_MRES_FOLD_PLAN) \
 	    -R $@ -N d6fs_mres_package -X d6fs_mres_dispatch \
 	    -X fs_backing_root_read -X fs_backing_root_write \
@@ -1392,6 +1401,13 @@ $(SYSTEM_MANUAL_INDEX): $(SYSTEM_MANUAL_SRCS) $(DSH_BOOT_FEATURE_STAMP) | $(MANU
 	done; \
 	$(S6FILTER) "$$tmp" > $@; \
 	rm -f "$$tmp"; trap - 0 1 2 3 15
+
+# Single compact optional metadata file. No dependency on an executable's
+# version; enabled only with the standard interactive completion feature.
+$(SYSTEM_COMPLETION_DESC_V193): $(SYSTEM_MANUAL_SRCS) $(PROJECT_ROOT)/tools/host/sixmd-check.c $(PROJECT_ROOT)/userland/libhelp/sixmd-desc-v189.h $(PROJECT_ROOT)/userland/libhelp/sixmd-desc-v189.c $(PROJECT_ROOT)/userland/libhelp/sixmd-bundle-v192.h | $(MANUAL_BUILD)
+	@set -eu; tmp='$@.tmp.$$$$'; trap 'rm -f "$$tmp"' 0 1 2 3 15; \
+	$(SIXMD_CHECK) --bundle-v192 $(SYSTEM_MANUAL_SRCS) > "$$tmp"; \
+	mv "$$tmp" $@; trap - 0 1 2 3 15
 
 $(SYSTEM_COMMAND_INDEX): $(SYSTEM_MANUAL_SRCS) $(DSH_BOOT_FEATURE_STAMP) | $(MANUAL_BUILD)
 	@set -eu; tmp='$@.txt.$$$$'; trap 'rm -f "$$tmp"' 0 1 2 3 15; \

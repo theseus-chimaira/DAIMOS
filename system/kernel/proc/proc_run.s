@@ -52,7 +52,7 @@
         .globl  exec_load_process
         .globl  mm_alloc_aligned
         .globl  fs_zero_words
-        .globl  pipe_add_refs
+        .globl  file_commit_refs_v142
         .globl  proc_slot_discard
         .globl  proc_child_hierarchy
         .globl  proc_scope_id
@@ -147,6 +147,7 @@ proc_run_records_done:
         move    011,proc_slots
         move    4,file_table
         hlrz    4,040(4)               ; u-area 066 credential word
+        andi    4,0777                ; UID9, not packed executable/catch bits
         jumpe   4,proc_run_slot_limit_ready
         subi    011,PROC_ROOT_RESERVED_SLOTS
 proc_run_slot_limit_ready:
@@ -302,6 +303,10 @@ proc_run_watermark_loop:
         ; also verifies that JOIN names an existing group in this session.
         move    1,012
         move    2,1(010)
+        ; Only modes 0..2 with optional explicit scoped bit 4.
+        tdne    2,[-010]
+        jrst    proc_run_hierarchy_bad
+        andi    2,3
         move    3,2(010)
         pushj   17,proc_child_hierarchy
         jumpn   1,proc_run_hierarchy_bad
@@ -313,7 +318,10 @@ proc_run_watermark_loop:
         ; file_table points at parent u-area 026. Credentials including
         ; Packed UMASK9 lives in credential word 066.
         move    4,040(7)
-        tlz     4,037000               ; no inherited executable identity
+        tlz     4,0377000              ; retain scope, not exec ID/catch
+        move    5,1(010)
+        trne    5,4
+        tlo     4,0400000              ; inherited irreversible lifetime bit
         movem   4,PROC_CRED_OFFSET(014)
         ; Copy staged eligibility/provider bits 2..5 and mount bit 0, not the
         ; SIDL rollback flag at bit 1, before publishing SRUN.
@@ -360,8 +368,19 @@ proc_run_map_next:
         addi    015,1
         sojg    3,proc_run_map_loop
 proc_run_map_done:
+        ; RUN may have slept. Do not publish under an uncaught fatal owner.
+        ; All mapped FILE words remain borrowed until the commit below.
+        move    2,file_table
+        ldb     3,[POINT 3,040(2),3]
+        lsh     3,023
+        setca   3,
+        and     3,-2(2)
+        tlne    3,016
+        jrst    proc_run_claimed_bad
+        trne    3,1
+        jrst    proc_run_claimed_bad
         movei   1,PROC_FILE_TABLE_OFFSET(014)
-        pushj   17,pipe_add_refs
+        pushj   17,file_commit_refs_v142
         movsi   4,PROC_SCHED_SRUN_LH
         movem   4,2(013)
         move    1,012

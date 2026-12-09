@@ -7,7 +7,8 @@
  * for both images.  exec_load_process() reports EXEC_LOAD_NOMEM before it has
  * attached swap backing and after rolling back any new RT reservation.  This
  * helper then copies the already-validated bounded EXEC launch block into
- * kernel-dynamic core, releases the old image, and retries from that copy.
+ * kernel-dynamic core, releases the old image, and retries from that copy while retaining the
+ * transaction hold.
  *
  * C ABI:
  *   AC1 = mapped EXEC launch block
@@ -72,7 +73,7 @@
 /**
  * @brief Transactionally replace the current process image.
  *
- * @param AC1 Mapped EXEC V1 launch block.
+ * @param AC1 Mapped EXEC V1/V2 launch block.
  * @param AC2 Available mapped words.
  * @param AC3 Five-word result vector: entry, stack, argc, argv, envp.
  * @return AC1 zero on success or -1 before commit failure.
@@ -101,7 +102,10 @@ exec_replace_current:
         jrst    exec_replace_invalid
         hlrz    1,(10)
         caie    1,1                    ; SYS_EXEC_VERSION_1
+        cain    1,2                    ; SYS_EXEC_VERSION_2
+        jrst    exec_replace_version_ok_v117
         jrst    exec_replace_invalid
+exec_replace_version_ok_v117:
         hrrz    7,(10)
         caige   7,5
         jrst    exec_replace_invalid
@@ -109,9 +113,12 @@ exec_replace_current:
         jrst    exec_replace_invalid
         move    11,7
 
-        move    13,1(10)               ; argc must be a pure RH value
-        tlne    13,0777777
+        hlrz    13,1(10)               ; V2 close-on-success mask
+        cain    1,1                    ; V1 requires a pure RH argc
+        jumpn   13,exec_replace_invalid
+        caile   13,0177777             ; exactly sixteen descriptor bits
         jrst    exec_replace_invalid
+        hrrz    13,1(10)               ; actual argc in either version
         caile   13,030                 ; SYS_RUN_ARG_MAX, same startup ABI
         jrst    exec_replace_invalid
         move    14,2(10)               ; envc must also be a pure RH value
@@ -263,21 +270,14 @@ exec_replace_startup_ok:
         move    2,EXEC_R_OLD_EXT(17)
         dpb     2,[POINT 5,PROC_CRED_OFFSET(1),8]
 
-        ; The launch block is in the old VM.  Clear its mapping hold before
-        ; destroying that VM; restore the hold if destruction fails.
-        hlrz    1,(16)
-        move    2,PROC_FDCTL_OFFSET(1)
-        andcmi  2,PROC_USER_MAP_BIT
-        movem   2,PROC_FDCTL_OFFSET(1)
+        ; The validated launch stream is no longer needed. Keep the existing
+        ; mapping hold as an EXEC transaction guard across old-VM teardown:
+        ; backing detach can sleep after VM_NONE is published.
         move    1,16
         move    2,13
         pushj   17,vm_space_destroy
         jumpe   1,exec_replace_commit
 
-        hlrz    1,(16)
-        move    2,PROC_FDCTL_OFFSET(1)
-        iori    2,PROC_USER_MAP_BIT
-        movem   2,PROC_FDCTL_OFFSET(1)
         movei   1,EXEC_R_STAGED(17)
         move    2,13
         ; The old VM still owns the old backing on a failed destroy.
@@ -333,6 +333,11 @@ exec_replace_release_rt:
         camn    13,proc_rt_owner        ; clear only if still owned by this slot
         setzm   proc_rt_owner
 exec_replace_success:
+        ; New VM is published. Only the synchronous return remains.
+        hlrz    1,(16)
+        move    2,PROC_FDCTL_OFFSET(1)
+        andcmi  2,PROC_USER_MAP_BIT
+        movem   2,PROC_FDCTL_OFFSET(1)
         setz    1,
         jrst    exec_replace_return
 
@@ -364,6 +369,10 @@ exec_replace_invalid:
         seto    1,
         jrst    exec_replace_return
 exec_replace_irreversible_v1719:
+        hlrz    1,(16)
+        move    2,PROC_FDCTL_OFFSET(1)
+        andcmi  2,PROC_USER_MAP_BIT
+        movem   2,PROC_FDCTL_OFFSET(1)
         movni   1,2                    ; EXEC_REPLACE_FATAL
 exec_replace_return:
         ; Only retire transient dependencies after the surviving
@@ -428,8 +437,10 @@ exec_replace_current_lowmem:
         move    3,11
         pushj   17,fs_copy_words
 
-        ; Release the direct user-map hold before destroying its containing VM.
-        pushj   17,vm_user_mapping_release
+        ; The copied launch block no longer borrows the old physical VM.
+        ; Retain the existing hold as transaction ownership across both
+        ; teardown and reload, including the VM_NONE interval. Reclaim and
+        ; scheduler admission must see the same uninterrupted lifetime.
 
         move    1,15
         move    2,14
@@ -442,9 +453,8 @@ exec_replace_current_lowmem:
         move    1,1(15)
         camn    1,[-1]
         jrst    exec_lowmem_fatal_v1720
-        ; The old VM is still physically owned. Restore its mapped-argument
-        ; hold and allow ordinary EXEC failure to return to the old image.
-        pushj   17,vm_user_mapping_hold
+        ; The old VM and its original mapping hold are still owned.
+        ; Ordinary EXEC failure may return through the original image.
         seto    16,
         jrst    exec_lowmem_free
 
@@ -454,17 +464,15 @@ exec_lowmem_fatal_v1720:
 
 exec_lowmem_old_gone:
         move    10,EXEC_LM_LAUNCH(17)
-        addi    10,3                    ; copied SYS_EXEC_V1 path record
+        addi    10,3                    ; copied EXEC V1/V2 path record
         move    1,10
         movei   2,1
         pushj   17,sixbit_record_words
         add     1,10
         move    11,1                    ; argv/env record stream
 
-        ; The new VM can become visible while the loader sleeps. Hold
-        ; its mapping until load/startup complete; META and SCHED remain
-        ; the live process identity throughout. Entry returns separately.
-        pushj   17,vm_user_mapping_hold
+        ; The transaction hold also protects the newly allocated VM while
+        ; the loader sleeps. META and SCHED remain the live process identity.
         move    1,15
         move    2,14
         move    3,10
@@ -513,14 +521,12 @@ exec_lowmem_release_old_rt:
         camn    14,proc_rt_owner        ; release only current owner
         setzm   proc_rt_owner
 exec_lowmem_success:
-        pushj   17,vm_user_mapping_release
         setz    16,
         jrst    exec_lowmem_free
 
 exec_lowmem_fatal:
         ; Live identity remains published even if VM teardown refused.
-        ; Fatal EXIT owns the remaining VM and must not inherit a map hold.
-        pushj   17,vm_user_mapping_release
+        ; Release the hold only after the transient launch copy is freed.
         movni   16,2                    ; EXEC_REPLACE_FATAL
 
 exec_lowmem_free:
@@ -534,6 +540,8 @@ exec_lowmem_free:
         ; Stop rather than report success/fatal completion with orphaned
         ; physical RAM. Do not force unpin or invent a release.
         jumpn   1,proc_swap_storage_invariant_v30
+        came    16,[-1]                ; ordinary failure retains old map
+        pushj   17,vm_user_mapping_release
         move    1,16
         jrst    exec_lowmem_return
 

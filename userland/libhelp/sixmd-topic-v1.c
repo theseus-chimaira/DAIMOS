@@ -61,9 +61,17 @@ sixmd_render_topic_v1(const char *path, const kword_t *topic,
                                 continue;
                         found = 1;
                 } else if (short_help) {
-                        if (line[0] == '#' && line[1] == '#' && line[2] == ' ')
-                                selected = same_text(line + 3, "@?OPTIONS") ||
-                                    same_text(line + 3, "@?OPERANDS");
+                        if (line[0] == '#' && line[1] == '#' && line[2] == ' ') {
+                                const char *section = line + 3;
+                                /* Ordinary interface headings document a
+                                 * grammar outside the semantic V1 subset. */
+                                if (section[0] == '@' && section[1] == '?')
+                                        section += 2;
+                                selected = same_text(section, "OPTIONS") ||
+                                    same_text(section, "OPTIONS ONCE") ||
+                                    same_text(section, "OPTIONS ANYWHERE") ||
+                                    same_text(section, "OPERANDS");
+                        }
                         if (!selected && !(line[0] == 'U' && line[1] == 'S' &&
                             line[2] == 'A' && line[3] == 'G' && line[4] == 'E' &&
                             line[5] == ' ' && line[6] == 'I' && line[7] == 'S' &&

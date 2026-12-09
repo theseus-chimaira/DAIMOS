@@ -9,7 +9,7 @@
  * MonitorFS counter slots in device_state.s and consume no extra KCORE words.
  *
  * A normal transfer produces Type 167 DMA completion and Type 236 drum
- * completion on PI2. The first is acknowledged without completing the request;
+ * completion on PI4. The first is acknowledged without completing the request;
  * the second publishes status, wakes the owner, and promotes the pending FIFO
  * entry if one exists. Request descriptors live on caller kernel stacks and
  * remain valid until their completion event wakes that caller. Runtime
@@ -44,7 +44,7 @@
         .set    DRM_DR_CLEAR_DESELECT,0200270
         .set    DRM_DR_WRITE,0000220
         .set    DRM_DR_READ,0000230
-        .set    DRM_PI_LEVEL,2
+        .set    DRM_PI_LEVEL,4
         .set    DRM_POLL_LIMIT,0777777
         .set    DRM_POLL_PASSES,010
         .set    DRM_WATCHDOG_TICKS_V1079,0454 ; 300 ticks = 5 seconds at 60 Hz
@@ -122,9 +122,9 @@ drm236_runtime_finish:
         jrst    kret_ok
 
 /**
- * @brief Start the runtime descriptor named by AC1 on PI2.
+ * @brief Start the runtime descriptor named by AC1 on PI4.
  * @param AC1 Address of three-word request descriptor.
- * @return Returns normally after programming hardware; completion is PI2.
+ * @return Returns normally after programming hardware; completion is PI4.
  *
  * Clobbers AC1..AC6 while decoding address, buffer, direction and operation.
  */
@@ -160,10 +160,10 @@ drm236_start_hw:
         popj    017,
 
 /**
- * @brief Service Type 167 and Type 236 PI2 completion/error conditions.
+ * @brief Service Type 167 and Type 236 PI4 completion/error conditions.
  * @return Does not return normally; jumps to pdp10_pi_dispatch_done.
  *
- * Only AC1/AC2 are scratch at the PI2 dispatch boundary. AC3 carries the
+ * Only AC1/AC2 are scratch at the PI4 dispatch boundary. AC3 carries the
  * common PI return-stub address; AC4..AC6 belong to the interrupted context.
  * The completion helper must restore all four after its pending-descriptor
  * promotion, which may call drm236_start_active and overwrite AC3..AC6.
@@ -173,6 +173,14 @@ drm236_start_hw:
  * and starts the one pending descriptor before leaving interrupt context.
  */
 drm236_pi_handler:
+        ; PI4 is shared. Only service an armed runtime request; an
+        ; unrelated terminal IRQ must not acknowledge polled DMA.
+        skipn   drm236_active_request
+        jrst    pdp10_pi_dispatch_done
+        coni    0400,2
+        andi    2,7
+        caie    2,DRM_PI_LEVEL
+        jrst    pdp10_pi_dispatch_done
         coni    0010,1
         trne    1,DRM_DP_ERROR
         jrst    drm236_pi_error
@@ -200,13 +208,13 @@ drm236_pi_finish:
         pushj   017,drm236_finish_active_v1079
         jrst    pdp10_pi_dispatch_done
 
-; Shared PI2 and watchdog completion. The controller must be quiesced
+; Shared PI4 and watchdog completion. The controller must be quiesced
 ; *before* entering here from a timeout. A descriptor is never detached
 ; until its event has been published and the owner woken.
 drm236_finish_active_v1079:
         ; This leaf is also called from the PI6 watchdog. Preserve all
         ; caller-owned registers that a promoted DMA start can destroy.
-        ; In particular AC3 is the PI2 common-return stub, not scratch.
+        ; In particular AC3 is the PI4 common-return stub, not scratch.
         push    017,3
         push    017,4
         push    017,5
