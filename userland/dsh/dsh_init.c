@@ -22,26 +22,10 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         struct dsh_s6 value;
         unsigned int i;
 
-        for (i = 0U; i < DSH_MAX_VARS; ++i)
-                st->vars[i].meta = 0U;
-        for (i = 0U; i < DSH_MAX_ALIASES; ++i)
-                st->aliases[i] = 0;
-        for (i = 0U; i < DSH_MAX_JOBS; ++i)
-                st->jobs[i] = 0;
-        dsh_s6_clear(&st->identity);
+        /* A fresh native state has no live allocations. Clear it directly
+         * rather than materializing an aggregate on the user stack. */
+        __builtin_memset(st, 0, sizeof(*st));
         st->arg0 = &st->identity;
-        st->counted_args = 0;
-        st->argc = 0U;
-        st->status = 0U;
-        st->shell_pgrp = 0U;
-        st->tty_attached = 0U;
-        st->interactive = 0U;
-        st->exit_requested = 0U;
-        st->exit_status = 0U;
-        st->return_requested = 0U;
-        st->return_status = 0U;
-        st->call_depth = 0U;
-        st->job_recent_v219 = 0U;
         if (argc > 0 && argv != 0)
                 (void)dsh_s6_from_counted(&st->identity, argv[0]);
         {
