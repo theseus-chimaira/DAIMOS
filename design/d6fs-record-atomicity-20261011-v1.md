@@ -23,7 +23,7 @@
    FCB transitions. This restores the documented V2 ordering but does **not**
    make appends fully crash-atomic (including writes inside existing blocks).
 The HISTFILE-specific transaction proposal and its acceptance gates are
-consolidated in DSHTODO.MD. The generic D6FS ordered-growth repair above
+consolidated in TODO_USERSPACE.MD. The generic D6FS ordered-growth repair above
 is a separate filesystem task.
 
 **Status:** design investigation complete; no protocol selected, no crash-

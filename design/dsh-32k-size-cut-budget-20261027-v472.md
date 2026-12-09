@@ -37,6 +37,6 @@ This is a measured *workload* comparison, not the minimal shell-boot
 deficit or a target assignable entirely to DSH.
 
 The historical arithmetic is not a current size-cut requirement.
-The source-matched DSH resource acceptance task is in DSHTODO.MD.
+The source-matched DSH resource acceptance task is in TODO_USERSPACE.MD.
 No size-gate override, production source modification or reduction
 was established by V472.

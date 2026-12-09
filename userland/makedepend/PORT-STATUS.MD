@@ -11,16 +11,9 @@ currently BLOCKED by missing DAIMOS libc/PDP-6 interfaces, including
 stdio implementation. The KCC self/include headers are compiler interfaces,
 not evidence that all routines are implemented in the native libc.
 
-Required before enabling a DAIMOS-native target:
-
-1. Inventory and implement the required Unix file, directory, and stdio
-   operations in the actual DAIMOS libc, rather than introducing host-like
-   stubs or silently omitting preprocessing logic.
-2. Rework upstream's path resolution and output redirection against
-   DAIMOS's record/SIXBIT filesystem semantics.
-3. Bound parser memory consumption for a PDP-6 process and measure peak RAM.
-4. Build/link the program with KCC/DAS/DLINK and execute its native binary.
-5. Compare conditional include graphs and the resulting dependencies against
-   the validated host scan and test incremental rebuilds.
+Native port decisions, implementation requirements and acceptance work
+are now maintained in [TODO_USERSPACE.MD, phase 5](../../TODO_USERSPACE.MD).
+The host reference remains useful even if dependency extraction is
+implemented through KCC instead of porting upstream unchanged.
 
 The included Makefile intentionally exposes only the tested host reference.

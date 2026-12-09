@@ -1,100 +1,25 @@
 # DAIMOS SIZE OPTIMIZATION WORKLIST
 
-CURRENT SCOPE AUDIT (2026-11-11 v1488): This document is the final
-KCORE RAM-only optimization queue; it is NOT an active feature backlog.
-The dated v512/v513/v1379 measurements and unchecked suggestions below
-are historical and MUST NOT be read as newer than DAIMOS/TODO.MD v1488.
-Grouped D6 block codec v1464 and privileged MEMFS XIP v1469-v1485
-are already production integrated and accepted in their defined
-profiles. Never redo those features because an older item says OPEN.
-The 48K non-XIP guest passes v1486; all 32K tests are suspended at user
-request. MRES dynamic unload/reload is POST-1.0 and is not to be
-considered again until after the 0.9 release.
+Current scope: TODO.MD P6 and kcore-todo.md own the functional/release
+prerequisites. Perform the final KCORE size sweep only after functional
+acceptance or explicit deferral. Actual compiler, assembler and kernel
+bugs take priority. Grouped D6CODEC, restricted MEMFS XIP, P0-B/P1-C/P1-D,
+K01-K09 and the basic K17 milestone are accepted in their defined scopes.
+Do not reopen them without a demonstrated defect or new profile gate.
+RAW PURE and mode3 remain default-OFF. Remaining mode3 and profile
+qualification is in the active kernel backlogs. No compressed disk swap.
+Unified TSFS follows KCORE optimization and precedes 0.9; dynamic MRES
+unload/reload is post-1.0.
 
-CURRENT REMAINING KCORE FEATURE TRACKS: qualify still-open shared
-backing/BCACHE/LOGSTORE failure and combined-media gates; integrate
-swapless-only PURE-text omission plus optional RAM-resident mutable
-compression if total physical RAM use is favorable. The v1381/v1384/
-v1395 and v1451 routines are staged, not wired to the scheduler.
-The v1487 common-EXEC pilot PASSes native DXR tests but costs +180
-isolated TEXT words; it was NOT production linked, and its copied
-XIP path did not receive a fresh guest lifecycle test.
-Retain raw disk swap unchanged. Carry the separate online D6FS packer
-and post-KCORE unified TSFS 0.9 requirements, then optimize RAM last.
-
-SCHEDULING OVERRIDE (2026-11-09 v1379): This entire size-only queue is
-**LAST in KCORE development**.  Do not resume it during grouped D6CODEC,
-BSTORE/BCACHE/LOGSTORE, XIP EXEC/RUN, swapless PURE, or their
-functional/rollback/integration acceptance.  First resolve compiler,
-assembler and kernel correctness bugs.  After the complete KCORE feature
-and acceptance gates are closed, perform the final linked-size sweep and
-strict low-memory measurements.  Existing RAM/stack growth limits still
-apply to functional work, but are not authorization to optimize early.
-TSFS v1.2 remains post-KCORE, before release 0.9.
-
-FUNCTIONAL FREEZE GATE (2026-10-27 v512): Complete or explicitly defer the
-architecture-changing feature decisions in TODO.MD section
-"Pre-final-KCORE functional freeze inventory" before conducting the final
-linked-image sweep. Functional correction and grouped regression work comes
-first; do not interpret the size queue below as permission to optimize a
-subsystem whose production ABI is still unsettled. The existing `proc_swap`
-call-graph audit is useful preparatory analysis only.
-
-DECISION 1 (2026-10-27): THE PRODUCTION D6 CODEC STREAMING DECODER AND
-ATOMIC FORMAT CUTOVER ARE REQUIRED BEFORE THE FINAL SIZE SWEEP. THIS IS
-A HISTORICAL PRE-V1464 GATE: THE CUTOVER IS NOW ACCEPTED.
-
-DECISION 2 (UPDATED 2026-11-09 V1374): UNIFIED TSFS IMPLEMENTATION IS
-OUTSIDE THIS KCORE WORKLIST. COMPLETE KCORE FEATURES, TESTS AND FINAL
-OPTIMIZATION FIRST. THE SHARDED-METADATA DESIGN IS HISTORICAL INPUT,
-NOT A REQUIRED FORMAT. IMPLEMENT ONE COMPACT TSFS READER AFTER KCORE,
-BEFORE 0.9. EXISTING TSFS BOOT COMPATIBILITY REMAINS A REGRESSION
-GATE FOR KCORE CHANGES, NOT A TSFS FEATURE-DEVELOPMENT GATE.
-
-DECISION 3 (2026-10-27): COMPLETE REMAINING BSTORE SHARED BACKING,
-BCACHE AND LOGSTORE MIGRATION BEFORE FINAL KCORE OPTIMIZATION.
-DO NOT TREAT ACCEPTED AUXST1/BACKSTORE FUNCTIONALITY AS UNIMPLEMENTED.
-
-DECISION 4 (2026-10-27): PRODUCTION PRIVILEGED NON-WRITING MEMFS XIP
-EXEC/RUN INTEGRATION AND LIFECYCLE ACCEPTANCE ARE REQUIRED BEFORE THE
-FINAL KCORE SWEEP. THIS GATE IS ACCEPTED BY V1469-V1485.
-
-DECISION 5 (REPLACED 2026-11-09 V1375): DO NOT IMPLEMENT COMPRESSED
-DISK-SWAP RECORDS. KEEP EXISTING RAW SWAP UNCHANGED. THE REPLACEMENT
-FEATURE-FREEZE TRACK IS SWAPLESS-ONLY PURE EXECUTABLE TEXT DROPPING
-PLUS EXPLICIT OPT-IN COMPRESSION OF MUTABLE RAM. A QUIESCED PDP-6
-PROCESS MUST RETAIN ALL WRITABLE WORDS IN MANAGED RAM AND RECONSTRUCT
-ONE FULL APR PROCESS EXTENT BEFORE RESUMING. STAGED COMPONENT CODE
-EXISTS BUT IS NOT PRODUCTION LINKED;
-MEASURE TRUE RAM SAVINGS INCLUDING CODE, TEMPORARY WORKSPACE, OWNERSHIP
-METADATA AND RESTORE HEADROOM. SEE PDP10-DOC/KERNEL/SWAPLESS-MEMORY.MD.
-
-P0 SOURCE AUDIT (2026-10-27 v521): THE GENERAL MM ALLOCATOR IS ALREADY
-WORD-GRANULAR (`mm_alloc` REQUESTS ALIGNMENT 1). PDP-6 USER APR EXTENTS
-REQUIRE `02000` OCTAL (1024 DECIMAL) ALIGNMENT AND SIZE ROUNDING.
-DO NOT CHANGE THAT HARDWARE REQUIREMENT TO `01000` OCTAL WITHOUT PROOF.
-MEASURE ACTUAL INTERNAL FRAGMENTATION AND IDENTIFY SOFTWARE CONSUMERS
-WHICH ROUNDED UNNECESSARILY BEFORE APPLYING ANY SOURCE CHANGE.
-
-P0 POLICY UPDATE V522: NO 512-WORD PDP-6 PROCESS MAPPING GOAL. KEEP NATIVE
-1024-WORD APR GRANULARITY AND PROTECTION. OPTIMIZE ACTUAL PHYSICAL RAM
-USAGE THROUGH ALLOCATION PLACEMENT, COMPACTION, LIFETIME AND REUSE WITHOUT
-HARDWARE EMULATION OR PROTECTION WORKAROUNDS.
-
-DATE: 2026-10-27 (P-1 reconciled v511; size refresh v513)
-
-ACTIVE TEST POLICY V1488: 32K TESTS OF ALL KINDS ARE ON HOLD UNTIL
-FURTHER REQUEST. THE ACCEPTED 48K NON-XIP DSK/D6FS ROOT/DSH GUEST
-RUNS FIVE REPEATED DATE/MEMSTAT PROBES WITH STABLE ACCOUNTING.
-MEMFS/XIP GUESTS USE THE 128K/192K/256K FULL PROFILES; SUB-96K
-MACHINES DO NOT LOAD MEMFS AND CANNOT EXECUTE MEMFS XIP.
-BEFORE EVERY ITEM VERIFY CURRENT SOURCE, LINKED MAP, LATEST COMMITS AND
-TESTKIT: SKIP IMPLEMENTED, UNNEEDED OR SUPERSEDED WORK. DO NOT COUNT
-OBJECT INPUT WORDS AS LINKED SAVINGS.
-
-THIS FILE CONTAINS ONLY LIVE SIZE-OPTIMIZATION WORK.  COMPLETED, REJECTED,
-SUPERSEDED, OR EXHAUSTED IDEAS BELONG IN GIT HISTORY AND MUST NOT ACCUMULATE
-HERE.
+Keep the PDP-6 APR 1024-word mapping granularity; software MM allocations
+are word-granular where appropriate. Optimize net linked and actual
+physical RAM, not object input size. Preserve ownership and protection.
+Use source-matched emulator/device-model tests, including the 32K
+kernel-only regression; full 32K ROOT/DSH remains a deferred goal.
+Physical hardware is not an acceptance requirement. Existing historical
+size figures below are candidate-selection data only, not current
+measurements. Reaudit against the final source and maps before acting.
+Completed/rejected optimization proposals belong in history.
 
 THE PRIMARY TARGET IS THE FULLY CONFIGURED PERMANENT PDP-6 IMAGE:
 

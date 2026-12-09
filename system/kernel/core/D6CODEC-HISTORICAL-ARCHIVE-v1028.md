@@ -1,5 +1,9 @@
 # Grouped D6CODEC cutover archive (2026-11-03 v1028)
 
+Historical branch evidence only. Production grouped D6CODEC cutover
+was accepted at v1464; the old main/staging descriptions below refer
+to the v1028/v1055 snapshots, not the current source or open work.
+
 This branch retains the original October 2026 grouped-codec cutover
 history from v075, v078, v089 and v092. The extra parents were merged
 with the `ours` strategy specifically to preserve their commits and
