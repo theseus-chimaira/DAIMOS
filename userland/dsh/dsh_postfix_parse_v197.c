@@ -16,14 +16,13 @@
 struct dsh_parser {
         kword_t cursor[PF63_RECORD_WORDS];
         struct dsh_pull_v217 *input;
-        unsigned int pos,line_started;
+        unsigned int pos;
         kword_t saved_header;
         int bad_depth;
-        int error;
-        unsigned int remaining;
+        /* Positive: live lookahead; zero: EOF; negative: reader/lexer error. */
+        int status;
         kword_t *body;
         int capacity, words, pending;
-        unsigned int arg_used;
         int max_nodes;
         int used;
 };
@@ -39,7 +38,7 @@ dsh_at_stop(const struct dsh_parser *p, unsigned int stops)
 {
         const kword_t *t;
 
-        if (p->remaining == 0U)
+        if (p->status<=0)
                 return 1;
         if (stops == 0U)
                 return 0;
@@ -128,6 +127,8 @@ pf_next(struct dsh_parser *p)
                 return;
         }
         for(;;) {
+                /* A successful token always advances the line cursor. */
+                separator=!p->pos && script->ntokens!=0U;
                 n=dsh_lex_next_v216(p->input->line,&p->pos,p->cursor);
                 if(n>0) break;
                 if(n<0) goto end;
@@ -135,15 +136,13 @@ pf_next(struct dsh_parser *p)
                 if(p->input->mode==2 || !script->depth) goto end;
                 n=dsh_pull_line_v217(p->input);
                 if(n<0) goto end;
-                p->pos=p->line_started=0;
+                p->pos=0;
         }
-        separator=!p->line_started && script->ntokens!=0U;
         script->ntokens+=1U+separator;
         if(script->ntokens>DSH_SCRIPT_MAX_TOKENS) {
                 n=DSH_E_OVERFLOW;
                 goto end;
         }
-        p->line_started=1;
         if(p->input->mode!=2) {
                 kw=dsh_record_kw(p->cursor);
                 if(kw>=DSH_K_IF && kw<=DSH_K_BEGIN) ++script->depth;
@@ -158,14 +157,13 @@ pf_next(struct dsh_parser *p)
         }
         return;
 end:
-        p->remaining=0;
-        p->error=n;
+        p->status=n;
 }
 
 static int
 dsh_accept_word(struct dsh_parser *p, unsigned int kw)
 {
-        if (p->remaining != 0U && dsh_record_kw(p->cursor) == kw) {
+        if (p->status>0 && dsh_record_kw(p->cursor) == kw) {
                 (void)pf_next(p);
                 return 1;
         }
@@ -182,7 +180,7 @@ dsh_expect_word(struct dsh_parser *p,unsigned int kw)
 static int
 dsh_expect_token(struct dsh_parser *p,int type)
 {
-        if(p->remaining==0U || DSH_RECORD_TYPE(p->cursor)!=type)
+        if(p->status<=0 || DSH_RECORD_TYPE(p->cursor)!=type)
                 return DSH_E_SYNTAX;
         (void)pf_next(p);
         return DSH_OK;
@@ -219,7 +217,7 @@ dsh_take_arg(struct dsh_parser *p, kword_t *header)
         pf_next(p);
         if (rc == DSH_OK) {
                 *header += 1UL<<20U;
-                ++p->arg_used;
+
         }
         return rc;
 }
@@ -246,7 +244,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         if (count == DSH_REDIR_MAX) return DSH_E_OVERFLOW;
                         if (!DSH_IS_DUP(rtype)) {
                                 pf_next(p);
-                                if (!p->remaining ||
+                                if (p->status<=0 ||
                                     (rtype==DSH_T_HERE ?
                                      (DSH_RECORD_TYPE(p->cursor)!=DSH_T_HERE || !DSH_RECORD_QUOTED(p->cursor)) :
                                      DSH_RECORD_TYPE(p->cursor)!=DSH_T_WORD))
@@ -282,7 +280,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                             (a << 4U)) << 25U;
                         (void)pf_next(p);
                         parts = 0U;
-                        while (p->remaining != 0U &&
+                        while (p->status>0 &&
                             DSH_RECORD_TYPE(p->cursor) !=
                             DSH_T_RPAREN) {
                                 const kword_t *t;
@@ -299,7 +297,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                         return DSH_E_OVERFLOW;
                                 (void)pf_next(p);
                         }
-                        if (parts == 0U || p->remaining == 0U)
+                        if (parts == 0U || p->status<=0)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_RPAREN);
                         (void)pf_next(p);
@@ -313,7 +311,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                 dest[0] |= (kword_t)DSH_T_WORD<<DSH_RECORD_TYPE_SHIFT;
                         }
                         *n += 1UL<<20U;
-                        ++p->arg_used;
+
                         continue;
                 }
                 if (rtype != DSH_T_WORD)
@@ -330,7 +328,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                 if(pf_record_tail_v216b(p,p->cursor,tail)) return DSH_E_OVERFLOW;
                 pf_next(p);
                 *n+=1UL<<20U;
-                ++p->arg_used;
+
         }
         if (PF62_ARGC(*n) == 0U)
                 return dsh_mark_error(p, DSH_E_SYNTAX, DSH_PE_COMMAND);
@@ -390,7 +388,7 @@ pf_named_first(struct dsh_parser *p,kword_t *h)
 {
         int rc;
         (void)pf_next(p);
-        if(p->remaining==0U || DSH_RECORD_TYPE(p->cursor)!=DSH_T_WORD)
+        if(p->status<=0 || DSH_RECORD_TYPE(p->cursor)!=DSH_T_WORD)
                 return dsh_mark_error(p,DSH_E_SYNTAX,DSH_PE_WORD);
         rc=pf_reserve(p);
         if(rc!=DSH_OK)return rc;
@@ -400,7 +398,7 @@ pf_named_first(struct dsh_parser *p,kword_t *h)
 static int
 pf_args_to_do(struct dsh_parser *p,kword_t *h,int overflow)
 {
-        while(p->remaining != 0U && dsh_record_kw(p->cursor)!=DSH_K_DO) {
+        while(p->status>0 && dsh_record_kw(p->cursor)!=DSH_K_DO) {
                 if(DSH_RECORD_TYPE(p->cursor)!=DSH_T_WORD)
                         return dsh_mark_error(p,DSH_E_SYNTAX,DSH_PE_WORD);
                 if(PF62_ARGC(*h)>=DSH_PARSE_MAX_WORDS)
@@ -471,7 +469,7 @@ pf_arm(struct dsh_parser *p,unsigned int *out)
         if(rc!=DSH_OK)return rc;
         rc=dsh_parse_list(p,DSH_STOP_WHEN|DSH_STOP_ESAC,&body);
         if(rc!=DSH_OK)return rc;
-        if(p->remaining != 0U && dsh_record_kw(p->cursor)!=DSH_K_ESAC) {
+        if(p->status>0 && dsh_record_kw(p->cursor)!=DSH_K_ESAC) {
                 rc=pf_arm(p,&next);
                 if(rc!=DSH_OK)return rc;
                 h|=1UL<<25U;
@@ -490,7 +488,7 @@ dsh_parse_case(struct dsh_parser *p,unsigned int *out)
         if(rc!=DSH_OK)return rc;
         rc=dsh_expect_word(p,DSH_K_IN);
         if(rc!=DSH_OK)return rc;
-        if(p->remaining == 0U || dsh_record_kw(p->cursor)==DSH_K_ESAC)
+        if(p->status<=0 || dsh_record_kw(p->cursor)==DSH_K_ESAC)
                 return dsh_mark_error(p,DSH_E_SYNTAX,DSH_PE_WORD);
         rc=pf_arm(p,&arm);
         if(rc!=DSH_OK)return rc;
@@ -562,7 +560,7 @@ dsh_parse_andor(struct dsh_parser *p,unsigned int stops,unsigned int *out)
                 negate=dsh_accept_word(p,DSH_K_NOT);
                 rc=dsh_parse_command(p,stops,&pipe);
                 if(rc!=DSH_OK)return rc;
-                while(p->remaining!=0U && DSH_RECORD_TYPE(p->cursor)==DSH_T_PIPE) {
+                while(p->status>0 && DSH_RECORD_TYPE(p->cursor)==DSH_T_PIPE) {
                         (void)pf_next(p);
                         rc=dsh_parse_command(p,stops,&right);
                         if(rc!=DSH_OK)return rc;
@@ -592,7 +590,7 @@ dsh_parse_andor(struct dsh_parser *p,unsigned int stops,unsigned int *out)
 static void
 pf_skip_separators(struct dsh_parser *p)
 {
-        while (p->remaining != 0U &&
+        while (p->status>0 &&
             (DSH_RECORD_TYPE(p->cursor) == DSH_T_SEMI ||
              DSH_RECORD_TYPE(p->cursor) == DSH_T_BG))
                 (void)pf_next(p);
@@ -609,7 +607,7 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         for (;;) {
                 rc=dsh_parse_andor(p,stops,&current);
                 if(rc!=DSH_OK)return rc;
-                sep=p->remaining ? DSH_RECORD_TYPE(p->cursor) : DSH_T_EOF;
+                sep=p->status>0 ? DSH_RECORD_TYPE(p->cursor) : DSH_T_EOF;
                 if(sep==DSH_T_SEMI || sep==DSH_T_BG) {
                         (void)pf_next(p);
                         if(sep==DSH_T_BG) {
@@ -637,23 +635,23 @@ dsh_parse_reader_v217(struct dsh_pull_v217 *input,unsigned int max_nodes,
         struct dsh_parser p;
         int rc;
         p.input=input;
-        p.pos=p.line_started=0;
+        p.pos=0;
         p.saved_header=0;
-        p.bad_depth=p.error=0;
-        p.remaining=1;
+        p.bad_depth=0;
+        p.status=1;
         p.body=input->script->tokens;
         p.capacity=p.words=p.pending=0;
         p.max_nodes=max_nodes;
-        p.used=p.arg_used=0;
+        p.used=0;
         pf_next(&p);
-        if(!p.remaining) {*used=0;return p.error;}
+        if(p.status<=0) {*used=0;return p.status;}
         rc=dsh_parse_list(&p,0U,root);
-        if(!rc && p.remaining) rc=DSH_E_SYNTAX;
+        if(!rc && p.status>0) rc=DSH_E_SYNTAX;
         /* Never execute before the entire old input unit is admitted.
          * Even on early grammar/resource failure, drain through its
          * remaining lexical records and continuation lines. */
-        while(p.remaining) pf_next(&p);
-        if(p.error) return p.error;
+        while(p.status>0) pf_next(&p);
+        if(p.status<0) return p.status;
         if(rc) return rc;
         *used=p.used;
         return DSH_OK;
