@@ -179,9 +179,7 @@ static int dsh_job_admit_v220(struct dsh_state *st);
 static int dsh_job_store(struct dsh_state *st,
     const struct dsh_job_progress *progress,const struct dsh_s6 *command);
 static int dsh_builtin_jobs(struct dsh_state *st, unsigned int argc);
-static int dsh_builtin_wait(struct dsh_state *st, unsigned int argc, kword_t **argv);
-static int dsh_builtin_fg(struct dsh_state *st, unsigned int argc, kword_t **argv);
-static int dsh_builtin_bg(struct dsh_state *st, unsigned int argc, kword_t **argv);
+static int dsh_builtin_job_control_v247(struct dsh_state *,unsigned int,kword_t **,int);
 static int dsh_execute_counted_file(struct dsh_state *st, kword_t *path);
 static int dsh_exec_node(struct dsh_state *st,
     const kword_t *root);
@@ -792,80 +790,63 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
 
 /* Fixed strings are materialized only for the existing mutable
  * variable/alias API, never for numeric or job-control builtins. */
+/* Counted operands are already admitted by the evaluator. Borrow the
+ * name directly; only split assignments and owned values need scratch. */
 static int
-dsh_builtin_variables_v201(struct dsh_state *st, unsigned int argc,
-    kword_t **argv, int builtin)
+dsh_builtin_variables_v201(struct dsh_state *st,unsigned int argc,
+    kword_t **argv,int builtin)
 {
-        struct dsh_s6 name, value, word;
+        struct dsh_s6 name,value;
+        const struct dsh_s6 *word;
         const kword_t *v;
-        unsigned int vlen;
-        unsigned int i;
+        unsigned int vlen,i;
         int eq;
 
-        if (argc > 1U && dsh_s6_from_counted(&word,argv[1]) != 0)
-                return DSH_ERROR;
-        if (builtin == DSH_BI_UNSET)
-                return argc == 2U ? dsh_unset_var(st, &word) != 0 : 2;
-        if (builtin == DSH_BI_EXPORT) {
-                if (argc != 2U)
-                        return 2;
-                eq = dsh_find_equal_v232(word.words,word.len);
-                if (eq >= 0) {
-                        if (dsh_split_assignment_v232(word.words,word.len,(unsigned int)eq,
-                            &name, &value) != 0)
-                                return 2;
-                        return dsh_assign_var(st, &name, &value, 1) != 0;
-                }
-                v = dsh_var_view_v209(st, &word, &vlen);
-                dsh_s6_clear(&value);
-                if (v != 0)
-                        (void)dsh_s6_append_words_v209(&value, vlen, v);
-                return dsh_assign_var(st, &word, &value, 1) != 0;
-        }
-        if (builtin == DSH_BI_ALIAS) {
-                if (argc == 1U) {
-                        for (i = 0U; i < DSH_MAX_ALIASES; ++i)
-                                if (st->aliases[i]) {
-                                        (void)u_put_s6(1,st->aliases[i]);
-                                        (void)u_putc(1, '=');
-                                        (void)u_put_s6(1,dsh_alias_value_v200(st->aliases[i]));
-                                        (void)u_crlf(1);
-                                }
-                        return 0;
-                }
-                if (argc != 2U || (eq = dsh_find_equal_v232(word.words,word.len)) <= 0)
-                        return 2;
-                if (dsh_split_assignment_v232(word.words,word.len,(unsigned int)eq,
-                    &name, &value) != 0)
-                        return 2;
-                i = dsh_alias_find(st, &name);
-                if (i == DSH_MAX_ALIASES) {
-                        for (i = 0U; i < DSH_MAX_ALIASES; ++i)
-                                if (st->aliases[i] == 0)
-                                        break;
-                        if (i == DSH_MAX_ALIASES)
-                                return 1;
-                        st->aliases[i] = dsh_heap_alloc(DSH_ALIAS_PAIR_WORDS);
-                        if (st->aliases[i] == 0)
-                                return 1;
-                }
-                dsh_alias_store_v213(st->aliases[i],(const kword_t *)&name,
-                    (const kword_t *)&value);
+        if (builtin==DSH_BI_ALIAS && argc==1U) {
+                for(i=0U;i<DSH_MAX_ALIASES;++i)
+                        if(st->aliases[i]) {
+                                (void)u_put_s6(1,st->aliases[i]);
+                                (void)u_putc(1,'=');
+                                (void)u_put_s6(1,dsh_alias_value_v200(st->aliases[i]));
+                                (void)u_crlf(1);
+                        }
                 return 0;
         }
-        if (builtin == DSH_BI_UNALIAS) {
-                if (argc != 2U)
-                        return 2;
-                i = dsh_alias_find(st, &word);
-                if (i != DSH_MAX_ALIASES) {
+        if(argc!=2U) return DSH_ERROR;
+        word=(const struct dsh_s6 *)argv[1];
+        if(!word || word->len>DSH_S6_MAX_CHARS) return DSH_ERROR;
+        if(builtin==DSH_BI_UNSET) return dsh_unset_var(st,word)!=0;
+        if(builtin==DSH_BI_UNALIAS) {
+                i=dsh_alias_find(st,word);
+                if(i!=DSH_MAX_ALIASES) {
                         dsh_heap_free(st->aliases[i]);
-                        st->aliases[i] = 0;
+                        st->aliases[i]=0;
                 }
                 return 0;
         }
-        return -1;
+        eq=dsh_find_equal_v232(word->words,word->len);
+        if(eq<0 && builtin==DSH_BI_EXPORT) {
+                v=dsh_var_view_v209(st,word,&vlen);
+                dsh_s6_clear(&value);
+                if(v) (void)dsh_s6_append_words_v209(&value,vlen,v);
+                return dsh_assign_var(st,word,&value,1)!=0;
+        }
+        if(eq<0 || (eq==0 && builtin==DSH_BI_ALIAS) ||
+            dsh_split_assignment_v232(word->words,word->len,(unsigned int)eq,
+                &name,&value)) return DSH_ERROR;
+        if(builtin==DSH_BI_EXPORT) return dsh_assign_var(st,&name,&value,1)!=0;
+        i=dsh_alias_find(st,&name);
+        if(i==DSH_MAX_ALIASES) {
+                for(i=0U;i<DSH_MAX_ALIASES;++i)
+                        if(!st->aliases[i]) break;
+                if(i==DSH_MAX_ALIASES) return 1;
+                st->aliases[i]=dsh_heap_alloc(DSH_ALIAS_PAIR_WORDS);
+                if(!st->aliases[i]) return 1;
+        }
+        dsh_alias_store_v213(st->aliases[i],(const kword_t *)&name,
+            (const kword_t *)&value);
+        return 0;
 }
-
 
 /* All records are validated by the expansion or worker admission path. */
 static int
@@ -930,9 +911,8 @@ dsh_operations_v212(struct dsh_state *st,unsigned int argc,
         case DSH_BI_READ: return dsh_read_builtin(st,argc,argv);
         case DSH_BI_SOURCE: case DSH_BI_DOT: return dsh_builtin_source(st,argc,argv);
         case DSH_BI_JOBS: return dsh_builtin_jobs(st,argc);
-        case DSH_BI_WAIT: return dsh_builtin_wait(st,argc,argv);
-        case DSH_BI_FG: return dsh_builtin_fg(st,argc,argv);
-        case DSH_BI_BG: return dsh_builtin_bg(st,argc,argv);
+        case DSH_BI_WAIT: case DSH_BI_FG: case DSH_BI_BG:
+                return dsh_builtin_job_control_v247(st,argc,argv,builtin);
         case DSH_BI_EXEC: return dsh_exec_replace(st,argc,argv,name);
         case DSH_BI_WHENCE: return dsh_whence(st,argc,argv);
         case DSH_BI_GETOPTS: return dsh_getopts(st,argc,argv);
@@ -2525,6 +2505,16 @@ dsh_builtin_jobs(struct dsh_state *st, unsigned int argc)
         return 0;
 }
 
+/* Both FG and BG resume a stopped group and publish only after CONT. */
+static int
+dsh_job_continue_v247(struct dsh_job_progress *j)
+{
+        if (dsys_procctl(SYS_PROCCTL_EVENT_PGRP,
+            SYS_EVENT_ARG(j->pgrp,SYS_EVENT_CONT)) < 0) return 1;
+        dsh_job_set_state(j,DSH_JOB_RUNNING);
+        return 0;
+}
+
 static int
 dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
 {
@@ -2554,16 +2544,12 @@ dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
                         mode = SYS_TTY_MODE_COOKED;
                 dsh_tty_give(st, job->progress.pgrp, mode);
         }
-        if (dsh_job_state(&job->progress) == DSH_JOB_STOPPED && !foreground)
-                return 1;
         if (dsh_job_state(&job->progress) == DSH_JOB_STOPPED) {
-                if (dsys_procctl(SYS_PROCCTL_EVENT_PGRP,
-                    SYS_EVENT_ARG(job->progress.pgrp, SYS_EVENT_CONT)) < 0) {
-                        if (foreground && st->tty_attached)
-                                dsh_tty_take(st);
+                if (!foreground) return 1;
+                if (dsh_job_continue_v247(&job->progress)) {
+                        if (st->tty_attached) dsh_tty_take(st);
                         return 1;
                 }
-                dsh_job_set_state(&job->progress, DSH_JOB_RUNNING);
         }
         full_status=dsh_job_status(&job->progress);
         rc=dsh_wait_events_v210(&job->progress,
@@ -2590,63 +2576,26 @@ dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
         return rc;
 }
 
+/* WAIT without a selector consumes all jobs. FG/BG retain their
+ * worker refusal and their distinct eligible-state filters. */
 static int
-dsh_builtin_wait(struct dsh_state *st, unsigned int argc, kword_t **argv)
+dsh_builtin_job_control_v247(struct dsh_state *st,unsigned int argc,
+    kword_t **argv,int op)
 {
         unsigned int i;
-        int slot;
-        int status;
-
-        if (argc > 2U)
-                return 2;
-        if (argc == 2U) {
-                slot = dsh_job_find(st, argc, argv, 0, 1);
-                if (slot == -2)
-                        return 2;
-                if (slot < 0)
-                        return 1;
-                return dsh_wait_job_slot(st, (unsigned int)slot, 0);
-        }
-        status = 0;
-        for (i = 0U; i < DSH_MAX_JOBS; ++i) {
-                if (st->jobs[i])
-                        status = dsh_wait_job_slot(st, i, 0);
-        }
-        return status;
-}
-
-static int
-dsh_builtin_fg(struct dsh_state *st, unsigned int argc, kword_t **argv)
-{
-        int slot;
-
-        if(dsh_pipeline_worker_active) return 126;
-        slot = dsh_job_find(st, argc, argv, 0, 0);
-        if (slot == -2)
-                return 2;
-        if (slot < 0)
-                return 1;
-        return dsh_wait_job_slot(st, (unsigned int)slot, 1);
-}
-
-static int
-dsh_builtin_bg(struct dsh_state *st, unsigned int argc, kword_t **argv)
-{
-        struct dsh_job *job;
-        int slot;
-
-        if(dsh_pipeline_worker_active) return 126;
-        slot = dsh_job_find(st, argc, argv, 1, 0);
-        if (slot == -2)
-                return 2;
-        if (slot < 0)
-                return 1;
-        job = st->jobs[slot];
-        if (dsys_procctl(SYS_PROCCTL_EVENT_PGRP,
-            SYS_EVENT_ARG(job->progress.pgrp, SYS_EVENT_CONT)) < 0)
-                return 1;
-        dsh_job_set_state(&job->progress, DSH_JOB_RUNNING);
-        return 0;
+        int slot,status=0;
+        if (op==DSH_BI_WAIT) {
+                if (argc>2U) return 2;
+                if (argc!=2U) {
+                        for(i=0U;i<DSH_MAX_JOBS;++i)
+                                if(st->jobs[i]) status=dsh_wait_job_slot(st,i,0);
+                        return status;
+                }
+        } else if (dsh_pipeline_worker_active) return 126;
+        slot=dsh_job_find(st,argc,argv,op==DSH_BI_BG,op==DSH_BI_WAIT);
+        if(slot<0) return -slot;
+        if(op==DSH_BI_BG) return dsh_job_continue_v247(&st->jobs[slot]->progress);
+        return dsh_wait_job_slot(st,(unsigned int)slot,op==DSH_BI_FG);
 }
 
 static int
