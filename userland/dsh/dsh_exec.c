@@ -1778,7 +1778,7 @@ dsh_prefix_rewind_v233(struct dsh_s6 *s,unsigned int len)
 static int
 dsh_prefix_separator_v233(struct dsh_s6 *s)
 {
-        if(s->len && !(s->len==1U && dsh_s6_get(s,0U)=='/'))
+        if(s->len && !(s->len==1U && (s->words[0]>>30U)==017U))
                 return dsh_s6_append(s,'/');
         return 0;
 }
@@ -1795,8 +1795,12 @@ dsh_glob_walk(const struct dsh_s6 *pattern,const struct dsh_mask *quote_mask,
 next_component:
         while(pos<(int)pattern->len && dsh_s6_get(pattern,pos)=='/') ++pos;
         if(pos>=(int)pattern->len) {
+#ifdef DSH_NATIVE_RUN_V202
+                if(saw_wild && dsys_stat((kword_t *)prefix,&scratch->io.stbuf)) return 0;
+#else
                 if(saw_wild && (dsh_s6_pack(prefix,scratch->record,U_PATH_WORDS) ||
                     dsys_stat(scratch->record,&scratch->io.stbuf))) return 0;
+#endif
                 if(dsh_argv_insert(out,*countp,prefix)) return -1;
                 ++*countp;
                 return 0;
@@ -1820,8 +1824,15 @@ next_component:
         if(!prefix->len) {
                 scratch->record[0]=1U;
                 scratch->record[1]=016UL<<30;
-        } else if(dsh_s6_pack(prefix,scratch->record,U_PATH_WORDS)) return 0;
+        }
+#ifdef DSH_NATIVE_RUN_V202
+        /* The prefix is canonical, at most 64 chars and remains live
+         * until OPEN returns. The directory-entry scratch is independent. */
+        fd=dsh_fd_open(prefix->len?(kword_t *)prefix:scratch->record,SYS_O_RDONLY);
+#else
+        else if(dsh_s6_pack(prefix,scratch->record,U_PATH_WORDS)) return 0;
         fd=dsh_fd_open(scratch->record,SYS_O_RDONLY);
+#endif
         if(fd<0) return 0;
         saved=prefix->len;
         while(dsys_dirread(fd,&scratch->io.ent)>0) {
