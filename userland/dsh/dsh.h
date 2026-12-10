@@ -27,7 +27,7 @@
 #define DSH_S6_MAX_WORDS      11U
 #define DSH_LINE_MAX_CHARS    180U
 #define DSH_LINE_MAX_WORDS     30U
-#define DSH_RUN_LOCAL_WORDS    48U
+#define DSH_RUN_LOCAL_WORDS    40U
 #define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
