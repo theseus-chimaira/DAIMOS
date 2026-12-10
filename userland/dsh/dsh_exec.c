@@ -279,7 +279,7 @@ dsh_loop_flow(const struct dsh_state *st)
  * name, so restoration never allocates and cannot fail under pressure. */
 #define DSH_LOCAL_MAX 4U
 struct dsh_local_save {
-        unsigned int slot;
+        struct dsh_var *slot;
         struct dsh_var old;
         unsigned int opt_offset;
 };
@@ -291,13 +291,13 @@ static struct dsh_local_frame *dsh_local_frame;
 static unsigned int dsh_opt_offset;
 
 static void
-dsh_local_restore(struct dsh_state *st, struct dsh_local_frame *frame)
+dsh_local_restore(struct dsh_local_frame *frame)
 {
         struct dsh_local_save *save;
         struct dsh_var *var;
         while (frame->used != 0U) {
                 save = &frame->saved[--frame->used];
-                var = &st->vars[save->slot];
+                var = save->slot;
                 dsh_heap_free(DSH_VAR_PAYLOAD(var));
                 *var = save->old;
                 if (save->opt_offset != (unsigned int)-1)
@@ -315,7 +315,7 @@ dsh_name_valid_v208(const kword_t *name)
         if (!name || !name[0] || name[0]>DSH_S6_MAX_CHARS) return 0;
         for (i=0U;i<name[0];++i) {
                 ch=dsh_record_get(name,i);
-                if (!(dsh_charclass_v234(ch)&(i?48:16))) return 0;
+                if (!dsh_name_char_v269(ch,i==0U)) return 0;
         }
         return 1;
 }
@@ -328,7 +328,7 @@ dsh_local_set(struct dsh_state *st, unsigned int argc, kword_t **argv)
         struct dsh_var *var;
         const struct dsh_s6 *name,*value;
         static const kword_t empty[]={0};
-        unsigned int i,slot;
+        unsigned int i;
 
         if (!frame || frame->used>=DSH_LOCAL_MAX || argc<2U || argc>3U ||
             !dsh_name_valid_v208(argv[1]))
@@ -338,11 +338,10 @@ dsh_local_set(struct dsh_state *st, unsigned int argc, kword_t **argv)
         value=(const struct dsh_s6 *)(argc==3U?argv[2]:empty);
         var=dsh_var_slot_v208(st,name);
         if (!var) return DSH_ERROR;
-        slot=(unsigned int)(var-st->vars);
         for (i=0U;i<frame->used;++i)
-                if (frame->saved[i].slot==slot) return DSH_ERROR;
+                if (frame->saved[i].slot==var) return DSH_ERROR;
         save=&frame->saved[frame->used];
-        save->slot=slot;
+        save->slot=var;
         save->old=*var;
         if (dsh_var_shadow_v208(var,name,value)) return DSH_ERROR;
         ++frame->used;
@@ -388,7 +387,7 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
                 status = (int)st->return_status;
                 st->return_requested = 0U;
         }
-        dsh_local_restore(st, &frame);
+        dsh_local_restore(&frame);
         dsh_local_frame = saved_frame;
         --st->call_depth;
         st->counted_args = saved_counted;

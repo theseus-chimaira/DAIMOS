@@ -1,7 +1,7 @@
 #include "dsh.h"
 
-static int
-dsh_name_char(int ch,int first)
+int
+dsh_name_char_v269(int ch,int first)
 {
         return dsh_charclass_v234(ch)&(first?16:48);
 }
@@ -240,7 +240,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         int bracket=ch=='[';
                         if(bracket) ++i;
                         first=i;
-                        while(i<len && dsh_name_char(dsh_record_get(in,i),i==first)) ++i;
+                        while(i<len && dsh_name_char_v269(dsh_record_get(in,i),i==first)) ++i;
                         last=i;
                         if(bracket) {
                                 if(i==first || i>=len) return -1;

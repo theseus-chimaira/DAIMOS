@@ -278,5 +278,6 @@ int dsh_script_pull_v217(struct dsh_state *,struct dsh_script *,
     const struct dsh_line *,struct u_text_reader *,int,int *,int *);
 
 int dsh_charclass_v234(int ch);
+int dsh_name_char_v269(int ch,int first);
 void dsh_diag_line_v235(const char *);
 #endif
