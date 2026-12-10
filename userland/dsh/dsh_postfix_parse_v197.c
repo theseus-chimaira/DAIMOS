@@ -58,9 +58,8 @@ pf_room_v217(struct dsh_parser *p,int n)
         int need=p->words+p->pending+n,i;
         kword_t *body;
         if(need<=p->capacity) return 1;
-        /* At most seven spare words, independent of input length.
-         * PF62_MAX_WORDS is a multiple of eight. */
-        need=(need+7)&~7;
+        /* Bound allocation slack to 3 words. */
+        need=(need+3)&~3;
         if(need>(int)PF62_MAX_WORDS) return 0;
         if(!dsh_heap_grow(p->body,need)) {
                 body=dsh_heap_alloc(need);
