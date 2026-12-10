@@ -433,23 +433,22 @@ dsh_trap_finish(struct dsh_state *st,int status)
  * value, reset the partial-option cursor. The scanner itself owns no state. */
 
 
-int
-dsh_assign_var(struct dsh_state *st, const struct dsh_s6 *name,
-    const struct dsh_s6 *value, int exported)
+static int
+dsh_var_publish_v251(const struct dsh_s6 *name,int rc)
 {
-        int rc = dsh_var_set(st, name, value, exported);
-        if (rc == 0 && dsh_s6_eq_text(name, "OPTIND"))
-                dsh_opt_offset = 0U;
+        if(rc==0 && dsh_s6_eq_text(name,"OPTIND")) dsh_opt_offset=0U;
         return rc;
 }
-
-static int
-dsh_unset_var(struct dsh_state *st, const struct dsh_s6 *name)
+int
+dsh_assign_var(struct dsh_state *st,const struct dsh_s6 *name,
+    const struct dsh_s6 *value,int exported)
 {
-        int rc = dsh_var_unset(st, name);
-        if (rc == 0 && dsh_s6_eq_text(name, "OPTIND"))
-                dsh_opt_offset = 0U;
-        return rc;
+        return dsh_var_publish_v251(name,dsh_var_set(st,name,value,exported));
+}
+static int
+dsh_unset_var(struct dsh_state *st,const struct dsh_s6 *name)
+{
+        return dsh_var_publish_v251(name,dsh_var_unset(st,name));
 }
 
 /* Adapt the borrowed shell argument view without copying any payload. */
@@ -2823,54 +2822,51 @@ pipeline_launch_fail:
         return rc;
 }
 
+/* FOR preparation has its own short-lived scratch; the common loop
+ * driver does not retain expanded values while a body is running. */
 static int
-dsh_exec_loop(struct dsh_state *st,const kword_t *n,int until)
+dsh_for_assign_v251(struct dsh_state *st,const kword_t *name,
+    const kword_t *p)
 {
-        int cond, flow;
-        int status = 0;
-
-        ++dsh_loop_depth;
-        for (;;) {
-                cond = dsh_exec_node(st,pf62_child(n,0U));
-                flow = dsh_loop_flow(st);
-                if (flow != 0) {
-                        status = cond;
-                        if (flow < 0)
-                                break;
-                        continue;
-                }
-                if ((!until && cond != 0) || (until && cond == 0))
-                        break;
-                status = dsh_exec_node(st,pf62_child(n,1U));
-                if (dsh_loop_flow(st) < 0)
-                        break;
-        }
-        --dsh_loop_depth;
-        return status;
+        struct dsh_s6 key,value;
+        (void)dsh_s6_from_counted(&key,name);
+        return dsh_expand_record(st,p,&value,0) ||
+            dsh_assign_var(st,&key,&value,0);
 }
-
 static int
-dsh_exec_for(struct dsh_state *st,const kword_t *n)
+dsh_exec_loop_v251(struct dsh_state *st,const kword_t *n,int type)
 {
-        struct dsh_s6 value, name;
-        unsigned int i;
-        const kword_t *p;
-        int status;
-
-        (void)dsh_s6_from_counted(&name, ir58_arg(n,0));
-        p = ir58_arg(n,1U);
-        status = 0;
+        const kword_t *name=0,*p=0,*body;
+        unsigned int left=0U;
+        int cond,flow,status=0;
+        if(type==DSH_N_FOR) {
+                name=ir58_arg(n,0U);
+                p=ir58_arg(n,1U);
+                left=PF62_ARGC(*n)-1U;
+        }
+        body=pf62_child(n,type==DSH_N_FOR?0U:1U);
         ++dsh_loop_depth;
-        for (i = 1U; i < PF62_ARGC(*n); ++i) {
-                if (dsh_expand_record(st, p, &value, 0) != 0 ||
-                    dsh_assign_var(st, &name, &value, 0) != 0) {
-                        status = DSH_ERROR;
-                        break;
+        for(;;) {
+                if(type==DSH_N_FOR) {
+                        if(!left) break;
+                        --left;
+                        if(dsh_for_assign_v251(st,name,p)) {
+                                status=DSH_ERROR;break;
+                        }
+                        p+=dsh_record_words(p);
+                } else {
+                        cond=dsh_exec_node(st,pf62_child(n,0U));
+                        flow=dsh_loop_flow(st);
+                        if(flow) {
+                                status=cond;
+                                if(flow<0) break;
+                                continue;
+                        }
+                        if((type==DSH_N_WHILE && cond!=0) ||
+                            (type==DSH_N_UNTIL && cond==0)) break;
                 }
-                p += dsh_record_words(p);
-                status = dsh_exec_node(st,pf62_child(n,0U));
-                if (dsh_loop_flow(st) < 0)
-                        break;
+                status=dsh_exec_node(st,body);
+                if(dsh_loop_flow(st)<0) break;
         }
         --dsh_loop_depth;
         return status;
@@ -2957,11 +2953,9 @@ dsh_exec_node(struct dsh_state *st, const kword_t *n)
                                 status = status == 0 ? 1 : 0;
                         goto done;
                 case DSH_N_FOR:
-                        status = dsh_exec_for(st, n);
-                        goto done;
                 case DSH_N_WHILE:
                 case DSH_N_UNTIL:
-                        status = dsh_exec_loop(st, n, type == DSH_N_UNTIL);
+                        status = dsh_exec_loop_v251(st,n,type);
                         goto done;
                 case DSH_N_CASE:
                         if (dsh_case_select(st, n, &n)) {
@@ -3071,7 +3065,6 @@ dsh_script_pull_v217(struct dsh_state *st,struct dsh_script *script,
         if(!used) return DSH_OK;
         body=script->tokens;
         script->tokens=0;
-        script->ntokens=script->depth=script->words=0;
         dsh_nodes_active=base+used;
         saved=dsh_script_workspace;
         dsh_script_workspace=script;
