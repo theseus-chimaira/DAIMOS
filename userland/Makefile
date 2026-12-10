@@ -64,7 +64,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/system/kernel/storage/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
-CHECK_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
+CHECK_SRCS = dsh/dsh_s6_copy_v257.c libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_s6_text_v257.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
 CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
@@ -90,12 +90,15 @@ LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
 include dsh/dsh_features.mk
 
-DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_s6_text_v257.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
 ifeq ($(DSH_ENABLE_EDITOR),1)
 DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
 endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_C_SRCS += dsh/dsh_complete_v44.c dsh/dsh_semantic_v193.c libhelp/sixmd-desc-v189.c libhelp/sixmd-bundle-v192.c
+endif
+ifneq ($(COMPILER),gcc)
+DSH_C_SRCS += dsh/dsh_s6_copy_v257.c
 endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 # Only DSH's required syscall veneers, including its pinned overlays.
@@ -110,7 +113,7 @@ endif
 DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/put-s6-v1.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += libc/puts-v1.s libc/put-uint-v1.s libc/put-octal-v1.s libc/uint-s6-v1.s
-DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_s6_copy_pdp6_v257.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
 endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
@@ -360,8 +363,11 @@ $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_O
 
 $(filter %/dsh_semantic_v193.dobj %/dsh_complete_v44.dobj %/sixmd-desc-v189.dobj %/sixmd-bundle-v192.dobj,$(DSH_C_OBJS)): libhelp/sixmd-desc-v189.h libhelp/sixmd-bundle-v192.h
 
-$(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
-	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
+# Monolithic minimal image has only its CRT entry and symbolic imports.
+# Overlay and other profile links retain their existing policy.
+DSH_STRIP_V257 = $(if $(filter minimal,$(DSH_PROFILE)),--strip-unused)
+$(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN) Makefile
+	$(DLINK) $(DSH_STRIP_V257) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
 ifeq ($(COMPILER),gcc)
 	@set -e; report=`$(DXRCHECK) "$@"` || { rm -f "$@"; exit 1; }; \
 	image=`printf '%s\n' "$$report" | sed -n 's/^DXR image=\([0-7][0-7]*\).*/\1/p'`; \

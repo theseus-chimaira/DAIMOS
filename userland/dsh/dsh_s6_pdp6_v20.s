@@ -9,7 +9,6 @@
         .globl dsh_s6_append
         .globl dsh_s6_get
         .globl dsh_line_get
-        .globl dsh_s6_copy
         .globl dsh_s6_pack
         .globl dsh_s6_from_counted
         .globl dsh_mask_clear
@@ -153,14 +152,6 @@ s6_get_v20:
         andi 1,077
         addi 1,040
         popj 17,
-
-dsh_s6_copy:
-        jumpe 1,s6_bad_v20
-        jumpe 2,s6_bad_v20
-        hrl 3,2
-        hrri 3,(1)
-        blt 3,013(1)
-        jrst s6_zero_v20
 
 ; Counted-record transfers share the same bounded word copy. AC1 source,
 ; AC2 destination, AC3 destination capacity, AC4 validated length.

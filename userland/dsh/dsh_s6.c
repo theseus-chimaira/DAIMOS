@@ -240,15 +240,6 @@ dsh_s6_get(const struct dsh_s6 *s, unsigned int pos)
         return (int)(((s->words[wi] >> sh) & 077UL) + 040U);
 }
 
-int
-dsh_s6_copy(struct dsh_s6 *dst, const struct dsh_s6 *src)
-{
-        if (dst == 0 || src == 0)
-                return -1;
-        *dst = *src;
-        return 0;
-}
-
 /* Counted comparison must not read absent words or compare tail padding. */
 static int
 dsh_s6_equal_words(const struct dsh_s6 *s, kword_t len,
@@ -282,28 +273,6 @@ dsh_s6_equal_record(const struct dsh_s6 *s, const kword_t *record)
 }
 
 #endif
-
-int
-dsh_s6_eq_text(const struct dsh_s6 *s, const char *text)
-{
-        unsigned int i;
-        int ch;
-        int want;
-
-        if (s == 0 || text == 0)
-                return 0;
-        for (i = 0U; i < s->len; ++i) {
-                ch = (unsigned char)*text++;
-                if (ch == 0)
-                        return 0;
-                want = ch;
-                if (want >= 'a' && want <= 'z')
-                        want -= 'a' - 'A';
-                if (dsh_s6_get(s, i) != want)
-                        return 0;
-        }
-        return *text == 0;
-}
 
 #ifndef DSH_NATIVE_S6
 int
