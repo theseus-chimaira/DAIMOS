@@ -56,8 +56,6 @@ static int
 dsh_line_from_counted(struct dsh_line *line, const kword_t *record)
 {
         unsigned int chars;
-        unsigned int words;
-        unsigned int i;
 
         if (line == 0 || record == 0)
                 return -1;
@@ -66,10 +64,8 @@ dsh_line_from_counted(struct dsh_line *line, const kword_t *record)
                 return -1;
         dsh_line_clear(line);
         line->len = chars;
-        words = (chars + DSH_S6_CHARS_PER_WORD - 1U) /
-            DSH_S6_CHARS_PER_WORD;
-        for (i = 0U; i < words; ++i)
-                line->words[i] = record[i + 1U];
+        /* Existing slice copies aligned words and canonicalizes padding. */
+        u_s6_slice(line->words,record+1U,0U,chars);
         return 0;
 }
 
