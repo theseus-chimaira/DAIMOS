@@ -166,9 +166,20 @@ struct dsh_script {
 void dsh_s6_clear(struct dsh_s6 *s);
 /* Script feed owns packed tokens before evaluation. Completion uses
  * only local scratch and never enters the executor while editing. */
+/* No scratch member is live across a recursive descent. */
+struct dsh_glob_scratch_v233 {
+        struct dsh_s6 name;
+        union {
+                struct vfs_dirent ent;
+                struct vfs_stat stbuf;
+        } io;
+        kword_t record[U_PATH_WORDS];
+};
+
 union dsh_transient_v43 {
         struct dsh_line line;
         kword_t run[DSH_RUN_LOCAL_WORDS];
+        struct dsh_glob_scratch_v233 glob;
 };
 extern union dsh_transient_v43 dsh_transient_v43;
 #define dsh_input_line (dsh_transient_v43.line)

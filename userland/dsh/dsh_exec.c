@@ -1761,16 +1761,6 @@ dsh_prefix_separator_v233(struct dsh_s6 *s)
         return 0;
 }
 
-/* No scratch member is live across a recursive descent. */
-struct dsh_glob_scratch_v233 {
-        struct dsh_s6 name;
-        union {
-                struct vfs_dirent ent;
-                struct vfs_stat stbuf;
-        } io;
-        kword_t record[U_PATH_WORDS];
-};
-
 static int
 dsh_glob_walk(const struct dsh_s6 *pattern,const struct dsh_mask *quote_mask,
     int pos,struct dsh_s6 *prefix,int saw_wild,
@@ -1835,7 +1825,6 @@ static int
 dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
 {
         struct dsh_s6 pattern, prefix;
-        struct dsh_glob_scratch_v233 scratch;
         unsigned int i, j, pos, matches, original;
 
         original = v->argc;
@@ -1856,7 +1845,7 @@ dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
                 }
                 matches = pos;
                 if (dsh_glob_walk(&pattern, &quote_masks[i], j, &prefix, 0,
-                    v, &pos,&scratch) != 0)
+                    v, &pos,&dsh_transient_v43.glob) != 0)
                         return -1;
                 if (pos == matches) {
                         if (dsh_argv_insert(v, pos, &pattern) != 0)
