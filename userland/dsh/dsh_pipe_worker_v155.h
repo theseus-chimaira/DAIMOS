@@ -197,27 +197,31 @@ static unsigned int
 dsh_pipe_unpack_v214(int argc,kword_t **argv)
 {
         kword_t *src,*dst;
-        unsigned int words=0;
-        int i,n,j;
+        kword_t v;
+        int words=0;
+        int i,n;
         if(argc<3 || argc>(int)SYS_RUN_ARG_MAX || !argv[2]) return 0;
         src=argv[2];
-        for(i=2;i<argc;++i) {
-                kword_t v;
-                if(argv[i]!=src) return 0;
-                v=*src;
-                if(!v || v>6U*DSH_PIPE_CHUNK ||
-                    (i+1<argc && v!=6U*DSH_PIPE_CHUNK)) return 0;
-                n=(int)v/6;
-                if(n*6!=(int)v) return 0;
-                words+=(unsigned int)n;
-                if(words>DSH_RUN_WORDS) return 0;
-                src+=n+1;
+        /* All but the final chunk have exactly 17 payload words. */
+        for(i=2;i<argc-1;++i) {
+                if(argv[i]!=src || *src!=6U*DSH_PIPE_CHUNK) return 0;
+                words+=(int)DSH_PIPE_CHUNK;
+                if(words>(int)DSH_RUN_WORDS) return 0;
+                src+=DSH_PIPE_CHUNK+1;
         }
-        dst=argv[2];
-        for(i=2;i<argc;++i) {
-                src=argv[i];
-                n=(int)*src++/6;
-                for(j=0;j<n;++j) *dst++=*src++;
+        if(argv[i]!=src || !(v=*src) || v>6U*DSH_PIPE_CHUNK) return 0;
+        n=(int)v/6;
+        if(n*6!=(int)v || words+n>(int)DSH_RUN_WORDS) return 0;
+        words+=n;
+        /* Admission is complete. The total word count bounds the
+         * final chunk; no header needs to be decoded a second time. */
+        dst=src=argv[2];
+        i=words;
+        while(i) {
+                n=i<(int)DSH_PIPE_CHUNK?i:(int)DSH_PIPE_CHUNK;
+                i-=n;
+                ++src;
+                while(n--) *dst++=*src++;
         }
         return words;
 }

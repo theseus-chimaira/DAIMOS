@@ -46,7 +46,7 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
                         st->tty_attached = 1U;
         }
         if (envp != 0) {
-                for (i = 0U; *envp != 0 && i < DSH_MAX_VARS; ++i,++envp)
+                for (i = DSH_MAX_VARS; i && *envp; --i,++envp)
                         if (dsh_split_env(*envp, &name, &value) == 0)
                                 (void)dsh_var_set(st, &name, &value, 1);
         }
@@ -86,9 +86,17 @@ dsh_validate_counted_args(kword_t **argv, unsigned int first,
         return 0;
 }
 
+/* The overlay needs two externally callable phases. Monolithic minimal
+ * startup executes both exactly once in the same resident function. */
+#if DSH_MINIMAL_PROFILE && defined(__GNUC__) && !defined(DSH_OVERLAY_INIT_ONLY)
+#define DSH_START_PHASE_V303 static inline __attribute__((always_inline))
+#else
+#define DSH_START_PHASE_V303
+#endif
+
 /* The mode is known before importing any environment variables. This
  * provides a safe boundary for an optional fixed-address BRK window. */
-int
+DSH_START_PHASE_V303 int
 dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
     int argc, kword_t **argv)
 {
@@ -133,7 +141,7 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
 /* Requires a successfully classified plan and the same EXEC arguments.
  * No terminal mode change here: the resident continuation enters RAW
  * only after all mandatory overlay loads and close have succeeded. */
-void
+DSH_START_PHASE_V303 void
 dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
     int argc, kword_t **argv, kword_t **envp)
 {
