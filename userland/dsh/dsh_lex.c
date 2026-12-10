@@ -14,7 +14,6 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
         struct dsh_token scratch;
         struct dsh_token *t;
         unsigned int pos;
-        unsigned int had_fragment;
         int quote;
         int rc;
         int ch;
@@ -23,13 +22,11 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
         dsh_token_clear(t);
         t->type = DSH_T_WORD;
         pos = *posp;
-        had_fragment = 0U;
 
         while ((ch = dsh_line_get(line, pos)) != 0) {
                 if (ch == '\'' || ch == '"') {
                         quote = ch;
                         t->type |= DSH_T_QUOTED;
-                        had_fragment = 1U;
                         pos++;
                         while ((ch = dsh_line_get(line, pos)) != 0 &&
                             ch != quote) {
@@ -37,22 +34,12 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                                         int next;
 
                                         next = dsh_line_get(line, pos + 1U);
-                                        if (next == '"' || next == '\\' ||
-                                            next == '$') {
+                                        if (next == '"' || next == '\\' || next == '$') {
                                                 ch = next;
                                                 pos += 2U;
-                                                dsh_mask_set(&t->literal_mask, t->text.len);
-                                                dsh_mask_set(&t->quote_mask, t->text.len);
-                                        } else {
-                                                pos++;
-                                                dsh_mask_set(&t->literal_mask, t->text.len);
-                                                dsh_mask_set(&t->quote_mask, t->text.len);
-                                                rc = dsh_s6_append(&t->text,
-                                                    '\\');
-                                                if (rc != DSH_OK)
-                                                        return rc;
-                                                continue;
-                                        }
+                                        } else ++pos;
+                                        dsh_mask_set(&t->literal_mask,t->text.len);
+                                        dsh_mask_set(&t->quote_mask,t->text.len);
                                 } else {
                                         pos++;
                                         dsh_mask_set(&t->quote_mask, t->text.len);
@@ -63,14 +50,13 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                                 if (rc != DSH_OK)
                                         return rc;
                         }
-                        if (dsh_line_get(line, pos) != quote)
+                        if (ch != quote)
                                 return DSH_E_CHAR;
                         pos++;
                         continue;
                 }
                 if (ch == '\\') {
                         t->type |= DSH_T_QUOTED;
-                        had_fragment = 1U;
                         pos++;
                         ch = dsh_line_get(line, pos);
                         if (ch == 0)
@@ -85,14 +71,13 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                 }
                 if (ch == ' ' || dsh_operator(ch))
                         break;
-                had_fragment = 1U;
                 pos++;
                 rc = dsh_s6_append(&t->text, ch);
                 if (rc != DSH_OK)
                         return rc;
         }
 
-        if (t->text.len == 0U && !had_fragment)
+        if (t->text.len == 0U && !DSH_TOKEN_QUOTED(t))
                 return DSH_E_CHAR;
         if (DSH_TOKEN_QUOTED(t) && t->text.len != 0U &&
             (t->quote_mask.bits[0] | t->quote_mask.bits[1]) == 0UL)

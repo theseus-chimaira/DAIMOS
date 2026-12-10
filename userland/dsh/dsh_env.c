@@ -228,11 +228,8 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
 
                         ++i;
                         for (a = 0U; a < st->argc; ++a) {
-                                if (a != 0U &&
-                                    dsh_s6_append(out, ' ') != 0)
-                                        return -1;
-                                if (dsh_append_arg(out, st, a) != 0)
-                                        return -1;
+                                if ((a && dsh_s6_append(out,' ')) ||
+                                    dsh_append_arg(out,st,a)) return -1;
                         }
                         goto mark_quotes;
                 }

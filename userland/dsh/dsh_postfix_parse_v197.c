@@ -89,11 +89,9 @@ static void
 pf_finish(struct dsh_parser *p, unsigned int start, unsigned int count,
     kword_t h,unsigned int *out)
 {
-        *out=p->words;
-        p->body[p->words]=h|
-            ((kword_t)(p->words-start+1U)<<5U)|
-            ((kword_t)count<<15U);
-        ++p->words;
+        unsigned int at=p->words++;
+        *out=at;
+        p->body[at]=h|((kword_t)(at-start+1U)<<5U)|((kword_t)count<<15U);
         --p->pending;
 }
 
