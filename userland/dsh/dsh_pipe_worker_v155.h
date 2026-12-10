@@ -234,7 +234,6 @@ dsh_pipeline_worker_v140(struct dsh_state *st,int argc,kword_t **argv)
         if(!r || dsh_s6_from_counted(&st->identity,r) ||
             (v=dsh_pipe_count_v239(&p,end,DSH_MAX_ARGS))<0) goto done;
         st->argc=(unsigned int)v;
-        st->arg0=&st->identity;
         if(dsh_pipe_vector_v213(&p,end,posargs,st->argc)) goto done;
         st->counted_args=posargs;
         i=0U;

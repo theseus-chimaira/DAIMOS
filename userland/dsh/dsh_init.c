@@ -25,7 +25,6 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         /* A fresh native state has no live allocations. Clear it directly
          * rather than materializing an aggregate on the user stack. */
         __builtin_memset(st, 0, sizeof(*st));
-        st->arg0 = &st->identity;
         if (argc > 0 && argv != 0)
                 (void)dsh_s6_from_counted(&st->identity, argv[0]);
         {

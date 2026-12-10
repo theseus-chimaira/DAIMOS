@@ -193,8 +193,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         ++i;
                         n = (unsigned int)(ch - '0');
                         if (n == 0U) {
-                                if (st->arg0 != 0 &&
-                                    dsh_s6_append_s6(out, st->arg0) != 0)
+                                if (dsh_s6_append_s6(out, &st->identity) != 0)
                                         return -1;
                         } else if (n <= st->argc &&
                             dsh_append_arg(out, st, n - 1U) != 0)

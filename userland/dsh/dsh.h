@@ -141,7 +141,6 @@ struct dsh_state {
         kword_t *aliases[DSH_MAX_ALIASES];
         struct dsh_job *jobs[DSH_MAX_JOBS];
         struct dsh_s6 identity;
-        const struct dsh_s6 *arg0;
         /* Borrowed plain counted records, owned by startup or evaluator. */
         kword_t **counted_args;
         unsigned int argc;
