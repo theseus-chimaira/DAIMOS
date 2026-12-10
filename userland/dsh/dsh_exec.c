@@ -177,7 +177,7 @@ static int dsh_wild_match(const struct dsh_s6 *value,
     int first, int last);
 static int dsh_job_admit_v220(struct dsh_state *st);
 static int dsh_job_store(struct dsh_state *st,
-    const struct dsh_job_progress *progress,const struct dsh_s6 *command);
+    const struct dsh_job_progress *progress,const kword_t *command);
 static int dsh_builtin_jobs(struct dsh_state *st, unsigned int argc);
 static int dsh_builtin_job_control_v247(struct dsh_state *,unsigned int,kword_t **,int);
 static int dsh_execute_counted_file(struct dsh_state *st, kword_t *path);
@@ -1492,7 +1492,7 @@ dsh_exec_replace(struct dsh_state *st, unsigned int argc, kword_t **argv,
 /* Fresh foreground commands and pipelines share ownership/wait logic.
  * A worker waits for its exact child and ignores stop notifications. */
 static int dsh_wait_fresh_v210(struct dsh_state *,unsigned int,
-    unsigned int,unsigned int,const struct dsh_s6 *,int);
+    unsigned int,unsigned int,const kword_t *,int);
 
 static int
 dsh_run_external(struct dsh_state *st, unsigned int argc,
@@ -1507,7 +1507,7 @@ dsh_run_external(struct dsh_state *st, unsigned int argc,
         if(st->interactive)
                 dsh_tty_give(st,(unsigned int)pid,SYS_TTY_MODE_COOKED);
         return dsh_wait_fresh_v210(st,(unsigned int)pid,(unsigned int)pid,
-            1U,name,1);
+            1U,(const kword_t *)name,1);
 }
 
 /* Match the deliberately small DSH wildcard language.  A quote-mask bit
@@ -2346,7 +2346,7 @@ dsh_job_admit_v220(struct dsh_state *st)
 
 static int
 dsh_job_store(struct dsh_state *st,
-    const struct dsh_job_progress *progress,const struct dsh_s6 *command)
+    const struct dsh_job_progress *progress,const kword_t *command)
 {
         unsigned int i;
         struct dsh_job *job;
@@ -2355,8 +2355,12 @@ dsh_job_store(struct dsh_state *st,
         if(i==2U) return -1;
         job=&st->job_storage_v220[i];
         job->progress=*progress;
-        job->label[0]=command?(command->len>6U?6U:command->len):0U;
-        job->label[1]=command && command->len?command->words[0]:0;
+        /* A job label borrows only the admitted record's first word.
+         * Preserve the old invalid-length/empty-label behavior. */
+        job->label[0]=command?DSH_RECORD_LEN(command):0U;
+        if(job->label[0]>DSH_S6_MAX_CHARS) job->label[0]=0U;
+        if(job->label[0]>6U) job->label[0]=6U;
+        job->label[1]=job->label[0]?command[1]:0U;
         st->jobs[i]=job;
         st->job_recent_v219=i;
         return (int)i;
@@ -2412,7 +2416,7 @@ dsh_wait_events_v210(struct dsh_job_progress *j,unsigned int selector,
 
 static int
 dsh_wait_fresh_v210(struct dsh_state *st,unsigned int pgrp,
-    unsigned int last_pid,unsigned int count,const struct dsh_s6 *label,
+    unsigned int last_pid,unsigned int count,const kword_t *label,
     int exact)
 {
         struct dsh_job_progress j;
@@ -2658,7 +2662,7 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel);
 
 static int
 dsh_publish_background(struct dsh_state *st, unsigned int pgrp,
-    const int *pids, unsigned int count, const struct dsh_s6 *label)
+    const int *pids, unsigned int count, const kword_t *label)
 {
         struct dsh_job_progress j;
         int slot,own_sink=0;
@@ -2731,7 +2735,7 @@ static int dsh_launch_background_tree(struct dsh_state *,const kword_t *);
 static int
 dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
 {
-        struct dsh_s6 label;
+        const kword_t *label;
         const kword_t *stages[DSH_PIPE_MAX_STAGES];
         unsigned int count;
         unsigned int i;
@@ -2751,8 +2755,7 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
         if (dsh_pipeline_collect(root, stages, &count) != 0 ||
             count == 0U)
                 return 126;
-        if(dsh_s6_from_counted(&label,PF62_START(stages[0])))
-                dsh_s6_clear(&label);
+        label=PF62_START(stages[0]);
         pgrp = 0U;
         prev_read = -1;
         for (i = 0U; i < count; ++i) {
@@ -2805,9 +2808,9 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
         if (dsh_pipeline_worker_active)
                 return dsh_wait_inner_pipeline(inner_pids,started,0);
         if (background)
-                return dsh_publish_background(st, pgrp,inner_pids,count,&label);
+                return dsh_publish_background(st, pgrp,inner_pids,count,label);
         return dsh_wait_fresh_v210(st,pgrp,(unsigned int)inner_pids[count-1U],count,
-            &label,0);
+            label,0);
 
 pipeline_launch_fail:
         if (prev_read >= 0)
@@ -3112,15 +3115,12 @@ dsh_group_transfer(int fd,kword_t *p,unsigned int words,int writing)
 static int
 dsh_exec_background_group(struct dsh_state *st,const kword_t *group)
 {
-        struct dsh_s6 label;
+        static const kword_t label[]={5U,0424547515600UL};
         kword_t pair, header;
         const kword_t *root;
         int read_fd,write_fd,pid,rc;
 
         if(!dsh_job_admit_v220(st)) return DSH_ERROR;
-        dsh_s6_clear(&label);
-        label.len=5U;
-        label.words[0]=0424547515600UL; /* SIXBIT BEGIN */
         root=pf62_child(group,0U);
         header=(0137UL<<18U)|PF62_SPAN(*root);
         pair=dsh_fd_pipe();
@@ -3143,7 +3143,7 @@ dsh_exec_background_group(struct dsh_state *st,const kword_t *group)
                 (void)dsh_wait_inner_pipeline(&pid,1U,1);
                 return DSH_ERROR;
         }
-        return dsh_publish_background(st,(unsigned int)pid,&pid,1U,&label);
+        return dsh_publish_background(st,(unsigned int)pid,&pid,1U,label);
 }
 
 
@@ -3196,12 +3196,11 @@ dsh_ir_worker_v62(struct dsh_state *st)
 static int
 dsh_launch_background_tree(struct dsh_state *st,const kword_t *root)
 {
-        struct dsh_s6 label;
+        static const kword_t label[]={2U,0424700000000UL};
         int pid,rc;
         rc=dsh_launch_pipeline_worker(st,0U,0,SYS_RUN_SCOPED|SYS_RUN_PGRP_INHERIT,
             0U,&pid,DSH_BI_NONE,PF62_START(root),PF62_SPAN(*root));
         if(rc) return rc;
-        dsh_s6_clear(&label);label.len=2U;label.words[0]=0424700000000UL;
-        return dsh_publish_background(st,(unsigned int)pid,&pid,1U,&label);
+        return dsh_publish_background(st,(unsigned int)pid,&pid,1U,label);
 }
 #endif
