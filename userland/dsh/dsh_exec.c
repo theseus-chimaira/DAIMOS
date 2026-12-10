@@ -1555,33 +1555,42 @@ static int
 dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
     const struct dsh_mask *quote_mask, int first, int last)
 {
-        int vi=0, pi=first, star=-1, retry=0;
+        /* Star is the first position after the last unquoted '*'.
+         * Zero denotes no star because the admitted range is nonnegative.
+         * Retry advances only while a value character remains. */
+        int vi = 0, pi = first, star = 0, retry = 0;
         int pc;
 
-        while (vi < (int)value->len) {
+        for (;;) {
                 if (pi < last) {
                         pc = dsh_s6_get(pattern, pi);
-                        if (pc == '*' && !dsh_mask_test(quote_mask, pi)) {
-                                star = pi++;
-                                retry = vi;
-                                continue;
+                        if ((pc == '*' || pc == '?') &&
+                            !dsh_mask_test(quote_mask, pi)) {
+                                if (pc == '*') {
+                                        star = ++pi;
+                                        retry = vi;
+                                        continue;
+                                }
+                                if (vi >= (int)value->len)
+                                        return 0;
+                        } else {
+                                if (vi >= (int)value->len)
+                                        return 0;
+                                if (pc != dsh_s6_get(value, vi))
+                                        goto retry_match;
                         }
-                        if ((pc == '?' && !dsh_mask_test(quote_mask, pi)) ||
-                            pc == dsh_s6_get(value, vi)) {
-                                ++pi;
-                                ++vi;
-                                continue;
-                        }
+                        ++pi;
+                        ++vi;
+                        continue;
                 }
-                if (star < 0)
+                if (vi >= (int)value->len)
+                        return pi == last;
+retry_match:
+                if (!star)
                         return 0;
-                pi = star + 1;
+                pi = star;
                 vi = ++retry;
         }
-        while (pi < last && dsh_s6_get(pattern, pi) == '*' &&
-            !dsh_mask_test(quote_mask, pi))
-                ++pi;
-        return pi == last;
 }
 
 #define DSH_ARGV_LOCAL_WORDS 24U
