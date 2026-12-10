@@ -110,7 +110,7 @@ DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir \
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/put-s6-v1.s
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/s6_join-v1.s libc/put-s6-v1.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += libc/puts-v1.s libc/put-uint-v1.s libc/put-octal-v1.s libc/uint-s6-v1.s
 DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_s6_copy_pdp6_v257.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s

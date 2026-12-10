@@ -475,26 +475,26 @@ dsh_opt_word(kword_t **args, unsigned int count,
  * and diagnostics depend on shell variables and native standard streams. */
 /* Emit one complete diagnostic record. Native regular files and word
  * pipes do not accept terminal WRITECHAR text as an S6REC line. */
+static const kword_t dsh_diag_v267_0[]={031UL,0474564576064UL,0633200655653UL,0565767560057UL,0606451575632UL,00UL};
+static const kword_t dsh_diag_v267_1[]={033UL,0474564576064UL,0633200555163UL,0635156470041UL,0624765554556UL,0643200000000UL};
+static const kword_t dsh_diag_v267_2[]={020UL,0446350320056UL,0576400465765UL,0564432000000UL};
 static void
-dsh_diagnostic(const char *prefix,const struct dsh_s6 *suffix)
+dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
 {
         kword_t rec[1U+(DSH_S6_MAX_CHARS+32U+5U)/6U];
-        unsigned int i,n=0U;
-        int ch;
-        if (dsys_isatty(2)>=0) {
-                (void)u_puts(2,prefix);
+        kword_t tail[DSH_S6_MAX_WORDS];
+        unsigned int n=(unsigned int)prefix[0]+suffix->len;
+        if(dsys_isatty(2)>=0) {
+                (void)u_put_s6(2,prefix);
                 (void)dsh_s6_put(2,suffix);
                 (void)u_crlf(2);
                 return;
         }
         (void)u_text_sink_flush();
-        for (i=0U;i<sizeof(rec)/sizeof(rec[0]);++i) rec[i]=0;
-        for (i=0U;prefix[i];++i,++n)
-                rec[1U+n/6U]|=(kword_t)(prefix[i]-040)<<(30U-6U*(n%6U));
-        for (i=0U;i<suffix->len;++i,++n) {
-                ch=dsh_s6_get(suffix,i);
-                rec[1U+n/6U]|=(kword_t)(ch-040)<<(30U-6U*(n%6U));
-        }
+        /* The existing join requires canonical padding in both sources. */
+        u_s6_slice(tail,suffix->words,0U,suffix->len);
+        (void)u_s6_join(rec+1U,prefix+1U,(unsigned int)prefix[0]-1U,
+            0U,tail,suffix->len);
         rec[0]=(1UL<<30U)|n;
         (void)u_write_words_all(2,rec,1U+(n+5U)/6U);
 }
@@ -547,7 +547,7 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
                 (void)dsh_s6_append(&value,r.option);
                 if (!r.silent) {
                         dsh_diagnostic(kind == S6OPT_UNKNOWN ?
-                            "GETOPTS: UNKNOWN OPTION: " : "GETOPTS: MISSING ARGUMENT: ",&value);
+                            dsh_diag_v267_0 : dsh_diag_v267_1,&value);
                 }
                 r.option = r.silent && kind == S6OPT_MISSING ? ':' : '?';
         }
@@ -2260,7 +2260,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
         if (rc == DSH_NOT_FOUND) {
                 if (builtin == DSH_BI_WHENCE)
                         (void)dsh_s6_from_counted(&name, argv[1]);
-                dsh_diagnostic("DSH: NOT FOUND: ",&name);
+                dsh_diagnostic(dsh_diag_v267_2,&name);
         }
         if (own_sink && u_text_sink_detach()!=0) rc=DSH_ERROR;
         dsh_redirect_restore(saved);
