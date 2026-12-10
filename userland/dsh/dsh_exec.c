@@ -544,10 +544,8 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
                 value.len = r.arg.len;
                 u_s6_slice(value.words, r.arg.words, r.first, r.arg.len);
         } else if (kind == S6OPT_UNKNOWN || kind == S6OPT_MISSING) {
-                if (r.silent)
-                        (void)dsh_s6_append(&value, r.option);
-                else {
-                        (void)dsh_s6_append(&value,r.option);
+                (void)dsh_s6_append(&value,r.option);
+                if (!r.silent) {
                         dsh_diagnostic(kind == S6OPT_UNKNOWN ?
                             "GETOPTS: UNKNOWN OPTION: " : "GETOPTS: MISSING ARGUMENT: ",&value);
                 }
@@ -565,12 +563,20 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
         if (dsh_var_set(st, name, &value, -1) != 0)
                 return 2;
         special[1] = 0576064515644UL;
+#ifdef DSH_NATIVE_RUN_V202
+        {
+                kword_t digits[3];
+                u_uint_s6(digits,(kword_t)index);
+                if(dsh_var_set_counted_v213(st,special,digits,-1)!=0) return 2;
+        }
+#else
         dsh_s6_clear(&value);
         if (index >= 10U)
                 (void)dsh_s6_append(&value, '0' + (int)(index / 10U));
         (void)dsh_s6_append(&value, '0' + (int)(index % 10U));
         if (dsh_var_set(st, (const struct dsh_s6 *)special, &value, -1) != 0)
                 return 2;
+#endif
         dsh_opt_offset = r.offset;
         return kind == S6OPT_END;
 }
@@ -787,7 +793,10 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
                 while (pos < end && dsh_s6_get(&line,pos) == ' ') ++pos;
                 first=pos;
                 if(i+1U==argc) pos=end;
-                else while(pos<end && dsh_s6_get(&line,pos)!=' ') ++pos;
+                else {
+                        int next=u_s6_find(line.words,end,pos,0U);
+                        pos=next<0?end:(unsigned int)next;
+                }
                 if(dsh_copy_range_v200(&value,line.words,first,pos)) return 1;
                 /* A failed store cannot undo earlier successful stores. */
                 if (dsh_assign_var(st,(const struct dsh_s6 *)argv[i],&value,0) != 0) return 1;
