@@ -75,14 +75,14 @@ static int
 dsh_validate_counted_args(kword_t **argv, unsigned int first,
     unsigned int count)
 {
-        unsigned int i;
-
         if (count > DSH_MAX_ARGS)
                 return -1;
-        for (i = 0U; i < count; ++i)
-                if (argv[first + i] == 0 ||
-                    (argv[first + i][0] & 0777777UL) > DSH_S6_MAX_CHARS)
+        argv+=first;
+        while(count--) {
+                const kword_t *arg=*argv++;
+                if (arg == 0 || (arg[0] & 0777777UL) > DSH_S6_MAX_CHARS)
                         return -1;
+        }
         return 0;
 }
 

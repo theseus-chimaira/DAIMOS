@@ -1734,8 +1734,10 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
                 while (p < (unsigned int)value[0] && dsh_record_get(value, p) == ' ')
                         ++p;
                 first = p;
-                while (p < (unsigned int)value[0] && dsh_record_get(value, p) != ' ')
-                        ++p;
+                {
+                        int next=u_s6_find(value+1U,(unsigned int)value[0],p,0U);
+                        p=next<0?(unsigned int)value[0]:(unsigned int)next;
+                }
                 if (first == p)
                         break;
                 if (dsh_copy_range_v200(&word,value+1U,first,p) != 0 ||

@@ -17,7 +17,7 @@ static struct dsh_heap_block *dsh_heap_free_list;
 /* The reserve is below the BRK floor, separated by the stack.
  * One address-ordered list therefore searches the reserve first.
  * Only physically adjacent extents are coalesced or grown. */
-#define DSH_RESERVE_V276_WORDS 740U
+#define DSH_RESERVE_V276_WORDS 745U
 static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
 
 kword_t *
