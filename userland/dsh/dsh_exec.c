@@ -1507,7 +1507,7 @@ dsh_exec_replace(struct dsh_state *st, unsigned int argc, kword_t **argv,
         if (dsh_s6_equal_record(name,dsh_const_v255_1)) {
                 if (--argc == 0U || dsh_s6_from_counted(name, *++argv) != 0)
                         return DSH_ERROR;
-        } else if (name->len != 0U && dsh_s6_get(name, 0U) == '-')
+        } else if (name->len != 0U && (name->words[0]>>30U)==015U)
                 return DSH_ERROR;
         if (name->len == 0U)
                 return DSH_ERROR;
@@ -2245,7 +2245,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 if (dsh_s6_equal_record(&name,dsh_const_v255_1)) {
                         if (--argc == 0U || dsh_s6_from_counted(&name, *++argv) != 0)
                                 return DSH_ERROR;
-                } else if (name.len != 0U && dsh_s6_get(&name, 0U) == '-')
+                } else if (name.len != 0U && (name.words[0]>>30U)==015U)
                         return DSH_ERROR;
                 builtin = dsh_builtin_id(&name);
         }

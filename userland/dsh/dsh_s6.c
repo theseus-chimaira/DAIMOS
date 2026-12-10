@@ -33,7 +33,7 @@ dsh_keyword(int type, unsigned int len, kword_t first)
         kword_t key;
         unsigned int i;
 
-        if (type != DSH_T_WORD || len < 2U || len > 5U ||
+        if (type != DSH_T_WORD ||
             (first & 077UL) != 0UL)
                 return 0U;
         key = first | len;
