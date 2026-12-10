@@ -106,6 +106,7 @@ DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
 DSH_C_OBJS := $(patsubst %/libc/s6_getopt-v1.dobj,%/libc/s6_getopt_pdp6_v297.dobj,$(DSH_C_OBJS)) $(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj
 DSH_C_OBJS := $(patsubst %/libc/text.dobj,%/libc/text_packed_pdp6_v298b.dobj,$(DSH_C_OBJS))
+DSH_C_OBJS := $(patsubst %/dsh/dsh_heap.dobj,%/dsh/dsh_heap_pdp6_v299.dobj,$(DSH_C_OBJS))
 endif
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
@@ -362,6 +363,7 @@ $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.
 $(USERLAND_BUILD)/dsh/libc/s6_getopt_pdp6_v297.dobj: libc/s6_getopt-v1.h
 $(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj: libc/u.h
 $(USERLAND_BUILD)/dsh/libc/text_packed_pdp6_v298b.dobj: libc/text.h libc/u.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_heap_pdp6_v299.dobj: dsh/dsh_heap.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h dsh/dsh_postfix_v197.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
