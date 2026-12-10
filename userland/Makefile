@@ -101,6 +101,11 @@ ifneq ($(COMPILER),gcc)
 DSH_C_SRCS += dsh/dsh_s6_copy_v257.c
 endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
+# Private V297 experiment: keep the original object order and C reference.
+# Only the GCC minimal profile selects the native library implementations.
+ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
+DSH_C_OBJS := $(patsubst %/libc/s6_getopt-v1.dobj,%/libc/s6_getopt_pdp6_v297.dobj,$(DSH_C_OBJS)) $(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj
+endif
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
 DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir \
@@ -344,7 +349,7 @@ $(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) $(DSH_FEATURE_
 # DSH consumes native packed records; leave full C-string helpers in
 # all other userland builds. Both profiles use the same packed API.
 ifeq ($(COMPILER),gcc)
-$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_RUN_V202 -DDSH_NATIVE_ARGV_V204
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_RUN_V202 -DDSH_NATIVE_ARGV_V204 $(if $(filter minimal,$(DSH_PROFILE)),-DDSH_NATIVE_TRUNCATE_V297)
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6 -DDSH_NATIVE_OUTPUT_V200
 $(USERLAND_BUILD)/dsh/dsh/dsh_env.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_OUTPUT_V200
 endif
@@ -353,6 +358,8 @@ $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC
 $(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
+$(USERLAND_BUILD)/dsh/libc/s6_getopt_pdp6_v297.dobj: libc/s6_getopt-v1.h
+$(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj: libc/u.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h dsh/dsh_postfix_v197.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h

@@ -1764,6 +1764,18 @@ dsh_has_wild(const struct dsh_s6 *s, const struct dsh_mask *quote_mask)
 }
 
 /* Restore the canonical zero tail required by SIXBIT append. */
+#ifdef DSH_NATIVE_TRUNCATE_V297
+/* The canonical native counted record has one word of length followed
+ * by the SIXBIT payload. saved lengths originate from this buffer. */
+typedef char dsh_truncate_layout_v297[
+    sizeof(unsigned int)==sizeof(kword_t) &&
+    sizeof(struct dsh_s6)==(DSH_S6_MAX_WORDS+1U)*sizeof(kword_t) ? 1 : -1];
+static void
+dsh_prefix_rewind_v233(struct dsh_s6 *s,unsigned int len)
+{
+        u_s6_truncate_v297((kword_t *)s,len,DSH_S6_MAX_WORDS);
+}
+#else
 static void
 dsh_prefix_rewind_v233(struct dsh_s6 *s,unsigned int len)
 {
@@ -1776,6 +1788,7 @@ dsh_prefix_rewind_v233(struct dsh_s6 *s,unsigned int len)
         }
         while(i<DSH_S6_MAX_WORDS) s->words[i++]=0;
 }
+#endif
 
 static int
 dsh_prefix_separator_v233(struct dsh_s6 *s)
