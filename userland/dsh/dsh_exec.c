@@ -733,10 +733,10 @@ dsh_builtin_id(const struct dsh_s6 *name)
         if(len<1 || len>8) return DSH_BI_NONE;
         first=name->words[0];
         second=(kword_t)len;
-        if(len<6) {
+        if(len<=6) {
                 shift=(6-len)*6;
                 first=(first>>shift)<<shift;
-        } else if(len>6) {
+        } else {
                 shift=(12-len)*6;
                 second|=(name->words[1]>>shift)<<shift;
         }

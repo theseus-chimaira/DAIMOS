@@ -46,8 +46,8 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
                         st->tty_attached = 1U;
         }
         if (envp != 0) {
-                for (i = 0U; envp[i] != 0 && i < DSH_MAX_VARS; ++i)
-                        if (dsh_split_env(envp[i], &name, &value) == 0)
+                for (i = 0U; *envp != 0 && i < DSH_MAX_VARS; ++i,++envp)
+                        if (dsh_split_env(*envp, &name, &value) == 0)
                                 (void)dsh_var_set(st, &name, &value, 1);
         }
 }
@@ -93,6 +93,7 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
     int argc, kword_t **argv)
 {
         struct dsh_s6 path;
+        int capture;
         plan->mode = DSH_START_LOOP;
         plan->interactive = 0;
         plan->login = 0;
@@ -111,10 +112,9 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
                         if (argc != 2)
                                 return DSH_ERROR;
                         plan->login = 1;
-                } else if (dsh_s6_equal_record(&path,dsh_const_v255_0) ||
-                    dsh_s6_equal_record(&path,dsh_const_v255_4)) {
-                        plan->mode = dsh_s6_equal_record(&path,dsh_const_v255_4) ?
-                            DSH_START_CAPTURE : DSH_START_COMMAND;
+                } else if ((capture=dsh_s6_equal_record(&path,dsh_const_v255_4)) ||
+                    dsh_s6_equal_record(&path,dsh_const_v255_0)) {
+                        plan->mode = capture ? DSH_START_CAPTURE : DSH_START_COMMAND;
                         if (argc < 3 || dsh_line_from_counted(line, argv[2]) != 0 ||
                             dsh_validate_counted_args(argv, 3U,
                             (unsigned int)(argc - 3)) != 0)
