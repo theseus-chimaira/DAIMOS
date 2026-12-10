@@ -11,20 +11,19 @@
 static int
 dsh_pipe_put(struct dsh_pipe_writer *w, kword_t value)
 {
-        int n,p=w->used;
-        if(!w->left) {
-                if(p+1>=w->limit) return -1;
-                ++p;
+        int n=w->left,p=w->used;
+        if(!n) ++p;
+        if(p>=w->limit) return -1;
+        if(!n) {
                 ++w->chunks;
-                w->left=DSH_PIPE_CHUNK;
-        } else if(p>=w->limit) return -1;
-        n=(int)DSH_PIPE_CHUNK+1-w->left;
+                n=DSH_PIPE_CHUNK;
+        }
         if(w->block && p<w->capacity) {
-                w->block[p-n]=n*6;
+                w->block[p+n-(DSH_PIPE_CHUNK+1)]=(DSH_PIPE_CHUNK+1-n)*6;
                 w->block[p]=value;
         }
         w->used=p+1;
-        --w->left;
+        w->left=n-1;
         return 0;
 }
 
@@ -69,19 +68,27 @@ dsh_snapshot_sections_v195(int builtin)
         return DSH_SNAP_ALL;
 }
 
+#if DSH_MINIMAL_PROFILE
+static int
+dsh_pipe_snapshot_v271(struct dsh_pipe_writer *w,struct dsh_state *st,
+    unsigned int argc,kword_t **argv,unsigned int sections)
+#else
 static int
 dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
     unsigned int argc,kword_t **argv,unsigned int sections,
     const kword_t *body,unsigned int body_words)
+#endif
 {
         unsigned int i,positions;
 
 #if DSH_MINIMAL_PROFILE
-        (void)body; (void)body_words;
         if (!argc) return -1;
 #endif
         positions=(sections&DSH_SNAP_POS)?st->argc:0U;
-        if(argc>DSH_MAX_ARGS || (!argc && (!body || !body_words)) ||
+        if(argc>DSH_MAX_ARGS ||
+#if !DSH_MINIMAL_PROFILE
+            (!argc && (!body || !body_words)) ||
+#endif
             st->argc>DSH_MAX_ARGS ||
             dsh_pipe_put(w,DSH_PIPE_MAGIC) || dsh_pipe_put(w,st->status) ||
             dsh_pipe_put(w,dsh_pipe_mask&7U) || dsh_pipe_put(w,dsh_opt_offset) ||
@@ -127,13 +134,21 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
         return 0;
 }
 
+#if DSH_MINIMAL_PROFILE
+static int
+dsh_launch_pipeline_worker_v271(struct dsh_state *st,unsigned int argc,
+    kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin)
+#else
 static int
 dsh_launch_pipeline_worker(struct dsh_state *st,unsigned int argc,
     kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin,
     const kword_t *body,unsigned int body_words)
+#endif
 {
         /* Minimal profile does not launch a subtree by -P140. */
+#if !DSH_MINIMAL_PROFILE
         (void)body; (void)body_words;
+#endif
         return dsh_launch_request_v228(st,0,argc,argv,0,1,mode,pgrp,pidp,
             dsh_snapshot_sections_v195(builtin));
 }

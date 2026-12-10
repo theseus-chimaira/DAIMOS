@@ -54,8 +54,15 @@ static unsigned int dsh_pipeline_worker_active;
 /* Top-level background group worker: separate from pipeline TTY rules. */
 static unsigned int dsh_background_group_active;
 #endif
+#if DSH_MINIMAL_PROFILE
+static int dsh_launch_pipeline_worker_v271(struct dsh_state *,unsigned int,
+    kword_t **,unsigned int,unsigned int,int *,int);
+#define dsh_launch_pipeline_worker(st,argc,argv,mode,pgrp,pid,builtin,body,words) \
+        dsh_launch_pipeline_worker_v271(st,argc,argv,mode,pgrp,pid,builtin)
+#else
 static int dsh_launch_pipeline_worker(struct dsh_state *,unsigned int,
     kword_t **,unsigned int,unsigned int,int *,int,const kword_t *,unsigned int);
+#endif
 static struct dsh_script *dsh_script_workspace;
 
 /* Low 16 bits track executor-owned FILEs, not inherited descriptors.
@@ -1176,8 +1183,15 @@ struct dsh_pipe_writer {
          * writable prefix but never past the admission bound. */
         int used,limit,capacity,chunks,left;
 };
+#if DSH_MINIMAL_PROFILE
+static int dsh_pipe_snapshot_v271(struct dsh_pipe_writer *,struct dsh_state *,
+    unsigned int,kword_t **,unsigned int);
+#define dsh_pipe_snapshot(w,st,argc,argv,sections,body,words) \
+        dsh_pipe_snapshot_v271(w,st,argc,argv,sections)
+#else
 static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *,
     unsigned int,kword_t **,unsigned int,const kword_t *,unsigned int);
+#endif
 
 /* Shared counted path/identity for all DSH worker modes.  The snapshot
  * adds its own mode record after the ordinary path and identity. */
