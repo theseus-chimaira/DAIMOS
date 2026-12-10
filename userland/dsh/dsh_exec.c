@@ -180,7 +180,6 @@ static struct dsh_function_store dsh_functions[DSH_MAX_FUNCS];
 /* Function definitions are optional: no persistent IR before first DEF. */
 static unsigned int dsh_function_nodes_used;
 
-static int dsh_s6_from_text(struct dsh_s6 *s, const char *text);
 static int dsh_wild_match(const struct dsh_s6 *value,
     const struct dsh_s6 *pattern, const struct dsh_mask *quote_mask,
     int first, int last);
@@ -1338,10 +1337,10 @@ dsh_launch_request_v228(struct dsh_state *st, const kword_t *path,
         dsh_launch_request_v228(s,(const kword_t *)(p),a,v,i,o,m,g,r,0U)
 
 static int
-dsh_make_path(struct dsh_s6 *out, const struct dsh_s6 *dirs,
+dsh_make_path(struct dsh_s6 *out, const kword_t *dirs,
     unsigned int first, unsigned int last, const struct dsh_s6 *cmd)
 {
-        if (dsh_copy_range_v200(out, dirs->words, first, last) != 0)
+        if (dsh_copy_range_v200(out, dirs, first, last) != 0)
                 return -1;
         if (out->len != 0U && dsh_s6_get(out, out->len - 1U) != '/' &&
             dsh_s6_append(out, '/') != 0)
@@ -1349,17 +1348,13 @@ dsh_make_path(struct dsh_s6 *out, const struct dsh_s6 *dirs,
         return dsh_s6_append_s6(out,cmd);
 }
 
-static int
-dsh_path_value(struct dsh_state *st, struct dsh_s6 *out)
+/* The shell does not evaluate commands while resolving PATH. The
+ * variable owner remains live across synchronous RUN/STAT packing. */
+static const kword_t *
+dsh_path_view_v256(struct dsh_state *st,unsigned int *len)
 {
-        struct dsh_s6 name;
-        const kword_t *words;
-        unsigned int len;
-        if (dsh_s6_from_text(&name,"PATH")) return -1;
-        words=dsh_var_view_v209(st,&name,&len);
-        if (!words) return -1;
-        dsh_s6_clear(out);
-        return dsh_s6_append_words_v209(out,len,words);
+        static const struct dsh_s6 name={4U,{0604164500000UL}};
+        return dsh_var_view_v209(st,&name,len);
 }
 
 /* Ordinary commands have already installed their standard FDs.
@@ -1379,20 +1374,24 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
     kword_t **argv,const struct dsh_s6 *name,unsigned int mode,
     unsigned int pgrp,int *pidp)
 {
-        struct dsh_s6 pval,path;
+        struct dsh_s6 path;
+        const kword_t *pval;
+        unsigned int len;
         unsigned int i,start=0;
         int rc;
 
-        for(i=0U;i<name->len;++i)
-                if(dsh_s6_get(name,i)=='/')
-                        return dsh_launch_candidate_v211(st,name,argc,argv,
-                            mode,pgrp,pidp);
-        if(dsh_path_value(st,&pval)) return DSH_NOT_FOUND;
-        for(i=0U;i<=pval.len;++i) {
-                if(i!=pval.len && dsh_s6_get(&pval,i)!=':') continue;
-                if(dsh_make_path(&path,&pval,start,i,name)) return DSH_ERROR;
+        if(u_s6_find(name->words,name->len,0U,'/'-040)>=0)
+                return dsh_launch_candidate_v211(st,name,argc,argv,
+                    mode,pgrp,pidp);
+        pval=dsh_path_view_v256(st,&len);
+        if(!pval || len>DSH_S6_MAX_CHARS) return DSH_NOT_FOUND;
+        for(;;) {
+                int next=u_s6_find(pval,len,start,':'-040);
+                i=next<0?len:(unsigned int)next;
+                if(dsh_make_path(&path,pval,start,i,name)) return DSH_ERROR;
                 rc=dsh_launch_candidate_v211(st,&path,argc,argv,mode,pgrp,pidp);
                 if(rc!=DSH_NOT_FOUND) return rc;
+                if(i==len) break;
                 start=i+1U;
         }
         return DSH_NOT_FOUND;
@@ -2649,18 +2648,6 @@ dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *count
         if (PF62_TYPE(*n) != DSH_N_SIMPLE || *countp >= DSH_PIPE_MAX_STAGES)
                 return -1;
         stages[(*countp)++] = n;
-        return 0;
-}
-
-static int
-dsh_s6_from_text(struct dsh_s6 *s, const char *text)
-{
-        unsigned int i;
-
-        dsh_s6_clear(s);
-        for (i = 0U; text[i] != 0; ++i)
-                if (dsh_s6_append(s, (unsigned char)text[i]) != 0)
-                        return -1;
         return 0;
 }
 
