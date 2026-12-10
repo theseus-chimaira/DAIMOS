@@ -1163,16 +1163,29 @@ static const kword_t dsh_worker_prefix_v248[]={020UL,0176371636445UL,
     0551745704543UL,0174463500000UL,3UL,0446350000000UL,
     5UL,0156021242000UL};
 
+struct dsh_launch_view_v250 {
+        struct dsh_state *st;
+        const kword_t *path;
+        unsigned int argc;
+        kword_t **counted;
+        int infd;
+        int outfd;
+        unsigned int fdmask;
+        unsigned int pgrp_mode;
+        unsigned int pgrp;
+        unsigned int sections;
+};
+
 static int
-dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st, const kword_t *path,
-    unsigned int argc, kword_t **counted, int infd, int outfd,
-    unsigned int fdmask, unsigned int pgrp_mode, unsigned int pgrp,unsigned int sections)
+dsh_build_view_v250(kword_t *block,unsigned int limit,
+    const struct dsh_launch_view_v250 *req)
 {
+        unsigned int argc=req->argc;
         unsigned int used;
         unsigned int envc;
         unsigned int i;
 
-        if(!path) {
+        if(!req->path) {
                 /* Snapshot packets share admission and completion but not
                  * the ordinary argv/environment record encoding. */
 
@@ -1182,7 +1195,7 @@ dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st,
                 w.limit=DSH_RUN_WORDS-3U;
                 w.capacity=(int)limit;
                 w.chunks=w.left=0;
-                if(dsh_pipe_snapshot(&w,st,argc,counted,sections,0,0U) ||
+                if(dsh_pipe_snapshot(&w,req->st,argc,req->counted,req->sections,0,0U) ||
                     w.chunks+2>(int)SYS_RUN_ARG_MAX) return -1;
                 if(w.used<=(int)limit)
                         for(i=0U;i<sizeof(dsh_worker_prefix_v248)/sizeof(dsh_worker_prefix_v248[0]);++i)
@@ -1192,25 +1205,25 @@ dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st,
                 envc=0U;
                 goto finish;
         }
-        used = pgrp_mode == DSH_REPLACE ? SYS_EXEC_V1_FIXED_WORDS :
+        used = req->pgrp_mode == DSH_REPLACE ? SYS_EXEC_V1_FIXED_WORDS :
             SYS_RUN_V2_FIXED_WORDS;
-        if (path[0]>DSH_S6_MAX_CHARS || dsh_append_record(block, limit, &used, path) != 0)
+        if (req->path[0]>DSH_S6_MAX_CHARS || dsh_append_record(block, limit, &used, req->path) != 0)
                 return -1;
         for (i = 0U; i < argc; ++i)
-                if (dsh_append_record(block, limit, &used, counted[i]) != 0)
+                if (dsh_append_record(block, limit, &used, req->counted[i]) != 0)
                         return -1;
         envc = 0U;
         for (i = 0U; i < DSH_MAX_VARS; ++i) {
-                if ((st->vars[i].meta & DSH_VAR_EXPORTED) == 0UL)
+                if ((req->st->vars[i].meta & DSH_VAR_EXPORTED) == 0UL)
                         continue;
                 if (dsh_append_env_record(block, limit, &used,
-                    &st->vars[i]) != 0)
+                    &req->st->vars[i]) != 0)
                         return -1;
                 ++envc;
         }
-        /* Both launch ABIs use the same counted path/argv/env stream.
+        /* Both launch ABIs use the same req->counted req->path/argv/env stream.
          * EXEC needs neither a process-group request nor fd mappings. */
-        if (pgrp_mode == DSH_REPLACE) {
+        if (req->pgrp_mode == DSH_REPLACE) {
                 if (used <= limit) {
                         block[0] = SYS_RUN_HEADER(SYS_EXEC_VERSION_2, used);
                         block[1] = SYS_EXEC_V2_ARGC(argc, dsh_owned_fds & SYS_EXEC_V2_FD_MASK);
@@ -1219,13 +1232,13 @@ dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st,
                 return (int)used;
         }
 finish:
-        return dsh_run_finish_v202(block,limit,used,argc,envc,infd,outfd,
-            fdmask,pgrp_mode,pgrp);
+        return dsh_run_finish_v202(block,limit,used,argc,envc,req->infd,req->outfd,
+            req->fdmask,req->pgrp_mode,req->pgrp);
 }
 
 /* Existing normal packet interface (also used by differential tests). */
 #define dsh_build_run(b,l,s,p,a,v,i,o,f,m,g) \
-        dsh_build_request_v228(b,l,s,(const kword_t *)(p),a,v,i,o,f,m,g,0U)
+        dsh_build_view_v250(b,l,&(struct dsh_launch_view_v250){s,(const kword_t *)(p),a,v,i,o,f,m,g,0U})
 
 /* Namespace presence is the same stopping rule used after failed RUN.
  * Lookup reports the candidate, not an assertion that its DXR is valid. */
@@ -1253,6 +1266,7 @@ dsh_launch_request_v228(struct dsh_state *st, const kword_t *path,
     unsigned int argc, kword_t **counted, int infd, int outfd,
     unsigned int pgrp_mode, unsigned int pgrp, int *pidp,unsigned int sections)
 {
+        struct dsh_launch_view_v250 req;
         kword_t *block;
         int words, pid;
         unsigned int fdmask = 7U;
@@ -1267,17 +1281,25 @@ dsh_launch_request_v228(struct dsh_state *st, const kword_t *path,
          * length exceeds its capacity, the builder only counts. The
          * partial block is never submitted. A wide request is then
          * packed exactly once into the full-sized allocation. */
+        req.st=st;
+        req.path=path;
+        req.argc=argc;
+        req.counted=counted;
+        req.infd=infd;
+        req.outfd=outfd;
+        req.fdmask=fdmask;
+        req.pgrp_mode=pgrp_mode;
+        req.pgrp=pgrp;
+        req.sections=sections;
         block = dsh_run_block;
-        words = dsh_build_request_v228(block, DSH_RUN_LOCAL_WORDS, st, path,
-            argc, counted, infd, outfd, fdmask, pgrp_mode, pgrp,sections);
+        words = dsh_build_view_v250(block, DSH_RUN_LOCAL_WORDS,&req);
         if (words < 0)
                 return DSH_ERROR;
         if ((unsigned int)words > DSH_RUN_LOCAL_WORDS) {
                 block = dsh_heap_alloc((unsigned int)words);
                 if (block == 0)
                         return DSH_ERROR;
-                if (dsh_build_request_v228(block, (unsigned int)words, st, path,
-                    argc, counted, infd, outfd, fdmask, pgrp_mode, pgrp,sections) != words) {
+                if (dsh_build_view_v250(block, (unsigned int)words,&req) != words) {
                         dsh_heap_free(block);
                         return DSH_ERROR;
                 }
