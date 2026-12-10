@@ -39,13 +39,12 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                                                 pos += 2U;
                                         } else ++pos;
                                         dsh_mask_set(&t->literal_mask,t->text.len);
-                                        dsh_mask_set(&t->quote_mask,t->text.len);
                                 } else {
                                         pos++;
-                                        dsh_mask_set(&t->quote_mask, t->text.len);
                                         if (quote == '\'')
                                                 dsh_mask_set(&t->literal_mask, t->text.len);
                                 }
+                                dsh_mask_set(&t->quote_mask,t->text.len);
                                 rc = dsh_s6_append(&t->text, ch);
                                 if (rc != DSH_OK)
                                         return rc;
@@ -64,14 +63,10 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                         pos++;
                         dsh_mask_set(&t->literal_mask, t->text.len);
                         dsh_mask_set(&t->quote_mask, t->text.len);
-                        rc = dsh_s6_append(&t->text, ch);
-                        if (rc != DSH_OK)
-                                return rc;
-                        continue;
+                } else {
+                        if (ch == ' ' || dsh_operator(ch)) break;
+                        pos++;
                 }
-                if (ch == ' ' || dsh_operator(ch))
-                        break;
-                pos++;
                 rc = dsh_s6_append(&t->text, ch);
                 if (rc != DSH_OK)
                         return rc;
