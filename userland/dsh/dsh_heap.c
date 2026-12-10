@@ -14,63 +14,40 @@ struct dsh_heap_block {
 };
 static struct dsh_heap_block *dsh_heap_free_list;
 
-/* Use otherwise unmapped-to-objects words before the aligned stack.
- * Separate lists keep BRK ownership and the existing dynamic observer
- * independent of the reserve. The first header is always nonzero
- * after initialization, even when the reserve is completely occupied. */
-#define DSH_RESERVE_V276_WORDS 680U
+/* The reserve is below the BRK floor, separated by the stack.
+ * One address-ordered list therefore searches the reserve first.
+ * Only physically adjacent extents are coalesced or grown. */
+#define DSH_RESERVE_V276_WORDS 720U
 static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
-static struct dsh_heap_block *dsh_heap_reserve_head_v276;
-
-static struct dsh_heap_block **
-dsh_heap_list_v276(const struct dsh_heap_block *block)
-{
-        unsigned long at=(unsigned long)block;
-        return at>=(unsigned long)dsh_heap_reserve_v276 &&
-            at<(unsigned long)(dsh_heap_reserve_v276+DSH_RESERVE_V276_WORDS) ?
-            &dsh_heap_reserve_head_v276 : &dsh_heap_free_list;
-}
-
-static inline kword_t *
-dsh_heap_take_v276(struct dsh_heap_block **link,int need)
-{
-        struct dsh_heap_block *block;
-        int remain;
-        while ((block = *link) != 0) {
-                if (block->words >= need) {
-                        remain = block->words - need;
-                        if (remain > 1) {
-                                block->words = remain;
-                                block = (struct dsh_heap_block *)
-                                    ((kword_t *)block + remain);
-                                block->words = need;
-                        } else *link = block->next;
-                        return (kword_t *)block + 1U;
-                }
-                link = &block->next;
-        }
-        return 0;
-}
 
 kword_t *
 dsh_heap_alloc(unsigned int words)
 {
+        struct dsh_heap_block **link;
         struct dsh_heap_block *block;
-        kword_t *p;
-        int need;
+        int need,remain;
         kword_t at;
-        if (words == 0U || words > 0777777U - 2U) return 0;
+        if(words==0U || words>0777777U-2U) return 0;
         need=words+1U;
-        if (!dsh_heap_reserve_v276[0]) {
+        if(!dsh_heap_reserve_v276[0]) {
                 block=(struct dsh_heap_block *)dsh_heap_reserve_v276;
                 block->words=DSH_RESERVE_V276_WORDS;
                 block->next=0;
-                dsh_heap_reserve_head_v276=block;
+                dsh_heap_free_list=block;
         }
-        p=dsh_heap_take_v276(&dsh_heap_reserve_head_v276,need);
-        if(p) return p;
-        p=dsh_heap_take_v276(&dsh_heap_free_list,need);
-        if(p) return p;
+        link=&dsh_heap_free_list;
+        while((block=*link)!=0) {
+                if(block->words>=need) {
+                        remain=block->words-need;
+                        if(remain>1) {
+                                block->words=remain;
+                                block=(struct dsh_heap_block *)((kword_t *)block+remain);
+                                block->words=need;
+                        } else *link=block->next;
+                        return (kword_t *)block+1U;
+                }
+                link=&block->next;
+        }
         at = dsys_brk(0UL);
         if (at == (kword_t)-1L || need > 0777777 - (int)at)
                 return 0;
@@ -99,7 +76,7 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
         need = words + 1U;
         if (need <= block->words)
                 return 1;
-        link = dsh_heap_list_v276(block);
+        link = &dsh_heap_free_list;
         end = (int)(unsigned long)((kword_t *)block + block->words);
         while ((cur = *link) != 0 && (int)(unsigned long)cur < end)
                 link = &cur->next;
@@ -171,7 +148,7 @@ dsh_heap_free(kword_t *payload)
                 return;
         block = (struct dsh_heap_block *)(payload - 1U);
         prev = 0;
-        prev_link = link = dsh_heap_list_v276(block);
+        prev_link = link = &dsh_heap_free_list;
         while ((cur = *link) != 0 && (int)(unsigned long)cur < (int)(unsigned long)block) {
                 prev = cur;
                 prev_link = link;
