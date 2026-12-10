@@ -1836,12 +1836,19 @@ next_component:
         if(fd<0) return 0;
         saved=prefix->len;
         while(dsys_dirread(fd,&scratch->io.ent)>0) {
-                if(u_s6_from_dirent(scratch->record,U_PATH_WORDS,&scratch->io.ent) ||
-                    dsh_s6_from_counted(&scratch->name,scratch->record)) continue;
-                if(!dsh_wild_match(&scratch->name,pattern,quote_mask,first,pos))
+                const struct dsh_s6 *entry;
+                if(u_s6_from_dirent(scratch->record,U_PATH_WORDS,&scratch->io.ent)) continue;
+#ifdef DSH_NATIVE_RUN_V202
+                if(scratch->record[0]>DSH_S6_MAX_CHARS) continue;
+                entry=(const struct dsh_s6 *)scratch->record;
+#else
+                if(dsh_s6_from_counted(&scratch->name,scratch->record)) continue;
+                entry=&scratch->name;
+#endif
+                if(!dsh_wild_match(entry,pattern,quote_mask,first,pos))
                         continue;
                 if(dsh_prefix_separator_v233(prefix) ||
-                    dsh_s6_append_words_v209(prefix,scratch->name.len,scratch->name.words))
+                    dsh_s6_append_words_v209(prefix,entry->len,entry->words))
                         rc=-1;
                 else rc=dsh_glob_walk(pattern,quote_mask,pos,prefix,1,out,countp,scratch);
                 dsh_prefix_rewind_v233(prefix,saved);
@@ -2087,7 +2094,7 @@ dsh_capture_subst(struct dsh_state *st, const kword_t *command,
         kword_t rec[DSH_REC_WORDS];
         kword_t pair;
         kword_t status;
-        unsigned int trim;
+        int separator;
         int readfd;
         int writefd;
         int pid;
@@ -2115,20 +2122,17 @@ dsh_capture_subst(struct dsh_state *st, const kword_t *command,
         }
         dsh_s6_clear(result);
         overflow = 0;
-        trim = 0U;
+        separator = 0;
         (void)u_text_open_fd(&reader, readfd);
         while ((n = u_text_gets6(&reader, rec,
             DSH_REC_WORDS)) >= 0) {
                 if (overflow)
                         continue;
-                while (trim != 0U && !overflow) {
-                        if (dsh_s6_append(result, ' ') != 0)
-                                overflow = 1;
-                        --trim;
-                }
-                if (!overflow && dsh_s6_append_record(result, rec) != 0)
-                        overflow = 1;
-                ++trim;
+                /* Every successful iteration leaves exactly one pending
+                 * separator; after overflow only drain the reader. */
+                if ((separator && dsh_s6_append(result,' ')) ||
+                    dsh_s6_append_record(result,rec)) overflow=1;
+                separator=1;
         }
         if (n != U_TEXT_EOF)
                 overflow = 1;
