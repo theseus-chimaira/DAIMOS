@@ -94,7 +94,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                 return rc;
         }
         if (plan.mode == DSH_START_FILE) {
-                rc = dsh_execute_file(&dsh_main_state, &plan.path);
+                rc = dsh_execute_file(&dsh_main_state, &dsh_main_state.identity);
                 return dsh_trap_finish(&dsh_main_state, rc);
         }
         /* The system profile may change HOME. Resolve the user profile

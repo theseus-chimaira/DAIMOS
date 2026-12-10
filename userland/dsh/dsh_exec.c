@@ -1,4 +1,13 @@
 #include "dsh.h"
+
+/* Plain counted SIXBIT literals; equality ignores unused tail bits. */
+static const kword_t dsh_const_v255_0[]={01UL,0150000000000UL};
+static const kword_t dsh_const_v255_1[]={02UL,0151500000000UL};
+static const kword_t dsh_const_v255_2[]={02UL,0156600000000UL};
+static const kword_t dsh_const_v255_3[]={05UL,0415451416300UL};
+static const kword_t dsh_const_v255_4[]={04UL,0457051640000UL};
+static const kword_t dsh_const_v255_5[]={06UL,0576064416247UL};
+static const kword_t dsh_const_v255_6[]={06UL,0576064515644UL};
 #include "dsh_lex.h"
 #include "dsh_postfix_v197.h"
 #if !DSH_MINIMAL_PROFILE
@@ -339,7 +348,7 @@ dsh_local_set(struct dsh_state *st, unsigned int argc, kword_t **argv)
         if (dsh_var_shadow_v208(var,name,value)) return DSH_ERROR;
         ++frame->used;
         save->opt_offset=(unsigned int)-1;
-        if (dsh_s6_eq_text(name,"OPTIND")) {
+        if (dsh_s6_equal_record(name,dsh_const_v255_6)) {
                 save->opt_offset=dsh_opt_offset;
                 dsh_opt_offset=0U;
         }
@@ -400,9 +409,9 @@ dsh_trap_set(struct dsh_state *st,unsigned int argc,kword_t **argv)
         const struct dsh_function_store *fn;
         (void)st;
         if(argc!=3U || dsh_s6_from_counted(&name,argv[1]) ||
-            !dsh_s6_eq_text(&name,"EXIT") ||
+            !dsh_s6_equal_record(&name,dsh_const_v255_4) ||
             dsh_s6_from_counted(&name,argv[2])) return DSH_ERROR;
-        if(dsh_s6_eq_text(&name,"-")) dsh_exit_trap_v219=0U;
+        if(dsh_s6_equal_record(&name,dsh_const_v255_0)) dsh_exit_trap_v219=0U;
         else {
                 fn=dsh_find_function(&name);
                 if(!fn || !fn->name) return DSH_ERROR;
@@ -436,7 +445,7 @@ dsh_trap_finish(struct dsh_state *st,int status)
 static int
 dsh_var_publish_v251(const struct dsh_s6 *name,int rc)
 {
-        if(rc==0 && dsh_s6_eq_text(name,"OPTIND")) dsh_opt_offset=0U;
+        if(rc==0 && dsh_s6_equal_record(name,dsh_const_v255_6)) dsh_opt_offset=0U;
         return rc;
 }
 int
@@ -507,7 +516,7 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
 
         if(argc<3U || !dsh_name_valid_v208(argv[2])) return 2;
         name=(const struct dsh_s6 *)argv[2];
-        if (dsh_s6_eq_text(name, "OPTIND") || dsh_s6_eq_text(name, "OPTARG"))
+        if (dsh_s6_equal_record(name,dsh_const_v255_6) || dsh_s6_equal_record(name,dsh_const_v255_5))
                 return 2;
         /* Both special names fit in one packed word. */
         special[0]=6U;
@@ -1467,7 +1476,7 @@ dsh_exec_replace(struct dsh_state *st, unsigned int argc, kword_t **argv,
                 return DSH_ERROR;
         ++argv;
         --argc;
-        if (dsh_s6_eq_text(name, "--")) {
+        if (dsh_s6_equal_record(name,dsh_const_v255_1)) {
                 if (--argc == 0U || dsh_s6_from_counted(name, *++argv) != 0)
                         return DSH_ERROR;
         } else if (name->len != 0U && dsh_s6_get(name, 0U) == '-')
@@ -1665,7 +1674,7 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
         if (v->argc == 0U)
                 return 0;
         (void)dsh_s6_from_counted(&word, v->index[0]);
-        if (dsh_s6_eq_text(&word, "ALIAS"))
+        if (dsh_s6_equal_record(&word,dsh_const_v255_3))
                 return 0;
         i = dsh_alias_find(st, &word);
         if (i == DSH_MAX_ALIASES)
@@ -2176,7 +2185,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
         int saved[3];
         unsigned int oldpipes=dsh_pipe_mask;
         int own_sink=0;
-        int eq;
+        int eq=0;
         int builtin;
         int command = 0;
         unsigned int original_argc=argc;
@@ -2199,11 +2208,11 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 command = 1;
                 if (--argc == 0U || dsh_s6_from_counted(&name, *++argv) != 0)
                         return DSH_ERROR;
-                if (dsh_s6_eq_text(&name, "-V")) {
+                if (dsh_s6_equal_record(&name,dsh_const_v255_2)) {
                         builtin = DSH_BI_WHENCE;
                         break;
                 }
-                if (dsh_s6_eq_text(&name, "--")) {
+                if (dsh_s6_equal_record(&name,dsh_const_v255_1)) {
                         if (--argc == 0U || dsh_s6_from_counted(&name, *++argv) != 0)
                                 return DSH_ERROR;
                 } else if (name.len != 0U && dsh_s6_get(&name, 0U) == '-')
@@ -2226,7 +2235,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 return dsh_fd_status(st,1);
         }
         if (pidp) {
-                if (builtin != DSH_BI_NONE || fn || (!command && argc==1U && dsh_find_equal_v232(name.words,name.len)>0))
+                if (builtin != DSH_BI_NONE || fn || eq>0)
                         rc = dsh_launch_pipeline_worker(st,original_argc,original_argv,pgrp_mode,pgrp,pidp,builtin,0,0U);
                 else
                         rc = dsh_launch_external(st, argc, argv, &name,

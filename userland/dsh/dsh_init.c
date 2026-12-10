@@ -1,6 +1,13 @@
 /* Startup-only DSH link unit. No call into the parser or executor. */
 #include "dsh_init.h"
 
+/* Plain counted SIXBIT literals; equality ignores unused tail bits. */
+static const kword_t dsh_const_v255_0[]={02UL,0154300000000UL};
+static const kword_t dsh_const_v255_1[]={07UL,0155162156626UL,0220000000000UL};
+static const kword_t dsh_const_v255_2[]={02UL,0155400000000UL};
+static const kword_t dsh_const_v255_3[]={05UL,0156021242000UL};
+static const kword_t dsh_const_v255_4[]={02UL,0156300000000UL};
+
 static int
 dsh_split_env(const kword_t *record,struct dsh_s6 *name,
     struct dsh_s6 *value)
@@ -89,27 +96,28 @@ int
 dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
     int argc, kword_t **argv)
 {
+        struct dsh_s6 path;
         plan->mode = DSH_START_LOOP;
         plan->interactive = 0;
         plan->login = 0;
         if (argc > 1) {
-                if (argv == 0 || dsh_s6_from_counted(&plan->path, argv[1]) != 0)
+                if (argv == 0 || dsh_s6_from_counted(&path, argv[1]) != 0)
                         return DSH_ERROR;
-                if (dsh_s6_eq_text(&plan->path, "-P140")) {
+                if (dsh_s6_equal_record(&path,dsh_const_v255_3)) {
                         if (argc<3 || argc>(int)SYS_RUN_ARG_MAX) return DSH_ERROR;
                         plan->mode=DSH_START_PIPE140;
                         return DSH_OK;
-                } else if (dsh_s6_eq_text(&plan->path, "-IR-V62")) {
+                } else if (dsh_s6_equal_record(&path,dsh_const_v255_1)) {
                         if (argc != 2) return DSH_ERROR;
                         plan->mode=DSH_START_IR62;
                         return DSH_OK;
-                } else if (dsh_s6_eq_text(&plan->path, "-L")) {
+                } else if (dsh_s6_equal_record(&path,dsh_const_v255_2)) {
                         if (argc != 2)
                                 return DSH_ERROR;
                         plan->login = 1;
-                } else if (dsh_s6_eq_text(&plan->path, "-C") ||
-                    dsh_s6_eq_text(&plan->path, "-S")) {
-                        plan->mode = dsh_s6_eq_text(&plan->path, "-S") ?
+                } else if (dsh_s6_equal_record(&path,dsh_const_v255_0) ||
+                    dsh_s6_equal_record(&path,dsh_const_v255_4)) {
+                        plan->mode = dsh_s6_equal_record(&path,dsh_const_v255_4) ?
                             DSH_START_CAPTURE : DSH_START_COMMAND;
                         if (argc < 3 || dsh_line_from_counted(line, argv[2]) != 0 ||
                             dsh_validate_counted_args(argv, 3U,
@@ -143,7 +151,7 @@ dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
         }
         first = 3U;
         if (plan->mode == DSH_START_FILE) {
-                (void)dsh_s6_copy(&st->identity, &plan->path);
+                (void)dsh_s6_from_counted(&st->identity, argv[1]);
                 first = 2U;
         }
         st->argc = (unsigned int)argc - first;

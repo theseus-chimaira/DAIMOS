@@ -17,7 +17,6 @@ struct dsh_start_plan {
         int mode;
         int interactive;
         int login;
-        struct dsh_s6 path;
 };
 
 /* Classify before any heap allocation, then apply exactly once. */
