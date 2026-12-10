@@ -1157,8 +1157,14 @@ struct dsh_pipe_writer {
 static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *,
     unsigned int,kword_t **,unsigned int,const kword_t *,unsigned int);
 
+/* Shared counted path/identity for all DSH worker modes.  The snapshot
+ * adds its own mode record after the ordinary path and identity. */
+static const kword_t dsh_worker_prefix_v248[]={020UL,0176371636445UL,
+    0551745704543UL,0174463500000UL,3UL,0446350000000UL,
+    5UL,0156021242000UL};
+
 static int
-dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st, const struct dsh_s6 *path,
+dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st, const kword_t *path,
     unsigned int argc, kword_t **counted, int infd, int outfd,
     unsigned int fdmask, unsigned int pgrp_mode, unsigned int pgrp,unsigned int sections)
 {
@@ -1169,20 +1175,18 @@ dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st,
         if(!path) {
                 /* Snapshot packets share admission and completion but not
                  * the ordinary argv/environment record encoding. */
-                static const kword_t prefix[]={020UL,0176371636445UL,
-                    0551745704543UL,0174463500000UL,3UL,0446350000000UL,
-                    5UL,0156021242000UL};
+
                 struct dsh_pipe_writer w;
                 w.block=block;
-                w.used=SYS_RUN_V2_FIXED_WORDS+sizeof(prefix)/sizeof(prefix[0]);
+                w.used=SYS_RUN_V2_FIXED_WORDS+sizeof(dsh_worker_prefix_v248)/sizeof(dsh_worker_prefix_v248[0]);
                 w.limit=DSH_RUN_WORDS-3U;
                 w.capacity=(int)limit;
                 w.chunks=w.left=0;
                 if(dsh_pipe_snapshot(&w,st,argc,counted,sections,0,0U) ||
                     w.chunks+2>(int)SYS_RUN_ARG_MAX) return -1;
                 if(w.used<=(int)limit)
-                        for(i=0U;i<sizeof(prefix)/sizeof(prefix[0]);++i)
-                                block[SYS_RUN_V2_FIXED_WORDS+i]=prefix[i];
+                        for(i=0U;i<sizeof(dsh_worker_prefix_v248)/sizeof(dsh_worker_prefix_v248[0]);++i)
+                                block[SYS_RUN_V2_FIXED_WORDS+i]=dsh_worker_prefix_v248[i];
                 used=(unsigned int)w.used;
                 argc=(unsigned int)w.chunks+2U;
                 envc=0U;
@@ -1190,7 +1194,7 @@ dsh_build_request_v228(kword_t *block, unsigned int limit, struct dsh_state *st,
         }
         used = pgrp_mode == DSH_REPLACE ? SYS_EXEC_V1_FIXED_WORDS :
             SYS_RUN_V2_FIXED_WORDS;
-        if (dsh_append_path(block, limit, &used, path) != 0)
+        if (path[0]>DSH_S6_MAX_CHARS || dsh_append_record(block, limit, &used, path) != 0)
                 return -1;
         for (i = 0U; i < argc; ++i)
                 if (dsh_append_record(block, limit, &used, counted[i]) != 0)
@@ -1221,29 +1225,31 @@ finish:
 
 /* Existing normal packet interface (also used by differential tests). */
 #define dsh_build_run(b,l,s,p,a,v,i,o,f,m,g) \
-        dsh_build_request_v228(b,l,s,p,a,v,i,o,f,m,g,0U)
+        dsh_build_request_v228(b,l,s,(const kword_t *)(p),a,v,i,o,f,m,g,0U)
 
 /* Namespace presence is the same stopping rule used after failed RUN.
  * Lookup reports the candidate, not an assertion that its DXR is valid. */
 static int
-dsh_path_exists(const struct dsh_s6 *path)
+dsh_path_exists(const kword_t *path)
 {
         struct vfs_stat statbuf;
 
-        return dsh_s6_pack(path, dsh_path_record, U_PATH_WORDS) == 0 &&
-            dsys_stat(dsh_path_record, &statbuf) == 0;
+        /* STAT reads a plain counted pathname, not a fixed S6 object.
+         * All callers own it through the synchronous syscall. */
+        return path[0]<=DSH_S6_MAX_CHARS &&
+            dsys_stat((kword_t *)path,&statbuf)==0;
 }
 
 static int
 dsh_query_path(const struct dsh_s6 *path)
 {
-        if (!dsh_path_exists(path))
+        if (!dsh_path_exists((const kword_t *)path))
                 return DSH_NOT_FOUND;
         return dsh_s6_put(1, path) != 0 || u_crlf(1) != 0;
 }
 
 static int
-dsh_launch_request_v228(struct dsh_state *st, const struct dsh_s6 *path,
+dsh_launch_request_v228(struct dsh_state *st, const kword_t *path,
     unsigned int argc, kword_t **counted, int infd, int outfd,
     unsigned int pgrp_mode, unsigned int pgrp, int *pidp,unsigned int sections)
 {
@@ -1299,7 +1305,7 @@ dsh_launch_request_v228(struct dsh_state *st, const struct dsh_s6 *path,
 }
 
 #define dsh_launch_path(s,p,a,v,i,o,m,g,r) \
-        dsh_launch_request_v228(s,p,a,v,i,o,m,g,r,0U)
+        dsh_launch_request_v228(s,(const kword_t *)(p),a,v,i,o,m,g,r,0U)
 
 static int
 dsh_make_path(struct dsh_s6 *out, const struct dsh_s6 *dirs,
@@ -1999,19 +2005,18 @@ dsh_launch_worker(struct dsh_state *st, kword_t *command,
     int infd, int outfd, int *pidp)
 {
         /* /SYSTEM/EXEC/DSH, DSH, -S in native SIXBIT. */
-        static const struct dsh_s6 path = { 020UL, { 0176371636445UL, 0551745704543UL, 0174463500000UL } };
-        static kword_t identity[] = { 03UL, 0446350000000UL };
+
         static kword_t capture[] = { 02UL, 0156300000000UL };
         static kword_t wire[] = { 7UL, 0155162156626UL, 0220000000000UL };
         kword_t *argv[3];
 
-        argv[0] = identity;
+        argv[0] = (kword_t *)dsh_worker_prefix_v248+4U;
         argv[1] = wire;
         if (command != 0) {
                 argv[1] = capture;
                 argv[2] = command;
         }
-        return dsh_launch_path(st, &path, command != 0 ? 3U : 2U,
+        return dsh_launch_path(st, dsh_worker_prefix_v248, command != 0 ? 3U : 2U,
             argv, infd, outfd, SYS_RUN_PGRP_NEW |
                 (command ? 0U : SYS_RUN_SCOPED), 0U, pidp);
 }
