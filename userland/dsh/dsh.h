@@ -159,12 +159,9 @@ struct dsh_state {
 
 struct dsh_script {
         kword_t *tokens; /* Consecutive packed records, owned by the script. */
-        unsigned int words;
-        unsigned int ntokens;
-        unsigned int depth;
 };
 
-#define DSH_SCRIPT_INIT { 0, 0U, 0U, 0U }
+#define DSH_SCRIPT_INIT { 0 }
 
 void dsh_s6_clear(struct dsh_s6 *s);
 /* Script feed owns packed tokens before evaluation. Completion uses

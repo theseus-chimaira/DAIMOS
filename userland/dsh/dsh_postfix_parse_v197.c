@@ -16,7 +16,7 @@
 struct dsh_parser {
         kword_t cursor[PF63_RECORD_WORDS];
         struct dsh_pull_v217 *input;
-        unsigned int pos;
+        unsigned int pos,ntokens,depth;
         kword_t saved_header;
         int bad_depth;
         /* Positive: live lookahead; zero: EOF; negative: reader/lexer error. */
@@ -118,7 +118,6 @@ dsh_link_node(struct dsh_parser *p,int type,unsigned int left,
 static void
 pf_next(struct dsh_parser *p)
 {
-        struct dsh_script *script=p->input->script;
         int n;
         unsigned int separator,kw;
         if(p->saved_header) {
@@ -128,27 +127,27 @@ pf_next(struct dsh_parser *p)
         }
         for(;;) {
                 /* A successful token always advances the line cursor. */
-                separator=!p->pos && script->ntokens!=0U;
+                separator=!p->pos && p->ntokens!=0U;
                 n=dsh_lex_next_v216(p->input->line,&p->pos,p->cursor);
                 if(n>0) break;
                 if(n<0) goto end;
                 if(p->bad_depth) {n=DSH_E_SYNTAX;goto end;}
-                if(p->input->mode==2 || !script->depth) goto end;
+                if(p->input->mode==2 || !p->depth) goto end;
                 n=dsh_pull_line_v217(p->input);
                 if(n<0) goto end;
                 p->pos=0;
         }
-        script->ntokens+=1U+separator;
-        if(script->ntokens>DSH_SCRIPT_MAX_TOKENS) {
+        p->ntokens+=1U+separator;
+        if(p->ntokens>DSH_SCRIPT_MAX_TOKENS) {
                 n=DSH_E_OVERFLOW;
                 goto end;
         }
         if(p->input->mode!=2) {
                 kw=dsh_record_kw(p->cursor);
-                if(kw>=DSH_K_IF && kw<=DSH_K_BEGIN) ++script->depth;
+                if(kw>=DSH_K_IF && kw<=DSH_K_BEGIN) ++p->depth;
                 else if(kw>=DSH_K_FI && kw<=DSH_K_END) {
-                        if(!script->depth) p->bad_depth=1;
-                        else --script->depth;
+                        if(!p->depth) p->bad_depth=1;
+                        else --p->depth;
                 }
         }
         if(separator) {
@@ -635,7 +634,7 @@ dsh_parse_reader_v217(struct dsh_pull_v217 *input,unsigned int max_nodes,
         struct dsh_parser p;
         int rc;
         p.input=input;
-        p.pos=0;
+        p.pos=p.ntokens=p.depth=0;
         p.saved_header=0;
         p.bad_depth=0;
         p.status=1;

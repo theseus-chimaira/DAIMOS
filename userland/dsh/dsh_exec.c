@@ -3024,7 +3024,6 @@ dsh_script_init(struct dsh_script *script)
         if(script) {
                 dsh_heap_free(script->tokens);
                 script->tokens=0;
-                script->words=script->ntokens=script->depth=0;
         }
 }
 
@@ -3055,7 +3054,6 @@ dsh_script_pull_v217(struct dsh_state *st,struct dsh_script *script,
         int rc;
         *status=mode==2?0:(int)st->status;
         *read_rc=0;
-        script->ntokens=script->depth=script->words=0;
         in.st=st;in.script=script;in.line=line;in.reader=reader;
         in.mode=mode;in.read_rc=0;
         rc=dsh_parse_reader_v217(&in,base>=DSH_PARSE_MAX_NODES?
