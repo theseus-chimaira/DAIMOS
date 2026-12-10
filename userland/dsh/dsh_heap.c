@@ -17,7 +17,7 @@ static struct dsh_heap_block *dsh_heap_free_list;
 /* The reserve is below the BRK floor, separated by the stack.
  * One address-ordered list therefore searches the reserve first.
  * Only physically adjacent extents are coalesced or grown. */
-#define DSH_RESERVE_V276_WORDS 720U
+#define DSH_RESERVE_V276_WORDS 730U
 static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
 
 kword_t *
@@ -154,19 +154,17 @@ dsh_heap_free(kword_t *payload)
                 prev_link = link;
                 link = &cur->next;
         }
-        block->next = cur;
-        if (cur != 0 && (kword_t *)block + block->words == (kword_t *)cur) {
-                block->words += cur->words;
-                block->next = cur->next;
-        }
         if (prev != 0 && (kword_t *)prev + prev->words == (kword_t *)block) {
                 prev->words += block->words;
-                prev->next = block->next;
                 block = prev;
                 link = prev_link;
-        } else {
-                *link = block;
         }
+        if (cur != 0 && (kword_t *)block + block->words == (kword_t *)cur) {
+                block->words += cur->words;
+                cur=cur->next;
+        }
+        block->next=cur;
+        *link=block;
         /* Unlink only after successful shrink. The link itself is below
          * the released range, and no released metadata is read again. */
         if (block->next == 0 &&
