@@ -19,7 +19,6 @@ dsh_heap_alloc(unsigned int words)
 {
         struct dsh_heap_block **link;
         struct dsh_heap_block *block;
-        struct dsh_heap_block *tail;
         int need;
         int remain;
         kword_t at;
@@ -33,11 +32,10 @@ dsh_heap_alloc(unsigned int words)
                 if (block->words >= need) {
                         remain = block->words - need;
                         if (remain > 1U) {
-                                tail = (struct dsh_heap_block *)
-                                    ((kword_t *)block + need);
-                                tail->words = remain;
-                                tail->next = block->next;
-                                *link = tail;
+                                /* Preserve the free prefix and its link. */
+                                block->words = remain;
+                                block = (struct dsh_heap_block *)
+                                    ((kword_t *)block + remain);
                                 block->words = need;
                         } else {
                                 *link = block->next;
