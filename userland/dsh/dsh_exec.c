@@ -1002,9 +1002,16 @@ dsh_execute_counted_file(struct dsh_state *st, kword_t *path)
 int
 dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
 {
+#ifdef DSH_NATIVE_RUN_V202
+        /* The native fixed SIXBIT layout is a plain counted prefix.
+         * OPEN synchronously consumes it before any nested evaluation. */
+        if(!path || path->len>6U*DSH_S6_MAX_WORDS) return 1;
+        return dsh_execute_counted_file(st,(kword_t *)path);
+#else
         if (dsh_s6_pack(path, dsh_path_record, U_PATH_WORDS) != 0)
                 return 1;
         return dsh_execute_counted_file(st, dsh_path_record);
+#endif
 }
 
 void
@@ -1904,12 +1911,10 @@ dsh_builtin_fd_set(int source, int target, int *save)
 static void
 dsh_record_path(const kword_t *record)
 {
-        unsigned int i, n;
-
-        dsh_path_record[0] = DSH_RECORD_LEN(record);
-        n = (DSH_RECORD_LEN(record) + 5U) / 6U;
-        for (i = 1U; i <= n; ++i)
-                dsh_path_record[i] = record[i];
+        /* RUN scratch has room for a complete admitted token, including
+         * all four mask lanes. OPEN consumes only the counted prefix. */
+        (void)dsh_record_copy(record,dsh_path_record);
+        dsh_path_record[0]=DSH_RECORD_LEN(record);
 }
 
 /* Pipeline provenance remains part of the V140 worker wire contract.
