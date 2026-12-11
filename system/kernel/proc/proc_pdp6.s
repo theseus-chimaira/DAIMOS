@@ -1376,13 +1376,18 @@ proc_slot_ptr:
         popj    17,
 
 /**
- * @brief Maintain the intrusive runnable queue stored in sched RH.
+ * @brief Publish intrusive runqueue changes atomically against nested PI.
  *
- * Add and removal inspect at most the runnable queue length.  The membership
- * check makes a repeated enqueue idempotent, preventing a self-link or cycle.
- * AC1 is the slot. AC1..AC4 are preserved for event/wait callers.
+ * The queue version changes with every successful insertion/removal.
+ * An interrupted traversal must restart before using a stale link.
+ * Only the constant-length validation/publication window disables PI;
+ * no traversal or call is allowed in that window. All device levels,
+ * including PI3, are available during traversal. Restore the caller's
+ * global gate without rewriting the individual PI enables.
+ * AC1..AC4 preserved; AC0/5/6/7 scratch.
  */
 proc_runq_add:
+        move    7,proc_runq_version_v345
         move    5,1
         imuli   5,3
         add     5,proc_table
@@ -1390,51 +1395,180 @@ proc_runq_add:
         andi    0,PROC_STATE_LH_MASK
         caie    0,PROC_STATE_RUN
         popj    17,
-        ; A duplicate enqueue would link the slot to itself when already
-        ; head, or form a cycle farther down the list.  Search membership
-        ; before mutating the intrusive queue; this costs no extra memory.
-        move    6,proc_runq_head
+        hrrz    6,proc_runq_head
 proc_runq_add_check:
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_add
         jumpe   6,proc_runq_add_new
         camn    6,1
-        popj    17,
-        move    7,6
-        imuli   7,3
-        add     7,proc_table
-        hrrz    6,2(7)
+        jrst    proc_runq_add_present_v345
+        ; A stale sched RH may have become a wait address. Never
+        ; follow it as a slot after an interrupt changes the queue.
+        caml    6,proc_slots
+        jrst    proc_runq_add
+        imuli   6,3
+        add     6,proc_table
+        hrrz    6,2(6)
         jrst    proc_runq_add_check
+proc_runq_add_present_v345:
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_add
+        popj    17,
 proc_runq_add_new:
+        coni    0004,0
+        cono    0004,000400
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_add_retry_v345
+        hlrz    6,2(5)
+        andi    6,PROC_STATE_LH_MASK
+        caie    6,PROC_STATE_RUN
+        jrst    proc_runq_unlock_v345
+        move    7,0                    ; save the PI gate snapshot
         move    0,proc_runq_head
         hrrm    0,2(5)
         movem   1,proc_runq_head
-        popj    17,
+        aos     proc_runq_version_v345
+        move    0,7
+        jrst    proc_runq_unlock_v345
+proc_runq_add_retry_v345:
+        trne    0,000200
+        cono    0004,000200
+        jrst    proc_runq_add
 
 proc_runq_remove:
-        move    5,proc_runq_head       ; AC5 = current slot
-        setz    6,                     ; AC6 = predecessor slot
+        push    17,4                   ; ordinary unlink preserves AC1..AC4
+        setz    4,
+        pushj   17,proc_runq_sleep_v348
+        pop     17,4
+        popj    17,
+
+; AC1 slot, AC4 SLEEP/class,,event (or zero for ordinary unlink).
+; CHILD has zero RH. Timer request uses private LH bit 400000, RH ticks,
+; and LH bit 040000 for a user timer. Neither private bit is published.
+; AC5=1 for committed sleep, zero for no change. AC1..AC4 preserved
+; except timer mode, which also uses AC2/AC3 and replaces AC4's request.
+; All traversals stay interruptible; no event or pending-bit test outside
+; this transaction can authorize publishing SLEEP.
+proc_runq_sleep_v348:
+        move    7,proc_runq_version_v345
+        movei   6,proc_runq_head       ; address of link to inspect
 proc_runq_remove_scan:
-        jumpe   5,proc_runq_remove_done
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_sleep_v348
+        hrrz    5,(6)
+        jumpe   5,proc_runq_remove_absent_v345
+        caml    5,proc_slots
+        jrst    proc_runq_sleep_v348
         camn    5,1
         jrst    proc_runq_remove_found
-        move    6,5
         imuli   5,3
         add     5,proc_table
-        hrrz    5,2(5)                 ; follow current sched RH
+        movei   6,2(5)
         jrst    proc_runq_remove_scan
-proc_runq_remove_found:
-        move    7,1
-        imuli   7,3
-        add     7,proc_table
-        hrrz    0,2(7)                 ; successor of target
-        jumpe   6,proc_runq_remove_head
-        imuli   6,3
-        add     6,proc_table
-        hrrm    0,2(6)
+proc_runq_remove_absent_v345:
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_sleep_v348
+        setz    5,
         popj    17,
-proc_runq_remove_head:
-        movem   0,proc_runq_head
+proc_runq_remove_found:
+        imuli   5,3
+        add     5,proc_table
+        coni    0004,0
+        cono    0004,000400
+        came    7,proc_runq_version_v345
+        jrst    proc_runq_remove_retry_v345
+        jumpn   4,proc_runq_sleep_check_v348
+        hrrz    7,2(5)
+        hrrm    7,(6)                  ; head or predecessor, same operation
+proc_runq_commit_v347:
+        aos     proc_runq_version_v345
+proc_runq_unlock_v345:
+        trne    0,000200
+        cono    0004,000200
 proc_runq_remove_done:
         popj    17,
+proc_runq_remove_retry_v345:
+        trne    0,000200
+        cono    0004,000200
+        jrst    proc_runq_sleep_v348
+
+; A current EVENT/INTR waiter must still own its RUN record. Read
+; readiness and pending signals under the same gate as dequeue/state.
+proc_runq_sleep_check_v348:
+        tlne    4,0400000              ; private timer request mode
+        jrst    proc_runq_timer_v349
+        tlnn    4,PROC_WAIT_EVENT_LH    ; CHILD has no event address
+        jrst    proc_runq_sleep_signal_v348
+        hrrz    7,4
+        skipn   (7)
+        jrst    proc_runq_sleep_pending_v348
+proc_runq_sleep_cancel_v348:
+        setz    5,
+        jrst    proc_runq_unlock_v345
+proc_runq_sleep_pending_v348:
+        tlne    4,040000                ; INTR, not internal EVENT
+        jrst    proc_runq_sleep_signal_v348
+        jrst    proc_runq_sleep_publish_v348
+proc_runq_sleep_signal_v348:
+        move    7,file_table
+        move    7,-2(7)
+        tlne    7,0116                  ; ALRM or pending INT/TERM/HUP
+        jrst    proc_runq_sleep_cancel_v348
+        trne    7,1                     ; fatal PIPE
+        jrst    proc_runq_sleep_cancel_v348
+proc_runq_sleep_publish_v348:
+        hrrz    7,2(5)
+        hrrm    7,(6)
+        move    7,2(5)
+        tlz     7,PROC_STATE_LH_MASK+PROC_WAIT_LH_MASK
+        ior     7,4
+        hrr     7,4
+        movem   7,2(5)
+        movei   5,1
+        jrst    proc_runq_commit_v347
+
+; Constant-length timer transaction. The clock/frontier are PI6-owned;
+; do not allow a tick between computing the deadline and arming it.
+proc_runq_timer_v349:
+        tlnn    4,040000                ; internal retry sleep ignores signals
+        jrst    proc_runq_timer_prepare_v349
+        move    7,file_table
+        move    7,-2(7)
+        tlne    7,016                   ; same mask as proc_sleep_check_v130
+        jrst    proc_runq_sleep_cancel_v348
+        trne    7,1
+        jrst    proc_runq_sleep_cancel_v348
+proc_runq_timer_prepare_v349:
+        hrrz    2,proc_timer_clock
+        andi    2,PROC_TIMER_CLOCK_MASK
+        hrrz    3,4                    ; requested delay (original ABI)
+        move    7,3
+        add     7,2
+        andi    7,PROC_TIMER_CLOCK_MASK
+        hrr     4,7
+        tlz     4,0440000              ; clear both private request bits
+        tro     4,PROC_TIMER_TAG_RH
+        skipn   7,proc_timer_next
+        jrst    proc_runq_timer_frontier_v349
+        tlne    7,PROC_TIMER_DUE_LH
+        jrst    proc_runq_sleep_publish_v348
+        hrrz    7,7
+        sub     7,2
+        andi    7,PROC_TIMER_CLOCK_MASK
+        caml    3,7
+        jrst    proc_runq_sleep_publish_v348
+proc_runq_timer_frontier_v349:
+        hrrz    7,4
+        andi    7,PROC_TIMER_CLOCK_MASK
+        hrli    7,PROC_TIMER_ACTIVE_LH
+        movem   7,proc_timer_next
+        jrst    proc_runq_sleep_publish_v348
+
+        .bss
+        .globl  proc_runq_version_v345
+proc_runq_version_v345:
+        .block 1
+        .text
 
 /**
  * @brief Return the stable physical u-area base for one slot.
@@ -3840,7 +3974,7 @@ proc_sleep_user_v130:
         pop     17,2
         jumpn   1,kret_neg1
         move    1,2
-        pushj   17,proc_sleep_ticks
+        pushj   17,proc_sleep_user_ticks_v349
         jumpn   1,kret_neg1
 proc_sleep_check_v130:
         move    2,file_table
@@ -3852,46 +3986,19 @@ proc_sleep_check_v130:
         jrst    kret_zero
 
 proc_sleep_ticks:
+        movsi   4,PROC_STATE_SLEEP+PROC_WAIT_EVENT_LH+0400000
+        jrst    proc_sleep_request_v349
+proc_sleep_user_ticks_v349:
+        movsi   4,PROC_STATE_SLEEP+PROC_WAIT_INTR_LH+0400000
+proc_sleep_request_v349:
         hrrz    1,1
         jumpe   1,kret_zero
-        move    4,1                    ; runq_remove preserves AC1..AC4
+        hrr     4,1
         move    1,proc_current_slot
         jumpe   1,kret_neg1
-        pushj   17,proc_runq_remove
-        move    7,4                    ; requested ticks = new deadline distance
-        pushj   17,proc_slot_ptr       ; AC1 is still current slot
-        move    3,1                    ; current descriptor
-        hrrz    1,proc_timer_clock
-        andi    1,PROC_TIMER_CLOCK_MASK
-        add     4,1
-        andi    4,PROC_TIMER_CLOCK_MASK ; wrapped 17-bit deadline
-        move    5,2(3)
-        tlz     5,PROC_WAIT_LH_MASK
-        tlo     5,PROC_WAIT_EVENT_LH
-        tlz     5,PROC_STATE_LH_MASK
-        tlo     5,PROC_STATE_SLEEP
-        movem   5,2(3)
-        move    6,4
-        ori     6,PROC_TIMER_TAG_RH
-        hrrm    6,2(3)
-
-        skipn   5,proc_timer_next
-        jrst    proc_sleep_set_next
-        tlne    5,PROC_TIMER_DUE_LH
-        jrst    proc_sleep_resched
-        hrrz    6,5                    ; old deadline distance
-        sub     6,1
-        andi    6,PROC_TIMER_CLOCK_MASK
-        camge   7,6                    ; requested ticks are new distance
-        jrst    proc_sleep_set_next
-        jrst    proc_sleep_resched
-proc_sleep_set_next:
-        move    5,4
-        hrli    5,PROC_TIMER_ACTIVE_LH
-        movem   5,proc_timer_next
-proc_sleep_resched:
-        setom   proc_sched_kick
-        cono    0004,004002
+        pushj   17,proc_runq_sleep_v348
+        jumpe   5,kret_zero
+        pushj   17,proc_sched_resched_current
         jrst    kret_zero
 
 /**
@@ -3924,38 +4031,20 @@ proc_wait_event_common:
         jrst    kret_zero
         skipn   proc_current_slot
         jrst    proc_wait_boot
-        push    17,1                    ; preserve event pointer
+        hrr     4,1                     ; wait class,,event address
+        tlo     4,PROC_STATE_SLEEP
         move    1,proc_current_slot
-        pushj   17,proc_runq_remove
-        pop     17,1
-        move    2,proc_current_ptr
-        move    3,2(2)                 ; packed scheduler word
-        tlz     3,PROC_WAIT_LH_MASK
-        ior     3,4
-        tlz     3,PROC_STATE_LH_MASK
-        tlo     3,PROC_STATE_SLEEP
-        hrr     3,1
-        movem   3,2(2)
-        skipe   (1)
-        jrst    proc_wait_raced
+        pushj   17,proc_runq_sleep_v348
+        jumpe   5,proc_wait_event_result_v348
         setom   proc_sched_kick
-        cono    0004,004002             ; software request at PI level 6
+        cono    0004,004002             ; only after atomic publication
+proc_wait_event_result_v348:
         tlne    4,040000                ; INTR class, not internal EVENT
         jrst    proc_wait_intr_return
         jrst    kret_zero
 proc_wait_boot:
         skipn   (1)
         jrst    proc_wait_boot
-        jrst    kret_zero
-proc_wait_raced:
-        move    3,2(2)
-        tlz     3,PROC_WAIT_LH_MASK
-        tlz     3,PROC_STATE_LH_MASK
-        tlo     3,PROC_STATE_RUN
-        hllz    3,3
-        movem   3,2(2)
-        move    1,proc_current_slot
-        pushj   17,proc_runq_add
         jrst    kret_zero
 
 proc_wait_intr_return:
@@ -3971,12 +4060,14 @@ proc_wait_intr_return:
 /**
  * @brief Request an immediate software PI6 reschedule.
  *
- * Call after changing current-process state, for example job-control TSTP.
- * PI6 saves the executive continuation and resumes it once runnable again.
+ * Call only at an explicit suspendable boundary: a published wait,
+ * completed job-control transition, RT release or syscall return.
+ * A RUN executive continuation is otherwise not preemptible.
  */
 proc_sched_resched_current:
         setom   proc_sched_kick
         cono    0004,004002
+proc_sched_resume_v350:
         popj    17,
 
 ; int proc_wait_child(void)
@@ -3985,27 +4076,12 @@ proc_sched_resched_current:
 ; Fatal events, including PIPE, must not arm a wait whose only wakeup
 ; would be a child completion that might never occur (v1773).
 proc_wait_child:
-        skipn   proc_current_slot
-        jrst    kret_neg1
-        move    2,file_table
-        move    2,-2(2)
-        tlne    2,0116                  ; ALRM or pending INT/TERM/HUP
-        jrst    kret_neg1
-        trne    2,1                     ; fatal PIPE
-        jrst    kret_neg1
         move    1,proc_current_slot
-        pushj   17,proc_runq_remove
-        move    1,proc_current_ptr
-        move    2,1
-        move    3,2(2)
-        tlz     3,PROC_WAIT_LH_MASK
-        tlo     3,PROC_WAIT_CHILD_LH
-        tlz     3,PROC_STATE_LH_MASK
-        tlo     3,PROC_STATE_SLEEP
-        hllz    3,3
-        movem   3,2(2)
-        setom   proc_sched_kick
-        cono    0004,004002
+        jumpe   1,kret_neg1
+        movsi   4,PROC_STATE_SLEEP+PROC_WAIT_CHILD_LH
+        pushj   17,proc_runq_sleep_v348
+        jumpe   5,proc_wait_intr_return
+        pushj   17,proc_sched_resched_current
         jrst    proc_wait_intr_return
 
 /**
@@ -4029,19 +4105,11 @@ proc_wakeup_event:
 proc_wakeup_scan:
         caml    3,proc_high_slot
         jrst    proc_wakeup_done
-        hrrz    4,2(2)
+        hrrz    4,2(2)                 ; cheap scan filter, rechecked below
         came    1,4
         jrst    proc_wakeup_next
-        move    4,2(2)
-        tlz     4,PROC_WAIT_LH_MASK
-        hllz    4,4                    ; clear wait channel
-        tlz     4,0100000              ; SLEEP->RUN, STOP remains STOP
-        tlz     4,PROC_CPU_SLEEP_LH_MASK
-        movem   4,2(2)
-        push    17,1                    ; preserve event pointer
-        move    1,3
-        pushj   17,proc_runq_add
-        pop     17,1
+        pushj   17,proc_wakeup_match_v347
+        jumpe   4,proc_wakeup_next
         .globl  proc_wakeup_after_runq  ; v849 trace of matched sleepers
 proc_wakeup_after_runq:
         ; The RT owner regains preference immediately when its wait completes.
@@ -4066,6 +4134,54 @@ proc_wakeup_done:
         pop     17,2
         pop     17,0
         popj    17,
+
+/**
+ * @brief Complete one matching EVENT/INTR wait and publish queue membership.
+ * AC1 event address, AC2 descriptor, AC3 slot; preserve AC1..AC3.
+ * AC4 nonzero iff matched, AC0/5/6/7 scratch. A stopped waiter remains
+ * stopped. A sleeping descriptor is not a queue member by policy.
+ * Validate the complete original word inside the short PI-off window,
+ * so a nested wakeup cannot overwrite a live sched RH or enqueue twice.
+ * Keep the process table scan and all preparation interruptible.
+ */
+proc_wakeup_match_v347:
+        move    7,2(2)                 ; original scheduler record
+        hrrz    5,7
+        camn    5,1
+        jrst    proc_wakeup_class_v347
+proc_wakeup_nomatch_v347:
+        setz    4,
+        popj    17,
+proc_wakeup_class_v347:
+        tlnn    7,PROC_WAIT_EVENT_LH    ; EVENT or INTR, not CHILD or RUN
+        jrst    proc_wakeup_nomatch_v347
+        hlrz    5,7
+        andi    5,PROC_STATE_LH_MASK
+        caie    5,PROC_STATE_SLEEP
+        cain    5,PROC_STATE_STOP
+        jrst    proc_wakeup_prepare_v347
+        jrst    proc_wakeup_nomatch_v347
+proc_wakeup_prepare_v347:
+        hllz    4,7
+        tlz     4,PROC_WAIT_LH_MASK+PROC_CPU_SLEEP_LH_MASK
+        tlz     4,0100000               ; SLEEP -> RUN, STOP stays STOP
+        coni    0004,0
+        cono    0004,000400
+        camn    7,2(2)
+        jrst    proc_wakeup_publish_v347
+        trne    0,000200
+        cono    0004,000200
+        jrst    proc_wakeup_match_v347
+proc_wakeup_publish_v347:
+        tlne    4,0400000
+        jrst    proc_wakeup_stopped_v347
+        hrr     4,proc_runq_head
+        movem   4,2(2)
+        movem   3,proc_runq_head
+        jrst    proc_runq_commit_v347
+proc_wakeup_stopped_v347:
+        movem   4,2(2)
+        jrst    proc_runq_unlock_v345
 
 ; Test-only written-stack high-water. Scan from the highest legal
 ; word down: a compiler may reserve a frame with untouched holes.
@@ -4293,7 +4409,7 @@ proc_sched_pi_resched:
         popj    17,
 proc_sched_resched_safe_v1:
         move    1,proc_current_slot
-        jumpn   1,proc_sched_resched_save
+        jumpn   1,proc_sched_resched_process_v350
         ; Slot 0 is also used while KINIT still owns the bootstrap executive
         ; stack.  Only the permanent idle loop is a schedulable slot-0
         ; context; switching away from any other executive continuation would
@@ -4307,10 +4423,20 @@ proc_sched_resched_safe_v1:
         trne    1,0400                  ; slot-0 swap service owns idle stack
         popj    17,
         jrst    proc_sched_resched_choose
+proc_sched_resched_process_v350:
+        move    1,pdp10_pi_level6
+        tlne    1,010000
+        jrst    proc_sched_resched_user_v350
+        pushj   17,proc_sched_exec_allowed_v350
+        jumpe   1,proc_sched_tick_fast_return
 proc_sched_resched_save:
         pushj   17,proc_save_kernel
+        jrst    proc_sched_resched_choose
+proc_sched_resched_user_v350:
+        pushj   17,proc_save_user
         .globl  proc_sched_resched_choose  ; v849 dispatch trace
 proc_sched_resched_choose:
+        setzm   proc_sched_kick         ; consume only on authorized dispatch
         ; A deferred timer frontier must be consumed on software PI6 as
         ; well as the clock-quantum path. Slot-0 swap I/O can defer the
         ; clock's scheduling half for many ticks; its explicit PI6 kick
@@ -4390,6 +4516,10 @@ proc_sched_tick_ready:
         move    2,proc_rt_owner
         camn    2,proc_current_slot
         popj    17,                     ; RT owner: clock runs, no quantum switch
+        skipn   proc_sched_kick         ; deferred wakeup at safe user boundary
+        jrst    proc_sched_tick_timer_v350
+        jrst    proc_sched_timer_save_user
+proc_sched_tick_timer_v350:
         move    2,proc_timer_next
         tlne    2,PROC_TIMER_DUE_LH
         jrst    proc_sched_timer_quantum
@@ -4409,20 +4539,17 @@ proc_sched_exec_tick:
         move    1,mach_stack_state_v1
         trne    1,PI6_SAVED_LOGICAL_V1
         popj    17,                    ; do not suspend a stack transition
-        move    1,proc_current_slot
-        jumpe   1,proc_sched_select
-        pushj   17,proc_slot_ptr
-        hlrz    2,2(1)
-        andi    2,PROC_STATE_LH_MASK
-        caie    2,PROC_STATE_RUN
-        jrst    proc_sched_exec_switch
-        popj    17,
+        skipn   proc_current_slot
+        jrst    proc_sched_select
+        pushj   17,proc_sched_exec_allowed_v350
+        jumpe   1,proc_sched_tick_fast_return
 proc_sched_exec_switch:
         ; SLEEP and STOP both require a switch.  In particular, a real clock
         ; tick can coincide with a software reschedule request after TSTP;
-        ; clk_pi_service consumes that request before arriving here.
+        ; Consume that request only when dispatch is actually authorized.
         pushj   17,proc_save_kernel
 proc_sched_select:
+        setzm   proc_sched_kick         ; consume only on authorized dispatch
         pushj   17,proc_timer_service
         pushj   17,proc_sched_tick_select
         .globl  proc_sched_restore_selected ; v849 dispatch trace
@@ -4436,6 +4563,28 @@ proc_sched_restore_selected:
         tlne    2,010000               ; saved PI return is user mode
         jrst    proc_restore_user
         jrst    proc_restore_kernel
+
+; AC1 = true only at an explicit executive suspension boundary or when
+; a published SLEEP/STOP already requires dispatch. The caller has checked
+; the saved executive stack and PI7 nesting. Keep a deferred asynchronous
+; kick pending rather than suspending an arbitrary RUN syscall.
+proc_sched_exec_allowed_v350:
+        hrrz    1,pdp10_pi_level6
+        caie    1,proc_sched_resume_v350
+        jrst    proc_sched_exec_state_v350
+proc_sched_exec_yes_v350:
+        movei   1,1
+        popj    17,
+proc_sched_exec_state_v350:
+        move    1,proc_current_slot
+        pushj   17,proc_slot_ptr
+        hlrz    1,2(1)
+        andi    1,PROC_STATE_LH_MASK
+        caie    1,PROC_STATE_SLEEP
+        cain    1,PROC_STATE_STOP
+        jrst    proc_sched_exec_yes_v350
+        setz    1,
+        popj    17,
 
 ; Service the due timer frontier after the interrupted process context has
 ; already been saved (or while slot 0 is idle).  AC0..AC7 are therefore free

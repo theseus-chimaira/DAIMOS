@@ -717,6 +717,10 @@ KCC_BOOT_ARGS = -D /OPTION/BASE/LIBEXEC/KCC:0755 \
 	-f "/OPTION/BASE/EXEC/KCC:$(KCC_BOOT_BUILD)/KCC.dxr:555:dxr" \
 	$(foreach n,KCPP KPARSE KGEN KOPT,-f "/OPTION/BASE/LIBEXEC/KCC/$(n):$(KCC_BOOT_BUILD)/$(n).dxr:555:dxr")
 USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
+	$(PROJECT_ROOT)/tools/host/dsh-layout-v359.py \
+	$(PROJECT_ROOT)/tools/host/p10frame-share-v300.py \
+	$(PROJECT_ROOT)/tools/host/p10frame-extend-v301.py \
+	$(PROJECT_ROOT)/userland/libc/text_direct_v331.c \
 	$(PROJECT_ROOT)/userland/dsh/dsh_features.mk \
 	$(filter-out %/dsh_complete_v44.c %/dsh_semantic_v193.c,$(wildcard $(PROJECT_ROOT)/userland/dsh/*.[ch])) $(DSH_COMPLETION_SOURCE) \
 	$(PROJECT_ROOT)/userland/Makefile \

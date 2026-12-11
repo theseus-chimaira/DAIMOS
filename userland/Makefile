@@ -64,7 +64,7 @@ KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/system/kernel/storage/*.h) \
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
-CHECK_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
+CHECK_SRCS = dsh/dsh_s6_copy_v257.c libc/u.c libc/text.c libc/s6_getopt-v1.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_s6_text_v257.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
 CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
@@ -90,26 +90,40 @@ LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
 include dsh/dsh_features.mk
 
-DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+DSH_C_SRCS = libc/u.c libc/text.c libc/s6_getopt-v1.c dsh/dsh_s6.c dsh/dsh_s6_text_v257.c dsh/dsh_lex.c dsh/dsh_postfix_parse_v197.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
 ifeq ($(DSH_ENABLE_EDITOR),1)
 DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
 endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_C_SRCS += dsh/dsh_complete_v44.c dsh/dsh_semantic_v193.c libhelp/sixmd-desc-v189.c libhelp/sixmd-bundle-v192.c
 endif
+ifneq ($(COMPILER),gcc)
+DSH_C_SRCS += dsh/dsh_s6_copy_v257.c
+endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
+# Private V297 experiment: keep the original object order and C reference.
+# Only the GCC minimal profile selects the native library implementations.
+ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
+DSH_C_OBJS := $(patsubst %/libc/s6_getopt-v1.dobj,%/libc/s6_getopt_pdp6_v297.dobj,$(DSH_C_OBJS)) $(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj
+DSH_C_OBJS := $(patsubst %/libc/text.dobj,%/libc/text_direct_v331.dobj,$(DSH_C_OBJS))
+DSH_C_OBJS += $(USERLAND_BUILD)/dsh/dsh/dsh_heap_reserve_v306.dobj
+endif
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
-DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir dsys_getcwd \
+DSH_SYSCALL_NAMES = dsys_exit dsys_open dsys_close dsys_chdir \
         dsys_stat dsys_dirread dsys_read_words dsys_write_words \
         dsys_readchar dsys_writechar dsys_dup dsys_run dsys_wait dsys_exec \
-        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_seek dsys_sleep
+        dsys_getpid dsys_procctl dsys_pipe dsys_brk dsys_dup2 dsys_sleep
+ifneq ($(DSH_PROFILE),minimal)
+DSH_SYSCALL_NAMES += dsys_getcwd dsys_seek
+endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/put-s6-v1.s
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/s6_join-v1.s libc/put-s6-v1.s
 ifeq ($(COMPILER),gcc)
-DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
+DSH_S_SRCS += libc/puts-v1.s libc/put-uint-v1.s libc/put-octal-v1.s libc/uint-s6-v1.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_s6_copy_pdp6_v257.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
 endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
@@ -302,7 +316,7 @@ $(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEA
 	$(KCC) $(filter-out -DDSH_MINIMAL_PROFILE=% -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
-$(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile
+$(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile $(DSH_FEATURE_STAMP)
 	mkdir -p $(dir $@)
 	awk -v names='$(DSH_SYSCALL_NAMES)' -f libc/syscall-select-v1.awk $< > $(@:.dobj=-selected-v1.s).new
 	mv $(@:.dobj=-selected-v1.s).new $(@:.dobj=-selected-v1.s)
@@ -340,13 +354,19 @@ $(DSH_FOLD_PLAN): $(DSH_S_OBJS) $(DSH_C_OBJS) $(P10FOLD_TOOL_DEP) $(DSH_FEATURE_
 # DSH consumes native packed records; leave full C-string helpers in
 # all other userland builds. Both profiles use the same packed API.
 ifeq ($(COMPILER),gcc)
-$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_RUN_V202 -DDSH_NATIVE_ARGV_V204
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_RUN_V202 -DDSH_NATIVE_ARGV_V204 $(if $(filter minimal,$(DSH_PROFILE)),-DDSH_NATIVE_TRUNCATE_V297)
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_S6 -DDSH_NATIVE_OUTPUT_V200
+$(USERLAND_BUILD)/dsh/dsh/dsh_env.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_OUTPUT_V200
 endif
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
+$(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
+$(USERLAND_BUILD)/dsh/libc/s6_getopt_pdp6_v297.dobj: libc/s6_getopt-v1.h
+$(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj: libc/u.h
+$(USERLAND_BUILD)/dsh/libc/text_packed_pdp6_v298b.dobj: libc/text.h libc/u.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_heap_pdp6_v299.dobj: dsh/dsh_heap.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker_v155.h dsh/dsh_pipe_functions_v140.h dsh/dsh_pipe_ir_v140.h dsh/dsh_postfix_v197.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
@@ -358,8 +378,18 @@ $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_O
 
 $(filter %/dsh_semantic_v193.dobj %/dsh_complete_v44.dobj %/sixmd-desc-v189.dobj %/sixmd-bundle-v192.dobj,$(DSH_C_OBJS)): libhelp/sixmd-desc-v189.h libhelp/sixmd-bundle-v192.h
 
-$(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN)
-	$(DLINK) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
+# Monolithic minimal image has only its CRT entry and symbolic imports.
+# Overlay and other profile links retain their existing policy.
+DSH_STRIP_V257 = $(if $(filter minimal,$(DSH_PROFILE)),--strip-unused)
+ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
+DSH_LAYOUT_TOOLS_V359 = $(addprefix $(PROJECT_ROOT)/tools/host/,dsh-layout-v359.py p10frame-share-v300.py p10frame-extend-v301.py)
+DSH_LAYOUT_INPUT_V359 = $(firstword $(DSH_S_OBJS)) $(filter %/dsh_heap_reserve_v306.dobj,$(DSH_C_OBJS)) $(filter-out $(firstword $(DSH_S_OBJS)) %/dsh_argv_pdp6_v87.dobj,$(DSH_S_OBJS)) $(filter-out %/dsh_heap_reserve_v306.dobj,$(DSH_C_OBJS))
+$(DSH_DXR): $(DSH_LAYOUT_INPUT_V359) $(DSH_LAYOUT_TOOLS_V359) $(P10FOLD_TOOL_DEP) Makefile
+	python3 $(firstword $(DSH_LAYOUT_TOOLS_V359)) --output $@ --map $(DSH_MAP) --fold $(DSH_FOLD_PLAN) --linker $(DLINK) --fold-tool $(P10FOLD) $(DSH_LAYOUT_INPUT_V359)
+else
+$(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN) Makefile
+	$(DLINK) $(DSH_STRIP_V257) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
+endif
 ifeq ($(COMPILER),gcc)
 	@set -e; report=`$(DXRCHECK) "$@"` || { rm -f "$@"; exit 1; }; \
 	image=`printf '%s\n' "$$report" | sed -n 's/^DXR image=\([0-7][0-7]*\).*/\1/p'`; \

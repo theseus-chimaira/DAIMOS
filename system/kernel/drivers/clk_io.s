@@ -66,8 +66,9 @@ clk_pi_tail:
  * The routine is also called by the optional DPY clock wrapper when a Type 340
  * is installed. A set APR clock flag denotes a real 60 Hz tick: increment
  * clk_tick_count, clear/re-enable the
- * hardware flag, advance storage timers, consume any pending software kick,
- * and run the scheduler tick path.  Without a clock flag, a nonzero
+ * hardware flag, advance storage timers, and run the scheduler tick path.
+ * The scheduler consumes a pending kick only at an authorized dispatch.
+ * Without a clock flag, a nonzero
  * proc_sched_kick requests an immediate reschedule only; it must not increment
  * time, age sleepers, or charge a quantum.
  *
@@ -92,16 +93,14 @@ clk_pi_tick:
         aos clk_tick_count
         cono 0000,003006
         pushj 017,storage_clock_tick
-        setzm proc_sched_kick
         pushj 017,proc_sched_pi_tick
         jrst clk_pi_service_done
 
-; A real tick consumes a simultaneous software kick before entering the tick
-; scheduler, so one PI6 event causes only one scheduling decision.
+; Both paths leave a rejected asynchronous kick pending. Only the scheduler
+; consumes it at dispatch, including a coincident clock tick.
 clk_pi_kick:
         skipn proc_sched_kick
         jrst clk_pi_service_done
-        setzm proc_sched_kick
         pushj 017,proc_sched_pi_resched
 clk_pi_service_done:
         move 3,clk_pi_saved_ac3

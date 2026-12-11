@@ -19,8 +19,6 @@
 /* Delayed redirects occupy bounded caller scratch. */
 #define PF63_RECORD_WORDS (1U+DSH_S6_MAX_WORDS+4U)
 #define PF63_SCRATCH_WORDS (DSH_REDIR_MAX*PF63_RECORD_WORDS)
-int dsh_parse_postfix_v197(const kword_t *tokens, unsigned int ntokens,
-    kword_t *body, unsigned int capacity, unsigned int max_nodes,
-    unsigned int *root, unsigned int *used, unsigned int *arg_used,
-    unsigned int *words, struct dsh_parse_diag *diag, kword_t *scratch);
+int dsh_parse_reader_v217(struct dsh_pull_v217 *,unsigned int,
+    unsigned int *,unsigned int *);
 #endif

@@ -14,46 +14,93 @@ struct dsh_heap_block {
 };
 static struct dsh_heap_block *dsh_heap_free_list;
 
+/* The reserve is below the BRK floor, separated by the stack.
+ * One address-ordered list therefore searches the reserve first.
+ * Only physically adjacent extents are coalesced or grown. */
+#if DSH_MINIMAL_PROFILE
+#define DSH_RESERVE_V276_WORDS 719U
+extern kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
+#else
+/* Standard retains the V303 reserve and ordinary BSS storage. */
+#define DSH_RESERVE_V276_WORDS 904U
+static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
+#endif
+static unsigned int dsh_heap_initialized_v306;
+
+static void
+dsh_heap_init_v305(void)
+{
+        struct dsh_heap_block *block;
+        if(!dsh_heap_initialized_v306) {
+                block=(struct dsh_heap_block *)dsh_heap_reserve_v276;
+                block->words=DSH_RESERVE_V276_WORDS;
+                block->next=0;
+                dsh_heap_free_list=block;
+                dsh_heap_initialized_v306=1U;
+        }
+}
+
+/* The caller owns a disjoint, writable startup extent, with no live
+ * return addresses or data references. Its size word becomes the
+ * ordinary heap header. Register exactly once. */
+#if DSH_MINIMAL_PROFILE
+void
+dsh_heap_reclaim_startup_v305(kword_t *base, unsigned int words)
+{
+        dsh_heap_init_v305();
+        base[0]=words;
+        dsh_heap_free(base+1U);
+}
+#endif
+
+/* Both callers already queried the current break. */
+static int
+dsh_heap_extend_v339(kword_t at,int words)
+{
+        if (at == (kword_t)-1L || words > 0777777 - (int)at)
+                return 0;
+        return dsys_brk(at + words) == at + words;
+}
+
+#if DSH_ENABLE_HISTORY
 static kword_t *
 dsh_heap_get(unsigned int words, int optional)
+#else
+kword_t *
+dsh_heap_alloc(unsigned int words)
+#endif
 {
         struct dsh_heap_block **link;
         struct dsh_heap_block *block;
-        struct dsh_heap_block *tail;
-        int need;
-        int remain;
+        int need,remain;
         kword_t at;
-
-        /* Every caller requests at least one payload word. */
-        if (words == 0U || words > 0777777U - 2U)
-                return 0;
-        need = words + 1U;
+        if(words==0U || words>0777777U-2U) return 0;
+        need=words+1U;
+        dsh_heap_init_v305();
+#if DSH_ENABLE_HISTORY
 retry:
-        link = &dsh_heap_free_list;
-        while ((block = *link) != 0) {
-                if (block->words >= need) {
-                        remain = block->words - need;
-                        if (remain > 1U) {
-                                tail = (struct dsh_heap_block *)
-                                    ((kword_t *)block + need);
-                                tail->words = remain;
-                                tail->next = block->next;
-                                *link = tail;
-                                block->words = need;
-                        } else {
-                                *link = block->next;
-                        }
-                        return (kword_t *)block + 1U;
+#endif
+        link=&dsh_heap_free_list;
+        while((block=*link)!=0) {
+                if(block->words>=need) {
+                        remain=block->words-need;
+                        if(remain>1) {
+                                struct dsh_heap_block *tail;
+                                tail=(struct dsh_heap_block *)((kword_t *)block+need);
+                                tail->words=remain;
+                                tail->next=block->next;
+                                *link=tail;
+                                block->words=need;
+                        } else *link=block->next;
+                        return (kword_t *)block+1U;
                 }
-                link = &block->next;
+                link=&block->next;
         }
         at = dsys_brk(0UL);
+#if DSH_ENABLE_HISTORY
+        /* Preserve the original optional-history page admission rule. */
         if (at == (kword_t)-1L || need > 0777777 - (int)at)
                 return 0;
-        /* Never ask the kernel for new physical pages for optional data.
-         * A true BRK NOMEM can terminate the requester. Mandatory data
-         * gets one chance to reclaim the cache before crossing a page.
-         */
         if (need > (int)((0UL - at) & 01777UL)) {
                 if (optional == 1)
                         return 0;
@@ -63,13 +110,15 @@ retry:
                         goto retry;
                 }
         }
-        if (dsys_brk(at + need) != at + need)
+#endif
+        if (!dsh_heap_extend_v339(at,need))
                 return 0;
         block = (struct dsh_heap_block *)(unsigned long)at;
         block->words = need;
         return (kword_t *)block + 1U;
 }
 
+#if DSH_ENABLE_HISTORY
 kword_t *
 dsh_heap_alloc(unsigned int words)
 {
@@ -81,6 +130,7 @@ dsh_heap_try(unsigned int words)
 {
         return dsh_heap_get(words, 1);
 }
+#endif
 
 /* Grow a live allocation without relocating it. Use adjacent free
  * storage first; a terminal free span can also grow through BRK.
@@ -93,7 +143,9 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
         int need, span, remain, extra;
         int end;
         kword_t at;
+#if DSH_ENABLE_HISTORY
         int reclaimed = 0;
+#endif
 
         if (payload == 0 || words == 0U || words > 0777777U - 2U)
                 return 0;
@@ -101,7 +153,9 @@ dsh_heap_grow(kword_t *payload, unsigned int words)
         need = words + 1U;
         if (need <= block->words)
                 return 1;
+#if DSH_ENABLE_HISTORY
 retry:
+#endif
         link = &dsh_heap_free_list;
         end = (int)(unsigned long)((kword_t *)block + block->words);
         while ((cur = *link) != 0 && (int)(unsigned long)cur < end)
@@ -114,15 +168,17 @@ retry:
         if (span < need) {
                 at = dsys_brk(0UL);
                 extra = need - span;
-                if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
-                    extra > 0777777 - (int)at)
-                        return 0;
-                if (!reclaimed && extra > (int)((0UL - at) & 01777UL)) {
-                        reclaimed = 1;
+#if DSH_ENABLE_HISTORY
+                if (!reclaimed && at != (kword_t)-1L &&
+                    at == (kword_t)(unsigned long)((kword_t *)block + span) &&
+                    extra > (int)((0UL - at) & 01777UL)) {
                         dsh_history_discard();
+                        reclaimed = 1;
                         goto retry;
                 }
-                if (dsys_brk(at + extra) != at + extra)
+#endif
+                if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
+                    !dsh_heap_extend_v339(at,extra))
                         return 0;
                 span = need;
         }
@@ -146,58 +202,35 @@ retry:
  * A one-word remainder cannot hold the free header. The live
  * prefix never moves, even when BRK shrink fails. */
 void
-dsh_heap_trim(kword_t *payload, unsigned int words)
-{
-        struct dsh_heap_block *block, *tail;
-        int need, remain;
-
-        if (payload == 0 || words == 0U || words > 0777777U - 2U)
-                return;
-        block = (struct dsh_heap_block *)(payload - 1U);
-        need = words + 1U;
-        if (need >= block->words)
-                return;
-        remain = block->words - need;
-        if (remain <= 1U)
-                return;
-        tail = (struct dsh_heap_block *)((kword_t *)block + need);
-        tail->words = remain;
-        block->words = need;
-        dsh_heap_free((kword_t *)tail + 1U);
-}
-
-void
 dsh_heap_free(kword_t *payload)
 {
         struct dsh_heap_block *block;
         struct dsh_heap_block *cur;
         struct dsh_heap_block **link;
-        struct dsh_heap_block **prev_link;
-        struct dsh_heap_block *prev;
+        int at;
 
         if (payload == 0)
                 return;
         block = (struct dsh_heap_block *)(payload - 1U);
-        prev = 0;
-        prev_link = link = &dsh_heap_free_list;
-        while ((cur = *link) != 0 && (int)(unsigned long)cur < (int)(unsigned long)block) {
-                prev = cur;
-                prev_link = link;
+        at = (int)(unsigned long)block;
+        link = &dsh_heap_free_list;
+        /* Valid live extents do not overlap any free extent.
+         * Stop at the left adjacent extent, if present, rather
+         * than retaining two links and a previous block. */
+        while ((cur = *link) != 0 &&
+            (int)(unsigned long)cur + cur->words < at)
                 link = &cur->next;
+        if (cur != 0 && (int)(unsigned long)cur + cur->words == at) {
+                cur->words += block->words;
+                block = cur;
+                cur = cur->next;
         }
-        block->next = cur;
         if (cur != 0 && (kword_t *)block + block->words == (kword_t *)cur) {
                 block->words += cur->words;
-                block->next = cur->next;
+                cur=cur->next;
         }
-        if (prev != 0 && (kword_t *)prev + prev->words == (kword_t *)block) {
-                prev->words += block->words;
-                prev->next = block->next;
-                block = prev;
-                link = prev_link;
-        } else {
-                *link = block;
-        }
+        block->next=cur;
+        *link=block;
         /* Unlink only after successful shrink. The link itself is below
          * the released range, and no released metadata is read again. */
         if (block->next == 0 &&

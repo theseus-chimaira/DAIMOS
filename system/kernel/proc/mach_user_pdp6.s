@@ -15,6 +15,7 @@
  */
 
         .text
+        .globl proc_sched_kick,proc_sched_resched_current
         .globl mach_syscall
         .globl mach_syscall_save
         .globl mach_return_to_kernel_request
@@ -83,6 +84,11 @@ mach_syscall:
         movem 17,mach_kernel_sp
         skipn mach_user_sp
         popj 17,
+
+        ; The syscall is complete: honor a wakeup deferred while RUN in
+        ; executive mode, before the final fatal-event and stack checks.
+        skipe proc_sched_kick
+        pushj 17,proc_sched_resched_current
 
         ; The owner is about to leave its private executive context. Handle
         ; a deferred fatal event here, never on a foreign executive stack.

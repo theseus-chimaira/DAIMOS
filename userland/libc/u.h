@@ -42,6 +42,12 @@ unsigned int u_s6_join(kword_t *dst, const kword_t *left,
  */
 void u_s6_slice(kword_t *dst, const kword_t *src,
     unsigned int first, unsigned int count);
+/* Replace the count and clear the unused tail of a writable counted
+ * SIXBIT buffer. Capacity is payload words, excluding the header.
+ * Caller guarantees len <= 6*capacity, valid storage and bounded
+ * nonnegative native counts. No allocation or source overlap. */
+void u_s6_truncate_v297(kword_t *counted, unsigned int len,
+    unsigned int capacity);
 /* Search [first,len) for a SIXBIT digit (0..63), not ASCII.
  * len <= 0777777; return absolute index or -1. No read if first>=len.
  */

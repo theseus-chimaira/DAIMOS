@@ -1,13 +1,9 @@
 #include "dsh.h"
 
-static int
-dsh_name_char(int ch, int first)
+int
+dsh_name_char_v269(int ch,int first)
 {
-        if (ch >= 'A' && ch <= 'Z')
-                return 1;
-        if (!first && ch >= '0' && ch <= '9')
-                return 1;
-        return ch == '_';
+        return dsh_charclass_v234(ch)&(first?16:48);
 }
 
 /* Borrow a canonical counted positional record. */
@@ -21,6 +17,11 @@ dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
 static int
 dsh_append_uint(struct dsh_s6 *out, unsigned int value)
 {
+#ifdef DSH_NATIVE_OUTPUT_V200
+        kword_t digits[3];
+        u_uint_s6(digits,(kword_t)value);
+        return dsh_s6_append_record(out,digits);
+#else
         char digits[12];
         unsigned int n;
 
@@ -33,6 +34,7 @@ dsh_append_uint(struct dsh_s6 *out, unsigned int value)
                 if (dsh_s6_append(out, digits[--n]) != 0)
                         return -1;
         return 0;
+#endif
 }
 
 static const kword_t *
@@ -40,12 +42,7 @@ dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
     unsigned int first, unsigned int last, unsigned int *len)
 {
         struct dsh_s6 name;
-        unsigned int i;
-
-        dsh_s6_clear(&name);
-        for (i = first; i < last; ++i)
-                if (dsh_s6_append(&name, dsh_record_get(in, i)) != 0)
-                        return 0;
+        if(dsh_copy_range_v200(&name,in+1U,first,last)) return 0;
         return dsh_var_view_v209(st, &name, len);
 }
 
@@ -193,12 +190,11 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 }
                 begin = out->len;
                 ch = dsh_record_get(in, i);
-                if (ch >= '0' && ch <= '9') {
+                if (dsh_charclass_v234(ch)&32) {
                         ++i;
                         n = (unsigned int)(ch - '0');
                         if (n == 0U) {
-                                if (st->arg0 != 0 &&
-                                    dsh_s6_append_s6(out, st->arg0) != 0)
+                                if (dsh_s6_append_s6(out, &st->identity) != 0)
                                         return -1;
                         } else if (n <= st->argc &&
                             dsh_append_arg(out, st, n - 1U) != 0)
@@ -232,49 +228,30 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
 
                         ++i;
                         for (a = 0U; a < st->argc; ++a) {
-                                if (a != 0U &&
-                                    dsh_s6_append(out, ' ') != 0)
-                                        return -1;
-                                if (dsh_append_arg(out, st, a) != 0)
-                                        return -1;
+                                if ((a && dsh_s6_append(out,' ')) ||
+                                    dsh_append_arg(out,st,a)) return -1;
                         }
                         goto mark_quotes;
                 }
-                if (ch == '[') {
-                        ++i;
-                        first = i;
-                        while (i < len && dsh_name_char(dsh_record_get(in, i),
-                            i == first))
-                                ++i;
-                        /* An empty or unterminated bracketed variable is
-                         * invalid.  Never silently use the truncated name. */
-                        if (i == first || i >= len)
-                                return -1;
-                        last = i;
-                        ch = dsh_record_get(in, i);
+                {
+                        int bracket=ch=='[';
+                        if(bracket) ++i;
+                        first=i;
+                        while(i<len && dsh_name_char_v269(dsh_record_get(in,i),i==first)) ++i;
+                        last=i;
+                        if(bracket) {
+                                if(i==first || i>=len) return -1;
+                                ch=dsh_record_get(in,i);
 #if !DSH_MINIMAL_PROFILE
-                        if (ch == ':') {
-                                /* Stored prompts retain their read-only V115
-                                 * expansion language and fallback behavior. */
-                                if (prompt || dsh_param_expand(st, in, out,
-                                    out_quote_mask, masks, first, last, &i,
-                                    len, depth) != 0)
-                                        return -1;
-                                goto mark_quotes;
-                        }
+                                if(ch==':') {
+                                        if(prompt || dsh_param_expand(st,in,out,
+                                            out_quote_mask,masks,first,last,&i,len,depth)) return -1;
+                                        goto mark_quotes;
+                                }
 #endif
-                        if (ch != ']')
-                                return -1;
-                        ++i;
-                } else {
-                        first = i;
-                        while (i < len) {
-                                ch = dsh_record_get(in, i);
-                                if (!dsh_name_char(ch, i == first))
-                                        break;
+                                if(ch!=']') return -1;
                                 ++i;
                         }
-                        last = i;
                 }
                 /* PWD is virtual only in a prompt, never a shell-table
                  * entry. Query the kernel after CD (or directory rename). */
