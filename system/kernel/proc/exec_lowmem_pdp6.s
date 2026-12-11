@@ -548,8 +548,5 @@ exec_lowmem_free:
 exec_lowmem_alloc_fail:
         seto    1,
 exec_lowmem_return:
-        movei   0,010
-        hrli    0,EXEC_LM_SAVE_FIRST(17)
-        blt     0,016
-        sub     17,[EXEC_LM_FRAME,,EXEC_LM_FRAME]
-        popj    17,
+        sub     17,kconst_2_2           ; drop two locals
+        jrst    kret_restore7_v20261211_31

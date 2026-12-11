@@ -11,8 +11,6 @@
 #define DXR_F_COMPRESSED 0100000UL
 #define DXR_F_PURE   0200000UL
 #define DXR_F_RT_REQUIRED 0400000UL
-#define DXR_TX2_MUTABLE 0400000UL
-#define DXR_MAX_IMAGE_WORDS 0300000UL
 #define XIP_MAGIC_LH 054506UL
 #define XIP_HEADER_WORDS 020UL
 #define XIP_FILE_WORDS 04000UL
@@ -1377,7 +1375,7 @@ static int xip_instructions_safe(const struct dobj_word *image,
 }
 
 static int write_dxr(const char *name, struct linker *l, int purity_request,
-                     int rt_required, int xip_mode, int mutable)
+                     int rt_required, int xip_mode)
 {
     unsigned long tw, dw, bw, iw, rw;
     struct dobj_word *image;
@@ -1395,15 +1393,10 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
     iw = tw + dw;
     /* Validate representability before encoding the 15-bit BSS
      * field and the complete fixed-base extent. Large unmarked host
-     * images retain their legacy DXR2 TEXT-count interpretation.
-     * The DAIMOS mutable marker has the narrower loader limit. */
+     * images retain their legacy DXR2 TEXT-count interpretation. */
     if (iw == 0UL || bw > DXR_BSS_MASK ||
         l->image_base + iw + bw > HALF_MASK + 1UL) {
         fprintf(stderr, "dlink: DXR image or BSS exceeds supported extent\n");
-        return -1;
-    }
-    if (mutable && iw > DXR_MAX_IMAGE_WORDS) {
-        fprintf(stderr, "dlink: mutable-compressible image exceeds DAIMOS limit\n");
         return -1;
     }
     rw = (iw + 35UL) / 36UL;
@@ -1494,7 +1487,7 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
     h.rh = entry;
     if (dobj_write_word(f, h) != 0 ||
         dobj_write_word(f, dobj_word_halves(iw, (bw & DXR_BSS_MASK) | flags)) != 0 ||
-        dobj_write_word(f, dobj_word_halves(tw | (mutable ? DXR_TX2_MUTABLE : 0UL), sixbit_word("TX2   ").lh)) != 0) goto bad;
+        dobj_write_word(f, dobj_word_halves(tw, sixbit_word("TX2   ").lh)) != 0) goto bad;
     for (pos = 0UL; pos < iw; pos++) if (dobj_write_word(f, image[pos]) != 0) goto bad;
     for (pos = 0UL; pos < rw; pos++) if (dobj_write_word(f, relmap[pos]) != 0) goto bad;
     if (fclose(f) != 0) { remove(name); free(image); free(relmap); return -1; }
@@ -1734,7 +1727,7 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--compressible-mutable] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
                     "       dlink -R out.dobj -N package [-X export] ... [-M out.map] [-A map] [--fold-plan file] inputs...\n"
                     "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
@@ -1762,7 +1755,6 @@ int main(int argc, char **argv)
     int purity_request;
     int rt_required;
     int xip_mode;
-    int mutable;
     int fixed_base_option = 0;
 
     memset(&l, 0, sizeof(l));
@@ -1778,7 +1770,6 @@ int main(int argc, char **argv)
     purity_request = PURITY_UNKNOWN;
     rt_required = 0;
     xip_mode = 0;
-    mutable = 0;
     first = 1;
     while (first < argc && argv[first][0] == '-') {
         if (strcmp(argv[first], "-o") == 0 && first + 1 < argc) {
@@ -1817,9 +1808,6 @@ int main(int argc, char **argv)
             first++;
         } else if (strcmp(argv[first], "--rt-required") == 0) {
             rt_required = 1;
-            first++;
-        } else if (strcmp(argv[first], "--compressible-mutable") == 0) {
-            mutable = 1;
             first++;
         } else if (strcmp(argv[first], "--daimos-uuo-relax") == 0) {
             l.daimos_uuo_relax = 1;
@@ -1875,7 +1863,7 @@ int main(int argc, char **argv)
         }
     }
     if (l.extended && (purity_request != PURITY_UNKNOWN || xip_mode ||
-        mutable || rt_required || l.daimos_uuo_relax || fold_plan ||
+        rt_required || l.daimos_uuo_relax || fold_plan ||
         fixed_base_option || abs_map_count || mres_out || mres_symbol ||
         mres_export_count)) {
         fprintf(stderr, "dlink: --extended incompatible with legacy image options\n");
@@ -1885,10 +1873,9 @@ int main(int argc, char **argv)
      * two-bit relocation map can encode LH18, unlike the DXR map. Never
      * silently omit a requested DXR or ignore DXR-only flags. */
     if ((out == NULL && (mres_out == NULL || l.extended ||
-         purity_request != PURITY_UNKNOWN || xip_mode || rt_required || mutable)) ||
+         purity_request != PURITY_UNKNOWN || xip_mode || rt_required)) ||
         first >= argc ||
         ((mres_out == NULL) != (mres_symbol == NULL)) ||
-        (mutable && (xip_mode || mres_out != NULL || rt_required)) ||
         (xip_mode && (purity_request != PURITY_PURE || rt_required ||
                       mres_out != NULL || mres_symbol != NULL ||
                       mres_export_count != 0))) { usage(); return 1; }
@@ -1955,7 +1942,7 @@ int main(int argc, char **argv)
     if (fold_plan != NULL && prepare_text_maps(&l) != 0)
         goto done;
     if (out != NULL && (l.extended ? write_p10x(out, &l) :
-         write_dxr(out, &l, purity_request, rt_required, xip_mode, mutable)) != 0) {
+         write_dxr(out, &l, purity_request, rt_required, xip_mode)) != 0) {
         fprintf(stderr, "dlink: link failed\n");
         goto done;
     }

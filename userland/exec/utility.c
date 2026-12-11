@@ -1161,28 +1161,9 @@ util_not_available(struct u_io *io, const char *what)
 static int
 util_render_manual(const kword_t *topic, struct u_io *io)
 {
-        int rc;
-        int primary;
-
-        primary = sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 0);
-        if (primary == 0)
+        if (sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic,
+            io->out_fd, 0) == 0)
                 return 0;
-        if (primary == 2) {
-                (void)util_not_available(io, "MANUAL");
-                return 1;
-        }
-        rc = sixmd_render_topic_v1("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
-                topic, io->out_fd, 0);
-        if (rc == 0)
-                return 0;
-        if (rc == 2) {
-                (void)util_not_available(io, "MANUAL");
-                return 1;
-        }
-        if (primary < 0 && rc < 0) {
-                (void)util_not_available(io, "MANUAL");
-                return 1;
-        }
         (void)util_not_available(io, "MANUAL");
         return 1;
 }
@@ -1195,14 +1176,6 @@ util_render_help(const kword_t *topic, struct u_io *io)
         int rc;
 
         rc = sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 1);
-        if (rc == 0)
-                return 0;
-        if (rc == 2) {
-                (void)util_not_available(io, "HELP");
-                return 1;
-        }
-        rc = sixmd_render_topic_v1("/OPTION/BASE/MANUAL/ASMUTILS/PAGES",
-                topic, io->out_fd, 1);
         if (rc == 0)
                 return 0;
         if (rc == 2) {
@@ -1245,8 +1218,7 @@ util_manual_topics(struct u_io *io)
                 (void)util_not_available(io, "HELP");
                 return 1;
         }
-        rc = util_manual_topics_path("/OPTION/BASE/MANUAL/ASMUTILS/INDEX", io);
-        return rc > 0 ? rc : 0;
+        return 0;
 }
 #endif
 
@@ -1310,10 +1282,6 @@ util_cmd_apropos(int argc, kword_t **argv, struct u_io *io)
                 (void)util_not_available(io, "APROPOS");
                 return 1;
         }
-        rc = util_apropos_path("/OPTION/BASE/MANUAL/ASMUTILS/INDEX", needle,
-                io, &found);
-        if (rc > 0)
-                return rc;
         return found ? 0 : 1;
 }
 #endif

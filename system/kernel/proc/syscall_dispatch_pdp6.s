@@ -30,10 +30,6 @@
         .globl  proc_control
         .globl  proc_rt_control
         .globl  proc_sleep_user_v130
-        .globl  proc_tty_read_enter
-        .globl  proc_tty_input
-        .globl  proc_tty_line_take
-        .globl  proc_tty_output
         .globl  proc_tty_output_route_get
         .globl  proc_tty_output_route_set
         .globl  proc_current_slot
@@ -94,6 +90,7 @@ native_sys_getpid:
  * @brief Translate one user pointer while holding the current VM immovable.
  * @return AC1 mapped pointer, or zero after releasing the hold on failure.
  */
+        .globl native_sys_map_one
 native_sys_map_one:
         pushj   17,vm_user_mapping_hold
         pushj   17,vm_user_words
@@ -150,44 +147,31 @@ native_sys_exit_hup_fail_v991:
         hrrz    1,1
         jrst    file_close
 %L75:
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        pushj   17,file_chdir
-        jrst    native_sys_mapped_return
+        movei   6,file_chdir
+        jrst    native_sys_map_call_v20261210_23
 %L80:
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
         hrrz    2,2
-        pushj   17,file_getcwd
-        jrst    native_sys_mapped_return
+        movei   6,file_getcwd
+        jrst    native_sys_map_call_v20261210_23
 %L83:
         ; AC1 fd, AC2 buffer, AC3 word count.
         move    6,1
         move    7,3
-        move    1,6
         pushj   17,file_find
         jumpe   1,native_sys_read_words_mapped
-        push    17,6
-        push    17,7
+        ; file_find and file_node_from_fd touch only AC1. Preserve
+        ; the original buffer, fd and count directly in AC2/6/7.
         pushj   17,file_node_from_fd
-        move    4,1                    ; canonical vnode incl mount bits 3..4
-        pop     17,7
-        pop     17,6
-        camn    4,[020002000000]        ; CTY0 controlling-TTY proxy
+        camn    1,[020002000000]        ; CTY0 controlling-TTY proxy
         jrst    native_sys_tty_read_words
-        hlrz    5,4
+        hlrz    5,1
         caie    5,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
         jrst    native_sys_read_words_mapped
         jrst    native_sys_pipe_read_words
 native_sys_read_words_mapped:
-        move    1,2
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        move    2,1
-        hrrz    1,6
-        hrrz    3,7
-        pushj   17,file_read_words
-        jrst    native_sys_mapped_return
+        hrrz    7,7                    ; READ ignores the count LH
+        movei   5,file_read_words
+        jrst    native_sys_word_map_v20261211_33
 %L86:
         ; AC1 fd, AC2 buffer, AC3 word count.
         move    6,1
@@ -199,16 +183,10 @@ native_sys_read_words_mapped:
         jumpe   7,native_sys_write_words_zero
         trnn    7,0777777
         jrst    kret_neg1
-        move    1,6
         pushj   17,file_find
         jumpe   1,native_sys_write_words_mapped
-        push    17,6
-        push    17,7
         pushj   17,file_node_from_fd
-        move    4,1
-        pop     17,7
-        pop     17,6
-        hlrz    5,4
+        hlrz    5,1
         caie    5,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
         jrst    native_sys_write_words_mapped
         tlne    7,2
@@ -219,36 +197,25 @@ native_sys_write_words_mapped:
         jrst    kret_neg1              ; modifier is pipe-only
         tlne    7,2
         jrst    native_sys_record_map_v172
+        movei   5,file_write_words
+native_sys_word_map_v20261211_33:
         move    1,2
         pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        move    2,1
-        hrrz    1,6
-        hrrz    3,7
-        pushj   17,file_write_words
-        jrst    native_sys_mapped_return
-; Validate the complete logical source span for a bounded record, not
-; merely the first mapped word. Keep the existing mapping hold across I/O.
+        jrst    native_sys_word_invoke_v20261211_33
+; Record append validates the complete bounded span, preserving its LH.
 native_sys_record_map_v172:
         hrrz    5,7
         caile   5,037
         jrst    kret_neg1
         move    1,2
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        move    5,1
-        sub     5,4                    ; logical start
-        hrrz    0,7
-        add     5,0                    ; exclusive end
-        camle   5,3
-        jrst    native_sys_record_span_bad_v172
+        pushj   17,native_sys_map_span_v20261210_7
+        movei   5,file_write_words
+native_sys_word_invoke_v20261211_33:
+        jumpe   1,kret_neg1
         move    2,1
         hrrz    1,6
         move    3,7
-        pushj   17,file_write_words
-        jrst    native_sys_mapped_return
-native_sys_record_span_bad_v172:
-        seto    1,
+        pushj   17,(5)
         jrst    native_sys_mapped_return
 native_sys_write_words_zero:
         ; Zero-word device commands do not dereference a user buffer.  DPY0
@@ -268,35 +235,25 @@ native_sys_write_words_zero:
 ; A canonical TTY line is bounded to 120 SIXBIT characters, hence at most
 ; 21 words including the S6REC header.
 native_sys_tty_read_words:
-        push    17,2                    ; logical user buffer
-        push    17,6                    ; fd
-        push    17,7                    ; requested words
-        add     17,[025,,025]           ; 21 staging words
-        movei   1,-027(17)              ; metadata frame base
-        movei   2,025                   ; maximum staged words
-        pushj   17,native_sys_blocking_read_words
-        sub     17,[030,,030]
-        popj    17,
-
+        movei   5,025                  ; 21 staging words
+        jrst    native_sys_read_frame_v20261211_33
 native_sys_pipe_read_words:
-        push    17,2                    ; logical user buffer
-        push    17,6                    ; fd
-        push    17,7                    ; requested words
-        add     17,kconst_10_10           ; eight staging words
-        movei   1,-012(17)              ; metadata frame base
-        movei   2,010                   ; maximum staged words
-        pushj   17,native_sys_blocking_read_words
-        sub     17,kconst_13_13
-        popj    17,
-
-; Shared blocking-read core.
-; AC1 points at three caller-owned frame words: logical user buffer, fd and
-; requested count.  The staging area follows immediately.  AC2 is the staging
-; capacity.  Only the short mapping/copy sections pin user memory; the provider
-; call itself may sleep or stop the caller safely.
+        movei   5,010                  ; eight staging words
+native_sys_read_frame_v20261211_33:
+        move    4,17                   ; original full pushdown pointer
+        push    17,2                   ; logical user buffer
+        push    17,6                   ; fd
+        push    17,7                   ; requested words
+        movei   1,-2(17)               ; metadata frame base
+        move    0,5
+        hrl     0,5
+        add     17,0                   ; exactly the selected capacity
+        push    17,4                   ; original stack pointer
+        push    17,1                   ; caller frame base
+        push    17,5                   ; capacity / result count
+; Only short mapping/copy sections hold the physical mapping. The
+; original stack pointer and logical buffer survive any provider wait.
 native_sys_blocking_read_words:
-        push    17,1                    ; caller frame base
-        push    17,2                    ; staging capacity / result count
         move    4,-1(17)
         move    1,(4)                   ; validate logical destination first
         pushj   17,native_sys_map_one
@@ -325,7 +282,7 @@ native_sys_blocking_read_words:
         move    1,(17)
         pushj   17,vm_user_mapping_release
 native_sys_blocking_read_done:
-        sub     17,kconst_2_2
+        move    17,-2(17)              ; discard variable staging frame
         popj    17,
 native_sys_blocking_read_bad:
         seto    1,
@@ -375,61 +332,53 @@ native_sys_two_paths_bad:
         pushj   17,vm_user_mapping_release
         jrst    kret_neg1
 
+; AC6 selects a fixed kernel leaf. The VM helpers preserve it. Mapping
+; failure returns without a provider call; success releases the hold
+; exactly once even when the provider returns an error.
+native_sys_map_call_v20261210_23:
+        pushj   17,native_sys_map_one
+        jumpe   1,kret_neg1
+        jrst    native_sys_invoke_mapped_v20261210_23
+native_sys_map_pair_call_v20261210_23:
+        pushj   17,native_sys_two_paths
+        jumpl   1,kret_neg1
+        jrst    native_sys_invoke_mapped_v20261210_23
+native_sys_map_second_call_v20261210_23:
+        move    5,1
+        move    1,2
+        pushj   17,native_sys_map_one
+        jumpe   1,kret_neg1
+        move    2,1
+        hrrz    1,5
+native_sys_invoke_mapped_v20261210_23:
+        pushj   17,(6)
+        jrst    native_sys_mapped_return
+
 %L90:
-        ; AC1 path, AC2 stat buffer.
-        pushj   17,native_sys_two_paths
-        jumpl   1,%L137
-        pushj   17,file_stat_path
-        jrst    native_sys_mapped_return
+        movei   6,file_stat_path
+        jrst    native_sys_map_pair_call_v20261210_23
 %L97:
-        ; AC1 fd, AC2 directory entry buffer.
-        move    5,1
-        move    1,2
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        move    2,1
-        hrrz    1,5
-        pushj   17,file_readdir
-        jrst    native_sys_mapped_return
+        movei   6,file_readdir
+        jrst    native_sys_map_second_call_v20261210_23
 %L102:
-        ; AC1 path, AC2 mode.
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
         hrrz    2,2
-        pushj   17,file_mkdir
-        jrst    native_sys_mapped_return
+        movei   6,file_mkdir
+        jrst    native_sys_map_call_v20261210_23
 %L107:
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        pushj   17,file_unlink
-        jrst    native_sys_mapped_return
+        movei   6,file_unlink
+        jrst    native_sys_map_call_v20261210_23
 %L112:
-        ; AC1 old path, AC2 new path.
-        pushj   17,native_sys_two_paths
-        jumpl   1,%L137
-        pushj   17,file_rename
-        jrst    native_sys_mapped_return
+        movei   6,file_rename
+        jrst    native_sys_map_pair_call_v20261210_23
 %L119:
-        ; AC1 path, AC2 new size.
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        pushj   17,file_truncate
-        jrst    native_sys_mapped_return
+        movei   6,file_truncate
+        jrst    native_sys_map_call_v20261210_23
 %L124:
-        ; AC1 slot, AC2 result buffer.
-        move    5,1
-        move    1,2
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        move    2,1
-        hrrz    1,5
-        pushj   17,sys_procinfo
-        jrst    native_sys_mapped_return
+        movei   6,sys_procinfo
+        jrst    native_sys_map_second_call_v20261210_23
 %L129:
-        pushj   17,native_sys_map_one
-        jumpe   1,%L137
-        pushj   17,sys_meminfo
-        jrst    native_sys_mapped_return
+        movei   6,sys_meminfo
+        jrst    native_sys_map_call_v20261210_23
 %L134:
         hrrz    1,1
         pushj   17,file_readchar
@@ -453,63 +402,40 @@ native_sys_writechar_done:
 
 ; Translate and resolve one user pathname.  Return its vnode in AC1, or zero.
 ; The one-word scratch lives on the current process's private kernel stack.
+        .globl  native_sys_lookup_user_path
 native_sys_lookup_user_path:
         pushj   17,native_sys_map_one
         jumpe   1,kret_zero
         push    17,0
         movei   2,(17)
         pushj   17,file_lookup_path
-        jumpn   1,native_sys_lookup_user_path_bad
+        skipe   1
+        tdza    1,1
         move    1,(17)
         pop     17,0
         jrst    vm_user_mapping_release
-native_sys_lookup_user_path_bad:
-        pop     17,0
-        pushj   17,vm_user_mapping_release
-        jrst    kret_zero
-
-; Decode a literal /DEV/DTC0 through /DEV/DTC7 device pathname without
-; allocating eight MonitorFS vnodes or expanding resident device counters.
-; Input AC1 is a user SIXBIT counted pathname.  Return AC1=unit+1, or zero.
-; The mapping is held only while inspecting its three immutable words.
-native_sys_dtc_unit_path:
-        pushj   17,native_sys_map_one
-        jumpe   1,kret_zero
-        move    4,(1)
-        caie    4,011                  ; nine characters
-        jrst    native_sys_dtc_unit_bad
-        move    4,1(1)
-        came    4,[174445661744]      ; SIXBIT /DEV/D
-        jrst    native_sys_dtc_unit_bad
-        hrrz    4,2(1)
-        jumpn   4,native_sys_dtc_unit_bad ; trailing SIXBIT blanks
-        hlrz    4,2(1)
-        subi    4,0644320              ; SIXBIT TC0 (first three chars)
-        caile   4,7
-        jrst    native_sys_dtc_unit_bad
-        movei   1,1(4)                 ; zero reserved for failure
-        jrst    vm_user_mapping_release
-native_sys_dtc_unit_bad:
-        pushj   17,vm_user_mapping_release
-        jrst    kret_zero
 
 native_sys_chmod:
-        ; Preserve mode across pointer translation and VFS lookup.
-        push    17,2
-        pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_chmod_bad
-        push    17,1                   ; vnode
-        pushj   17,file_check_owner
-        jumpn   1,native_sys_chmod_owner_bad
-        pop     17,1
+        push    17,2                    ; mode
+        pushj   17,native_sys_owned_path_v20261210_21
         pop     17,2
+        jumpe   1,kret_neg1
         hrrz    2,2
         jrst    vfs_chmod
-native_sys_chmod_owner_bad:
-        pop     17,0                   ; vnode
-native_sys_chmod_bad:
-        pop     17,0                   ; saved mode
-        jrst    %L137
+
+; Resolve the user path and check ownership without retaining a user
+; mapping across the provider stat. Return the exact vnode or zero.
+native_sys_owned_path_v20261210_21:
+        pushj   17,native_sys_lookup_user_path
+        jumpe   1,kret_zero
+        push    17,1
+        pushj   17,file_check_owner
+        jumpn   1,native_sys_owned_bad_v20261210_21
+        pop     17,1
+        popj    17,
+native_sys_owned_bad_v20261210_21:
+        pop     17,0
+        jrst    kret_zero
 
 native_sys_dtfs_format:
         ; Formatting policy is transient userspace.  Preserve the legacy
@@ -517,45 +443,8 @@ native_sys_dtfs_format:
         jrst    kret_neg1
 
 native_sys_dtfs_mount:
-        ; AC1 device path, AC2 mount path, AC3 flags.  file_check_root preserves
-        ; AC2..AC4, so only the AC1 path needs saving across the privilege test.
-        push    17,1
-        pushj   17,file_check_root
-        jumpn   1,native_sys_dtfs_mount_denied
-        pop     17,1
-        push    17,2                    ; preserve mount path
-        push    17,3                    ; preserve flags
-        pushj   17,native_sys_dtc_unit_path
-        jumpe   1,native_sys_dtfs_mount_bad2
-        push    17,1                    ; verified device unit + 1
-        move    1,-2(17)                ; saved mount path
-        pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_dtfs_mount_bad3
-        move    2,1                     ; mounted-on root vnode
-        pop     17,4                    ; device unit + 1
-        pop     17,3                    ; restore flags
-        pop     17,0                    ; discard saved mount path
-        hrrz    3,3
-        caile   3,031                   ; RO plus DTFS type override
-        jrst    %L137
-        move    1,4
-        subi    1,1                     ; requested DTC0..DTC7 unit
-        push    17,0                    ; returned root scratch
-        movei   4,(17)
         .globl  sys_dtfs_mount_jump
 sys_dtfs_mount_jump:
-        pushj   17,kret_neg1
-        pop     17,0                    ; result scratch
-        popj    17,
-native_sys_dtfs_mount_bad2:
-        pop     17,0
-        pop     17,0
-        jrst    %L137
-native_sys_dtfs_mount_bad3:
-        pop     17,0
-        jrst    native_sys_dtfs_mount_bad2
-native_sys_dtfs_mount_denied:
-        pop     17,0
         jrst    kret_neg1
 
 native_sys_unmount:
@@ -580,11 +469,8 @@ native_sys_dup:
         jrst    file_dup
 
 native_sys_symlink:
-        ; AC1 target, AC2 link path.
-        pushj   17,native_sys_two_paths
-        jumpl   1,%L137
-        pushj   17,file_symlink
-        jrst    native_sys_mapped_return
+        movei   6,file_symlink
+        jrst    native_sys_map_pair_call_v20261210_23
 
 native_sys_nice:
         ; UUO effective addresses are 18-bit.  NICE is the one current arg0
@@ -699,44 +585,9 @@ native_sys_dtfs_recover_discard_v1531:
         jrst    kret_neg1
         jrst    vfs_dtfs_discard_slot_v1531
 
-; Read a logical block of the mounted root D6FS through the existing
-; BLOCKSET mapper. This is intentionally read-only: metadata repair needs
-; a separate exclusive, checked transition and cannot use this syscall.
-; AC2=logical block, AC3=user destination (128 words).
+        .globl  sys_d6fs_rawread_jump_v20261210_16
 native_sys_d6fs_read_block:
-        pushj   17,file_check_root      ; raw metadata is privileged
-        jumpn   1,kret_neg1
-        move    5,vfs_namespace_root
-        jumpe   5,kret_neg1
-        ldb     4,[POINT 6,5,5]         ; vnode provider
-        caie    4,6                     ; D6FS only
-        jrst    kret_neg1
-        move    1,5
-        push    17,2                    ; save logical address
-        push    17,3                    ; preserve user buffer across VFS query
-        pushj   17,vfs_readonly
-        jumpe   1,native_sys_d6fs_read_unmapped ; reject mounted RW data
-        move    1,(17)                  ; user buffer
-        pushj   17,native_sys_map_one
-        jumpe   1,native_sys_d6fs_read_unmapped
-        add     3,4                     ; physical one-past user mapping
-        movei   5,0200(1)
-        camle   5,3
-        jrst    native_sys_d6fs_read_bad
-        move    3,1                     ; mapped user destination
-        move    2,-1(17)                ; logical D6FS block
-        move    1,vfs_namespace_root
-        movei   6,026                   ; D6FS private raw RO read
-        movei   7,6                     ; D6FS provider
-        pushj   17,fs_provider_reg_call
-        jrst    native_sys_d6fs_read_done
-native_sys_d6fs_read_bad:
-        seto    1,
-native_sys_d6fs_read_done:
-        sub     17,kconst_2_2
-        jrst    native_sys_mapped_return
-native_sys_d6fs_read_unmapped:
-        sub     17,kconst_2_2
+sys_d6fs_rawread_jump_v20261210_16:
         jrst    kret_neg1
 
 ; AC2 is zero to query, otherwise the requested logical break.  The VM helper
@@ -876,11 +727,11 @@ native_sys_fsinfo_capacity_v1492:
 ; remain boot work; this call only enables or disables an available service.
 native_sys_storagectl:
         pushj   17,file_check_root
-        jumpn   1,native_sys_storagectl_bad
+        jumpn   1,kret_neg1
         move    6,2                    ; activation mask
-        jumpl   6,native_sys_storagectl_bad
+        jumpl   6,kret_neg1
         caile   6,3
-        jrst    native_sys_storagectl_bad
+        jrst    kret_neg1
 
         ; LOGSTORE is optional.  An uninstalled service is already disabled,
         ; so a request with the LOGSTORE bit clear must succeed rather than
@@ -891,189 +742,92 @@ native_sys_storagectl:
         movei   5,6                    ; LOGSTORE MRES ENABLE
 sys_logstore_call_0:
         pushj   17,kret_neg1
-        setz    7,                     ; optional enable failure
-        trnn    6,2
-        jrst    native_sys_storagectl_log_ok
-        jumpe   1,native_sys_storagectl_log_ok
-        movei   7,1
-native_sys_storagectl_log_ok:
-
-        move    1,6
-        andi    1,1
-        movem   1,backstore_enabled
-        jumpn   7,native_sys_storagectl_bad
-        setz    1,
-        jrst    native_sys_storagectl_done
-native_sys_storagectl_bad:
-        seto    1,
-native_sys_storagectl_done:
-        popj    17,
+        ; Publish the SWAP bit independently of optional LOGSTORE success.
+        move    2,6
+        andi    2,1
+        movem   2,backstore_enabled
+        trne    6,2
+        jumpn   1,kret_neg1
+        jrst    kret_zero
 
 native_sys_mkfifo:
-        move    1,2                    ; user path
-        push    17,3                   ; preserve mode across VM translation
-        pushj   17,native_sys_map_one
-        pop     17,2
-        jumpe   1,kret_neg1
-        hrrz    2,2
-        pushj   17,file_mkfifo
-        jrst    native_sys_mapped_return
+        move    1,2
+        hrrz    2,3
+        movei   6,file_mkfifo
+        jrst    native_sys_map_call_v20261210_23
 
 
-; Privileged LOGSTORE drain transport.  AC2=SYS_LOGCTL_*, AC3=argument,
-; AC4=user buffer where required.  Sink policy and drain-state recovery remain
-; in userland; these patched jumps expose only the already-resident LOGSTORE
-; and MTC services.
+; Privileged LOGCTL: retain common authorization and status compatibility
+; when either optional provider is absent. Transfer device-specific operations
+; to its installed MRES before translating any user buffer.
 native_sys_logctl:
-        push    17,2
-        push    17,3
-        push    17,4
         pushj   17,file_check_root
-        jumpn   1,native_sys_logctl_bad3
-        move    5,-2(17)               ; operation
-        caile   5,010
-        jrst    native_sys_logctl_bad3
-        jumpe   5,native_sys_logctl_status ; STATUS
-        cain    5,1                    ; READ BLOCK
-        jrst    native_sys_logctl_logio
-        cain    5,2                    ; WRITE BLOCK
-        jrst    native_sys_logctl_logio
-        cain    5,3                    ; MTC STATUS
+        jumpn   1,kret_neg1
+        jumpl   2,kret_neg1
+        caile   2,010
+        jrst    kret_neg1
+        jumpe   2,native_sys_logctl_status
+        cain    2,3
         jrst    native_sys_logctl_mtc_status
-        cain    5,4                    ; MTC WRITE
-        jrst    native_sys_logctl_mtc_write
-        cain    5,5                    ; MTC FILEMARK
-        jrst    native_sys_logctl_mtc_filemark
-        cain    5,7                    ; LOGSTORE WAIT
-        jrst    native_sys_logctl_wait
-        cain    5,010                  ; LOGSTORE APPEND
-        jrst    native_sys_logctl_append
-        ; MTC REWIND
-        move    1,-1(17)               ; unit
-        movei   4,0000400
-sys_mtc_call_0:
-        pushj   17,kret_neg1
-        jrst    native_sys_logctl_done3
+        caige   2,4
+        jrst    sys_logstore_ops_v20261210_7
+        caile   2,6
+        jrst    sys_logstore_ops_v20261210_7
+        .globl  sys_mtc_ops_v20261210_7
+sys_mtc_ops_v20261210_7:
+        jrst    kret_neg1
+        .globl  sys_logstore_ops_v20261210_7
+sys_logstore_ops_v20261210_7:
+        jrst    kret_neg1
 
+; The historical STATUS ABI returns zero and stores the service result,
+; including -1 when the hardware or LOGSTORE is unavailable.
 native_sys_logctl_status:
-        move    1,(17)                 ; user status[3]
+        move    1,4
         movei   5,3
-        pushj   17,native_sys_logctl_map
+        pushj   17,native_sys_map_span_v20261210_7
+        jumpe   1,kret_neg1
+        move    6,1
         movei   5,1
+        .globl  sys_logstore_call_1
 sys_logstore_call_1:
         pushj   17,kret_neg1
         movem   1,(6)
         movem   2,1(6)
         movem   3,2(6)
-        pushj   17,vm_user_mapping_release
         setz    1,
-        jrst    native_sys_logctl_done3
-
-native_sys_logctl_logio:
-        move    1,(17)                 ; user 128-word block
-        movei   5,0200
-        pushj   17,native_sys_logctl_map
-        move    1,-1(17)               ; relative block
-        move    2,6
-        move    5,-2(17)
-        addi    5,1                    ; LOGSTORE MRES READ=2/WRITE=3
-sys_logstore_call_2:
-        pushj   17,kret_neg1
-        push    17,1
-        pushj   17,vm_user_mapping_release
-        pop     17,1
-        jrst    native_sys_logctl_done3
+        jrst    vm_user_mapping_release
 
 native_sys_logctl_mtc_status:
-        move    1,(17)                 ; user status word
+        move    6,3                    ; unit survives mapping
+        move    1,4
         pushj   17,native_sys_map_one
-        jumpe   1,native_sys_logctl_bad3
-        move    6,1
-        move    1,-1(17)               ; unit
+        jumpe   1,kret_neg1
+        exch    1,6                    ; AC1=unit, AC6=mapped destination
         movei   4,1
+        .globl  sys_mtc_call_1
 sys_mtc_call_1:
         pushj   17,kret_neg1
         movem   1,(6)
-        pushj   17,vm_user_mapping_release
         setz    1,
-        jrst    native_sys_logctl_done3
+        jrst    vm_user_mapping_release
 
-native_sys_logctl_mtc_write:
-        move    1,(17)                 ; user record
-        movei   5,0200
-        pushj   17,native_sys_logctl_map
-        move    1,-1(17)               ; unit
-        move    2,6
-        movei   3,0200
-        seto    4,                     ; MTC_OP_WRITE
-sys_mtc_call_2:
-        pushj   17,kret_neg1
-        push    17,1
-        pushj   17,vm_user_mapping_release
-        pop     17,1
-        jrst    native_sys_logctl_done3
+        .globl  sys_logstore_call_0
 
-native_sys_logctl_mtc_filemark:
-        move    1,-1(17)               ; unit
-        movei   4,0001400
-sys_mtc_call_3:
-        pushj   17,kret_neg1
-        jrst    native_sys_logctl_done3
-
-native_sys_logctl_wait:
-        move    1,-1(17)               ; producer sequence seen by caller
-        movei   5,5                    ; LOGSTORE_MRES_OP_WAIT
-sys_logstore_call_3:
-        pushj   17,kret_neg1
-        jrst    native_sys_logctl_done3
-
-native_sys_logctl_append:
-        move    1,(17)                 ; user 128-word record scratch
-        movei   5,0200
-        pushj   17,native_sys_logctl_map
-        move    1,6
-        movei   5,4                    ; LOGSTORE_MRES_OP_APPEND
-sys_logstore_call_4:
-        pushj   17,kret_neg1
-        push    17,1
-        pushj   17,vm_user_mapping_release
-        pop     17,1
-        jrst    native_sys_logctl_done3
-
-; Map AC1 and require AC5 contiguous user words.  AC6 receives the mapped
-; base.  All LOGCTL users share the same three-word syscall frame, so failure
-; can tail directly into its common unwind.  AC5 survives VM mapping helpers.
-native_sys_logctl_map:
+; Map one positive, fixed-size span. AC1=user base, AC5=word count.
+; AC6/7 and AC2 survive; success retains the mapping, failure returns
+; zero after releasing it. No non-local stack unwind on bad pointers.
+        .globl  native_sys_map_span_v20261210_7
+native_sys_map_span_v20261210_7:
         pushj   17,native_sys_map_one
-        jumpe   1,native_sys_logctl_bad3
-        move    6,1
+        jumpe   1,kret_zero
         move    0,1
         add     0,5
-        move    7,3
-        add     7,4
-        camle   0,7
-        jrst    native_sys_logctl_bad_map3
+        add     3,4
+        camg    0,3
         popj    17,
-
-native_sys_logctl_bad_map3:
-        pushj   17,vm_user_mapping_release
-native_sys_logctl_bad3:
-        seto    1,
-native_sys_logctl_done3:
-        sub     17,kconst_3_3
-        popj    17,
-
-        ; KINIT patches the RH of each PUSHJ directly to the installed MRES.
-        ; Uninstalled services retain their native kret_neg1 target.
-        .globl sys_logstore_call_0
-        .globl sys_logstore_call_1
-        .globl sys_logstore_call_2
-        .globl sys_logstore_call_3
-        .globl sys_logstore_call_4
-        .globl sys_mtc_call_0
-        .globl sys_mtc_call_1
-        .globl sys_mtc_call_2
-        .globl sys_mtc_call_3
+        setz    1,
+        jrst    vm_user_mapping_release
 
 ; EXEC AC2 points at an inline, versioned launch block.  Five stable
 ; kernel-stack words receive entry, stack, argc, argv, and envp.  Success has
@@ -1152,152 +906,35 @@ native_sys_exec_bad:
         jrst    native_sys_mapped_return
 
 
-; Read one raw 128-word DECtape block for transient userspace media discovery.
-; AC2=unit, AC3=physical block, AC4=user buffer.  The scanner/checksum logic
-; deliberately remains outside the resident kernel.
-native_sys_dtc_read_block:
-        push    17,010
-        setz    010,                    ; read operation
-        jrst    native_sys_dtc_block
-
-; Root-only raw DECtape block write used by transient filesystem formatters.
-; AC2=unit, AC3=physical block, AC4=user source buffer.
-native_sys_dtc_write_block:
-        pushj   17,file_check_root
-        jumpn   1,kret_neg1
-        push    17,010
-        movei   010,1                   ; write operation
-
-native_sys_dtc_block:
-        move    6,2
-        move    7,3
-        move    1,4
-        pushj   17,native_sys_map_one
-        jumpe   1,native_sys_dtc_block_bad_map
-        add     3,4                     ; physical one-past mapping end
-        movei   5,0200(1)              ; 128 words required
-        camle   5,3
-        jrst    native_sys_dtc_block_bad
-        move    3,1                     ; mapped buffer
-        hrrz    1,6
-        hrrz    2,7
-        jumpn   010,native_sys_dtc_write_call
+ ; Raw DECtape operations are owned by the detected TAPE MRES.
         .globl  sys_dtc_read_block_jump
+native_sys_dtc_read_block:
 sys_dtc_read_block_jump:
-        pushj   17,kret_neg1
-        jrst    native_sys_dtc_block_done
-native_sys_dtc_write_call:
-        .globl  sys_dtc_write_block_jump
-sys_dtc_write_block_jump:
-        pushj   17,kret_neg1
-native_sys_dtc_block_done:
-        pop     17,010
-        jrst    native_sys_mapped_return
-native_sys_dtc_block_bad:
-        pushj   17,vm_user_mapping_release
-native_sys_dtc_block_bad_map:
-        pop     17,010
         jrst    kret_neg1
-
+        .globl  sys_dtc_write_block_jump
+native_sys_dtc_write_block:
+sys_dtc_write_block_jump:
+        jrst    kret_neg1
 
 ; Root-only MEMFS mount requested by userspace policy.  AC2 is the user target
 ; pathname, AC3 is the total number of words to devote to MEMFS, and AC4 holds
 ; MEMFS mount-policy flags.  Allocation
 ; and filesystem-specific validation remain inside the MEMFS MRES.
 native_sys_memfs_mount:
-        push    17,2
-        push    17,3
-        push    17,4
-        pushj   17,file_check_root
-        jumpn   1,native_sys_memfs_mount_bad
-        move    1,-2(17)
-        pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_memfs_mount_bad
-        move    2,-1(17)
-        move    3,(17)
+        movei   5,native_sys_memfs_mount_call_v20261210_21
+        jrst    native_sys_root_path_args_v20261210_21
+native_sys_memfs_mount_call_v20261210_21:
         movei   6,023                   ; FS_MRES_OP_MEMFS_MOUNT
         movei   7,4                     ; MEMFS_PROVIDER
-        pushj   17,fs_provider_reg_call
-        sub     17,kconst_3_3
-        popj    17,
-native_sys_memfs_mount_bad:
-        sub     17,kconst_3_3
-        jrst    kret_neg1
+        jrst    fs_provider_reg_call
 
-
-; D6FS userspace handoff remains supported.  TSFS mount is boot-only:
-; KINIT invokes the resident TSFS provider directly, not this syscall.
+        .globl  sys_d6fs_mount_jump_v20261210_16
 native_sys_d6fs_mount:
-        movei   5,016                    ; D6FS_MOUNT_WORDS
-        movei   6,6                      ; D6FS_PROVIDER
+sys_d6fs_mount_jump_v20261210_16:
+        jrst    kret_neg1
 
         .globl  fs_provider_reg_call
         .globl  fs_copy_words
-native_sys_mount_handoff:
-        push    17,5                     ; handoff words
-        push    17,6                     ; provider
-        push    17,2                     ; user handoff
-        push    17,4                     ; mount flags
-        push    17,3                     ; target path survives root check
-        pushj   17,file_check_root
-        jumpn   1,native_sys_mount_handoff_denied5
-        move    1,(17)                   ; resolve target before retaining map
-        pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_mount_handoff_denied5
-        pop     17,0                     ; discard saved target path
-        push    17,1                     ; target vnode
-        ; Validate the mount point before fs_provider_reg_call takes the
-        ; serialized filesystem-provider lock.  Provider MOUNT_UNIT may call
-        ; vfs_mount_prevalidated(), but must never recurse through vfs_stat()
-        ; while holding that same lock.
-        add     17,kconst_7_7               ; struct vfs_stat
-        move    1,-7(17)                ; target vnode
-        movei   2,-6(17)                ; stat result
-        pushj   17,vfs_stat
-        jumpn   1,native_sys_mount_handoff_bad_stat
-        move    0,-6(17)                ; st.type
-        sub     17,kconst_7_7
-        caie    0,1                     ; VFS_TYPE_DIR
-        jrst    native_sys_mount_handoff_bad5
-        move    1,-2(17)                 ; user handoff
-        pushj   17,native_sys_map_one
-        jumpe   1,native_sys_mount_handoff_bad5
-        move    0,1
-        add     0,-4(17)                 ; one-past required handoff
-        move    5,3
-        add     5,4                      ; one-past mapped user extent
-        camle   0,5
-        jrst    native_sys_mount_handoff_bad_map
-        move    2,(17)                   ; mounted-on vnode
-        move    3,-1(17)                 ; VFS_MOUNT_* flags
-        move    7,-3(17)                 ; provider
-        movei   6,022                    ; FS_MRES_OP_MOUNT_UNIT
-        ; The provider ABI always supplies AC4 as rootp.  Runtime callers do
-        ; not need the mounted root vnode, but TSFS still writes it through
-        ; that pointer just like the boot-time MOUNT_UNIT path.  Give the
-        ; provider a kernel-stack scratch word rather than a null pointer.
-        push    17,0
-        movei   4,(17)
-        pushj   17,fs_provider_reg_call
-        sub     17,kconst_1_1
-        pushj   17,vm_user_mapping_release
-        sub     17,kconst_5_5
-        popj    17,
-native_sys_mount_handoff_bad_stat:
-        sub     17,kconst_7_7
-        jrst    native_sys_mount_handoff_bad5
-native_sys_mount_handoff_bad_map:
-        pushj   17,vm_user_mapping_release
-native_sys_mount_handoff_bad5:
-        sub     17,kconst_5_5
-        jrst    kret_neg1
-native_sys_mount_handoff_bad4:
-        sub     17,kconst_4_4
-        jrst    kret_neg1
-native_sys_mount_handoff_denied5:
-        sub     17,kconst_5_5
-        jrst    kret_neg1
-
 native_sys_dup2:
         hrrz    1,2                    ; old fd
         hrrz    2,3                    ; replacement fd
@@ -1310,45 +947,40 @@ native_sys_seek:
         jrst    file_seek
 
 native_sys_chown:
-        push    17,2                    ; path
-        push    17,3                    ; uid
-        push    17,4                    ; gid
+        movei   5,vfs_chown
+; Root-only pathname plus two full-width scalar arguments. AC5 is the
+; selected kernel leaf; preserve it across mapping and pathname lookup.
+native_sys_root_path_args_v20261210_21:
+        push    17,5
+        push    17,2
+        push    17,3
+        push    17,4
         pushj   17,file_check_root
-        jumpn   1,native_sys_chown_fail
-        move    1,-2(17)               ; path
+        jumpn   1,native_sys_root_path_bad_v20261210_21
+        move    1,-2(17)
         pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_chown_fail
-        move    2,-1(17)               ; uid
-        move    3,(17)                 ; gid
+        jumpe   1,native_sys_root_path_bad_v20261210_21
+        move    2,-1(17)
+        move    3,(17)
         sub     17,kconst_3_3
-        jrst    vfs_chown
-native_sys_chown_fail:
-        sub     17,kconst_3_3
+        pop     17,5
+        jrst    (5)
+native_sys_root_path_bad_v20261210_21:
+        sub     17,[4,,4]
         jrst    kret_neg1
 
 native_sys_rmdir:
         move    1,2
-        pushj   17,native_sys_map_one
-        jumpe   1,kret_neg1
-        pushj   17,file_rmdir
-        jrst    native_sys_mapped_return
+        movei   6,file_rmdir
+        jrst    native_sys_map_call_v20261210_23
 
 native_sys_utime:
-        push    17,3                    ; TIME36
-        move    1,2                    ; path
-        pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_utime_fail
-        push    17,1                    ; vnode
-        pushj   17,file_check_owner
-        jumpn   1,native_sys_utime_owner_fail
-        pop     17,1
-        pop     17,2                    ; TIME36
+        push    17,3                    ; full-width TIME36
+        move    1,2
+        pushj   17,native_sys_owned_path_v20261210_21
+        pop     17,2
+        jumpe   1,kret_neg1
         jrst    vfs_utime
-native_sys_utime_owner_fail:
-        pop     17,0
-native_sys_utime_fail:
-        sub     17,kconst_1_1
-        jrst    kret_neg1
 
 native_sys_sleep:
         hrrz    1,2
@@ -1367,27 +999,9 @@ native_sys_procctl:
         hrrz    2,2
         jrst    proc_control
 
+        .globl  native_sys_getchar_policy
 native_sys_getchar_policy:
-        pushj   17,proc_tty_read_enter
-        jumpl   1,%L137
-        push    17,1                   ; logical controlling TTY
-        pushj   17,proc_tty_line_take  ; drain cooked data before hardware
-        came    1,[-3]
-        jrst    native_sys_getchar_buffered
-        move    1,(17)                 ; restore logical TTY
-native_sys_getchar_again:
-        pushj   17,native_sys_getchar_call
-        jumpl   1,native_sys_getchar_error
-        move    2,1                    ; character
-        pop     17,1                   ; logical TTY
-        pushj   17,proc_tty_input
-        camn    1,[-3]                 ; consumed/editing/signal: retry
-        jrst    native_sys_getchar_policy
-        jrst    %L65
-native_sys_getchar_buffered:
-native_sys_getchar_error:
-        sub     17,kconst_1_1
-        jrst    %L65
+        jrst    kret_neg1
 
         ; MINIT first supplies the CTY bootstrap target and later retargets
         ; this word to the generic logical-TTY input dispatcher.
@@ -1395,11 +1009,10 @@ native_sys_getchar_error:
 native_sys_getchar_call:
         jrst    kret_neg1
 
+        .globl  native_sys_putchar
 native_sys_putchar:
-        ; Bind the byte to the caller's controlling logical TTY before the
-        ; MRES dispatcher selects CTY, DCS, or GE.
-        pushj   17,proc_tty_output
-        jumpl   1,kret_neg1
+        jrst    kret_neg1
+
         .globl  native_sys_putchar_call
 native_sys_putchar_call:
         jrst    kret_neg1

@@ -16,6 +16,8 @@
         .globl  vfs_mount_limit
         .globl  vfs_namespace_root
         .globl  mfsdev_lookup
+        .globl  mfs_lookup_overlay_v20261210_16
+        .globl  mfs_readdir_overlay_v20261210_16
         .globl  mfsproc_lookup
         .globl  pipe_fifo_mount_busy
         .globl  proc_swap_backing_busy
@@ -28,32 +30,19 @@ vfs_lookup:
         jumpe   2,kret_neg1
         jumpe   3,kret_neg1
         camn    1,vfs_namespace_root
-        jrst    vfs_lookup_root_names
-        move    4,monitorfs_names+7    ; /MONITOR vnode
-        came    1,4
+        jrst    vfs_lookup_overlay_v20261210_16
+        camn    1,[030000000000]        ; /MONITOR
+        jrst    vfs_lookup_overlay_v20261210_16
         jrst    vfs_lookup_provider
-        movei   4,monitorfs_names+014  ; PROCESSES, DOMAINS, DEVICES
-        jrst    vfs_lookup_builtin_start
-vfs_lookup_root_names:
-        movei   4,monitorfs_names      ; DEV, MONITOR, PROC alias
-vfs_lookup_builtin_start:
-        movei   0,3                    ; both static namespaces have 3 names
-        move    5,(2)                  ; name chars
-vfs_lookup_builtin_loop:
-        came    5,(4)
-        jrst    vfs_lookup_builtin_next
-        move    6,1(2)
-        came    6,1(4)
-        jrst    vfs_lookup_builtin_next
-        move    6,2(2)
-        came    6,2(4)
-        jrst    vfs_lookup_builtin_next
-        move    4,3(4)                 ; vnode from shared name table
-        jrst    vfs_lookup_root_store
-vfs_lookup_builtin_next:
-        addi    4,4
-        sojg    0,vfs_lookup_builtin_loop
+vfs_lookup_overlay_v20261210_16:
+        push    17,1                   ; original dir for overlay miss
+        pushj   17,mfs_lookup_overlay_v20261210_16
+        jumpe   1,vfs_lookup_overlay_ok_v20261210_16
+        pop     17,1
         jrst    vfs_lookup_provider
+vfs_lookup_overlay_ok_v20261210_16:
+        pop     17,0
+        popj    17,
 
 vfs_lookup_provider:
         push    17,1                   ; original directory
@@ -73,16 +62,21 @@ vfs_lookup_monitor_process:
         pushj   17,mfsproc_lookup
 vfs_lookup_return:
         jumpn   1,vfs_lookup_pop
-        move    5,(17)                 ; output pointer
-        move    4,(5)                  ; returned provider-local node
-        tlz     4,07700                ; clear mount-id bits
-        move    6,-1(17)               ; original directory
-        and     6,[07700000000]
-        ior     4,6                    ; inherit directory mount id
+        pushj   17,vfs_inherit_mount_v20261210_23
         pushj   17,vfs_lookup_resolve_mount
         movem   4,(5)
 vfs_lookup_pop:
         sub     17,kconst_2_2
+        popj    17,
+
+; Common successful provider result frame. At this call's entry the
+; caller's output pointer is at -1, original vnode at -2. AC1 unchanged.
+; AC4=result with inherited mount bits, AC5=output, AC6=scratch.
+vfs_inherit_mount_v20261210_23:
+        move    5,-1(17)
+        move    4,(5)
+        ldb     6,[POINT 6,-2(17),11]
+        dpb     6,[POINT 6,4,11]
         popj    17,
 
 ; Mounted-target substitution is shared by the ordinary lookup path.
@@ -105,77 +99,22 @@ vfs_lookup_mount_next:
         jrst    vfs_lookup_mount_loop
         popj    17,
 
-vfs_lookup_root_store:
-        movem   4,(3)
-        jrst    kret_zero
-
 ; int vfs_readdir(dir, off, ent)
         .globl  vfs_readdir
 vfs_readdir:
         jumpe   3,kret_neg1
-        came    1,monitorfs_names+7    ; /MONITOR
-        jrst    vfs_readdir_general
-        cail    2,3
-        jrst    kret_zero
-        move    4,2
-        lsh     4,2
-        addi    4,monitorfs_names+014
-        jrst    vfs_readdir_table
-vfs_readdir_general:
-        push    17,1                   ; dir
-        push    17,2                   ; requested offset
-        push    17,3                   ; dirent
-        push    17,[0]                 ; underlying root-entry count
-        pushj   17,vfs_readdir_raw
-        jumpn   1,vfs_readdir_done
-        move    4,-3(17)
-        came    4,vfs_namespace_root
-        jrst    vfs_readdir_done
-vfs_readdir_count:
-        move    1,-3(17)
-        move    2,(17)
-        move    3,-1(17)
-        pushj   17,vfs_readdir_raw
-        jumple  1,vfs_readdir_extra
-        aos     (17)
-        jrst    vfs_readdir_count
-vfs_readdir_extra:
-        move    4,-2(17)               ; requested offset
-        sub     4,(17)                  ; built-in index after mounted entries
-        jumpl   4,vfs_readdir_zero
-        cail    4,3
-        jrst    vfs_readdir_zero
-vfs_readdir_builtin:
-        lsh     4,2                    ; four-word name-table record
-        addi    4,monitorfs_names
-        move    3,-1(17)
-        pushj   17,vfs_readdir_table
-        jrst    vfs_readdir_done
-vfs_readdir_zero:
-        setz    1,
-vfs_readdir_done:
-        sub     17,kconst_4_4
-        popj    17,
-
-; AC4 -> static four-word MonitorFS name record, AC3 -> dirent.
-vfs_readdir_table:
-        ; Copy the three counted-name words in one bounded BLT.
-        move    5,3
-        hrl     5,4
-        blt     5,2(3)
-        setzm   3(3)
-        setzm   4(3)
-        movei   5,1                    ; VFS_TYPE_DIR
-        movem   5,5(3)
-        jrst    kret_one
+        camn    1,vfs_namespace_root
+        jrst    mfs_readdir_overlay_v20261210_16
+        camn    1,[030000000000]        ; /MONITOR
+        jrst    mfs_readdir_overlay_v20261210_16
+        jrst    vfs_readdir_raw
 
 ; Common parent lookup after mount-root crossing.  AC1=node, AC2=parentp.
 vfs_parent_raw_asm:
         ldb     7,[POINT 6,1,5]
-        cain    7,2
-        jrst    vfs_parent_device
+        caie    7,2
         cain    7,3
-        jrst    vfs_parent_proc
+        jrst    mfs_parent_v20261210_16
         push    17,1                   ; original node for mount inheritance
         push    17,2                   ; parent output pointer
         setz    3,
@@ -183,45 +122,11 @@ vfs_parent_raw_asm:
         pushj   17,fs_provider_reg_call
 vfs_parent_return:
         jumpn   1,vfs_parent_pop
-        move    5,(17)
-        move    4,(5)
-        tlz     4,07700
-        move    6,-1(17)
-        and     6,[07700000000]
-        ior     4,6
+        pushj   17,vfs_inherit_mount_v20261210_23
         movem   4,(5)
 vfs_parent_pop:
         sub     17,kconst_2_2
         popj    17,
-vfs_parent_namespace:
-        move    4,vfs_namespace_root
-        jrst    vfs_parent_store
-vfs_parent_device:
-        ldb     4,[POINT 6,1,17]
-        jumpe   4,vfs_parent_namespace ; /DEV
-        cain    4,1                    ; /MONITOR/DEVICES
-        jrst    vfs_parent_monitor
-        caie    4,3                    ; state-view device directory
-        jrst    kret_neg1
-        move    4,monitorfs_names+027  ; /MONITOR/DEVICES
-        jrst    vfs_parent_store
-vfs_parent_monitor:
-        move    4,monitorfs_names+7    ; /MONITOR
-        jrst    vfs_parent_store
-vfs_parent_proc:
-        ldb     4,[POINT 6,1,17]
-        jumpe   4,vfs_parent_namespace ; /MONITOR
-        cain    4,1                    ; PROC/DOMAIN root
-        jrst    vfs_parent_monitor
-        caie    4,2                    ; process/domain ID directory
-        jrst    kret_neg1
-        movsi   4,030001               ; /MONITOR/PROCESSES
-        trne    1,0400000
-        tro     4,0400000              ; /MONITOR/DOMAIN
-vfs_parent_store:
-        movem   4,(2)
-        jrst    kret_zero
-
 ; int vfs_parent(node, parentp)
         .globl  vfs_parent
 vfs_parent:
@@ -233,18 +138,18 @@ vfs_parent:
 vfs_parent_mount:
         ; AC3 may hold the caller's name/output context. The mount slot
         ; resolver uses AC4, so extract directly into AC4.
-        ldb     4,[POINT 6,1,11]
-        sojl    4,vfs_parent_raw_asm
-        caml    4,vfs_mount_limit
-        jrst    vfs_parent_raw_asm
         pushj   17,vfs_parent_resolve_slot
         jrst    vfs_parent_raw_asm
 
 ; Common mount-root boundary resolver for vfs_parent and vfs_parent_name.
-; AC1 = vnode, AC4 = validated zero-based mount slot; AC5 = scratch.
+; AC1 = vnode; AC4/AC5 scratch. Validate the public mount id here.
 ; The fixed-array addressing is isolated here, ready for the coordinated
 ; boot-sized slab cutover; AC2/AC3 (caller pointers) must remain untouched.
 vfs_parent_resolve_slot:
+        ldb     4,[POINT 6,1,11]
+        sojl    4,vfs_parent_no_cross_v20261210_23
+        caml    4,vfs_mount_limit
+        popj    17,
         move    5,vfs_mount_root_base
         add     5,4
         move    5,(5)
@@ -253,112 +158,31 @@ vfs_parent_resolve_slot:
         move    1,vfs_mount_target_base
         add     1,4
         move    1,(1)
+vfs_parent_no_cross_v20261210_23:
         popj    17,
 
 ; int vfs_parent_name(node, parentp, namep)
 ; MonitorFS directories use this same component-name path as mounted providers,
 ; so getcwd needs no synthetic absolute-path formatter.
         .globl  vfs_parent_name
-        .globl  mfsdev_names
+        .globl  mfs_parent_v20261210_16
+        .globl  mfs_parent_name_v20261210_16
 vfs_parent_name:
         jumpe   2,kret_neg1
         jumpe   3,kret_neg1
         camn    1,vfs_namespace_root
         jrst    kret_neg1
-        ldb     4,[POINT 6,1,11]
-        sojl    4,vfs_parent_name_dispatch
-        caml    4,vfs_mount_limit
-        jrst    vfs_parent_name_dispatch
         pushj   17,vfs_parent_resolve_slot
 vfs_parent_name_dispatch:
         ldb     7,[POINT 6,1,5]
         caie    7,2
         cain    7,3
-        jrst    monitorfs_parent_name
+        jrst    mfs_parent_name_v20261210_16
         push    17,1
         push    17,2
         movei   6,5                    ; FS_MRES_OP_PARENT_NAME
         pushj   17,fs_provider_reg_call
         jrst    vfs_parent_return
-
-; AC1=node, AC2=parentp, AC3=namep.  Only directories need a component name.
-monitorfs_parent_name:
-        push    17,1
-        push    17,3
-        pushj   17,vfs_parent_raw_asm
-        jumpn   1,monitorfs_parent_name_fail
-        move    6,-1(17)               ; original node
-        move    7,(17)                  ; namep
-        ldb     5,[POINT 6,6,5]
-        cain    5,2
-        jrst    monitorfs_parent_name_device
-
-        ; Provider 3: MONITOR, PROC/DOMAIN, or an ID directory.
-        ldb     4,[POINT 6,6,17]
-        jumpe   4,monitorfs_name_monitor
-        cain    4,1
-        jrst    monitorfs_name_proc_domain
-        caie    4,2
-        jrst    monitorfs_parent_name_fail
-        hrrz    1,6
-        andi    1,0377
-        pushj   17,mfsproc_format_slot
-        move    7,(17)                 ; formatter uses AC7
-        movem   1,(7)
-        movem   2,1(7)
-        jrst    monitorfs_parent_name_done
-monitorfs_name_proc_domain:
-        movei   4,monitorfs_names+014   ; PROCESSES record
-        trne    6,0400000
-        addi    4,4                    ; DOMAINS record
-        jrst    monitorfs_name_record
-monitorfs_name_monitor:
-        movei   4,monitorfs_names+4    ; MONITOR record
-        jrst    monitorfs_name_record
-
-monitorfs_parent_name_device:
-        ldb     4,[POINT 6,6,17]
-        jumpe   4,monitorfs_name_dev
-        cain    4,1
-        jrst    monitorfs_name_devices
-        caie    4,3
-        jrst    monitorfs_parent_name_fail
-        hrrz    4,6
-        cail    4,024
-        jrst    monitorfs_parent_name_fail
-        skipn   5,mfsdev_names(4)
-        jrst    monitorfs_parent_name_fail
-        movem   5,1(7)
-        caie    4,023                  ; TTYDPY0 is the sole seven-char name
-        jrst    monitorfs_parent_name_device_short
-        movei   1,7
-        movem   1,(7)
-        move    1,[200000000000]       ; SIXBIT /0     /
-        movem   1,2(7)
-        jrst    monitorfs_parent_name_done
-monitorfs_parent_name_device_short:
-        movei   1,mfsdev_names(4)
-        movei   2,6
-        pushj   17,vfs_sixbit_name_chars
-        movem   1,(7)
-        jrst    monitorfs_parent_name_done
-monitorfs_name_dev:
-        movei   4,monitorfs_names
-        jrst    monitorfs_name_record
-monitorfs_name_devices:
-        movei   4,monitorfs_names+024
-monitorfs_name_record:
-        ; The same three-word layout is used by getcwd components.
-        move    5,7
-        hrl     5,4
-        blt     5,2(7)
-monitorfs_parent_name_done:
-        sub     17,kconst_2_2
-        jrst    kret_zero
-monitorfs_parent_name_fail:
-        sub     17,kconst_2_2
-        jrst    kret_neg1
-
 
 ; Direct request-free mutation leaves.  The fifth C argument is at -1(17).
         .globl  fs_provider_reg_call
@@ -404,19 +228,10 @@ vfs_create_op:
         cain    7,5                    ; DTFS has no directories
         jrst    kret_neg2
 vfs_create_policy:
-        push    17,1
-        push    17,2
-        push    17,3
-        push    17,4
-        push    17,5
-        move    1,2
-        pushj   17,vfs_readonly
-        jumpn   1,vfs_create_ro
-        pop     17,5
-        pop     17,4
-        pop     17,3
-        pop     17,2
-        pop     17,6                   ; operation
+        move    7,2
+        pushj   17,vfs_readonly_probe_v20261211_26
+        jumpn   0,kret_neg1
+        move    6,1                    ; operation
         add     17,kconst_3_3
         movem   5,(17)                 ; caller nodep
         movem   2,-1(17)               ; dir for mount inheritance
@@ -434,17 +249,12 @@ vfs_create_dispatch_v445:
 vfs_create_store_result:
         jumpn   1,vfs_create_done
         move    3,-2(17)
-        tlz     3,07700
-        move    4,-1(17)
-        and     4,[07700000000]
-        ior     3,4
+        ldb     4,[POINT 6,-1(17),11]
+        dpb     4,[POINT 6,3,11]
         movem   3,@(17)                ; publish via stacked caller nodep
 vfs_create_done:
         sub     17,kconst_3_3
         popj    17,
-vfs_create_ro:
-        sub     17,kconst_5_5
-        jrst    kret_neg1
 
 ; int vfs_symlink(dir, name, counted_target, nodep)
         .globl  vfs_symlink
@@ -462,17 +272,12 @@ vfs_symlink:
 ; int vfs_rename(olddir, oldname, newdir, newname)
         .globl  vfs_rename
 vfs_rename:
-        push    17,1
-        push    17,2
-        push    17,3
-        pushj   17,vfs_readonly
-        jumpn   1,vfs_rename_ro
-        move    1,-1(17)               ; newdir
-        pushj   17,vfs_readonly
-        jumpn   1,vfs_rename_ro
-        pop     17,3
-        pop     17,2
-        pop     17,1
+        move    7,1
+        pushj   17,vfs_readonly_probe_v20261211_26
+        jumpn   0,kret_neg1
+        move    7,3
+        pushj   17,vfs_readonly_probe_v20261211_26
+        jumpn   0,kret_neg1
         ; Namespace identity is provider[35:30], mount[29:24].
         ; Compare both fields at once, excluding local kind and index.
         move    7,1
@@ -482,9 +287,6 @@ vfs_rename:
         ldb     7,[POINT 6,1,5]       ; provider ABI: AC7 must not retain XOR
         movei   6,012                  ; FS_MRES_OP_RENAME
         jrst    fs_provider_reg_call
-vfs_rename_ro:
-        sub     17,kconst_3_3
-        jrst    kret_neg1
 
         .globl  vfs_name_valid
 ; int vfs_name_valid(const struct vfs_name *name)
@@ -608,30 +410,18 @@ vfs_unlink:
         .globl  vfs_truncate
 vfs_truncate:
         movei   6,13                   ; FS_MRES_OP_TRUNCATE
-        push    17,1
-        push    17,2
-        push    17,3
-        push    17,4
-        jrst    vfs_write_guard_v449
+        jrst    vfs_write_frame_v20261211_26
 
         .globl  vfs_chmod
 vfs_chmod:
         movei   6,14                   ; FS_MRES_OP_CHMOD
 vfs_mutate2:
-        push    17,1
-        push    17,2
-        push    17,3                   ; common setattr/mutation frame
 vfs_mutate3:
-        pushj   17,vfs_readonly
-        jumpn   1,vfs_mutate3_ro
-        pop     17,3
-        pop     17,2
-        pop     17,1
+        move    7,1
+        pushj   17,vfs_readonly_probe_v20261211_26
+        jumpn   0,kret_neg1
         ldb     7,[POINT 6,1,5]
         jrst    fs_provider_reg_call
-vfs_mutate3_ro:
-        sub     17,kconst_3_3
-        jrst    kret_neg1
 
 ; CHMOD is the compact common setattr provider slot.  Ordinary modes are <=07777;
 ; private commands carry provider-independent values in AC3:
@@ -653,11 +443,7 @@ vfs_utime:
         move    3,2
         movei   2,0100001
 vfs_setattr:
-        movei   6,14                   ; FS_MRES_OP_CHMOD / common setattr
-        push    17,1
-        push    17,2
-        push    17,3
-        jrst    vfs_mutate3
+        jrst    vfs_chmod              ; same provider operation and frame
 
         .globl  vfs_read_words
         .globl  pipe_read_words
@@ -679,11 +465,12 @@ vfs_write_words:
         hlrz    7,1
         cain    7,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
         jrst    pipe_write_words
+        movei   6,16                   ; FS_MRES_OP_WRITE_WORDS
+vfs_write_frame_v20261211_26:
         push    17,1
         push    17,2
         push    17,3
         push    17,4
-        movei   6,16                   ; FS_MRES_OP_WRITE_WORDS
 vfs_write_guard_v449:
         pushj   17,vfs_readonly
         jumpn   1,vfs_write_words_ro
@@ -771,20 +558,35 @@ vfs_writechar_device_v901:
 ; counter slot; no extra MM allocation or resident arrays are necessary.
         .globl  vfs_readonly
 vfs_readonly:
-        ldb     1,[POINT 6,1,11]        ; mount id
-        sojl    1,kret_zero
-        caml    1,vfs_mount_limit
-        jrst    kret_zero
+        move    2,0                    ; old public ABI: AC2/3 scratch
+        move    3,7
+        move    7,1
+        pushj   17,vfs_readonly_probe_v20261211_26
+        move    1,0
+        move    7,3
+        move    0,2
+        popj    17,
+
+; Internal leaf: AC7=vnode; AC0=readonly result, AC7 scratch.
+; All request registers AC1..6 survive, including a full-width scalar.
+; Same absent/unpublished mount semantics as the public query.
+vfs_readonly_probe_v20261211_26:
+        ldb     7,[POINT 6,7,11]
+        sojl    7,vfs_readonly_clear_v20261211_26
+        caml    7,vfs_mount_limit
+        jrst    vfs_readonly_clear_v20261211_26
 vfs_readonly_slot:
-        move    2,vfs_mount_root_base
-        add     2,1
-        skipn   (2)
-        jrst    kret_zero
-        move    2,vfs_mount_policy
-        movn    3,1
-        lsh     2,0(3)
-        andi    2,1
-        move    1,2
+        add     7,vfs_mount_root_base
+        skipn   (7)
+        jrst    vfs_readonly_clear_v20261211_26
+        sub     7,vfs_mount_root_base
+        movn    7,7
+        move    0,vfs_mount_policy
+        lsh     0,0(7)
+        andi    0,1
+        popj    17,
+vfs_readonly_clear_v20261211_26:
+        setz    0,
         popj    17,
 
 ; int vfs_storage_release(mount, flags)
@@ -876,10 +678,9 @@ vfs_mount_check_target:
         pushj   17,vfs_stat
         jumpn   1,vfs_mount_stat_fail
         move    6,-6(17)                ; st.type
-        move    1,-012(17)
-        move    2,-011(17)
-        move    3,-010(17)
-        move    4,-7(17)
+        movei   0,1
+        hrli    0,-012(17)
+        blt     0,4
         sub     17,kconst_13_13
         caie    6,1                     ; VFS_TYPE_DIR
         jrst    kret_neg1
@@ -934,14 +735,11 @@ vfs_mount_found:
         jumpn   6,kret_neg1
 vfs_mount_aux_checked_v1560:
         ; root = provider:6 | mount/kind:12 | index:18.
-        move    5,2
-        lsh     5,036
+        move    5,4
+        dpb     2,[POINT 6,5,5]
+        dpb     3,[POINT 6,5,17]
         movei   6,1(7)
-        lsh     6,6
-        ior     6,3
-        lsh     6,022
-        ior     5,6
-        ior     5,4
+        dpb     6,[POINT 6,5,11]
         move    0,-1(17)               ; packed VFS_MOUNT_* flags
         pushj   17,vfs_mount_publish_slot
         move    6,-2(17)
@@ -1153,12 +951,8 @@ vfs_unmount_aux_done_v1560:
         ; Seal I/O slept while the barrier was held. Never retire from
         ; the PRE-seal owner/MM result. Recheck the complete owner set
         ; and exact retained MM handle AFTER the physical readback.
-        move    2,(17)
-        movei   1,1(2)
-        pushj   17,vfs_unmount_owner_check_v1523
-        jumpn   1,vfs_unmount_fail
         move    1,(17)
-        pushj   17,vfs_dtfs_aux_empty_v1560
+        pushj   17,vfs_dtfs_owner_aux_v20261210_15
         jumpn   1,vfs_unmount_fail
 vfs_unmount_seal_done_v1566:
         move    1,(17)
@@ -1252,6 +1046,19 @@ vfs_unmount_owner_return_v1523:
         pop     17,010
         popj    17,
 
+; Exact DTFS owner and scratch check. AC1=zero-based slot. Neither
+; check sleeps; retain the slot across the shared owner scan.
+vfs_dtfs_owner_aux_v20261210_15:
+        push    17,1
+        addi    1,1
+        pushj   17,vfs_unmount_owner_check_v1523
+        jumpn   1,vfs_dtfs_owner_aux_fail_v20261210_15
+        pop     17,1
+        jrst    vfs_dtfs_aux_empty_v1560
+vfs_dtfs_owner_aux_fail_v20261210_15:
+        sub     17,kconst_1_1
+        popj    17,
+
 ; v1560: exact provider-private MM ownership barrier for DTFS. D6FS
 ; shares the physically same one-word-per-slot slab for reader extents,
 ; but calls this helper ONLY for DTFS mounts. AC1 is zero-based mount
@@ -1292,28 +1099,15 @@ vfs_dtfs_owner_admit_v1562:
         jrst    vfs_owner_disk_tape_v1931
         jrst    vfs_dtfs_owner_allow_v1562
 vfs_owner_disk_tape_v1931:
-        ldb     3,[POINT 6,2,11]       ; public DTFS mount ID
-        jumple  3,vfs_dtfs_owner_refuse_v1562
-        move    4,3
-        subi    4,1                     ; zero-based slot
-        caml    4,vfs_mount_limit
+        push    17,1                    ; requested provider
+        ldb     1,[POINT 6,2,11]
+        subi    1,1
+        pushj   17,vfs_slot_media_v20261210_15
+        pop     17,2
+        jumple  1,vfs_dtfs_owner_refuse_v1562
+        came    5,2
         jrst    vfs_dtfs_owner_refuse_v1562
-        skipn   5,vfs_mount_root_base
-        jrst    vfs_dtfs_owner_refuse_v1562
-        add     5,4
-        skipn   2,(5)                   ; unpublished or retired slot
-        jrst    vfs_dtfs_owner_refuse_v1562
-        ldb     5,[POINT 6,2,5]
-        came    5,1
-        jrst    vfs_dtfs_owner_refuse_v1562
-        ldb     5,[POINT 6,2,11]
-        came    5,3
-        jrst    vfs_dtfs_owner_refuse_v1562
-        skipn   2,dtfs_media_base
-        jrst    vfs_dtfs_owner_refuse_v1562
-        add     2,4
-        move    2,(2)
-        trne    2,0020000              ; exclusive V2 final-unmount barrier
+        trne    3,0020000               ; exclusive admission barrier
         jrst    vfs_dtfs_owner_refuse_v1562
 vfs_dtfs_owner_allow_v1562:
         setz    1,
@@ -1325,6 +1119,37 @@ vfs_dtfs_owner_done_v1562:
         pop     17,4
         pop     17,3
         pop     17,2
+        popj    17,
+
+; Shared checked media-slot lookup. AC1=zero-based slot. Return -1 for
+; malformed or unpublished media, 0 for other mounted providers,
+; 1 for DTFS, 2 for D6FS. AC4=exact published root, AC5=provider;
+; for DTFS/D6FS AC2=media word address and AC3=its current value.
+; AC6/7 and preserved registers are untouched. No allocation or yield.
+vfs_slot_media_v20261210_15:
+        jumpl   1,kret_neg1
+        caml    1,vfs_mount_limit
+        jrst    kret_neg1
+        skipn   2,vfs_mount_root_base
+        jrst    kret_neg1
+        add     2,1
+        skipn   4,(2)
+        jrst    kret_neg1
+        ldb     5,[POINT 6,4,5]
+        caie    5,5
+        cain    5,6
+        jrst    vfs_slot_disk_tape_v20261210_15
+        jrst    kret_zero
+vfs_slot_disk_tape_v20261210_15:
+        ldb     3,[POINT 6,4,11]
+        subi    3,1
+        came    3,1
+        jrst    kret_neg1
+        skipn   2,dtfs_media_base
+        jrst    kret_neg1
+        add     2,1
+        move    3,(2)
+        movei   1,-4(5)
         popj    17,
 
 ; v1562: acquire a temporary per-mount V2 owner-admission barrier before
@@ -1340,30 +1165,10 @@ vfs_dtfs_quiesce_begin_v1562:
         push    17,5
         push    17,6
         push    17,1                    ; exact slot for MM check
+        pushj   17,vfs_slot_media_v20261210_15
         jumpl   1,vfs_dtfs_quiesce_bad_v1562
-        caml    1,vfs_mount_limit
-        jrst    vfs_dtfs_quiesce_bad_v1562
-        skipn   2,vfs_mount_root_base
-        jrst    vfs_dtfs_quiesce_bad_v1562
-        add     2,1
-        skipn   3,(2)
-        jrst    vfs_dtfs_quiesce_bad_v1562
-        ldb     4,[POINT 6,3,5]
-        caie    4,5
-        cain    4,6
-        jrst    vfs_quiesce_disk_tape_v1931
-        jrst    vfs_dtfs_quiesce_legacy_v1562
-vfs_quiesce_disk_tape_v1931:
-        move    6,4                     ; retain provider
-        ldb     4,[POINT 6,3,11]
-        movei   5,1(1)
-        came    4,5
-        jrst    vfs_dtfs_quiesce_bad_v1562
-        skipn   2,dtfs_media_base
-        jrst    vfs_dtfs_quiesce_bad_v1562
-        add     2,1
-        move    3,(2)
-        caie    6,6
+        jumpe   1,vfs_dtfs_quiesce_legacy_v1562
+        caie    1,2
         jrst    vfs_quiesce_dtfs_v1931
         ; Only healthy or read-suspect D6FS can attempt ordinary
         ; retirement. Poisoned media needs administrative recovery.
@@ -1382,9 +1187,7 @@ vfs_quiesce_dtfs_v1931:
         move    1,(17)
         pushj   17,vfs_dtfs_aux_empty_v1560
         jumpn   1,vfs_dtfs_quiesce_bad_v1562
-        move    1,(17)
-        move    2,dtfs_media_base
-        add     2,1
+        ; AUX_EMPTY preserves AC2; reload the exact media word.
         move    3,(2)
         ; The serialized no-yield segment guarantees no owner was added
         ; since the last checked VFS owner scan. Recheck media anyway.
@@ -1420,34 +1223,19 @@ vfs_dtfs_quiesce_end_v1562:
         push    17,3
         push    17,4
         push    17,5
-        jumpl   1,vfs_dtfs_quiesce_end_bad_v1562
-        caml    1,vfs_mount_limit
+        pushj   17,vfs_slot_media_v20261210_15
+        jumple  1,vfs_dtfs_quiesce_end_bad_v1562
+        came    4,-3(17)               ; exact original root
         jrst    vfs_dtfs_quiesce_end_bad_v1562
-        skipn   3,vfs_mount_root_base
-        jrst    vfs_dtfs_quiesce_end_bad_v1562
-        add     3,1
-        move    4,(3)
-        came    4,2                     ; no borrowed/recycled owner
-        jrst    vfs_dtfs_quiesce_end_bad_v1562
-        ldb     5,[POINT 6,4,5]
-        caie    5,5
-        cain    5,6
-        jrst    vfs_quiesce_end_disk_tape_v1931
-        jrst    vfs_dtfs_quiesce_end_bad_v1562
-vfs_quiesce_end_disk_tape_v1931:
-        skipn   3,dtfs_media_base
-        jrst    vfs_dtfs_quiesce_end_bad_v1562
-        add     3,1
-        move    4,(3)
-        cain    5,6
+        cain    1,2
         jrst    vfs_quiesce_end_barrier_v1931
-        trnn    4,0100000
+        trnn    3,0100000
         jrst    vfs_dtfs_quiesce_end_bad_v1562
 vfs_quiesce_end_barrier_v1931:
-        trnn    4,0020000
+        trnn    3,0020000
         jrst    vfs_dtfs_quiesce_end_bad_v1562
-        trz     4,0020000
-        movem   4,(3)
+        trz     3,0020000
+        movem   3,(2)
         setz    1,
         jrst    vfs_dtfs_quiesce_end_done_v1562
 vfs_dtfs_quiesce_end_bad_v1562:
@@ -1471,38 +1259,22 @@ vfs_dtfs_quiesce_end_done_v1562:
         .globl  tsfs_extent_media_base
         .globl  vfs_dtfs_poisoned_slot_v1531
 vfs_dtfs_poisoned_slot_v1531:
-        jumpl   1,kret_neg1
-        caml    1,vfs_mount_limit
-        jrst    kret_neg1
-        skipn   2,vfs_mount_root_base
-        jrst    kret_neg1
-        add     2,1
-        skipn   3,(2)
-        jrst    kret_neg1
-        camn    3,vfs_namespace_root
-        jrst    kret_neg1              ; never discard the selected root
-        move    6,3                     ; exact root for caller
-        ldb     7,[POINT 6,3,5]
-        caie    7,5
-        cain    7,6
-        jrst    vfs_poison_provider_v1939
-        jrst    kret_neg1
+        push    17,1                    ; preserve slot for critical owner
+        pushj   17,vfs_slot_media_v20261210_15
+        pop     17,6
+        jumple  1,kret_neg1
+        camn    4,vfs_namespace_root
+        jrst    kret_neg1              ; never discard selected root
 vfs_poison_provider_v1939:
-        ldb     4,[POINT 6,3,11]        ; root must belong to this slot
-        movei   5,1(1)
-        came    4,5
-        jrst    kret_neg1
-        movei   4,1(1)                  ; public mount/critical owner token
+        move    7,5                    ; provider
+        movei   6,1(6)                 ; public owner token
         ldb     5,[POINT 5,vfs_mount_policy,9]
-        camn    5,4
+        camn    5,6
         jrst    kret_neg1
         ldb     5,[POINT 5,vfs_mount_policy,4]
-        camn    5,4
+        camn    5,6
         jrst    kret_neg1
-        skipn   2,dtfs_media_base
-        jrst    kret_neg1
-        add     2,1
-        move    3,(2)
+        move    6,4                    ; exact root for caller
         cain    7,6
         jrst    vfs_d6fs_poison_v1939
         trnn    3,0400000              ; sticky WRITE_UNCERTAIN, not read
@@ -1543,13 +1315,8 @@ vfs_dtfs_discard_slot_v1531:
         jumpn   1,vfs_dtfs_discard_bad_v1531
         cain    7,6
         jrst    vfs_d6fs_discard_v1939
-        movei   1,1(010)
-        pushj   17,vfs_unmount_owner_check_v1523
-        jumpn   1,vfs_dtfs_discard_bad_v1531
-        ; Do not retire while a retained/pinned physical intent buffer
-        ; still belongs to an earlier outstanding Type-551 operation.
         move    1,010
-        pushj   17,vfs_dtfs_aux_empty_v1560
+        pushj   17,vfs_dtfs_owner_aux_v20261210_15
         jumpn   1,vfs_dtfs_discard_bad_v1531
         move    1,010                   ; zero-based poisoned slot
         movei   6,026                   ; private DTFS DISCARD_DRAIN
@@ -1561,14 +1328,8 @@ vfs_dtfs_discard_slot_v1531:
         jumpn   1,vfs_dtfs_discard_bad_v1531
         caie    7,5                     ; DTFS drain cannot retire D6FS
         jrst    vfs_dtfs_discard_bad_v1531
-        movei   1,1(010)
-        pushj   17,vfs_unmount_owner_check_v1523
-        jumpn   1,vfs_dtfs_discard_bad_v1531
-        ; A sticky WRITE_UNCERTAIN volume may still own the pinned MM
-        ; scratch allocation which exposed its partial marker failure.
-        ; Never discard that mount and erase the only owner reference.
         move    1,010
-        pushj   17,vfs_dtfs_aux_empty_v1560
+        pushj   17,vfs_dtfs_owner_aux_v20261210_15
         jumpn   1,vfs_dtfs_discard_bad_v1531
 vfs_poison_retire_v1939:
         movei   1,1(010)
@@ -1632,36 +1393,5 @@ vfs_mount_root_base:
 ; the resulting 1..26 capacity with all six MM-backed arrays.
 vfs_mount_limit:
         .word   4
-        .globl  monitorfs_names
-; Four words per static MonitorFS namespace component: length, two SIXBIT
-; words, and canonical vnode.  Lookup, readdir, and getcwd share this table.
-monitorfs_names:
-        ; root namespace: DEV, MONITOR, PROC(alias)
-        .word   3
-        .word   0444566000000
-        .word   0
-        .word   020000000000           ; DEV
-        .word   7
-        .word   0555756516457
-        .word   0620000000000
-        .word   030000000000           ; MONITOR
-        .word   4
-        .word   0606257430000
-        .word   0
-        .word   030001000000           ; PROC alias == PROCESSES
-        ; /MONITOR children
-        .word   9
-        .word   0606257434563
-        .word   0634563000000
-        .word   030001000000           ; PROCESSES
-        .word   7
-        .word   0445755415156
-        .word   0630000000000
-        .word   030001400000           ; DOMAINS
-        .word   7
-        .word   0444566514345
-        .word   0630000000000
-        .word   020001000000           ; DEVICES
-
         .bss
         .text

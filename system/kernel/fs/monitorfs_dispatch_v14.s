@@ -19,7 +19,8 @@
         .globl  mfsproc_readdir
         .globl  mfsproc_stat
         .globl  mfsproc_read_words
-        .globl  mfsproc_format_slot
+        .globl  mfs_parent_v20261210_16
+        .globl  mfs_parent_name_v20261210_16
 
 ; These labels are also the writable jump words patched by MINIT.
         .globl  mfsdev_lookup_entry_v16
@@ -54,7 +55,26 @@ mfsproc_stat:
 mfsproc_read_words_entry_v16:
 mfsproc_read_words:
         jrst    kret_neg1
-        .globl  mfsproc_format_slot_entry_v16
-mfsproc_format_slot_entry_v16:
-mfsproc_format_slot:
+        .globl  mfs_parent_entry_v20261210_16
+mfs_parent_entry_v20261210_16:
+mfs_parent_v20261210_16:
+        jrst    kret_neg1
+        .globl  mfs_parent_name_entry_v20261210_16
+mfs_parent_name_entry_v20261210_16:
+mfs_parent_name_v20261210_16:
+        jrst    kret_neg1
+        .globl  mfs_lookup_overlay_v20261210_16
+        .globl  mfs_lookup_overlay_entry_v20261210_16
+mfs_lookup_overlay_entry_v20261210_16:
+mfs_lookup_overlay_v20261210_16:
+        jrst    kret_neg1
+        .globl  mfs_readdir_overlay_v20261210_16
+        .globl  mfs_readdir_overlay_entry_v20261210_16
+mfs_readdir_overlay_entry_v20261210_16:
+mfs_readdir_overlay_v20261210_16:
+        jrst    kret_neg1
+        .globl  proc_control_getteardown_v886
+        .globl  mfs_teardown_entry_v20261210_24
+mfs_teardown_entry_v20261210_24:
+proc_control_getteardown_v886:
         jrst    kret_neg1

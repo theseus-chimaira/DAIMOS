@@ -275,15 +275,24 @@ pipe_fifo_mount_free:
 ; VFS register ABI: AC1=node, AC3=destination, AC4=request.
         .globl  pipe_read_words
 pipe_read_words:
+        hrrz    4,4                    ; read count has no modifier
+        setz    0,
+        jrst    pipe_words_enter_v20261210_22
+        .globl  pipe_write_words
+pipe_write_words:
+        movei   0,1                    ; preserve write LH modifier
+pipe_words_enter_v20261210_22:
         push    17,010
         push    17,011
         push    17,012
         hrrz    010,1
-        move    011,3                   ; destination
-        hrrz    012,4                   ; requested words
+        move    011,3                   ; kernel staging buffer
+        move    012,4                   ; full count and optional flag
         jumpe   010,pipe_read_words_bad
         jumpe   011,pipe_read_words_bad
-        jumpe   012,pipe_read_words_zero
+        trnn    012,0777777
+        jrst    pipe_read_words_zero
+        jumpn   0,pipe_write_words_retry
 pipe_read_words_retry:
         hrrz    4,2(010)                ; queued words
         jumpn   4,pipe_read_words_have
@@ -310,38 +319,13 @@ pipe_read_words_loop:
         sojg    6,pipe_read_words_loop
         hrrz    4,2(010)
         sub     4,012
-        hrl     5,5
-        hrr     5,4
-        movem   5,2(010)
+        hrl     4,5
+        movem   4,2(010)
         movei   1,5(010)
-        pushj   17,pipe_signal_event
-        move    1,012
-        jrst    pipe_read_words_done
-pipe_read_words_zero:
-        setz    1,
-        jrst    pipe_read_words_done
-pipe_read_words_bad:
-        seto    1,
-pipe_read_words_done:
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        popj    17,
+        jrst    pipe_words_signal_v20261210_22
 
 ; int pipe_write_words(vnode, ignored_offset, buf, nwords)
 ; VFS register ABI: AC1=node, AC3=source, AC4=request.
-        .globl  pipe_write_words
-pipe_write_words:
-        push    17,010
-        push    17,011
-        push    17,012
-        hrrz    010,1
-        move    011,3                   ; source
-        move    012,4                   ; flag LH, requested words RH
-        jumpe   010,pipe_write_words_bad
-        jumpe   011,pipe_write_words_bad
-        trnn    012,0777777
-        jrst    pipe_write_words_zero
 pipe_write_words_retry:
         hlrz    4,3(010)
         jumpe   4,pipe_write_words_broken
@@ -368,10 +352,10 @@ pipe_write_words_loop:
         andi    2,7
         sojg    7,pipe_write_words_loop
         add     5,012
-        hrl     4,4
-        hrr     4,5
-        movem   4,2(010)
+        hrl     5,4
+        movem   5,2(010)
         movei   1,4(010)
+pipe_words_signal_v20261210_22:
         pushj   17,pipe_signal_event
         move    1,012
         jrst    pipe_write_words_done
@@ -386,11 +370,14 @@ pipe_write_words_broken:
         move    1,proc_current_slot
         movei   2,7                     ; SYS_EVENT_PIPE
         pushj   17,proc_event_apply
+pipe_read_words_bad:
 pipe_write_words_bad:
         seto    1,
         jrst    pipe_write_words_done
+pipe_read_words_zero:
 pipe_write_words_zero:
         setz    1,
+pipe_read_words_done:
 pipe_write_words_done:
         pop     17,012
         pop     17,011
@@ -416,24 +403,15 @@ pipe_add_ref_write:
         .globl  pipe_add_refs
 pipe_add_refs:
         jumpe   1,pipe_add_refs_empty
-        push    17,010
-        move    010,1                    ; child file-table base
         move    2,1
         movei   3,020
 pipe_add_refs_loop:
         move    1,(2)
-        move    6,1
-        tlz     6,0700070
-        hlrz    6,6
-        caie    6,070001               ; PIPE-like low vnode bits?
-        jrst    pipe_add_refs_next
-        ; Full mount ID already participates in the PIPE vnode comparison.
-        pushj   17,pipe_add_ref
+        pushj   17,pipe_add_ref         ; sole exact packed-vnode check
 pipe_add_refs_next:
         addi    2,2
         sojg    3,pipe_add_refs_loop
 pipe_add_refs_done:
-        pop     17,010
 pipe_add_refs_empty:
         popj    17,
 

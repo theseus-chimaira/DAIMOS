@@ -1,175 +1,248 @@
-#include "text.h"
+#ifdef minimal
+#include "u.h"
+#else
+#include "config_s6_v20261211_3.h"
+#endif
+
+/* Compile-time SIXBIT; all arguments are native ASCII character constants. */
+#define S6W(a,b,c,d,e,f) \
+        (((kword_t)((a)-040)<<30) | ((kword_t)((b)-040)<<24) | \
+        ((kword_t)((c)-040)<<18) | ((kword_t)((d)-040)<<12) | \
+        ((kword_t)((e)-040)<<6) | (kword_t)((f)-040))
+
+#ifndef minimal
 #include "logevent.h"
+#define INIT_LOG(sev, code, value) \
+        ((void)ulog_event((sev), ULOG_SRC_INIT, (code), (kword_t)(value)))
+#define INIT_ERROR(msg) init_message_v20261211_3(2, (msg))
+#else
+#define INIT_LOG(sev, code, value) ((void)0)
+/* No Logstore dependency or diagnostic strings in the small profile. */
+#define INIT_ERROR(msg) ((void)dsys_writechar(2, '!'))
+#endif
 
 #define INIT_MAX_ENTRIES 8U
 #define INIT_LINE_MAX 127U
-#define INIT_RESPAWN 1U
+#define INIT_RESPWN 1U
 #define INIT_ONCE 2U
+/* One shared retry interval, not a resident timer per service. */
+#define INIT_RETRY_TICKS_V2 300U
 
-struct init_entry {
+#ifdef minimal
+/* Static configuration and mutable PID/retirement state are disjoint.
+ * 0 means pending, positive means running, -1 means retired/absent. */
+struct init_static_entry_v4 {
         unsigned int tty;
-        unsigned int output_sink;
         unsigned int action;
-        unsigned int pid;
+        unsigned int output_sink;
+        const kword_t *path;
+};
+#include "inittab-generated-v20261211-4.h"
+static int init_pids_v4[INIT_STATIC_COUNT_V4];
+#define init_count INIT_STATIC_COUNT_V4
+#define ENTRY_PID(i) init_pids_v4[(i)]
+#define ENTRY_PENDING(i) (ENTRY_PID(i) == 0)
+#define ENTRY_TTY(i) init_config_v4[(i)].tty
+#define ENTRY_SINK(i) init_config_v4[(i)].output_sink
+#define ENTRY_PATH(i) init_config_v4[(i)].path
+#define ENTRY_FINISH(i) (ENTRY_PID(i) = \
+    init_config_v4[(i)].action == INIT_ONCE ? -1 : 0)
+#else
+struct init_entry {
+        /* 21 bits in one native word: TTY 0..20, sink 0..077,
+         * action 0..2, process slot 0..255. */
+        unsigned int tty : 5;
+        unsigned int output_sink : 6;
+        unsigned int action : 2;
+        unsigned int pid : 8;
         kword_t path[U_PATH_WORDS];
 };
 
 static struct init_entry init_entries[INIT_MAX_ENTRIES];
 static unsigned int init_count;
-static int text_eq(const char *a, const char *b);
+#define ENTRY_PID(i) init_entries[(i)].pid
+#define ENTRY_PENDING(i) (init_entries[(i)].action != 0U && ENTRY_PID(i) == 0U)
+#define ENTRY_TTY(i) init_entries[(i)].tty
+#define ENTRY_SINK(i) init_entries[(i)].output_sink
+#define ENTRY_PATH(i) init_entries[(i)].path
+#define ENTRY_FINISH(i) do { \
+        ENTRY_PID(i) = 0U; \
+        if (init_entries[(i)].action == INIT_ONCE) \
+                init_entries[(i)].action = 0U; \
+} while (0)
+static const kword_t inittab_path_v2[] = { 15U,
+        S6W('/', 'C', 'O', 'N', 'F', 'I'),
+        S6W('G', '/', 'I', 'N', 'I', 'T'),
+        S6W('T', 'A', 'B', ' ', ' ', ' ') }; /* /CONFIG/INITTAB */
+#endif
+static const kword_t cty_path_v2[] = { 9U,
+        S6W('/', 'D', 'E', 'V', '/', 'C'),
+        S6W('T', 'Y', '0', ' ', ' ', ' ') }; /* /DEV/CTY0 */
+static const kword_t dcs_path_v2[] = { 9U,
+        S6W('/', 'D', 'E', 'V', '/', 'D'),
+        S6W('C', 'S', '0', ' ', ' ', ' ') }; /* /DEV/DCS0 */
+static const kword_t ge_path_v2[] = { 8U,
+        S6W('/', 'D', 'E', 'V', '/', 'G'),
+        S6W('E', '0', ' ', ' ', ' ', ' ') }; /* /DEV/GE0 */
+static const kword_t mountall_path_v2[] = { 21U,
+        S6W('/', 'S', 'Y', 'S', 'T', 'E'),
+        S6W('M', '/', 'E', 'X', 'E', 'C'),
+        S6W('/', 'M', 'O', 'U', 'N', 'T'),
+        S6W('A', 'L', 'L', ' ', ' ', ' ') }; /* /SYSTEM/EXEC/MOUNTALL */
+
+#define INIT_LINE_WORDS ((INIT_LINE_MAX + 5U) / 6U)
+
+static const kword_t msg_banner_v3[] = { 7U,
+        S6W('I', 'N', 'I', 'T', ' ', 'V'),
+        S6W('1', ' ', ' ', ' ', ' ', ' ') }; /* INIT V1 */
+static void
+init_message_v20261211_3(int fd, const kword_t *msg)
+{
+        (void)u_put_s6(fd, msg);
+        (void)u_crlf(fd);
+}
+
+#ifndef minimal
+static const kword_t msg_many_v3[] = { 22U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('T', 'O', 'O', ' ', 'M', 'A'),
+        S6W('N', 'Y', ' ', 'E', 'N', 'T'),
+        S6W('R', 'I', 'E', 'S', ' ', ' ') }; /* INIT: TOO MANY ENTRIES */
+static const kword_t msg_tab_v3[] = { 17U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('B', 'A', 'D', ' ', 'I', 'N'),
+        S6W('I', 'T', 'T', 'A', 'B', ' ') }; /* INIT: BAD INITTAB */
+static const kword_t msg_run_v3[] = { 16U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('R', 'U', 'N', ' ', 'F', 'A'),
+        S6W('I', 'L', 'E', 'D', ' ', ' ') }; /* INIT: RUN FAILED */
+static const kword_t msg_pid_v3[] = { 15U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('N', 'O', 'T', ' ', 'P', 'I'),
+        S6W('D', ' ', '1', ' ', ' ', ' ') }; /* INIT: NOT PID 1 */
+static const kword_t msg_policy_v3[] = { 23U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('B', 'A', 'D', ' ', 'S', 'Y'),
+        S6W('S', 'T', 'E', 'M', ' ', 'P'),
+        S6W('O', 'L', 'I', 'C', 'Y', ' ') }; /* INIT: BAD SYSTEM POLICY */
+static const kword_t msg_mount_v3[] = { 21U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('M', 'O', 'U', 'N', 'T', 'A'),
+        S6W('L', 'L', ' ', 'F', 'A', 'I'),
+        S6W('L', 'E', 'D', ' ', ' ', ' ') }; /* INIT: MOUNTALL FAILED */
+static const kword_t msg_missing_v3[] = { 16U,
+        S6W('I', 'N', 'I', 'T', ':', ' '),
+        S6W('N', 'O', ' ', 'I', 'N', 'I'),
+        S6W('T', 'T', 'A', 'B', ' ', ' ') }; /* INIT: NO INITTAB */
+#endif
+#ifndef minimal
+static const kword_t system_path_v2[] = { 14U,
+        S6W('/', 'C', 'O', 'N', 'F', 'I'),
+        S6W('G', '/', 'S', 'Y', 'S', 'T'),
+        S6W('E', 'M', ' ', ' ', ' ', ' ') }; /* /CONFIG/SYSTEM */
 
 static int
 load_system_policy(void)
 {
-        struct u_text_reader r;
-        char line[INIT_LINE_MAX + 1U];
-        char *key;
-        char *value[1];
-        unsigned int active;
-        unsigned int seen;
-        int n;
+        kword_t line[INIT_LINE_WORDS];
+        struct u_s6_field_v2 field[2];
+        unsigned int active, seen, bit;
+        kword_t key, value;
+        int fd, n;
 
         active = SYS_STORAGECTL_SWAP | SYS_STORAGECTL_LOGSTORE;
         seen = 0U;
-        r.fd = -1;
-        if (u_text_open(&r, "/CONFIG/SYSTEM") != 0)
+        fd = u_config_open_s6_v20261211_3(system_path_v2);
+        if (fd < 0)
                 goto activate;
         for (;;) {
-                n = u_text_getline(&r, line, sizeof(line));
+                n = u_text_getpacked_fd(fd, line, INIT_LINE_WORDS);
                 if (n == U_TEXT_EOF)
                         break;
-                if (n < 0)
+                if (n < 0 || (unsigned int)n > INIT_LINE_MAX)
                         goto bad;
-                n = u_text_key(line, &key, value, 1U);
+                n = u_config_fields_s6_v20261211_3(line, n, '=' - 040,
+                    field, 2U);
                 if (n == 0)
                         continue;
-                if (n != 1)
+                if (n != 2)
                         goto bad;
-                if (text_eq(key, "SWAP")) {
-                        if ((seen & 1U) != 0U)
-                                goto bad;
-                        seen |= 1U;
-                        if (text_eq(value[0], "AUTO"))
-                                active |= SYS_STORAGECTL_SWAP;
-                        else if (text_eq(value[0], "OFF"))
-                                active &= ~SYS_STORAGECTL_SWAP;
-                        else
-                                goto bad;
-                } else if (text_eq(key, "LOGSTORE")) {
-                        if ((seen & 2U) != 0U)
-                                goto bad;
-                        seen |= 2U;
-                        if (text_eq(value[0], "AUTO"))
-                                active |= SYS_STORAGECTL_LOGSTORE;
-                        else if (text_eq(value[0], "OFF"))
-                                active &= ~SYS_STORAGECTL_LOGSTORE;
-                        else
-                                goto bad;
-                } else {
+                key = u_config_word_s6_v20261211_3(line, &field[0]);
+                value = u_config_word_s6_v20261211_3(line, &field[1]);
+                if (key == S6W('S', 'W', 'A', 'P', ' ', ' '))
+                        bit = SYS_STORAGECTL_SWAP;
+                else if (key == S6W('L', 'O', 'G', ' ', ' ', ' '))
+                        bit = SYS_STORAGECTL_LOGSTORE;
+                else
                         goto bad;
-                }
+                if (seen & bit)
+                        goto bad;
+                seen |= bit;
+                if (value == S6W('O', 'F', 'F', ' ', ' ', ' '))
+                        active &= ~bit;
+                else if (value != S6W('A', 'U', 'T', 'O', ' ', ' '))
+                        goto bad;
         }
-        u_text_close(&r);
+        (void)dsys_close(fd);
 activate:
-        /* An unavailable AUTO service is harmless; discovery remains KINIT's. */
         (void)dsys_storagectl(active);
         return 0;
 bad:
-        u_text_close(&r);
+        (void)dsys_close(fd);
         return -1;
 }
+#endif
 
 static int
-text_eq(const char *a, const char *b)
+init_tty_input_present_v20261211_3(unsigned int tty)
 {
-        unsigned int i;
-
-        i = 0U;
-        while (a[i] != 0 && b[i] != 0) {
-                if (a[i] != b[i])
-                        return 0;
-                ++i;
-        }
-        return a[i] == b[i];
-}
-
-static int
-parse_uint(const char *s, unsigned int *vp)
-{
-        unsigned int v;
-        unsigned int i;
-
-        if (s == 0 || s[0] == 0)
-                return -1;
-        v = 0U;
-        for (i = 0U; s[i] != 0; ++i) {
-                if (s[i] < '0' || s[i] > '9')
-                        return -1;
-                if (v > 077777U)
-                        return -1;
-                v = v * 10U + (unsigned int)(s[i] - '0');
-        }
-        *vp = v;
-        return 0;
-}
-
-/**
- * @brief Verify that the input provider for an INITTAB TTY exists.
- *
- * Hardware MINIT publishes a MonitorFS device only after its probe succeeds.
- * INITTAB may still list CTY0, DCS0 or GE0 on a smaller machine, but running
- * LOGIN on a missing input controller immediately fails and wastes scarce
- * process/user/swap resources.  Query the existing namespace instead of
- * duplicating hardware-presence state or changing the configured INITTAB.
- *
- * The DCS controller supplies TTY1..16; GE supplies TTY17..20. A present
- * controller is sufficient even if no terminal is presently connected.
- */
-static int
-init_tty_input_present_v23c(unsigned int tty)
-{
-        const char *path;
-        kword_t packed[U_PATH_WORDS];
+        const kword_t *path;
         struct vfs_stat st;
 
         if (tty == 0U)
-                path = "/DEV/CTY0";
+                path = cty_path_v2;
         else if (tty <= 16U)
-                path = "/DEV/DCS0";
+                path = dcs_path_v2;
         else if (tty <= SYS_TTY_ID_MAX)
-                path = "/DEV/GE0";
+                path = ge_path_v2;
         else
                 return 0;
-
-        if (u_s6_pack(packed, U_PATH_WORDS, path) != 0 ||
-            dsys_stat(packed, &st) != 0)
-                return 0;
-        return st.type == VFS_TYPE_CHAR;
+        return dsys_stat((kword_t *)path, &st) == 0 && st.type == VFS_TYPE_CHAR;
 }
 
+#ifndef minimal
 static int
-parse_entry(char *line, struct init_entry *e)
+parse_entry(const kword_t *line, unsigned int len, struct init_entry *e)
 {
-        char *field[4];
-        int n;
+        struct u_s6_field_v2 field[4];
+        int n, tty;
+        kword_t token;
 
-        n = u_text_fields(line, field, 4U);
+        n = u_config_fields_s6_v20261211_3(line, len, ':' - 040, field, 4U);
         if (n == 0)
                 return 1;
-        if ((n != 3 && n != 4) || parse_uint(field[0], &e->tty) != 0 ||
-            e->tty > SYS_TTY_ID_MAX ||
-            u_s6_pack(e->path, U_PATH_WORDS, field[2]) != 0)
+        if (n != 3 && n != 4)
                 return -1;
+        tty = u_s6_uint(line, field[0].first + field[0].len,
+            field[0].first, 10U, SYS_TTY_ID_MAX);
+        if (tty < 0 || field[2].len == 0U ||
+            field[2].len > SYS_RUN_PATH_MAX_CHARS)
+                return -1;
+        e->tty = (unsigned int)tty;
+        e->path[0] = field[2].len;
+        u_s6_slice(e->path + 1U, line, field[2].first, field[2].len);
         e->output_sink = SYS_TTY_SINK_NATIVE;
         if (n == 4) {
-                if (text_eq(field[3], "DPY"))
+                token = u_config_word_s6_v20261211_3(line, &field[3]);
+                if (token == S6W('D', 'P', 'Y', ' ', ' ', ' '))
                         e->output_sink = SYS_TTY_SINK_DPY;
-                else if (!text_eq(field[3], "NATIVE"))
+                else if (token != S6W('N', 'A', 'T', 'I', 'V', 'E'))
                         return -1;
         }
-        if (text_eq(field[1], "RESPAWN"))
-                e->action = INIT_RESPAWN;
-        else if (text_eq(field[1], "ONCE"))
+        token = u_config_word_s6_v20261211_3(line, &field[1]);
+        if (token == S6W('R', 'E', 'S', 'P', 'W', 'N'))
+                e->action = INIT_RESPWN;
+        else if (token == S6W('O', 'N', 'C', 'E', ' ', ' '))
                 e->action = INIT_ONCE;
         else
                 return -1;
@@ -180,187 +253,182 @@ parse_entry(char *line, struct init_entry *e)
 static int
 load_inittab(void)
 {
-        struct u_text_reader r;
-        char line[INIT_LINE_MAX + 1U];
-        int n;
-        int rc;
+        kword_t line[INIT_LINE_WORDS];
+        int fd, n, rc;
 
         init_count = 0U;
-        r.fd = -1;
-        if (u_text_open(&r, "/CONFIG/INITTAB") != 0)
+        fd = u_config_open_s6_v20261211_3(inittab_path_v2);
+        if (fd < 0)
                 return -1;
         for (;;) {
-                n = u_text_getline(&r, line, sizeof(line));
+                n = u_text_getpacked_fd(fd, line, INIT_LINE_WORDS);
                 if (n == U_TEXT_EOF)
                         break;
-                if (n < 0) {
-                        u_text_close(&r);
+                if (n < 0 || (unsigned int)n > INIT_LINE_MAX) {
+                        (void)dsys_close(fd);
                         return -1;
                 }
                 if (init_count >= INIT_MAX_ENTRIES) {
-                        (void)u_puts(2, "INIT: TOO MANY ENTRIES");
-                        (void)u_crlf(2);
+                        INIT_ERROR(msg_many_v3);
                         continue;
                 }
-                rc = parse_entry(line, &init_entries[init_count]);
-                if (rc < 0) {
-                        (void)u_puts(2, "INIT: BAD INITTAB");
-                        (void)u_crlf(2);
-                } else if (rc == 0 &&
-                    init_tty_input_present_v23c(init_entries[init_count].tty)) {
+                rc = parse_entry(line, n, &init_entries[init_count]);
+                if (rc < 0)
+                        INIT_ERROR(msg_tab_v3);
+                else if (rc == 0 &&
+                    init_tty_input_present_v20261211_3(init_entries[init_count].tty))
                         ++init_count;
-                }
         }
-        u_text_close(&r);
+        (void)dsys_close(fd);
         return init_count == 0U ? -1 : 0;
 }
 
+#else
+/* MINIT owns hardware discovery. Preserve the existing provider check. */
 static int
-spawn_entry(struct init_entry *e)
+load_inittab(void)
 {
-        kword_t block[SYS_RUN_V2_FIXED_WORDS + 2U * U_PATH_WORDS +
-            3U + 3U];
-        struct sys_run_v2 *run;
-        kword_t tty_arg[2];
-        char tty_text[3];
-        unsigned int path_words;
-        unsigned int tty_words;
-        unsigned int arg0_off;
-        unsigned int arg1_off;
-        unsigned int map_off;
-        unsigned int i;
-        unsigned int total;
-        int pid;
+        unsigned int i, active = 0U;
 
-        if (e->output_sink != SYS_TTY_SINK_NATIVE &&
-            dsys_ttyctl(SYS_TTYCTL_SETOUT, e->tty, e->output_sink) < 0)
+        for (i = 0U; i < init_count; ++i) {
+                if (init_tty_input_present_v20261211_3(ENTRY_TTY(i)))
+                        ++active;
+                else
+                        ENTRY_PID(i) = -1;
+        }
+        return active == 0U ? -1 : 0;
+}
+#endif
+
+static int
+spawn_entry(const kword_t *path, unsigned int tty, unsigned int sink)
+{
+        kword_t block[SYS_RUN_V2_FIXED_WORDS + 2U * U_PATH_WORDS + 5U];
+        struct sys_run_v2 *run;
+        unsigned int path_words, arg0_off, arg1_off, map_off, i;
+
+        if (sink != SYS_TTY_SINK_NATIVE &&
+            dsys_ttyctl(SYS_TTYCTL_SETOUT, tty, sink) < 0)
                 return -1;
 
-        path_words = 1U + ((unsigned int)e->path[0] + 5U) / 6U;
+        path_words = 1U + ((unsigned int)path[0] + 5U) / 6U;
         if (path_words > U_PATH_WORDS)
                 return -1;
-        if (e->tty >= 10U) {
-                tty_text[0] = (char)('0' + e->tty / 10U);
-                tty_text[1] = (char)('0' + e->tty % 10U);
-                tty_text[2] = 0;
-        } else {
-                tty_text[0] = (char)('0' + e->tty);
-                tty_text[1] = 0;
-        }
-        if (u_s6_pack(tty_arg, 2U, tty_text) != 0)
-                return -1;
-        tty_words = 1U + ((unsigned int)tty_arg[0] + 5U) / 6U;
-
         arg0_off = SYS_RUN_V2_FIXED_WORDS + path_words;
         arg1_off = arg0_off + path_words;
-        map_off = arg1_off + tty_words;
-        total = map_off + 3U;
-        for (i = 0U; i < total; ++i)
-                block[i] = 0UL;
-
+        map_off = arg1_off + 2U; /* TTY 0..20: exactly one payload word. */
         run = (struct sys_run_v2 *)block;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, total);
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, map_off + 3U);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->pgrp = 0UL;
         run->fdmap_count = 3UL;
         run->argc = 2UL;
         run->envc = 0UL;
         for (i = 0U; i < path_words; ++i) {
-                block[SYS_RUN_V2_FIXED_WORDS + i] = e->path[i];
-                block[arg0_off + i] = e->path[i];
+                block[SYS_RUN_V2_FIXED_WORDS + i] = path[i];
+                block[arg0_off + i] = path[i];
         }
-        for (i = 0U; i < tty_words; ++i)
-                block[arg1_off + i] = tty_arg[i];
+        /* The shared converter writes three words; the unused third word
+         * is immediately replaced by the first descriptor mapping. */
+        u_uint_s6(block + arg1_off, tty);
         block[map_off] = SYS_RUN_FD_MAP(0U, 0U);
         block[map_off + 1U] = SYS_RUN_FD_MAP(1U, 1U);
         block[map_off + 2U] = SYS_RUN_FD_MAP(2U, 2U);
-        pid = dsys_run(run);
-        if (pid < 0)
-                return -1;
-        e->pid = (unsigned int)pid;
-        return 0;
+        return dsys_run(run);
 }
 
 static int
 run_mountall(void)
 {
-        struct init_entry e;
         kword_t status;
         int pid;
 
-        e.tty = 0U;
-        e.output_sink = SYS_TTY_SINK_NATIVE;
-        e.action = INIT_ONCE;
-        e.pid = 0U;
-        if (u_s6_pack(e.path, U_PATH_WORDS, "/SYSTEM/EXEC/MOUNTALL") != 0 ||
-            spawn_entry(&e) != 0)
-                return -1;
-        pid = dsys_wait(e.pid, &status, 0U);
-        if (pid != (int)e.pid ||
+        pid = spawn_entry(mountall_path_v2, 0U, SYS_TTY_SINK_NATIVE);
+        if (pid < 0 || dsys_wait((unsigned int)pid, &status, 0U) != pid ||
             SYS_WAIT_STATUS_KIND(status) != SYS_WAIT_EXITED)
                 return -1;
         return (int)SYS_WAIT_STATUS_VALUE(status);
 }
 
-int
-main(void)
+/* A failed RUN remains pending; an ONCE entry is retired only after
+ * a successful launch and terminal WAIT report. */
+static void
+init_start_pending_v2(void)
+{
+        unsigned int i;
+        int pid;
+
+        for (i = 0U; i < init_count; ++i) {
+                if (!ENTRY_PENDING(i))
+                        continue;
+                pid = spawn_entry(ENTRY_PATH(i), ENTRY_TTY(i), ENTRY_SINK(i));
+                if (pid > 0)
+                        ENTRY_PID(i) = pid;
+                else {
+                        INIT_LOG(ULOG_SEV_ERROR, ULOG_INIT_RUN_FAIL, i);
+                        INIT_ERROR(msg_run_v3);
+                }
+        }
+}
+
+static void
+init_supervise_v2(void)
 {
         kword_t status;
         unsigned int i;
-        int mount_status;
+        unsigned int pending;
         int pid;
 
-        if (dsys_getpid() != 1) {
-                (void)u_puts(2, "INIT: NOT PID 1");
-                (void)u_crlf(2);
-                (void)dsys_exit(1);
-                return 1;
-        }
-        (void)u_puts(1, "INIT V1");
-        (void)u_crlf(1);
-        if (load_system_policy() != 0) {
-                (void)u_puts(2, "INIT: BAD SYSTEM POLICY");
-                (void)u_crlf(2);
-        }
-        mount_status = run_mountall();
-        if (mount_status != 0) {
-                (void)u_puts(2, "INIT: MOUNTALL FAILED");
-                (void)u_crlf(2);
-        }
-        if (load_inittab() != 0) {
-                (void)u_puts(2, "INIT: NO INITTAB");
-                (void)u_crlf(2);
-                (void)dsys_exit(1);
-                return 1;
-        }
-        (void)ulog_event(ULOG_SEV_INFO, ULOG_SRC_INIT, ULOG_INIT_READY,
-            (kword_t)init_count);
-        for (i = 0U; i < init_count; ++i) {
-                if (spawn_entry(&init_entries[i]) != 0) {
-                        (void)ulog_event(ULOG_SEV_ERROR, ULOG_SRC_INIT,
-                            ULOG_INIT_RUN_FAIL, (kword_t)i);
-                        (void)u_puts(2, "INIT: RUN FAILED");
-                        (void)u_crlf(2);
-                }
-        }
         for (;;) {
-                pid = dsys_wait(0U, &status, 0U);
-                if (pid < 0)
+                pending = 0U;
+                for (i = 0U; i < init_count; ++i) {
+                        if (ENTRY_PENDING(i)) {
+                                pending = SYS_WAIT_NOHANG;
+                                break;
+                        }
+                }
+                pid = dsys_wait(0U, &status, pending);
+                if (pid <= 0) {
+                        /* WAIT returns -1 when there are no children.
+                         * Pending RUNs must also make progress while another
+                         * child stays alive. Never spin in either case. */
+                        (void)dsys_sleep(INIT_RETRY_TICKS_V2);
+                        if (pending != 0U)
+                                init_start_pending_v2();
                         continue;
+                }
                 if (SYS_WAIT_STATUS_KIND(status) != SYS_WAIT_EXITED)
                         continue;
                 for (i = 0U; i < init_count; ++i) {
-                        if (init_entries[i].pid != (unsigned int)pid)
+                        if ((int)ENTRY_PID(i) != pid)
                                 continue;
-                        init_entries[i].pid = 0U;
-                        if (init_entries[i].action == INIT_RESPAWN &&
-                            spawn_entry(&init_entries[i]) != 0) {
-                                (void)ulog_event(ULOG_SEV_ERROR, ULOG_SRC_INIT,
-                                    ULOG_INIT_RESPAWN_FAIL, (kword_t)i);
-                                (void)u_puts(2, "INIT: RESPAWN FAILED");
-                                (void)u_crlf(2);
-                        }
+                        ENTRY_FINISH(i);
                         break;
                 }
         }
+}
+
+int
+main(void)
+{
+        if (dsys_getpid() != 1) {
+                INIT_ERROR(msg_pid_v3);
+                return 1;
+        }
+        /* Retain the established boot marker for existing boot diagnostics. */
+        init_message_v20261211_3(1, msg_banner_v3);
+#ifndef minimal
+        if (load_system_policy() != 0)
+                INIT_ERROR(msg_policy_v3);
+#endif
+        if (run_mountall() != 0)
+                INIT_ERROR(msg_mount_v3);
+        if (load_inittab() != 0) {
+                INIT_ERROR(msg_missing_v3);
+                return 1;
+        }
+        init_start_pending_v2();
+        INIT_LOG(ULOG_SEV_INFO, ULOG_INIT_READY, init_count);
+        init_supervise_v2();
+        return 0;
 }

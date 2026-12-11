@@ -63,7 +63,9 @@ if [ "$tape_total" -gt "$resident" ]; then resident=$tape_total; fi
 # The simulator may discover more RAM than the configured image minimum,
 # so account for the maximum runtime MM table, not only the build's core.
 need=$((0$low_end+2*capacity+resident))
-prefix_end=$((030000+table_words+0$init_end-0$origin))
+image_base=${KINIT_LINK_BASE_V20261210_5:-030000}
+case "$image_base" in 030000|016000) ;; *) exit 1 ;; esac
+prefix_end=$((image_base+table_words+0$init_end-0$origin))
 pad=0
 if [ "$need" -gt "$prefix_end" ]; then pad=$((need-prefix_end)); fi
 printf 'MRES prefix: bound %06o, unpadded end %06o, pad %06o (%d words)\n' "$need" "$prefix_end" "$pad" "$pad" >&2

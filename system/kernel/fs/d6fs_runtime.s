@@ -1964,3 +1964,89 @@ d6fs_provider_parent_name_fail:
 d6fs_provider_parent_name_done:
         sub     17,kconst_15_15
         popj    17,
+
+        .text
+        .globl  file_check_root
+        .globl  native_sys_map_span_v20261210_7
+        .globl  native_sys_lookup_user_path
+        .globl  vm_user_mapping_release
+        .globl  fs_provider_reg_call
+        .globl  vfs_namespace_root
+        .globl  vfs_readonly
+        .globl  vfs_stat
+; Read a logical block of the mounted root D6FS through the existing
+; BLOCKSET mapper. This is intentionally read-only: metadata repair needs
+; a separate exclusive, checked transition and cannot use this syscall.
+; AC2=logical block, AC3=user destination (128 words).
+        .globl  d6fs_sys_rawread_v20261210_16
+d6fs_sys_rawread_v20261210_16:
+        pushj   17,file_check_root      ; raw metadata is privileged
+        jumpn   1,kret_neg1
+        move    5,vfs_namespace_root
+        jumpe   5,kret_neg1
+        ldb     4,[POINT 6,5,5]         ; vnode provider
+        caie    4,6                     ; D6FS only
+        jrst    kret_neg1
+        move    1,5
+        push    17,2                    ; save logical address
+        push    17,3                    ; preserve user buffer across VFS query
+        pushj   17,vfs_readonly
+        jumpe   1,native_sys_d6fs_read_unmapped ; reject mounted RW data
+        move    1,(17)                  ; user buffer
+        movei   5,0200
+        pushj   17,native_sys_map_span_v20261210_7
+        jumpe   1,native_sys_d6fs_read_unmapped
+        move    3,1                     ; mapped user destination
+        move    2,-1(17)                ; logical D6FS block
+        move    1,vfs_namespace_root
+        movei   6,026                   ; D6FS private raw RO read
+        movei   7,6                     ; D6FS provider
+        pushj   17,fs_provider_reg_call
+native_sys_d6fs_read_done:
+        sub     17,kconst_2_2
+        jrst    vm_user_mapping_release
+native_sys_d6fs_read_unmapped:
+        sub     17,kconst_2_2
+        jrst    kret_neg1
+
+; D6FS-only userspace mount handoff. AC2=user handoff, AC3=target
+; pathname, AC4=flags. Validate the target before taking the provider
+; lease. The fixed span helper owns mapping failure/release semantics.
+        .globl  d6fs_sys_mount_v20261210_16
+d6fs_sys_mount_v20261210_16:
+        pushj   17,file_check_root      ; preserves AC2..4
+        jumpn   1,kret_neg1
+        push    17,2                    ; user handoff
+        push    17,4                    ; flags
+        move    1,3
+        pushj   17,native_sys_lookup_user_path
+        jumpe   1,d6fs_sys_mount_path_bad_v20261210_16
+        push    17,1                    ; exact target vnode
+        add     17,kconst_7_7            ; seven-word stat
+        movei   2,-6(17)
+        pushj   17,vfs_stat
+        move    0,-6(17)
+        sub     17,kconst_7_7
+        jumpn   1,d6fs_sys_mount_bad_v20261210_16
+        caie    0,1                    ; VFS_TYPE_DIR
+        jrst    d6fs_sys_mount_bad_v20261210_16
+        move    1,-2(17)
+        movei   5,016                  ; D6FS_MOUNT_WORDS
+        pushj   17,native_sys_map_span_v20261210_7
+        jumpe   1,d6fs_sys_mount_bad_v20261210_16
+        move    2,(17)
+        move    3,-1(17)
+        movei   7,6                    ; D6FS_PROVIDER
+        movei   6,022                  ; FS_MRES_OP_MOUNT_UNIT
+        push    17,0                   ; returned root scratch
+        movei   4,(17)
+        pushj   17,fs_provider_reg_call
+        sub     17,kconst_1_1
+        pushj   17,vm_user_mapping_release
+        sub     17,kconst_3_3
+        popj    17,
+d6fs_sys_mount_bad_v20261210_16:
+        pop     17,0
+d6fs_sys_mount_path_bad_v20261210_16:
+        sub     17,kconst_2_2
+        jrst    kret_neg1

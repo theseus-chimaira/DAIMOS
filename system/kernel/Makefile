@@ -77,51 +77,20 @@ DAIMOS_SWAPLESS_ONLY_V1668 ?= 0
 ifneq ($(filter $(DAIMOS_SWAPLESS_ONLY_V1668),0 1),$(DAIMOS_SWAPLESS_ONLY_V1668))
 $(error DAIMOS_SWAPLESS_ONLY_V1668 must be 0 or 1)
 endif
-DAIMOS_PBM_V1667 ?= 0
-ifneq ($(filter $(DAIMOS_PBM_V1667),0 1),$(DAIMOS_PBM_V1667))
-$(error DAIMOS_PBM_V1667 must be 0 or 1)
+DAIMOS_PURE_ZERO_TAIL_V20261211_7 ?= 0
+ifneq ($(filter $(DAIMOS_PURE_ZERO_TAIL_V20261211_7),0 1),$(DAIMOS_PURE_ZERO_TAIL_V20261211_7))
+$(error DAIMOS_PURE_ZERO_TAIL_V20261211_7 must be 0 or 1)
 endif
-ifeq ($(DAIMOS_PBM_V1667),1)
+ifeq ($(DAIMOS_PURE_ZERO_TAIL_V20261211_7),1)
 ifneq ($(DAIMOS_PURE_MRES_ENABLED),1)
-$(error DAIMOS_PBM_V1667 requires PURE MRES enabled)
+$(error zero-tail candidate requires PURE MRES)
 endif
+PURE_ZERO_FLAGS_V7 = -DDAIMOS_PURE_ZERO_TAIL_V20261211_5=1
 endif
-# Experimental directory-bitmap package; never select the historical
-# interleaved codec or the disk-swap backend in this profile.
-DAIMOS_PBM_DIRECTORY_V1983 ?= 0
-# Separately staged directory FULL idle rollback; RAW/default unchanged.
-DAIMOS_PBM_IDLE_RECOVER_V1990 ?= 0
-ifneq ($(filter $(DAIMOS_PBM_IDLE_RECOVER_V1990),0 1),$(DAIMOS_PBM_IDLE_RECOVER_V1990))
-$(error DAIMOS_PBM_IDLE_RECOVER_V1990 must be 0 or 1)
-endif
-ifeq ($(DAIMOS_PBM_IDLE_RECOVER_V1990),1)
-ifneq ($(DAIMOS_PBM_DIRECTORY_V1983),1)
-$(error idle directory recovery requires DAIMOS_PBM_DIRECTORY_V1983=1)
-endif
-endif
-# Staged dirty DROP recovery requires the directory idle service.
-DAIMOS_PBM_DIRTY_DROP_V1993 ?= 0
-ifneq ($(filter $(DAIMOS_PBM_DIRTY_DROP_V1993),0 1),$(DAIMOS_PBM_DIRTY_DROP_V1993))
-$(error DAIMOS_PBM_DIRTY_DROP_V1993 must be 0 or 1)
-endif
-ifeq ($(DAIMOS_PBM_DIRTY_DROP_V1993),1)
-ifneq ($(DAIMOS_PBM_IDLE_RECOVER_V1990),1)
-$(error dirty DROP recovery requires DAIMOS_PBM_IDLE_RECOVER_V1990=1)
-endif
-endif
-ifneq ($(filter $(DAIMOS_PBM_DIRECTORY_V1983),0 1),$(DAIMOS_PBM_DIRECTORY_V1983))
-$(error DAIMOS_PBM_DIRECTORY_V1983 must be 0 or 1)
-endif
-ifeq ($(DAIMOS_PBM_DIRECTORY_V1983),1)
-ifneq ($(DAIMOS_PURE_MRES_ENABLED):$(DAIMOS_SWAPLESS_ONLY_V1668):$(DAIMOS_PBM_V1667):$(KINIT_TAPE_BOOT),1:1:0:1)
-$(error directory bitmap requires strict swapless TSFS PURE and no v1667)
-endif
-endif
-
-KINIT_PURE_MODE_STAMP = ${BUILD}/.pure-mres-mode-v1611-${DAIMOS_PURE_MRES_ENABLED}-${DAIMOS_PBM_V1667}-${DAIMOS_SWAPLESS_ONLY_V1668}-${DAIMOS_PBM_DIRECTORY_V1983}-${DAIMOS_PBM_IDLE_RECOVER_V1990}-${DAIMOS_PBM_DIRTY_DROP_V1993}
+KINIT_PURE_MODE_STAMP = ${BUILD}/.pure-raw-mode-v20261210-9-${DAIMOS_PURE_MRES_ENABLED}-${DAIMOS_SWAPLESS_ONLY_V1668}-${DAIMOS_PURE_ZERO_TAIL_V20261211_7}
 ${KINIT_PURE_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.pure-mres-mode-v1611-*
+	@rm -f ${BUILD}/.pure-raw-mode-v20261210-9-*
 	@touch $@
 VM_BACKEND ?= pdp6
 # Source selection is a compile/link-time choice, never runtime dispatch.
@@ -258,18 +227,14 @@ KINIT_FIXED_SRCS = ${DAIMOS_CPU_KINIT_IO_SOURCE} \
 
 KINIT_ASM = ${KINIT_C_ASM} ${KINIT_LATE_C_ASM} ${BUILD}/kinit_io_pdp6.s ${BUILD}/module_io.s ${BUILD}/bootbanner_generated.s ${BUILD}/kinit_late_begin_pdp6.s ${BUILD}/kinit_late_end.s
 
-KCORE_C_SRCS = proc/proc.c \
-	fs/file.c \
-	drivers/wall_clock.c
+MRES_WALL_CLOCK_C = drivers/wall_clock.c
 
-KCORE_C_ASM = $(BUILD)/proc.s \
-	$(BUILD)/file.s \
-	$(BUILD)/wall_clock.s
+MRES_WALL_CLOCK_ASM = $(BUILD)/wall_clock.s
 
 KCORE_VM_ASM = $(BUILD)/vm_backend.s \
 	$(BUILD)/proc_swap.s
 
-PDP10_CC_ASM = ${KINIT_C_ASM} ${KINIT_LATE_C_ASM} ${KCORE_C_ASM} \
+PDP10_CC_ASM = ${KINIT_C_ASM} ${KINIT_LATE_C_ASM} ${MRES_WALL_CLOCK_ASM} \
 	${BUILD}/exec.s ${BUILD}/module_runtime.s ${KCORE_VM_ASM} \
 	${BUILD}/dtfs.s ${BUILD}/tsfs.s
 
@@ -312,7 +277,6 @@ KCORE_FIXED_ASM = $(BUILD)/d6block_fixed_v1458.s \
 	$(BUILD)/ret.s \
 	$(BUILD)/dsk270.s \
 	$(BUILD)/drm236.s \
-	$(BUILD)/kfmt_pdp6.s \
 	$(BUILD)/s6rec.s \
 	$(BUILD)/vfs.s \
 	$(BUILD)/fs_mres.s \
@@ -354,10 +318,12 @@ MRES_FIXED_SRCS = fs/d6fs_validate.s \
 	storage/badmap_dispatch.s \
 	storage/fs_backing.s \
 	storage/logstore_runtime.s \
+	storage/logstore_syscall_v20261210_7.s \
 	drivers/dcs_io.s \
 	drivers/ge_io.s \
 	drivers/dpy_io.s \
 	drivers/tty_io.s \
+	drivers/tty_canon_v20261210_6.s \
 	fs/dtfs_runtime.s \
 	fs/tsfs_runtime.s \
 	fs/memfs_runtime.s \
@@ -368,9 +334,11 @@ MRES_FIXED_SRCS = fs/d6fs_validate.s \
 	drivers/drm236_io.s \
 	drivers/rm10_io_v1970.s \
 	drivers/tape_io.s \
+	drivers/tape_syscall_v20261210_7.s \
 	drivers/slv_io.s
 
 MRES_ASM = $(BUILD)/dtfs.s \
+	$(BUILD)/kfmt_pdp6.s \
 	$(BUILD)/tsfs.s \
 	$(BUILD)/d6fs_provider.s \
 	$(BUILD)/dpy_text.s \
@@ -387,10 +355,12 @@ MRES_ASM = $(BUILD)/dtfs.s \
 	$(BUILD)/badmap_dispatch.s \
 	$(BUILD)/fs_backing.s \
 	$(BUILD)/logstore_runtime.s \
+	$(BUILD)/logstore_syscall_v20261210_7.s \
 	$(BUILD)/dcs_io.s \
 	$(BUILD)/ge_io.s \
 	$(BUILD)/dpy_io.s \
 	$(BUILD)/tty_io.s \
+	$(BUILD)/tty_canon_v20261210_6.s \
 	$(BUILD)/dtfs_runtime.s \
 	$(BUILD)/tsfs_runtime.s \
 	$(BUILD)/memfs_runtime.s \
@@ -400,6 +370,7 @@ MRES_ASM = $(BUILD)/dtfs.s \
 	$(BUILD)/dsk_io.s \
 	$(BUILD)/drm236_io.s \
 	$(BUILD)/tape_io.s \
+	$(BUILD)/tape_syscall_v20261210_7.s \
 	$(BUILD)/slv_io.s
 
 .PHONY: kinit kcore clean
@@ -429,9 +400,17 @@ ${BUILD}/bootbanner_generated.s: ${VERSION_FILE} ${MKBOOTBANNER_DEP}
 	@mkdir -p ${BUILD}
 	${MKBOOTBANNER} -v '${DAIMON_VERSION}' -o $@
 
-${KCORE_C_ASM}: ${KCORE_C_SRCS} ${KERNEL_HEADERS}
+${MRES_WALL_CLOCK_ASM}: ${MRES_WALL_CLOCK_C} ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	@base=`basename "$@" .s`; src=; extra=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base.c"; then src="$$d/$$base.c"; break; fi; done; test -n "$$src"; if test "$$base" = wall_clock; then extra="-DWALL_CLOCK_HZ=${WALL_CLOCK_HZ} -Dwall_clock_set=softclock_mres_set"; fi; ${PDP10_CC} ${PDP10_CFLAGS} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} $$extra ${INCLUDES} -S "$$src" -o "$@"
+
+${BUILD}/file.s: fs/file_walk_v20261210_1.s ${KERNEL_HEADERS}
+	@mkdir -p ${BUILD}
+	cp $< $@
+
+${BUILD}/proc.s: proc/proc_resident_v20261210_1.s ${KERNEL_HEADERS}
+	@mkdir -p ${BUILD}
+	cp $< $@
 
 ${BUILD}/mm.s: ${DAIMOS_VM_CONTIG_MM_SOURCE} ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
@@ -464,22 +443,18 @@ ${BUILD}/vm_backend.s: ${KERNEL_HEADERS} $(if $(filter pdp6,${VM_BACKEND}),,${VM
 	@mkdir -p ${BUILD}
 	@if test "${VM_BACKEND}" = pdp6; then printf ' .text\n' > $@; else ${PDP10_CC} ${PDP10_CFLAGS} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} ${INCLUDES} -S ${VM_BACKEND_C} -o $@; fi
 
-${BUILD}/proc_swap.s: ${VM_SWAP_C} ${DAIMOS_VM_SWAP_SOURCE} ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s proc/proc_pure_attach.c proc/proc_storage_map_v28.h ${KERNEL_HEADERS}
+${BUILD}/proc_swap.s: proc/proc_swap_resident_v20261210_1.s ${DAIMOS_VM_SWAP_SOURCE} ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s proc/proc_storage_map_v28.h ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
-	${PDP10_CC} ${PDP10_CFLAGS} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} \
-	    -DPROC_SWAP_VERIFY_PURE=${PROC_SWAP_VERIFY_PURE} \
-	    ${INCLUDES} -S ${VM_SWAP_C} -o $@.c
-	{ cat $@.c; printf '%s\n' '.equ PROC_SWAP_TEXT_SHIFT,026' \
+	{ cat $<; printf '%s\n' '.equ PROC_SWAP_TEXT_SHIFT,026' \
 	  '.equ PROC_SWAP_TEXT_MASK,037777' '.equ PROC_SWAP_MOUNT_SHIFT,022' \
 	  '.equ PROC_SWAP_BACKING_OFFSET,0506' '.equ EXEC_DXR_F_COMPRESSED,0100000' \
 	  '.equ EXEC_USER_ORIGIN,020'; \
 	  cat ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s; } > $@
-	rm -f $@.c
 
-${BUILD}/proc_swap_mres_v481.s: ${DAIMOS_VM_SWAP_SOURCE}
+${BUILD}/proc_swap_mres_v481.s: ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim_v20261210_2.s proc/proc_storage_exchange_v20261210_2.s proc/proc_swap_reload_v20261210_3.s
 	@mkdir -p ${BUILD}
 	{ printf '.equ PROC_SWAP_VERIFY_PURE,%s\n' '${PROC_SWAP_VERIFY_PURE}'; \
-	  cat ${DAIMOS_VM_SWAP_SOURCE}; } > $@
+	  cat ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim_v20261210_2.s proc/proc_storage_exchange_v20261210_2.s proc/proc_swap_reload_v20261210_3.s; } > $@
 MRES_ASM += $(BUILD)/proc_swap_mres_v481.s
 
 # v1612: PURE MRES is a *separate* compile-time PDP-6 service.
@@ -497,71 +472,23 @@ kcore: $(BUILD)/proc_pure_service_v1612.s \
     $(BUILD)/proc_pure_full_v1611.s
 endif
 
-$(BUILD)/proc_pure_service_v1612.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_service_v1612.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBM_V1667=$(DAIMOS_PBM_V1667) $(PBM_SERVICE_FLAGS_V1983) $(INCLUDES) -S $< -o $@
-
-ifeq ($(DAIMOS_PBM_DIRECTORY_V1983),1)
-PBM_SERVICE_FLAGS_V1983 = -DDAIMOS_PBM_COMMIT_V1979=1 -DDAIMOS_PBM_RESTORE_V1980=1
-PBM_DROP_FLAGS_V1983 = -DDAIMOS_PBM_PREFIX_V1978=1 -DDAIMOS_PBM_COMMIT_V1979=1 -DDAIMOS_PBM_PLACE_V1985=1
-PBM_FULL_FLAGS_V1983 = -DDAIMOS_PBM_RESTORE_V1980=1 -DDAIMOS_PBM_TERM_V1982=1 -DDAIMOS_PBM_PLACE_V1985=1
-PBM_VM_PREFIX_V1983 = .equ DAIMOS_PBM_VM_TERM_V1982,1
-ifeq ($(DAIMOS_PBM_IDLE_RECOVER_V1990),1)
-PBM_SERVICE_FLAGS_V1983 += -DDAIMOS_PBM_FULL_ESCROW_V1989=1 -DDAIMOS_PBM_IDLE_RECOVER_V1990=1
-PBM_FULL_FLAGS_V1983 += -DDAIMOS_PBM_FULL_ESCROW_V1989=1 -DDAIMOS_PBM_IDLE_RECOVER_V1990=1
-endif
-ifeq ($(DAIMOS_PBM_DIRTY_DROP_V1993),1)
-PBM_DROP_FLAGS_V1983 += -DDAIMOS_PBM_DIRTY_DROP_V1993=1
-PBM_SERVICE_FLAGS_V1983 += -DDAIMOS_PBM_DIRTY_DROP_V1993=1
-endif
-kcore: $(BUILD)/proc_pure_bitmap_directory_v1977.s
-$(BUILD)/proc_pure_bitmap_directory_v1977.s: proc/proc_pure_bitmap_directory_v1977.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
-	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) $(INCLUDES) -S $< -o $@
-endif
-
-# Source-linked opt-in bitmap MRES helpers. The fixed kernel and the
-# default PURE MRES contain none of these code words.
-ifeq ($(DAIMOS_PBM_V1667),1)
-MRES_ASM += $(BUILD)/proc_pure_term_v1667.s \
-    $(BUILD)/proc_pure_bitmap_terminal_v1667.s \
-    $(BUILD)/proc_pure_bitmap_restore_v1667.s \
-    $(BUILD)/proc_pure_bitmap_decode_v1667.s
-kcore: $(BUILD)/proc_pure_term_v1667.s \
-    $(BUILD)/proc_pure_bitmap_terminal_v1667.s \
-    $(BUILD)/proc_pure_bitmap_restore_v1667.s \
-    $(BUILD)/proc_pure_bitmap_decode_v1667.s
-
-$(BUILD)/proc_pure_term_v1667.s: proc/proc_pure_term_v1667.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
-	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBM_V1667=1 $(INCLUDES) -S $< -o $@
-
-$(BUILD)/proc_pure_bitmap_terminal_v1667.s: proc/proc_pure_bitmap_terminal_v1661.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
-	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_BITMAP_TERMINAL_V1661=1 $(INCLUDES) -S $< -o $@
-
-$(BUILD)/proc_pure_bitmap_restore_v1667.s: proc/proc_pure_bitmap_restore_v1664.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
-	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PBR_V1664=1 -DDAIMOS_PBM_V1667=1 $(INCLUDES) -S $< -o $@
-
-$(BUILD)/proc_pure_bitmap_decode_v1667.s: proc/proc_pure_bitmap_decode_v1660.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
-	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_BITMAP_DECODE_V1660=1 $(INCLUDES) -S $< -o $@
-endif
+	$(PDP10_CC) $(PDP10_CFLAGS) $(PURE_ZERO_FLAGS_V7) $(INCLUDES) -S $< -o $@
 
 $(BUILD)/proc_pure_drop_v1611.s: proc/proc_pure_ram_v1381.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PURE_RAM_V1381=1 \
-	    -DDAIMOS_PURE_DROP_ONLY_V1611=1 $(PBM_DROP_FLAGS_V1983) $(INCLUDES) -S $< -o $@
+	    -DDAIMOS_PURE_DROP_ONLY_V1611=1 $(PURE_ZERO_FLAGS_V7) $(INCLUDES) -S $< -o $@
 
 $(BUILD)/proc_pure_prefix_v1611.s: proc/proc_pure_restore_v1384.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
 	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PREFIX_V1384=1 \
 	    $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_full_v1611.s: proc/proc_pure_ram_restore_v1391.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) proc/proc_pure_full_escrow_v1989.h $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_full_v1611.s: proc/proc_pure_ram_restore_v1391.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_FULL_V1391=1 $(PBM_FULL_FLAGS_V1983) \
+	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_FULL_V1391=1 $(PURE_ZERO_FLAGS_V7) \
 	    $(INCLUDES) -S $< -o $@
 
 ${BUILD}/proc_swap_entry_v481.s: proc/proc_swap_entry_v481.s
@@ -570,7 +497,7 @@ ${BUILD}/proc_swap_entry_v481.s: proc/proc_swap_entry_v481.s
 
 ${BUILD}/vm_backend_pdp6.s: ${VM_BACKEND_FIXED} arch/pdp6_source_map_v1605.mk $(KINIT_PURE_MODE_STAMP)
 	@mkdir -p ${BUILD}
-	{ printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}' '$(PBM_VM_PREFIX_V1983)'; cat ${VM_BACKEND_FIXED}; } > $@
+	{ printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; cat ${VM_BACKEND_FIXED}; } > $@
 
 ${BUILD}/dpy_text.s: drivers/dpy_text_control_pdp6.s drivers/dpy_text_blocks_pdp6.s ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
@@ -647,10 +574,12 @@ COPY_ASM_SRCS = core/ret.s \
 	storage/badmap_dispatch.s \
 	storage/fs_backing.s \
 	storage/logstore_runtime.s \
+	storage/logstore_syscall_v20261210_7.s \
 	drivers/dcs_io.s \
 	drivers/ge_io.s \
 	drivers/dpy_io.s \
 	drivers/tty_io.s \
+	drivers/tty_canon_v20261210_6.s \
 	fs/memfs_runtime.s \
 	fs/d6fs_runtime.s \
 	drivers/wcnsls_io.s \
@@ -659,6 +588,7 @@ COPY_ASM_SRCS = core/ret.s \
 	drivers/drm236_io.s \
 	drivers/rm10_io_v1970.s \
 	drivers/tape_io.s \
+	drivers/tape_syscall_v20261210_7.s \
 	drivers/slv_io.s \
 	modules/module_io.s \
 	boot/kinit_late_begin_pdp6.s \
@@ -696,10 +626,12 @@ COPY_ASM_TARGETS = $(BUILD)/ret.s \
 	$(BUILD)/badmap_dispatch.s \
 	$(BUILD)/fs_backing.s \
 	$(BUILD)/logstore_runtime.s \
+	$(BUILD)/logstore_syscall_v20261210_7.s \
 	$(BUILD)/dcs_io.s \
 	$(BUILD)/ge_io.s \
 	$(BUILD)/dpy_io.s \
 	$(BUILD)/tty_io.s \
+	$(BUILD)/tty_canon_v20261210_6.s \
 	$(BUILD)/memfs_runtime.s \
 	$(BUILD)/d6fs_runtime.s \
 	$(BUILD)/wcnsls_io.s \
@@ -707,6 +639,7 @@ COPY_ASM_TARGETS = $(BUILD)/ret.s \
 	$(BUILD)/dsk_io.s \
 	$(BUILD)/drm236_io.s \
 	$(BUILD)/tape_io.s \
+	$(BUILD)/tape_syscall_v20261210_7.s \
 	$(BUILD)/slv_io.s \
 	$(BUILD)/module_io.s \
 	$(BUILD)/kinit_late_begin_pdp6.s \

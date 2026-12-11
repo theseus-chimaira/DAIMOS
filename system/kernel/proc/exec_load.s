@@ -164,13 +164,6 @@ exec_load_lookup_v1936:
         movei   2,1                     ; execute access
         pushj   17,file_check_access
         jumpn   1,exec_load_fail
-        ; Preserve administrator approval before STAT fields are reused.
-        ; UID 0 and no group/other write: ordinary users may RUN a marked
-        ; trusted executable, but cannot authorize their own image.
-        move    0,-010(17)              ; mode
-        andi    0,022
-        ior     0,-005(17)              ; UID
-        movem   0,-003(17)              ; dead mtime, zero means approved
         move    0,-006(17)              ; size_words
         caige   0,2
         jrst    exec_load_fail
@@ -196,8 +189,7 @@ exec_load_read_header:
         jumpe   13,exec_load_fail
         caile   13,EXEC_DXR_MAX_IMAGE_WORDS
         jrst    exec_load_fail
-        caile   16,077777
-        jrst    exec_load_fail
+        ; BSS is already bounded by the 0077777 mask above.
         caml    14,13                   ; entry must be inside image
         jrst    exec_load_fail
         trnn    15,0400000              ; RT_REQUIRED
@@ -255,15 +247,7 @@ exec_load_dxr2_header:
         caie    0,EXEC_DXR_TEXT_TAG
         jrst    exec_load_fail
         hlrz    0,(17)
-        trnn    0,0400000              ; TX2 COMPRESSIBLE_MUTABLE
-        jrst    exec_load_text_v1976
-        skipe   -003(17)               ; only administrator-approved file
-        jrst    exec_load_fail
-        trne    15,0400000              ; never opt RT_REQUIRED into compression
-        jrst    exec_load_fail
-        iori    15,1                   ; parsed internal eligibility bit
-        trz     0,0400000
-exec_load_text_v1976:
+        trz     0,0400000              ; ignore retired TX2 marker
         camle   0,13                    ; text_words <= image_words
         jrst    exec_load_fail
 exec_load_dxr2_header_ok:
@@ -283,8 +267,7 @@ exec_load_dxr2_header_ok:
 exec_load_xip_header_v1469:
         caie    0,EXEC_XIP_MAGIC_LH_V1469
         jrst    exec_load_fail
-        move    1,12
-        lsh     1,-036                 ; vnode provider field (6 bits)
+        ldb     1,[POINT 6,12,5]       ; vnode provider field
         caie    1,4                    ; MEMFS only
         jrst    exec_load_fail
         pushj   17,file_check_root     ; invoking RUN/EXEC must be root
@@ -347,8 +330,6 @@ exec_load_image_ok:
         subi    4,2                     ; DXR2 => 1, DXR1 => 0
         trnn    15,0200000              ; non-pure images never keep backing
         setz    4,
-        trne    15,1                    ; independent of PURE and file codec
-        iori    4,2                     ; PROC_SWAP_ATTACH_MUTABLE_V1976
         jrst    exec_load_attach
 
 ; RUN and staged EXEC need entry/SIDL metadata in their detached
@@ -407,8 +388,5 @@ exec_load_return:
         pop     17,1
         movei   2,020(14)              ; entry on success, including live EXEC
         ; Restore the contiguous callee-saved range with one BLT.
-        movei   0,010
-        hrli    0,-023(17)
-        blt     0,016
-        sub     17,[024,,024]
-        popj    17,
+        sub     17,[015,,015]          ; drop locals above AC10..16
+        jrst    kret_restore7_v20261211_31

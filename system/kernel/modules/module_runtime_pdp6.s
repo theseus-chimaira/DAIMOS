@@ -34,6 +34,8 @@ module_fixed_bindings:
         .word   pdp10_pi_level6_dispatch_jump
         .word   native_sys_putchar_call
         .word   native_sys_getchar_call
+        .word   native_sys_getchar_policy
+        .word   native_sys_putchar
         .word   tty_write_s6rec_call
         .word   tty_read_s6rec_call
         .word   ptr_read_words_call
@@ -63,6 +65,8 @@ module_fixed_bindings:
         .word   fs_dtfs_service_jump
         .word   sys_dtfs_mount_jump
         .word   fs_d6fs_service_jump
+        .word   sys_d6fs_rawread_jump_v20261210_16
+        .word   sys_d6fs_mount_jump_v20261210_16
         .word   fs_tsfs_service_jump
         .word   memfs_reclaim_call
         .word   memfs_shutdown_call

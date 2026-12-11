@@ -21,9 +21,7 @@
 #include "mm_internal.h"
 #include "mm_pure_expand_v1384.h"
 #include "fs_mres.h"
-#include "proc_pure_admit_v1608.h"
 #include "proc_pure_lifecycle_v1604.h"
-#include "vm_pdp6_pure_range_v1604.h"
 
 #if !defined(DAIMOS_SWAPLESS_PREFIX_V1384) || \
     DAIMOS_SWAPLESS_PREFIX_V1384 != 1
@@ -54,21 +52,12 @@ proc_pure_restore_v1384(unsigned int slot,
 
         if (!loader)
                 return MM_ERR_INVAL;
-        rc = pure_life_prepare_v1604(slot, PURE_LIFE_RESTORE_V1610,
-            &p, &backing, &words);
+        rc = proc_pure_prepare_v20261211_12(slot,
+            PURE_LIFE_RESTORE_V1610, &p, &backing, &words, &prefix);
         if (rc != MM_OK)
                 return rc;
         u = PRP_PTR(PROC_UAREA_BASE(p));
-        /* v1609: fast in-place prefix restore must observe the SAME
-         * executable source admission as the bounded full restore.
-         * Check before pinning or claiming a physical MM gap. A missing
-         * mount cannot be replaced with stale or unrelated executable
-         * text; the inactive writable suffix stays intact for retry.
-         */
-        if (pure_admit_source_v1608(p, backing) != MM_OK)
-                return MM_ERR_INVAL;
         if ((words & (VM_PDP6_ALIGN_WORDS - 1UL)) ||
-            pdp6_pure_skip_v1604(backing, words, &prefix) != MM_OK ||
             proc_storage_expect_v30(slot, PROC_STORAGE_PACKED) != 0 ||
             VM_PDP6_BASE(p) ||
             (u[PROC_FINALIZE_OFFSET] &

@@ -34,7 +34,7 @@ extern kword_t __minit_table_end;
 #define MODULE_SERVICE_COUNT             14U
 
 /** Execute every built-in MINIT/MRES pair in table order. */
-void module_run_minits(void);
+void module_run_minits(const kword_t *minit_table, unsigned int table_words);
 void dtfs_post_minits(void);
 void auxstore_post_minits(void);
 void badmap_post_minits(void);

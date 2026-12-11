@@ -1,0 +1,26 @@
+#ifndef DAIMOS_NATIVE_TOOLS_H
+#define DAIMOS_NATIVE_TOOLS_H
+#define NATIVE_TR 1
+#define NATIVE_UNIQ 2
+#define NATIVE_REV 3
+#define NATIVE_OD 4
+#define NATIVE_ASCII2SIX 5
+#define NATIVE_SIX2ASCII 6
+#define NATIVE_DIS 7
+#define NATIVE_DXRINFO 8
+#define NATIVE_BENCH 9
+#define NATIVE_CPUSPEED 10
+#define NATIVE_ARGS 11
+#define NATIVE_SLEEP 12
+#define NATIVE_YES 13
+#define NATIVE_FACTOR 14
+#define NATIVE_PRIME 15
+#define NATIVE_RAND 16
+#define NATIVE_SUM 17
+#define NATIVE_CRC 18
+#define NATIVE_ID 19
+#define NATIVE_TTY 20
+#define NATIVE_SEQ 21
+#define NATIVE_MKFIFO 22
+#define NATIVE_LN 23
+#endif

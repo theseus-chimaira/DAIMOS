@@ -29,7 +29,6 @@ file_name_dotdot(const struct vfs_name *name)
 #define FILE_SYMLINK_MAX      8U
 
 extern unsigned int file_path_char(const kword_t *path, unsigned int pos);
-extern void file_path_setchar(kword_t *path, unsigned int pos, unsigned int ch);
 
 static int
 file_walk_path_at(const kword_t *path, int parent_only,

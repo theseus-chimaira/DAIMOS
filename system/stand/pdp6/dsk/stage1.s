@@ -10,7 +10,8 @@
  * control transfers to the header-relative KINIT entry.
  *
  * Low-memory images may carry compressed_words=0 and are loaded directly at
- * 030000. Stage-1 uses AC17 as its temporary pushdown pointer. At handoff AC17
+ * 030000 (or 016000 for the versioned raw 32K disk layout). Stage-1 uses
+ * AC17 as its temporary pushdown pointer. At handoff AC17
  * is moved to the first word after KINIT; AC1 is zero and AC2 carries the DBOOT
  * member-count hint. KINIT does not otherwise depend on Stage-1 scratch ACs.
  */
@@ -28,18 +29,16 @@
 ; Stream header:
 ;   0  SIXBIT DAIMON
 ;   1  uncompressed_words,,entry_offset
-;   2  compressed_words,,0
+;   2  compressed_words,,0 (legacy), or 0,,016000 (raw overlapping)
 ;   3+ block LZ/RLE payload
 
         .text
         .globl __start
         .entry __start
 __start:
-        ; Keep the Stage1 pushdown list below the KINIT load window.
-        ; Stage1 plus BSS occupies only low core, while KINIT always starts at
-        ; 030000.  Starting at 020000 therefore leaves 4096 words of stack
-        ; headroom and cannot be overwritten as KINIT grows toward top of core.
-        movei 017,020000
+        ; Both raw geometries leave this stack below their load window.
+        ; Stage1 text/BSS ends well below 010000.
+        movei 017,010000
         setom 000040
         setom 000041
         setzm any_read_ok
@@ -84,20 +83,32 @@ stage1_magic_ok:
         jumpe 03,fail_khead
         caml 04,03
         jrst fail_khead
-        movei 05,030000
-        add 05,03
-        movem 05,kinit_stack_base
-        movei 05,030000
-        add 05,04
-        movem 05,entry_addr
-
+        ; Header word 2 RH is zero for the historical base. The only
+        ; alternate geometry is raw PDP-6 load at 016000. No compressed
+        ; staging or other address is permitted for this header variant.
         hlrz 011,buffer+000002
         movem 011,compressed_words
-        jumpn 011,stage1_compressed_stream
-        ; LOWMEM raw stream: load the final image directly.  This avoids the
-        ; image-plus-compressed-staging requirement, which cannot fit in 32K.
-        hlrz 011,buffer+000001
+        hrrz 010,buffer+000002
+        jumpe 010,stage1_legacy_base_v20261210_5
+        caie 010,016000
+        jrst fail_khead
+        jumpn 011,fail_khead
+        move 05,03
+        add 05,010
+        caile 05,077400
+        jrst fail_khead
+        jrst stage1_base_ready_v20261210_5
+stage1_legacy_base_v20261210_5:
         movei 010,030000
+stage1_base_ready_v20261210_5:
+        move 05,010
+        add 05,03
+        movem 05,kinit_stack_base
+        move 05,010
+        add 05,04
+        movem 05,entry_addr
+        jumpn 011,stage1_compressed_stream
+        move 011,03
         jrst stage1_stream_begin
 stage1_compressed_stream:
         ; Stage compressed words immediately after the final uncompressed image.

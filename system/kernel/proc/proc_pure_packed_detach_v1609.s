@@ -73,6 +73,17 @@ ppure_detach_marker_ok_v1920:
         andi    014,PROC_SWAP_TEXT_MASK
         jumpe   014,ppure_detach_bad_early_v1900
         addi    014,EXEC_USER_ORIGIN
+        .ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+        ; Zero retained words still require a valid exact TEXT span.
+        camg    014,013
+        jrst    ppure_detach_text_ok_v20261211_12
+        jrst    ppure_detach_bad_early_v1900
+ppure_detach_text_ok_v20261211_12:
+        hlrz    5,(011)
+        move    6,066(5)
+        tlne    6,020000
+        jrst    ppure_detach_empty_v20261211_12
+        .endif
         andi    014,0777600             ; omitted complete 0200 sectors
         jumpe   014,ppure_detach_bad_early_v1900
         camge   014,013
@@ -214,6 +225,25 @@ ppure_detach_scan_done_v1920:
 ppure_detach_scan_bad_v1920:
         seto    1,
         popj    17,
+        .ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+        .globl proc_pure_no_user_owner_v20261211_5
+ppure_detach_empty_v20261211_12:
+        move    6,2(011)
+        tlne    6,0700000              ; process state must not be FREE
+        jrst    ppure_detach_empty_live_v20261211_12
+        jrst    ppure_detach_bad_early_v1900
+ppure_detach_empty_live_v20261211_12:
+        ; Same exclusion and owner proof as FULL restore/recovery.
+        coni    0004,1
+        push    17,1
+        cono    0004,000400
+        move    1,010
+        pushj   17,proc_pure_no_user_owner_v20261211_5
+        jumpn   1,ppure_detach_bad_v1609
+        hlrz    5,(011)
+        movsi   4,020000
+        andcam  4,066(5)
+        .endif
 ppure_detach_publish_v1900:
         move    1,010
         movei   2,2                     ; PACKED

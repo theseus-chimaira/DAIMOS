@@ -123,8 +123,6 @@ unsigned int vfs_sixbit_name_chars(const kword_t *words,
     unsigned int maxchars);
 unsigned int vfs_name_char(const struct vfs_name *name,
     unsigned int pos);
-void vfs_name_setchar(struct vfs_name *name, unsigned int pos,
-    unsigned int ch);
 
 int vfs_lookup(vnode_t dir, const struct vfs_name *name,
     vnode_t *nodep);

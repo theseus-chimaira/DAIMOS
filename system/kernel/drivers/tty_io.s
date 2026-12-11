@@ -184,7 +184,7 @@ tty_s6_done:
 
 ; int tty_read_s6rec(kword_t *words, unsigned int nwords)
 ; Return one complete canonical line as one S6REC TEXT record.  Canonical
-; submission is non-draining: READCHAR drains through proc_tty_line_take,
+; submission is non-draining: READCHAR drains through tty_line_take_v20261210_6,
 ; while this routine copies an untouched READY line in bulk.  RAW terminals
 ; reject word reads and continue to use READCHAR.
         .globl tty_read_s6rec

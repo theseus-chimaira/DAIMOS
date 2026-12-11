@@ -26,6 +26,7 @@
 #include "monitorfs.h"
 
 extern kword_t __kcore_load_end;
+extern kword_t __kinit_image_start;
 extern kword_t __kinit_late_begin;
 extern kword_t __kinit_late_end;
 extern kword_t __kinit_image_end;
@@ -79,7 +80,7 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         image_end = (kword_t)(unsigned long)&__kinit_image_end;
         source_begin = (kword_t)(unsigned long)&cty_mres_package;
         source_end = mres_source_end;
-        if (late_base <= KINIT_IMAGE_BASE || late_end <= late_base ||
+        if (late_base <= (kword_t)(unsigned long)&__kinit_image_start || late_end <= late_base ||
             source_begin < late_end || source_end < source_begin ||
             image_end < source_end || reclaim_end <= image_end)
                 return;
@@ -126,7 +127,7 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
                 uarea = (kword_t *)(unsigned long)PROC_UAREA_BASE(p);
                 /* Same staged identity as RUN, with root credentials. */
                 uarea[PROC_CRED_OFFSET] =
-                    ((p->sched & (PROC_SWAP_STAGE_EXEC_MASK_V1976 & ~1UL)) << 26U) |
+                    ((p->sched & (PROC_SWAP_STAGE_ID_MASK_V1924 & ~1UL)) << 26U) |
                     ((p->sched & 1UL) << 27U);
                 p->sched &= ~PROC_SCHED_RH_MASK;
                 PROC_SET_STATE(p, PROC_SRUN);

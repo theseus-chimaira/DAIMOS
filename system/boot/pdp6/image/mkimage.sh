@@ -5,10 +5,11 @@
 set -eu
 
 fail() { echo "mkimage: $*" >&2; exit 1; }
-map= input= kcore= kcore_map= output= core_words=0100000 stack_words=02000
+map= input= kcore= kcore_map= output= core_words=0100000 stack_words=02000 image_base=030000
 while [ "$#" -gt 0 ]; do
         case $1 in
         --map) map=$2; shift 2 ;;
+        --image-base) image_base=$2; shift 2 ;;
         --input) input=$2; shift 2 ;;
         --kcore) kcore=$2; shift 2 ;;
         --kcore-map) kcore_map=$2; shift 2 ;;
@@ -39,7 +40,8 @@ sym()
         printf '%s\n' "$value"
 }
 
-IMAGE_BASE=$((030000))
+case "$image_base" in 030000|016000) ;; *) fail "unsupported image base: $image_base" ;; esac
+IMAGE_BASE=$((image_base))
 case $core_words in
 *[!0-7]*) fail "invalid octal core size: $core_words" ;;
 esac
@@ -71,6 +73,7 @@ if [ "$image_end" -gt $((KINIT_CORE_TOP - KINIT_MIN_STACK_WORDS)) ]; then
 fi
 [ "$image_start" -le "$load_begin" ] && [ "$load_begin" -le "$load_end" ] && \
     [ "$load_end" -le "$image_end" ] || fail "invalid KCORE load slot"
+[ "$load_begin" -gt "$KCORE_BASE" ] || fail "KCORE source must follow destination"
 [ "$image_start" -le "$entry" ] && [ "$entry" -lt "$image_end" ] || fail "invalid KINIT entry"
 image_words=$((image_end - IMAGE_BASE))
 kcore_words=$((kcore_init_end - KCORE_BASE))

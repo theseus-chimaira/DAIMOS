@@ -14,19 +14,29 @@
 typedef unsigned long kword_t;
 #endif
 
+/* One reclaimable block for sequential root discovery, BLOCKSET and
+ * LOGSTORE recovery. Consumers must finish decoding before another
+ * boot reader uses it. BADMAP owns the block from badmap_minit through
+ * badmap_post_minits, which replaces its transient pointer before root
+ * mounting. Never retain a pointer after KINIT. Resident DMA scratch
+ * remains separate. */
+extern kword_t kinit_block_scratch_v20261210_1[0200];
+
 /**
  * @brief Core-layout constants used while KINIT constructs the permanent kernel.
  *
  * PDP-10 addresses are 18-bit word addresses.  KCORE begins at 062,
  * reserving 060/061 for KA10 traps and leaving the low monitor/trap
  * area below it available for fixed boot interfaces.
- * KINIT itself is linked at 030000 and is reclaimed after initialization.
+ * KINIT is reclaimed after initialization. Legacy images link at 030000;
+ * the raw 32K disk boot candidate links at 016000. Runtime bounds use
+ * linker symbols rather than assuming either load origin.
  * Its bootstrap pushdown list occupies the fixed reserve immediately above
  * the linked KINIT image until the late handoff releases both regions.
  */
 #define KINIT_HALF_MASK          0777777UL
 #define KINIT_KCORE_BASE         000062UL
-#define KINIT_IMAGE_BASE         030000UL
+#define KINIT_IMAGE_BASE         030000UL /* legacy boot geometry */
 #ifndef KINIT_STACK_RESERVE_WORDS
 #define KINIT_STACK_RESERVE_WORDS 0400UL
 #endif

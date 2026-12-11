@@ -96,7 +96,6 @@
         .globl  proc_swap_records
         .globl  proc_swap_pressure_ticks
         .globl  mm_is_pinned
-        .globl  proc_swap_victim
         .globl  fs_provider_ready
         .globl  fs_provider_wait_event_v917
         .globl  proc_record_kernel_sp
@@ -269,54 +268,42 @@ proc_select_rt:
         trne    1,PROC_TRANSITION_RH
         jrst    proc_select_runq_start
         movem   15,proc_sched_cursor
-        move    1,1(16)
-        camn    1,[-1]                 ; VM_SPACE_NONE is not a resident map
-        jrst    proc_select_rt_vm_none_v879
-        trne    1,0777777
-        jrst    proc_select_return_slot
-        jrst    proc_select_rt_fatal_check_v879
-proc_select_rt_vm_none_v879:
-        pushj   17,proc_vm_none_kernel_v119
-        jumpe   2,proc_select_runq_start
-        jrst    proc_select_return_slot
-proc_select_rt_fatal_check_v879:
-        ; A post-commit EXEC failure may have no user VM at all. Its
-        ; explicitly tagged private executive continuation still runs.
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_rt_normal_swap_v879
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trne    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_return_slot
+        pushj   17,proc_select_class_v20261210_13
+        jumpl   1,proc_select_runq_start
+        jumpe   1,proc_select_return_slot
 proc_select_rt_normal_swap_v879:
-        skipn   proc_swap_pressure_ticks
-        jrst    proc_select_rt_retry_v1507
-        jrst    proc_select_runq_start
-proc_select_rt_retry_v1507:
-        ; A refused swap-in retains its DISK owner and private stack.
-        ; Delay only this owner; another swapped job must remain eligible.
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_rt_swap
-        hlrz    2,2
-        jumpe   2,proc_select_rt_swap
-        move    4,2
-        move    2,PROC_FINALIZE_OFFSET(2)
-        tlnn    2,PROC_SWAP_RETRY_LH
-        jrst    proc_select_rt_swap
-        hrrz    3,proc_timer_clock
-        sub     3,2
-        andi    3,PROC_TIMER_CLOCK_MASK
-        caige   3,PROC_SWAP_RETRY_TICKS
-        jrst    proc_select_runq_start
-        ; Retire the expired tag: later swap cycles must not inherit it.
-        movsi   3,PROC_SWAP_RETRY_LH
-        andcam  3,PROC_FINALIZE_OFFSET(4)
+        pushj   17,proc_select_retry_v20261210_13
+        jumpe   1,proc_select_runq_start
 proc_select_rt_swap:
         movei   1,0400
         iorm    1,proc_sched_cursor
         jrst    proc_select_none
+
+; Disk retry admission shared by RT and normal selection. AC16 is the
+; descriptor; AC1=1 if eligible, 0 if global or per-owner backoff holds.
+; AC2..4 scratch; preserve the scheduler tuple and retire expired tags.
+proc_select_retry_v20261210_13:
+        skipn   proc_swap_pressure_ticks
+        jrst    proc_select_retry_owner_v20261210_13
+        jrst    kret_zero
+proc_select_retry_owner_v20261210_13:
+        move    2,(16)
+        trnn    2,0400000
+        jrst    kret_one
+        hlrz    2,2
+        jumpe   2,kret_one
+        move    4,2
+        move    2,PROC_FINALIZE_OFFSET(2)
+        tlnn    2,PROC_SWAP_RETRY_LH
+        jrst    kret_one
+        hrrz    3,proc_timer_clock
+        sub     3,2
+        andi    3,PROC_TIMER_CLOCK_MASK
+        caige   3,PROC_SWAP_RETRY_TICKS
+        jrst    kret_zero
+        movsi   3,PROC_SWAP_RETRY_LH
+        andcam  3,PROC_FINALIZE_OFFSET(4)
+        jrst    kret_one
 
 proc_select_runq_start:
         ; v851: a successful slot-0 swap-in must run once before another
@@ -346,11 +333,11 @@ proc_select_runq_start:
         jrst    proc_select_ready_none_v879
         trnn    2,0777777
         jrst    proc_select_runq_normal_v851
-        movem   1,proc_sched_cursor
-        jrst    proc_select_restore
+        jrst    proc_select_ready_return_v20261210_13
 proc_select_ready_none_v879:
         pushj   17,proc_vm_none_kernel_v119
         jumpe   2,proc_select_runq_normal_v851
+proc_select_ready_return_v20261210_13:
         movem   1,proc_sched_cursor
         jrst    proc_select_restore
 proc_select_runq_normal_v851:
@@ -398,52 +385,16 @@ proc_select_candidate:
         move    1,(16)
         trne    1,PROC_TRANSITION_RH
         jrst    proc_select_next
-        move    1,1(16)
-        camn    1,[-1]
-        jrst    proc_select_candidate_vm_none_v879
-        trne    1,0777777
-        jrst    proc_select_score
-        jrst    proc_select_candidate_flag_v879
-proc_select_candidate_vm_none_v879:
-        pushj   17,proc_vm_none_kernel_v119
-        jumpe   2,proc_select_next
-        jrst    proc_select_score
-proc_select_candidate_flag_v879:
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_candidate_check_swap_v879
-        hlrz    2,2
-        move    2,PROC_FDCTL_OFFSET(2)
-        trne    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_score
-proc_select_candidate_check_swap_v879:
+        pushj   17,proc_select_class_v20261210_13
+        jumpl   1,proc_select_next
+        move    7,1                    ; locality class retained for rank
+        jumpe   1,proc_select_score
         move    1,proc_swap_records
         add     1,15
-        move    1,(1)
+        skipn   (1)
+        jrst    proc_select_next
+        pushj   17,proc_select_retry_v20261210_13
         jumpe   1,proc_select_next
-        skipn   proc_swap_pressure_ticks
-        jrst    proc_select_candidate_retry_v1507
-        jrst    proc_select_next
-proc_select_candidate_retry_v1507:
-        ; Each nonresident owner has its own retry epoch in its already
-        ; allocated u-area. Never suppress unrelated swapped processes.
-        move    2,(16)
-        trnn    2,0400000
-        jrst    proc_select_score
-        hlrz    2,2
-        jumpe   2,proc_select_score
-        move    4,2
-        move    2,PROC_FINALIZE_OFFSET(2)
-        tlnn    2,PROC_SWAP_RETRY_LH
-        jrst    proc_select_score
-        hrrz    3,proc_timer_clock
-        sub     3,2
-        andi    3,PROC_TIMER_CLOCK_MASK
-        caige   3,PROC_SWAP_RETRY_TICKS
-        jrst    proc_select_next
-        movsi   3,PROC_SWAP_RETRY_LH
-        andcam  3,PROC_FINALIZE_OFFSET(4)
-        jrst    proc_select_score
 
 proc_select_score:
         ; priority = biased nice + recent CPU
@@ -462,28 +413,9 @@ proc_select_score:
         jumpn   2,proc_select_rank_locality_v1256
         movei   2,0400
 proc_select_rank_locality_v1256:
-        ; Equal-priority dispatch should not exchange a disk image while
-        ; an eligible resident process can run. A disk candidate ranks
-        ; behind all resident candidates within the same priority only;
-        ; a strictly better-priority swapped process still wins. This
-        ; adds no per-process state, and eventual CPU aging still gives
-        ; the nonresident job a turn. Fatal-close executive continuations
-        ; with VM=0 are not ordinary disk candidates.
-        move    3,1(16)
-        trne    3,0777777
-        jrst    proc_select_compare
-        move    3,(16)
-        ; v1257: only a real stable u-area can own the fatal-close
-        ; control word. A malformed disk candidate must not read the
-        ; unrelated low-memory word at PROC_FDCTL_OFFSET.
-        trnn    3,0400000
-        jrst    proc_select_rank_disk_v1257
-        hlrz    3,3
-        jumpe   3,proc_select_rank_disk_v1257
-        move    3,PROC_FDCTL_OFFSET(3)
-        trne    3,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_compare
-proc_select_rank_disk_v1257:
+        ; The same class used for admission determines the disk penalty.
+        ; A private fatal-close continuation is local, not disk work.
+        jumpe   7,proc_select_compare
         addi    2,0400
 proc_select_compare:
         jumpe   11,proc_select_better
@@ -511,28 +443,35 @@ proc_select_done:
         lsh     16,1
         add     16,11
         add     16,proc_table
+        pushj   17,proc_select_class_v20261210_13
+        jumpl   1,proc_select_none
+        jumpe   1,proc_select_return_best
+        jrst    proc_select_rt_swap
+
+; AC16=descriptor. Return AC1=-1 (unrunnable VM_NONE), 0 (locally
+; executable), 1 (ordinary disk candidate). Shared by RT, normal rank
+; and final dispatch. VM_NONE is not a resident physical map. VM=0
+; fatal-close work requires an actual stable u-area; never read low
+; memory through a missing u-area. AC2..3 scratch; no state changes.
+proc_select_class_v20261210_13:
         move    1,1(16)
         camn    1,[-1]
-        jrst    proc_select_done_vm_none_v879
+        jrst    proc_select_class_none_v20261210_13
         trne    1,0777777
-        jrst    proc_select_return_best
-        jrst    proc_select_done_flag_v879
-proc_select_done_vm_none_v879:
-        pushj   17,proc_vm_none_kernel_v119
-        jumpe   2,proc_select_none
-        jrst    proc_select_return_best
-proc_select_done_flag_v879:
+        jrst    kret_zero
         move    2,(16)
         trnn    2,0400000
-        jrst    proc_select_done_swap_v879
+        jrst    kret_one
         hlrz    2,2
+        jumpe   2,kret_one
         move    2,PROC_FDCTL_OFFSET(2)
         trne    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_select_return_best
-proc_select_done_swap_v879:
-        movei   1,0400
-        iorm    1,proc_sched_cursor
-        jrst    proc_select_none
+        jrst    kret_zero
+        jrst    kret_one
+proc_select_class_none_v20261210_13:
+        pushj   17,proc_vm_none_kernel_v119
+        jumpe   2,kret_neg1
+        jrst    kret_zero
 
 /* Only a stable, explicitly held private executive continuation may
  * run with VM_NONE. AC16=descriptor; return AC2 nonzero on admission.
@@ -564,11 +503,7 @@ proc_select_return_slot:
 proc_select_none:
         setz    1,
 proc_select_restore:
-        movei   0,10
-        hrli    0,-6(17)
-        blt     0,16
-        sub     17,kconst_7_7
-        popj    17,
+        jrst    kret_restore7_v20261211_31
 
 /**
  * @brief Reparent children of an exiting process.
@@ -602,12 +537,9 @@ proc_adopt_scan:
         jrst    proc_adopt_done
         camn    12,10
         jrst    proc_adopt_next
-        move    1,2(13)
-        lsh     1,-041                 ; state
+        ldb     1,[POINT 3,2(13),2]    ; state
         jumpe   1,proc_adopt_next
-        move    2,(13)
-        lsh     2,-010
-        andi    2,0377                 ; parent
+        ldb     2,[POINT 8,(13),27]    ; parent
         came    2,10
         jrst    proc_adopt_next
         jumpn   11,proc_adopt_reparent
@@ -618,13 +550,7 @@ proc_adopt_scan:
         setzm   2(13)
         jrst    proc_adopt_next
 proc_adopt_reparent:
-        move    2,(13)
-        and     2,[-0177401]
-        move    3,11
-        andi    3,0377
-        lsh     3,010
-        ior     2,3
-        movem   2,(13)
+        dpb     11,[POINT 8,(13),27]   ; retain every other metadata bit
         jumpe   11,proc_adopt_next
         caie    1,4
         jrst    proc_adopt_next
@@ -650,19 +576,12 @@ proc_parent_waitable_v1768:
         caml    1,proc_high_slot
         jrst    kret_zero
         move    2,1
-        lsh     2,1
-        add     2,1
+        imuli   2,3
         add     2,proc_table
-        move    3,2(2)
-        lsh     3,-041                 ; numeric scheduler state
+        ldb     3,[POINT 3,2(2),2]     ; numeric scheduler state
         caie    3,2                    ; RUN
-        jrst    proc_parent_check_sleep_v1768
+        cain    3,3                    ; SLEEP
         jrst    proc_parent_state_ok_v1768
-proc_parent_check_sleep_v1768:
-        caie    3,3                    ; SLEEP
-        jrst    proc_parent_check_stop_v1768
-        jrst    proc_parent_state_ok_v1768
-proc_parent_check_stop_v1768:
         caie    3,6                    ; STOP
         jrst    kret_zero
 proc_parent_state_ok_v1768:
@@ -702,11 +621,7 @@ proc_finish_common_v932:
         add     12,10
         add     12,proc_table           ; descriptor
         ; Check before HUP, TTY or VM teardown, including FINALIZE retry.
-        move    1,(12)
-        trnn    1,0400000
-        jrst    proc_finish_stack_ok_v1937
-        hlrz    1,1
-        pushj   17,proc_exec_stack_busy_v1937
+        pushj   17,proc_cleanup_stack_v20261210_14
         jumpn   1,proc_finish_fail
 proc_finish_stack_ok_v1937:
         ; Last-chance teardown invariant: the target must own a stable
@@ -732,15 +647,13 @@ proc_finish_stack_ok_v1937:
         ; adopt its children. The reaper dispatches DISCARD separately.
         tlne    4,0200000             ; PROC_FINALIZE_DISCARD_LH
         jrst    proc_finish_fail
-        jrst    proc_finish_check_vm_v881
 proc_finish_check_vm_v881:
         move    4,1(12)
         camn    4,[-1]
         jrst    proc_finish_resume_v881
         ; A failed VM free is retryable only for the exact PREVM owner.
         move    4,PROC_FINALIZE_OFFSET(3)
-        tlne    4,PROC_FINALIZE_PREVM_LH
-        jrst    proc_finish_resume_v881
+        tlnn    4,PROC_FINALIZE_PREVM_LH
         jrst    proc_finish_fail
 proc_finish_resume_v881:
         hrrz    11,PROC_FINALIZE_OFFSET(3) ; saved exit status
@@ -814,15 +727,7 @@ proc_finish_vm_retry_v997:
         ; its pinned line must keep this slot as the retry owner.
         ; PREVM retry rechecks the session, so no new stage is needed.
         move    1,16
-        andi    1,0377
-        move    2,10
-        pushj   17,proc_tty_release_session
-        jumpn   1,proc_finish_prevm_fail_v1081
-        ; This subset is non-sleeping: MEMFS direct XIP dispatch,
-        ; validated MM extent deletion, and swap backing bitmap detach.
-        move    1,12
-        move    2,10
-        pushj   17,vm_space_destroy
+        pushj   17,proc_cleanup_vm_v20261210_14
         jumpe   1,proc_finish_vm_done
 proc_finish_prevm_fail_v1081:
         ; TTY ownership and VM extent share the same pre-VM retry
@@ -851,12 +756,8 @@ proc_finish_uarea_retry_v881:
         move    4,PROC_CRED_OFFSET(3)
         jumpl   4,proc_finish_scope_v152
 proc_finish_scope_ready_v152:
-        move    1,10
-        move    2,12
-        pushj   17,proc_uarea_release
+        pushj   17,proc_cleanup_uarea_v20261210_14
         jumpn   1,proc_finish_defer_uarea_v881
-        move    1,10
-        pushj   17,proc_runq_remove
         move    1,10
         pushj   17,proc_adopt_children_pdp6
 
@@ -963,15 +864,20 @@ proc_finish_mark_pending_v892:
 proc_finish_new_pending_v1098:
         ; A new pending owner resets global backoff so a permanent
         ; failure in another slot cannot delay its first cleanup.
-        move    5,proc_timer_clock
-        andi    5,0377777             ; 17-bit APR clock epoch
-        hrli    5,020               ; first retry after 16 ticks
-        movem   5,proc_finish_last_tick_v881
+        pushj   17,proc_cleanup_epoch_v20261210_14
 proc_finish_rearm_v885:
         tlo     4,PROC_FINISH_ARMED_LH_V1763
         movem   4,PROC_FINALIZE_OFFSET(3)
         movsi   5,0400000
         iorm    5,proc_finish_last_tick_v881 ; pending; no extra RAM word
+        popj    17,
+
+; Reset the common retry epoch only when a new owner is armed.
+proc_cleanup_epoch_v20261210_14:
+        move    5,proc_timer_clock
+        andi    5,PROC_TIMER_CLOCK_MASK
+        hrli    5,020
+        movem   5,proc_finish_last_tick_v881
         popj    17,
 
 ; v1902 PURE slot-0 reconciliation shares the existing post-VM
@@ -989,10 +895,38 @@ proc_pure_recover_arm_v1902:
 proc_finish_fail:
         seto    1,
 proc_finish_restore:
-        movei   0,10
-        hrli    0,-6(17)
-        blt     0,16
-        sub     17,kconst_7_7
+        jrst    kret_restore7_v20261211_31
+
+; Common non-sleeping release stages. AC10=slot, AC12=descriptor
+; for both EXIT and unpublished RUN. Preserve private-stack guards and
+; exact provider status; callers decide retry marker and final identity.
+proc_cleanup_stack_v20261210_14:
+        move    1,(12)
+        trnn    1,0400000
+        jrst    kret_zero
+        hlrz    1,1
+        jrst    proc_exec_stack_busy_v1937
+
+; AC1=scope; release TTY ownership before VM, never the reverse.
+proc_cleanup_vm_v20261210_14:
+        andi    1,0377
+        move    2,10
+        pushj   17,proc_tty_release_session
+        jumpn   1,proc_cleanup_return_v20261210_14
+        move    1,12
+        move    2,10
+        jrst    vm_space_destroy
+
+; Remove the runnable link only after the stable u-area is released.
+proc_cleanup_uarea_v20261210_14:
+        move    1,10
+        move    2,12
+        pushj   17,proc_uarea_release
+        jumpn   1,proc_cleanup_return_v20261210_14
+        move    1,10
+        pushj   17,proc_runq_remove
+        jrst    kret_zero
+proc_cleanup_return_v20261210_14:
         popj    17,
 
 /**
@@ -1033,24 +967,19 @@ proc_finish_service_scan_v881:
         jrst    proc_finish_service_post_vm_v894
         trnn    4,02                   ; SIDL-only DISCARD_VM marker
         jrst    proc_finish_service_post_vm_v894
-        move    1,10
-        pushj   17,proc_slot_discard
-        jrst    proc_finish_service_result_v892
+        jrst    proc_finish_service_discard_v892
 proc_finish_service_post_vm_v894:
         trnn    3,0400000
         jrst    proc_finish_service_next_v881
-        move    4,1(2)
-        camn    4,[-1]
+        ; Read the stable owner and marker once for PREVM, post-VM
+        ; and PURE recovery. A zero base retains pending backoff.
+        hlrz    3,3
+        jumpe   3,proc_finish_service_failed_v1102
+        move    4,PROC_FINALIZE_OFFSET(3)
+        move    5,1(2)
+        camn    5,[-1]
         jrst    proc_finish_service_check_v881
-        ; Non-NONE VM can retry only with an explicit PREVM marker.
-        hlrz    5,3
-        ; Both paths check before dereferencing FINALIZE. The old
-        ; zero-base PREVM branch already avoided the read, but SKIP
-        ; could clear the shared pending bit despite an invalid owner.
-        jumpe   5,proc_finish_service_failed_v1102
-        move    4,PROC_FINALIZE_OFFSET(5)
-        tlnn    4,PROC_FINALIZE_PREVM_LH
-        jrst    proc_finish_pure_recover_v1902
+        tlne    4,PROC_FINALIZE_PREVM_LH
         jrst    proc_finish_service_check_v881
 proc_finish_pure_recover_v1902:
         ; The bit32 tag is a PURE recovery marker ONLY when the
@@ -1068,12 +997,6 @@ proc_finish_pure_recover_v1902:
         pushj   17,proc_swap_service_one
         jrst    proc_finish_service_result_v892
 proc_finish_service_check_v881:
-        hlrz    3,3
-        ; The u-area flag alone does not prove a valid base. A corrupt
-        ; zero base must neither read FINALIZE at low memory nor clear
-        ; the shared pending bit as if this owner had been released.
-        jumpe   3,proc_finish_service_failed_v1102
-        move    4,PROC_FINALIZE_OFFSET(3)
         tlnn    4,PROC_FINALIZE_MARK_LH
         jrst    proc_finish_service_next_v881
         ; Unpublished RUN children must be discarded, not published as
@@ -1127,50 +1050,46 @@ proc_finish_service_return_v881:
  * @brief Discard an uncommitted RUN slot without publishing a zombie.
  *
  * This is distinct from process exit: there is no session-leader HUP or
- * child adoption. AC10 holds the descriptor, AC11 the slot across MM and
+ * child adoption. AC12 holds the descriptor, AC10 the slot across MM and
  * terminal cleanup. The PDP-6 variant also keeps pre/post-VM failures
  * retryable; no ordinary process may be published during rollback.
  */
 proc_slot_discard:
+        push    17,12
         push    17,10
-        push    17,11
-        move    11,1
         move    10,1
-        lsh     10,1
-        add     10,11
-        add     10,proc_table
-        move    1,(10)
-        trnn    1,0400000
-        jrst    proc_discard_stack_ok_v1937
-        hlrz    1,1
-        pushj   17,proc_exec_stack_busy_v1937
+        move    12,1
+        lsh     12,1
+        add     12,10
+        add     12,proc_table
+        pushj   17,proc_cleanup_stack_v20261210_14
         jumpn   1,proc_discard_fail
 proc_discard_stack_ok_v1937:
         ; A failed pre-VM rollback may have no u-area at all. Its
         ; SIDL scheduler RH marker is not a run-queue link and survives
         ; until VM destruction actually succeeds.
-        move    3,2(10)
+        move    3,2(12)
         trnn    3,02                   ; PROC_SIDL_DISCARD_VM_RH
         jrst    proc_discard_check_post_vm_v894
         hlrz    4,3
         andi    4,PROC_STATE_LH_MASK
         caie    4,0100000             ; only unpublished RUN children
         jrst    proc_discard_fail
-        move    3,(10)
+        move    3,(12)
         trnn    3,PROC_TRANSITION_RH
         jrst    proc_discard_fail
         jrst    proc_discard_vm_retry_v894
 proc_discard_check_post_vm_v894:
         ; A failed u-area MM free after successful VM destruction is a
         ; committed rollback. Only the tagged, VM_NONE state may resume.
-        move    3,(10)
+        move    3,(12)
         trnn    3,PROC_TRANSITION_RH
         jrst    proc_discard_new_v892
         trnn    3,0400000               ; stable u-area still owned
         jrst    proc_discard_fail
         hlrz    4,3
         jumpe   4,proc_discard_fail
-        move    3,1(10)
+        move    3,1(12)
         camn    3,[-1]
         jrst    proc_discard_check_marker_v892
         jrst    proc_discard_fail
@@ -1181,68 +1100,55 @@ proc_discard_check_marker_v892:
         jrst    proc_discard_fail
         jrst    proc_discard_retry_uarea_v892
 proc_discard_new_v892:
-        move    1,2(10)
+        move    1,2(12)
         tlne    1,PROC_STATE_LH_MASK
         jrst    proc_discard_live
         jrst    proc_discard_ok
 proc_discard_live:
         movei   1,PROC_TRANSITION_RH
-        iorb    1,(10)
+        iorb    1,(12)
 proc_discard_vm_retry_v894:
         ; v1085: an unpublished RUN child may be the last member of
         ; its inherited session. Retire a canonical TTY line before
         ; destroying its VM/u-area, exactly as normal finalization does.
         ; An MM refusal must retain this slot as the SIDL retry owner.
-        move    1,10
+        move    1,12
         pushj   17,proc_scope_id
-        andi    1,0377
-        move    2,11
-        pushj   17,proc_tty_release_session
-        jumpn   1,proc_discard_prevm_fail_v1085
-        move    1,10
-        move    2,11
-        pushj   17,vm_space_destroy
+        pushj   17,proc_cleanup_vm_v20261210_14
         jumpe   1,proc_discard_vm_done
 proc_discard_prevm_fail_v1085:
         ; The VM is not committed as destroyed. Keep its process slot,
         ; any TTY/u-area and backing ownership intact. Reuse the existing
         ; one-word deferred retry clock even when no u-area exists.
         movei   4,02
-        tdne    4,2(10)
+        tdne    4,2(12)
         jrst    proc_discard_vm_rearm_v894
-        iorm    4,2(10)
+        iorm    4,2(12)
         ; A newly refused SIDL rollback must start its first delay
         ; at the current clock, not at a previous owner's old epoch.
         ; Otherwise a stale epoch can make the first retry immediate.
-        move    5,proc_timer_clock
-        andi    5,PROC_TIMER_CLOCK_MASK
-        hrli    5,020
-        movem   5,proc_finish_last_tick_v881
+        pushj   17,proc_cleanup_epoch_v20261210_14
 proc_discard_vm_rearm_v894:
         movsi   5,0400000
         iorm    5,proc_finish_last_tick_v881
         jrst    proc_discard_fail
 proc_discard_vm_done:
         movei   4,02
-        andcam  4,2(10)              ; VM owned no longer; drop retry tag
-        camn    11,proc_rt_owner
+        andcam  4,2(12)              ; VM owned no longer; drop retry tag
+        camn    10,proc_rt_owner
         setzm   proc_rt_owner
 proc_discard_retry_uarea_v892:
-        move    1,11
-        move    2,10
-        pushj   17,proc_uarea_release
+        pushj   17,proc_cleanup_uarea_v20261210_14
         jumpn   1,proc_discard_defer_uarea_v892
-        move    1,11
-        pushj   17,proc_runq_remove
-        setzm   (10)
-        setzm   1(10)
-        setzm   2(10)
+        setzm   (12)
+        setzm   1(12)
+        setzm   2(12)
         pushj   17,proc_trim_high
         jrst    proc_discard_ok
 proc_discard_defer_uarea_v892:
         ; The u-area still belongs to an unpublished child. Retain it and
         ; schedule slot-0 retries, but never create a zombie/WAIT report.
-        hlrz    3,(10)
+        hlrz    3,(12)
         movsi   4,0600000               ; FINALIZE | DISCARD
         pushj   17,proc_finish_mark_pending_v892
         jrst    proc_discard_fail
@@ -1252,8 +1158,8 @@ proc_discard_ok:
 proc_discard_fail:
         seto    1,
 proc_discard_return:
-        pop     17,11
         pop     17,10
+        pop     17,12
         popj    17,
 
 /**
@@ -1369,9 +1275,8 @@ proc_trim_high_loop:
  * @return AC1 Descriptor address; AC2 clobbered.
  */
 proc_slot_ptr:
-        move    2,1
-        lsh     1,1
-        add     1,2                    ; 3 * slot
+        move    2,1                    ; retain existing scratch result
+        imuli   1,3
         add     1,proc_table
         popj    17,
 
@@ -1623,20 +1528,15 @@ proc_wait_status_scan:
         caml    015,proc_high_slot
         jrst    proc_wait_status_scan_done
 
-        move    4,2(016)
-        move    5,4
-        lsh     5,-041                 ; numeric PROC_STATE
+        ldb     5,[POINT 3,2(016),2]   ; numeric PROC_STATE
         jumpe   5,proc_wait_status_next
         move    6,(016)
-        move    1,6
-        lsh     1,-010
-        andi    1,0377                 ; parent slot
+        ldb     1,[POINT 8,6,27]       ; parent slot
         came    1,013
         jrst    proc_wait_status_next
         trnn    010,0400               ; slot selector or pgrp selector?
         jrst    proc_wait_status_slot
-        hrrz    1,6
-        andi    1,0377
+        ldb     1,[POINT 8,6,35]
         came    1,014
         jrst    proc_wait_status_next
         jrst    proc_wait_status_match
@@ -1676,9 +1576,7 @@ proc_wait_status_report:
         hlrz    2,6                    ; u-area base
         jumpe   2,proc_wait_status_next ; invalid owner: no low-core read
         move    3,PROC_FDCTL_OFFSET(2)
-        move    1,3
-        lsh     1,-034
-        andi    1,3                    ; PROC_WAIT_REPORT
+        ldb     1,[POINT 2,3,7]         ; PROC_WAIT_REPORT
         caie    1,1                    ; STOPPED
         cain    1,2                    ; CONTINUED
         jrst    proc_wait_status_have_report
@@ -1687,21 +1585,17 @@ proc_wait_status_have_report:
         tlz     3,06000                ; clear PROC_REPORT_BITS
         movem   3,PROC_FDCTL_OFFSET(2)
         jumpe   011,proc_wait_status_report_done
-        move    3,1
-        addi    3,1                    ; report+1 -> wait status kind
-        lsh     3,022
-        move    4,1
-        addi    4,2                    ; report+2 -> status value
-        ior     3,4
+        move    3,[2,,3]               ; STOPPED / TSTP
+        caie    1,1
+        move    3,[3,,4]               ; CONTINUED / CONT
         movem   3,(011)
 proc_wait_status_report_done:
         move    1,015
         jrst    proc_wait_status_return
 
 proc_wait_status_next:
-        addi    015,1
         addi    016,PROC_WORDS
-        jrst    proc_wait_status_scan
+        aoja    015,proc_wait_status_scan
 
 proc_wait_status_scan_done:
         jumpe   7,proc_wait_status_error
@@ -1717,11 +1611,7 @@ proc_wait_status_nohang:
 proc_wait_status_error:
         seto    1,
 proc_wait_status_return:
-        movei   0,010
-        hrli    0,-6(17)
-        blt     0,016                   ; restore AC10..AC16
-        sub     17,kconst_7_7
-        popj    17,
+        jrst    kret_restore7_v20261211_31
 
 /**
  * @brief Terminate the current process after escaping its private kernel stack.
@@ -1978,8 +1868,7 @@ proc_tty_session_scan:
         and     4,[0300000000000]      ; FREE/ZOMB have low state bits clear
         jumpe   4,proc_tty_session_next
         jumpe   6,proc_tty_session_scope
-        hrrz    4,(3)
-        andi    4,0377                  ; process group
+        ldb     4,[POINT 8,(3),35]     ; process group
         came    4,6
         jrst    proc_tty_session_next
 proc_tty_session_scope:
@@ -1990,9 +1879,7 @@ proc_tty_session_scope:
         ; A zero base with UAREA set is inconsistent. Preserve any
         ; TTY until it is resolved, but do not authorize SETFG on it.
         jumpe   4,kret_neg1
-        move    4,PROC_FDCTL_OFFSET(4)                ; packed control word
-        lsh     4,-3
-        andi    4,0377                  ; session id
+        ldb     4,[POINT 8,PROC_FDCTL_OFFSET(4),32] ; session id
         came    4,5
         jrst    proc_tty_session_next
         ; A committed post-VM finalizer retains its u-area and session
@@ -2005,8 +1892,7 @@ proc_tty_session_scope:
         trnn    4,PROC_TRANSITION_RH
         jrst    kret_one
         move    4,1(3)
-        camn    4,[-1]                 ; VM_SPACE_NONE
-        jrst    proc_tty_session_postvm_v1761
+        came    4,[-1]                 ; VM_SPACE_NONE
         jrst    kret_one
 proc_tty_session_postvm_v1761:
         hlrz    4,(3)
@@ -2020,7 +1906,6 @@ proc_tty_session_postvm_v1761:
         ; VM_NONE+FINALIZE without PREVM is a post-VM MM-only owner,
         ; not a remaining TTY/session participant. The MM retry still
         ; owns its u-area, descriptor and identity until success.
-        jrst    proc_tty_session_next
 proc_tty_session_next:
         addi    3,PROC_WORDS
         aoja    2,proc_tty_session_scan
@@ -2237,10 +2122,7 @@ proc_event_fatal:
         ; to complete HUP before the permanent stack/PI6 handoff.
         jrst    proc_fatal_close_current_v879
 proc_fatal_self_fail_v868:
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        jrst    kret_neg1
+        jrst    proc_event_fatal_close_busy_v879
 
 proc_event_fatal_other:
         ; Once a fatal event is pending, its owning process chooses the
@@ -2314,10 +2196,7 @@ proc_event_fatal_other_done_v883:
         pop     17,010
         popj    17,
 proc_event_fatal_other_close_fail_v867:
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        jrst    kret_neg1
+        jrst    proc_event_fatal_close_busy_v879
 
 ; Fatal and caught events share the pending bitmap and owner wait wakeup.
 ; The owner selects uncaught HUP > INT > TERM > PIPE at user return.
@@ -2416,10 +2295,8 @@ evt_def_done_v1090:
         jrst    proc_event_fatal_other_done_v883
 
 proc_event_fatal_close_busy_v879:
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        jrst    kret_neg1
+        seto    1,
+        jrst    proc_event_fatal_other_done_v883
 
 proc_event_nonfatal:
         ; Events 3..6 map directly to the packed pending-event bitmap.
@@ -2539,10 +2416,7 @@ proc_event_notify_parent:
 
 proc_event_ok:
         setz    1,
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        popj    17,
+        jrst    proc_event_fatal_other_done_v883
 
 proc_event_send:
         add     17,kconst_5_5
@@ -2569,14 +2443,7 @@ proc_event_send:
         move    1,010
         pushj   17,proc_slot_ptr
         move    3,1
-        move    4,2(3)
-        and     4,[0300000000000]
-        jumpe   4,proc_event_send_fail
-        hrrz    4,(3)
-        trnn    4,0400000               ; resident u-area flag
-        jrst    proc_event_send_fail
-        hlrz    4,(3)
-        pushj   17,proc_event_uid_check
+        pushj   17,proc_event_target_v20261210_20
         jumpn   1,proc_event_send_fail
         move    5,PROC_FDCTL_OFFSET(4)
         xor     5,013
@@ -2599,18 +2466,11 @@ proc_event_send_group_loop:
         lsh     3,1
         add     3,6
         add     3,proc_table
-        move    4,2(3)
-        and     4,[0300000000000]
-        jumpe   4,proc_event_send_group_next
         hrrz    4,(3)
-        trnn    4,0400000
-        jrst    proc_event_send_group_next
-        move    4,(3)
         andi    4,0377
         came    4,010
         jrst    proc_event_send_group_next
-        hlrz    4,(3)
-        pushj   17,proc_event_uid_check
+        pushj   17,proc_event_target_v20261210_20
         jumpn   1,proc_event_send_group_next
         move    5,PROC_FDCTL_OFFSET(4)
         xor     5,013
@@ -2657,17 +2517,27 @@ proc_event_send_return:
         sub     17,kconst_5_5
         popj    17,
 
+; AC3=descriptor, AC4=stable u-area on success. Both PID and group
+; delivery require a live target and the same credential admission.
+; AC6 (group scan slot) and AC10+ remain untouched.
+proc_event_target_v20261210_20:
+        move    4,2(3)
+        and     4,[0300000000000]
+        jumpe   4,kret_neg1
+        hrrz    4,(3)
+        trnn    4,0400000
+        jrst    kret_neg1
+        hlrz    4,(3)
+        jumpe   4,kret_neg1           ; malformed stable owner
 ; AC4 is the target u-area base.  Permit event delivery when the caller is
 ; root or when caller and target effective UIDs match.  Preserve AC4 because
 ; the caller immediately uses it for target session/domain state.
 proc_event_uid_check:
         move    1,proc_current_ptr
         hlrz    3,(1)
-        hlrz    2,PROC_CRED_OFFSET(3)              ; caller UID
-        andi    2,0777
+        ldb     2,[POINT 9,PROC_CRED_OFFSET(3),17] ; caller UID
         jumpe   2,kret_zero            ; UID 0 may administer all users
-        hlrz    5,PROC_CRED_OFFSET(4)              ; target UID
-        andi    5,0777
+        ldb     5,[POINT 9,PROC_CRED_OFFSET(4),17] ; target UID
         camn    2,5
         jrst    kret_zero
         jrst    kret_neg1
@@ -2700,12 +2570,11 @@ proc_notify_parent:
         caml    1,proc_slots
         popj    17,
         move    2,1
-        lsh     2,1
-        add     2,1
+        imuli   2,3
         add     2,3
         move    4,2(2)
-        and     4,[0300000000000]      ; FREE/ZOMB have low state bits clear
-        jumpe   4,proc_notify_parent_done
+        tlnn    4,0300000              ; FREE/ZOMB have low state bits clear
+        jrst    proc_notify_parent_done
         ; A nonterminal state alone does not establish a valid u-area.
         ; Never post CHLD into low core for an inconsistent parent.
         move    4,(2)
@@ -2724,22 +2593,19 @@ proc_notify_parent:
         movsi   3,0200                 ; pending CHLD in control-word LH
         iorm    3,PROC_FDCTL_OFFSET(4)
         move    4,2(2)
-        xor     4,[0340000000000]      ; SLEEP + WAIT_CHILD
         and     4,[0760000000000]
-        jumpe   4,proc_notify_parent_wake
-        move    4,2(2)
-        xor     4,[0640000000000]      ; STOP + WAIT_CHILD
-        and     4,[0760000000000]
-        jumpn   4,proc_notify_parent_done
+        came    4,[0340000000000]      ; SLEEP + WAIT_CHILD
+        camn    4,[0640000000000]      ; STOP + WAIT_CHILD
+        jrst    proc_notify_parent_wake
+        jrst    proc_notify_parent_done
         .globl  proc_notify_parent_wake  ; v848 diagnostic entry
 proc_notify_parent_wake:
-        move    4,2(2)
-        hllz    4,4                    ; clear wait channel
-        tlz     4,PROC_WAIT_LH_MASK
-        tlz     4,0100000              ; SLEEP->RUN, STOP remains STOP
-        tlz     4,PROC_CPU_SLEEP_LH_MASK
+; Shared wake commit: AC1=slot, AC2=descriptor. Preserve AC1..3.
+; The caller selects the matching wait; STOP remains STOP.
+        hllz    4,2(2)                 ; clear wait channel
+        tlz     4,PROC_WAIT_LH_MASK+0100000+PROC_CPU_SLEEP_LH_MASK
         movem   4,2(2)
-        pushj   17,proc_runq_add
+        jrst    proc_runq_add
 proc_notify_parent_done:
         popj    17,
 
@@ -2748,21 +2614,17 @@ proc_notify_parent_done:
 ; live scope is the same 16-bit pair shifted down from the u-area control word.
         .globl  proc_scope_id
 proc_scope_id:
-        hlrz    2,2(1)
-        andi    2,0700000
-        caie    2,0400000              ; ZOMB
+        ldb     2,[POINT 3,2(1),2]
+        caie    2,4                    ; ZOMB
         jrst    proc_scope_live
-        hrrz    1,2(1)
-        andi    1,0177777
+        ldb     1,[POINT 16,2(1),35]
         popj    17,
 proc_scope_live:
         hrrz    2,(1)
         trnn    2,0400000              ; u-area present
         jrst    kret_zero
         hlrz    2,(1)
-        move    1,PROC_FDCTL_OFFSET(2)
-        lsh     1,-3
-        andi    1,0177777
+        ldb     1,[POINT 16,PROC_FDCTL_OFFSET(2),32]
         popj    17,
 
 ; int proc_child_hierarchy(unsigned int child_slot, unsigned int mode,
@@ -2803,21 +2665,15 @@ proc_child_join:
 proc_child_join_loop:
         caml    1,proc_high_slot
         jrst    kret_neg1
-        ; FREE has all state bits clear.  Preserve the original sched word in
-        ; AC4 only long enough to classify zombie/live scope below.
-        hlrz    4,2(2)
-        andi    4,0700000
-        jumpe   4,proc_child_join_next
-        hrrz    4,(2)
-        andi    4,0377
+        ; Retain state while testing the group's exact eight-bit identity.
+        ldb     4,[POINT 8,(2),35]
         came    4,6
         jrst    proc_child_join_next
-        hlrz    4,2(2)
-        andi    4,0700000
-        caie    4,0400000              ; zombie scope lives in sched RH
+        ldb     4,[POINT 3,2(2),2]
+        jumpe   4,proc_child_join_next
+        caie    4,4                    ; zombie scope lives in sched RH
         jrst    proc_child_join_live
-        hrrz    4,2(2)
-        andi    4,0377
+        ldb     4,[POINT 8,2(2),35]
         jrst    proc_child_join_scope
 proc_child_join_live:
         hrrz    4,(2)
@@ -2840,11 +2696,7 @@ proc_child_set:
         lsh     2,1
         add     2,7
         add     2,proc_table           ; child descriptor
-        move    4,(2)
-        andcmi  4,0377
-        andi    1,0377
-        ior     4,1
-        movem   4,(2)
+        dpb     1,[POINT 8,(2),35]
         hlrz    4,(2)
         move    6,PROC_FDCTL_OFFSET(4)
         and     6,[007776000007]       ; clear session/domain/TTY
@@ -2906,185 +2758,8 @@ proc_control_table:
         .word   kret_neg1,,kret_neg1   ; 036..037
         .word   kret_neg1,,proc_control_getteardown_v886 ; 040..041
 
-; Read-only per-slot fatal-teardown diagnostic, no new permanent state.
-; AC2 contains a PID (process slot); zero/invalid/FREE return -1.
-; Return 0 for normal process or zombie, 1 for owner-stack FILE
-; cleanup, (retry_ticks << 2)|2 for deferred post-VM MM cleanup,
-; or (retry_ticks << 2)|3 for pre-VM unpublished RUN rollback.
-; An opt-in query with bit 01000 also exposes an EXIT PREVM owner
-; as stage 3 with bit 18 set. Legacy queries remain unchanged.
-; The shared retry interval is already resident in the LH of
-; proc_finish_last_tick_v881. Do not expose private stack addresses.
         .globl  proc_control_getteardown_v886
-proc_control_getteardown_v886:
-        move    7,2
-        move    6,2
-        andi    6,0776000             ; permit detail 0400 and opt-in 01000
-        jumpn   6,kret_neg1
-        andi    2,0377                ; PID is still an 8-bit slot
-        jumpe   2,kret_neg1           ; slot 0 is not a user process
-        caml    2,proc_high_slot
-        jrst    kret_neg1
-        move    3,2
-        lsh     3,1
-        add     3,2
-        add     3,proc_table
-        hlrz    5,2(3)                ; scheduler state, FREE = 0
-        andi    5,PROC_STATE_LH_MASK
-        jumpe   5,kret_neg1
-        ; A failed, unpublished RUN VM teardown can have no u-area.
-        ; Its SIDL-only retry marker is therefore checked before the
-        ; ordinary FILE/MM diagnostic's stable-u-area requirement.
-        move    6,2(3)
-        trnn    6,02                   ; PROC_SIDL_DISCARD_VM_RH
-        jrst    proc_control_td_uarea_v894
-        hlrz    5,6
-        andi    5,PROC_STATE_LH_MASK
-        caie    5,0100000             ; PROC_SIDL
-        jrst    proc_control_td_uarea_v894
-        move    5,(3)
-        trnn    5,PROC_TRANSITION_RH
-        jrst    proc_control_td_uarea_v894
-        ; Stage 3: unpublished RUN VM cleanup, existing shared delay.
-        ; There is no safe address or provider-specific error to export.
-        hlrz    1,proc_finish_last_tick_v881
-        andi    1,0377777
-        lsh     1,2
-        ori     1,3
-        popj    17,
-proc_control_td_uarea_v894:
-        move    5,(3)
-        trnn    5,0400000             ; no stable u-area (ZOMB etc.)
-        jrst    kret_zero
-        hlrz    5,5
-        jumpe   5,kret_neg1           ; inconsistent stable owner
-        ; Fatal APR/EXEC exits retain PROC_FATAL_CLOSE_BIT after their
-        ; private FILE close has succeeded and they hand off to slot 0.
-        ; If VM release then refuses, the opt-in query must report the
-        ; PREVM EXIT owner, not a stale FILE-close stage. Legacy calls
-        ; still see the historical FILE stage until final release.
-        trnn    7,01000
-        jrst    proc_control_td_file_check_v1755
-        move    6,(3)
-        trnn    6,PROC_TRANSITION_RH
-        jrst    proc_control_td_file_check_v1755
-        move    6,1(3)
-        camn    6,[-1]
-        jrst    proc_control_td_file_check_v1755
-        ; The fast path may bypass FILE precedence only for an exact
-        ; PREVM owner. A live VM and TRANSITION alone are insufficient:
-        ; otherwise a malformed/unmarked fatal FILE owner is hidden.
-        move    6,PROC_FINALIZE_OFFSET(5)
-        tlnn    6,PROC_FINALIZE_MARK_LH
-        jrst    proc_control_td_file_check_v1755
-        tlnn    6,PROC_FINALIZE_PREVM_LH
-        jrst    proc_control_td_file_check_v1755
-        jrst    proc_control_td_prevm_check_v1755
-proc_control_td_file_check_v1755:
-        move    6,PROC_FDCTL_OFFSET(5)
-        trne    6,PROC_FATAL_CLOSE_BIT
-        jrst    proc_control_td_file_v887
-        move    6,(3)
-        trnn    6,PROC_TRANSITION_RH
-        jrst    kret_zero
-        move    6,1(3)
-        camn    6,[-1]                ; VM_SPACE_NONE only
-        jrst    proc_control_td_vm_none_v886
-        ; Before VM destruction an EXIT finalizer owns the still-live
-        ; VM and u-area, but legacy GETTEARDOWN reports stage NONE.
-        ; Expose this owner only to callers requesting the extension.
-        trnn    7,01000
-        jrst    kret_zero
-proc_control_td_prevm_check_v1755:
-        move    6,PROC_FINALIZE_OFFSET(5)
-        tlnn    6,PROC_FINALIZE_MARK_LH
-        jrst    kret_zero
-        tlnn    6,PROC_FINALIZE_PREVM_LH
-        jrst    kret_zero
-        hlrz    1,proc_finish_last_tick_v881
-        andi    1,0377777
-        lsh     1,2
-        ori     1,3                   ; stage 3: pending pre-VM release
-        tlo     1,1                   ; bit 18: EXIT, not SIDL RUN
-        popj    17,
-proc_control_td_vm_none_v886:
-        move    6,PROC_FINALIZE_OFFSET(5)
-        tlnn    6,PROC_FINALIZE_MARK_LH
-        jrst    kret_zero
-        trne    7,0400
-        jrst    proc_control_td_mm_detail_v887
-        hlrz    1,proc_finish_last_tick_v881
-        andi    1,0377777
-        lsh     1,2
-        ori     1,2
-        popj    17,
-
-; Detail is an on-demand snapshot of still-live FILE entries.
-; A successful close already cleared its entry; remaining entries
-; retain their original provider IDs. No address leaves the kernel.
-proc_control_td_file_v887:
-        trnn    7,0400
-        jrst    kret_one
-        movei   3,PROC_FILE_TABLE_OFFSET(5)
-        setz    6,                     ; number of remaining descriptors
-        movei   4,020                 ; no first fd yet
-        setz    0,                     ; first provider class: VFS
-        setz    2,                     ; fd index
-proc_control_td_file_loop_v887:
-        skipn   (3)
-        jrst    proc_control_td_file_next_v887
-        aoj     6,
-        caie    4,020
-        jrst    proc_control_td_file_next_v887
-        move    4,2
-        move    1,(3)
-        tlz     1,700070              ; canonical VFS/PIPE/DPY vnode
-        camn    1,[020002000010]      ; active DPY raw list
-        jrst    proc_control_td_dpy_v887
-        hlrz    1,1
-        caie    1,070001              ; PIPE provider (mount 0,kind 1)
-        jrst    proc_control_td_file_next_v887
-        movei   0,1
-        jrst    proc_control_td_file_next_v887
-proc_control_td_dpy_v887:
-        movei   0,2
-proc_control_td_file_next_v887:
-        addi    3,2
-        aoj     2,
-        caige   2,020
-        jrst    proc_control_td_file_loop_v887
-        move    1,0
-        lsh     1,015
-        move    2,4
-        lsh     2,010
-        ior     1,2
-        lsh     6,2
-        ior     1,6
-        ori     1,1
-        ; v888: actual first rejecting provider return, saved by
-        ; FILE-close-all in u-area word 067 while the fatal stack
-        ; owns its descriptors. Codes 1..5 represent -1..-5;
-        ; 6 denotes other nonzero results; 0 means no recorded fail.
-        move    3,PROC_FINALIZE_OFFSET(5)
-        tlnn    3,040                  ; valid FILE failure witness?
-        popj    17,
-        hrre    3,PROC_FINALIZE_OFFSET(5)
-        movn    3,3
-        caige   3,1
-        movei   3,6
-        caile   3,5
-        movei   3,6
-        lsh     3,017
-        ior     1,3
-        popj    17,
-
-proc_control_td_mm_detail_v887:
-        move    1,5                   ; exact stable u-area base
-        pushj   17,mm_uarea_probe_v887 ; AC2=PID, returns pins/error
-        lsh     1,2
-        ori     1,2
-        popj    17,
-
+; Diagnostic gateway lives in monitorfs_dispatch_v14.s.
 proc_control_getpgrp:
         jumpn   2,kret_neg1
         hrrz    1,(4)
@@ -3118,12 +2793,7 @@ proc_control_newsession:
         move    3,proc_current_slot
         move    4,proc_current_ptr
         hlrz    5,(4)
-        move    6,(4)
-        andcmi  6,0377                 ; preserve LH, clear pgrp in RH
-        move    7,3
-        andi    7,0377
-        ior     6,7
-        movem   6,(4)
+        dpb     3,[POINT 8,(4),35]      ; preserve descriptor identity bits
         dpb     3,[POINT 8,PROC_FDCTL_OFFSET(5),32]
         hrloi   6,07777
         andm    6,PROC_FDCTL_OFFSET(5)               ; TTY state -> NO_TTY
@@ -3215,18 +2885,14 @@ proc_control_tty_attach_claim:
         ; An earlier owner may have left a pinned canonical input buffer
         ; behind during EXIT. Never hand its contents to a new session.
         ; The helper either releases the exact extent or retains its base.
-        push    17,2                    ; tty
-        push    17,3                    ; session
-        push    17,4                    ; descriptor
-        push    17,7                    ; preserve TTY output routing
+        push    17,2                    ; tty survives non-sleeping free
         move    1,2
         pushj   17,proc_tty_line_try_reset_v897
-        move    5,1                    ; MM result, separate from route
-        pop     17,7
-        pop     17,4
-        pop     17,3
         pop     17,2
-        jumpn   5,kret_neg1
+        jumpn   1,kret_neg1
+        move    3,proc_current_slot
+        move    4,proc_current_ptr
+        move    7,proc_tty_records(2)  ; preserve current output routing
         hrrz    1,(4)
         andi    1,0377
         lsh     1,010
@@ -3246,7 +2912,8 @@ proc_control_tty_attach_set:
 
 ; Decode and validate the caller's controlling TTY.  Return AC1 = TTY id,
 ; AC5 = session, AC6 = control word, AC7 = TTY record; AC2/AC3 preserved.
-; This shared cold path replaces three copies in DETACH/GETFG/SETFG.
+; AC4=descriptor. TTY MRES also uses this exact session check.
+        .globl  proc_control_tty_owned
 proc_control_tty_owned:
         hlrz    5,(4)
         move    6,PROC_FDCTL_OFFSET(5)
@@ -3291,8 +2958,6 @@ proc_control_tty_detach:
 ; preserved so ATTACH can recover and return its TTY id without stack traffic.
 proc_tty_set_session_state:
         move    7,1
-        move    6,2
-        lsh     6,036
         movei   3,1
         move    4,proc_table
         addi    4,PROC_WORDS
@@ -3306,10 +2971,7 @@ proc_tty_set_session_state_loop:
         ldb     1,[POINT 8,PROC_FDCTL_OFFSET(5),32]
         came    1,7
         jrst    proc_tty_set_session_state_next
-        move    1,PROC_FDCTL_OFFSET(5)
-        tlz     1,0770000
-        ior     1,6
-        movem   1,PROC_FDCTL_OFFSET(5)
+        dpb     2,[POINT 6,PROC_FDCTL_OFFSET(5),5]
 proc_tty_set_session_state_next:
         addi    4,PROC_WORDS
         aoja    3,proc_tty_set_session_state_loop
@@ -3326,9 +2988,7 @@ proc_control_tty_getmode:
         jumpn   2,kret_neg1
         pushj   17,proc_control_tty_owned
         jumpl   1,kret_neg1
-        move    1,7
-        lsh     1,-031
-        andi    1,07
+        ldb     1,[POINT 3,7,10]
         popj    17,
 
 proc_control_tty_setmode:
@@ -3428,27 +3088,15 @@ proc_control_tty_setfg:
         pop     17,2
         pop     17,4                   ; tty id
         jumple  1,kret_neg1           ; no member or invalid u-area
-        move    5,proc_tty_records(4)
-        move    6,5
-        lsh     6,-010
-        andi    6,0377                  ; old foreground pgrp
-        xor     6,2                     ; changed pgrp bits only
-        lsh     6,010
-        xor     5,6                     ; preserve session and deferred input
-        movem   5,proc_tty_records(4)
+        dpb     2,[POINT 8,proc_tty_records(4),27] ; preserve other fields
         move    1,2
         popj    17,
 
 ; Compact target implementations of the five multi-terminal data-path helpers.
 ; Re-deriving the current
 ; process/u-area here is smaller than KCC's call/save frames on each helper.
-        .globl  proc_tty_read_enter
-        .globl  proc_tty_input
-        .globl  proc_tty_output
         .globl  proc_tty_pending_take
         .globl  proc_tty_pending_store
-        .globl  proc_tty_line_take
-        .globl  proc_tty_canon_input
         .globl  proc_tty_line_reset
         .globl  proc_tty_mode_set
         .globl  kret_neg2
@@ -3480,418 +3128,6 @@ proc_tty_line_base_set:
 proc_tty_line_base_set_odd:
         hrlz    2,2
         hllm    2,proc_tty_line_bases(3)
-        popj    17,
-
-; Packed canonical-line SIXBIT helpers.  Cooked input admits only ASCII
-; 040..0137, so storing the canonical line as six native SIXBIT tokens/word
-; saves dynamic RAM and makes bulk S6REC reads a direct word copy.  READCHAR
-; still sees ASCII because line_get adds 040 on extraction.
-        .globl  proc_tty_line_put
-proc_tty_line_put:
-        move    6,3                    ; preserve character
-        subi    6,040                  ; ASCII -> SIXBIT
-        idivi   2,6                    ; AC2=word index, AC3=token index
-        addi    2,1                    ; word zero is the line header
-        add     2,1                    ; AC2=&line[word]
-        movei   4,5
-        sub     4,3
-        imuli   4,6                    ; shift=(5-token)*6
-        movei   5,077
-        lsh     5,0(4)                 ; mask
-        move    7,0(2)
-        setcm   5,5
-        and     7,5
-        lsh     6,0(4)
-        ior     7,6
-        movem   7,0(2)
-        popj    17,
-
-        .globl  proc_tty_line_get
-proc_tty_line_get:
-        idivi   2,6                    ; AC2=word index, AC3=token index
-        addi    2,1
-        add     2,1
-        movei   4,5
-        sub     4,3
-        imuli   4,6
-        move    5,0(2)
-        movn    4,4
-        lsh     5,0(4)
-        andi    5,077
-        addi    5,040                  ; SIXBIT -> ASCII
-        move    1,5
-        popj    17,
-
-; int proc_tty_line_take(unsigned int tty)
-; Drain one cooked byte, allocate the bounded line block before a hardware
-; read, or return -3 when the caller must obtain another device byte.
-proc_tty_line_take:
-        cail    1,025
-        jrst    kret_neg1
-        move    2,proc_tty_records(1)
-        move    3,2
-        lsh     3,-031
-        trnn    3,01                   ; RAW mode never allocates a line
-        jrst    kret_neg3
-        push    17,1                   ; tty survives allocator/helper calls
-        pushj   17,proc_tty_line_ensure
-        jumpe   1,proc_tty_line_take_bad
-        move    7,1                    ; line base; byte helper preserves AC7
-        move    6,0(7)                 ; line header
-        trnn    6,0200000              ; READY
-        jrst    proc_tty_line_take_more
-        move    2,6
-        andi    2,0377                 ; length
-        move    3,6
-        lsh     3,-010
-        andi    3,0377                 ; drain index
-        camge   3,2
-        jrst    proc_tty_line_take_byte
-        trne    6,0400000              ; submitted by CR/LF
-        jrst    proc_tty_line_take_nl
-        jrst    proc_tty_line_take_eof ; explicit EOF or exhausted partial
-proc_tty_line_take_byte:
-        movei   4,1(3)                 ; new drain index
-        and     6,[-0177401]           ; clear old drain field
-        move    5,4
-        lsh     5,010
-        ior     6,5
-        movem   6,0(7)
-        move    1,7
-        move    2,3
-        pushj   17,proc_tty_line_get
-        move    2,6
-        andi    2,0377                 ; length
-        move    3,6
-        lsh     3,-010
-        andi    3,0377                 ; updated drain index
-        came    3,2
-        jrst    proc_tty_line_take_ret
-        trne    6,0400000              ; newline remains for next read
-        jrst    proc_tty_line_take_ret
-        ; Preserve a one-shot EOF after the last byte of a partial ^D
-        ; line, as an empty READY EOF record. Neither a following byte
-        ; read nor a word read may consume the next line or replay data.
-        move    6,[000001200000]
-        movem   6,0(7)
-proc_tty_line_take_ret:
-        sub     17,kconst_1_1              ; discard saved tty
-        popj    17,
-proc_tty_line_take_nl:
-        move    1,0(17)
-        pushj   17,proc_tty_line_reset
-        sub     17,kconst_1_1
-        movei   1,012
-        popj    17,
-proc_tty_line_take_eof:
-        move    1,0(17)
-        pushj   17,proc_tty_line_reset
-        sub     17,kconst_1_1
-        jrst    kret_neg2
-proc_tty_line_take_more:
-        sub     17,kconst_1_1
-        jrst    kret_neg3
-proc_tty_line_take_bad:
-        sub     17,kconst_1_1
-        jrst    kret_neg1
-
-/**
- * @brief Process one input byte through the resident canonical TTY editor.
- *
- * AC1=TTY, AC2=character. AC10..AC13 preserve editor state across echo/MM
- * helpers and satisfy the KCC callee-save ABI.
- */
-proc_tty_canon_input:
-        push    17,010
-        push    17,011
-        push    17,012
-        push    17,013
-        move    10,1                   ; tty
-        move    11,2                   ; input byte
-        cail    10,025
-        jrst    proc_tty_canon_bad
-        move    3,proc_tty_records(10)
-        move    13,3
-        lsh     13,-031
-        andi    13,07                  ; mode bits
-        trnn    13,01
-        jrst    proc_tty_canon_raw
-        andi    11,0177
-        move    4,3
-        lsh     4,-034                 ; suppress LF immediately after CR
-        trnn    4,1
-        jrst    proc_tty_canon_no_cr_pending
-        move    4,[02000000000]
-        andcam  4,proc_tty_records(10)
-        caie    11,012
-        jrst    proc_tty_canon_no_cr_pending
-        jrst    proc_tty_canon_repeat
-proc_tty_canon_no_cr_pending:
-        move    1,10
-        pushj   17,proc_tty_line_base_get
-        jumpn   1,proc_tty_canon_have_base_v41
-        ; A read blocked in the device driver can outlive a stop/mode
-        ; reset. We are in the authorized reader, not interrupt context.
-        move    1,10
-        pushj   17,proc_tty_line_ensure
-proc_tty_canon_have_base_v41:
-        move    12,1                   ; current canonical line block
-        jumpe   12,proc_tty_canon_bad
-        move    6,0(12)                ; header
-        trne    6,0200000              ; already submitted
-        jrst    proc_tty_canon_take
-        move    7,6
-        andi    7,0377                 ; current length
-        caie    11,015                 ; CR
-        jrst    proc_tty_canon_check_lf
-        move    4,[02000000000]
-        iorm    4,proc_tty_records(10) ; remember CR so a following LF vanishes
-        jrst    proc_tty_canon_newline
-proc_tty_canon_check_lf:
-        cain    11,012                 ; bare LF is also a newline
-        jrst    proc_tty_canon_newline
-        caie    11,010                 ; BS
-        cain    11,0177                ; DEL
-        jrst    proc_tty_canon_erase
-        caie    11,025                 ; ^U
-        jrst    proc_tty_canon_not_kill
-        trnn    13,02                  ; echo each erased column when enabled
-        jrst    proc_tty_canon_kill_store
-        push    17,7
-proc_tty_canon_kill_loop:
-        skipn   0(17)
-        jrst    proc_tty_canon_kill_done
-        sos     0(17)
-        move    1,10
-        pushj   17,proc_tty_echo_erase
-        jrst    proc_tty_canon_kill_loop
-proc_tty_canon_kill_done:
-        sub     17,kconst_1_1
-proc_tty_canon_kill_store:
-        and     6,[-0400]              ; length = 0
-        movem   6,0(12)
-        jrst    proc_tty_canon_repeat
-proc_tty_canon_not_kill:
-        caie    11,004                 ; ^D
-        jrst    proc_tty_canon_not_eof
-        jumpn   7,proc_tty_canon_partial_eof
-        tlo     6,1                    ; EOF is bit 18, low bit of left half
-        iori    6,0200000              ; READY for an empty ^D
-        jrst    proc_tty_canon_eof_store
-proc_tty_canon_partial_eof:
-        iori    6,0200000              ; submit nonempty partial line
-proc_tty_canon_eof_store:
-        movem   6,0(12)
-        jrst    proc_tty_canon_take
-proc_tty_canon_not_eof:
-        cail    7,0170                 ; 120-byte bounded canonical line
-        jrst    proc_tty_canon_full
-        ; Cooked DAIMOS input is systemwide SIXBIT text.  Fold lowercase
-        ; before both storage and echo, then reject printable non-SIXBIT.
-        caige   11,0141                ; 'a'
-        jrst    proc_tty_canon_sixbit_range
-        caile   11,0172                ; 'z'
-        jrst    proc_tty_canon_sixbit_range
-        subi    11,040                 ; ASCII lowercase -> uppercase
-proc_tty_canon_sixbit_range:
-        caige   11,040
-        jrst    proc_tty_canon_repeat
-        caile   11,0137                ; '_' is highest ASCII SIXBIT glyph
-        jrst    proc_tty_canon_full    ; bell + retry
-        move    4,6
-        and     4,[-0400]
-        movei   5,1(7)
-        ior     4,5
-        movem   4,0(12)                ; commit length before helper call
-        move    1,12
-        move    2,7
-        move    3,11
-        pushj   17,proc_tty_line_put
-        trnn    13,02
-        jrst    proc_tty_canon_repeat
-        caige   11,040
-        jrst    proc_tty_canon_repeat
-        caile   11,0176
-        jrst    proc_tty_canon_repeat
-        move    1,10
-        move    2,11
-        pushj   17,proc_tty_echo
-        jrst    proc_tty_canon_repeat
-proc_tty_canon_newline:
-        iori    6,0600000              ; READY|NL
-        movem   6,0(12)
-        trnn    13,02
-        jrst    proc_tty_canon_take
-        move    1,10
-        movei   2,015
-        pushj   17,proc_tty_echo
-        move    1,10
-        movei   2,012
-        pushj   17,proc_tty_echo
-        jrst    proc_tty_canon_take
-proc_tty_canon_erase:
-        jumpe   7,proc_tty_canon_repeat
-        subi    7,1
-        and     6,[-0400]
-        ior     6,7
-        movem   6,0(12)
-        trnn    13,02
-        jrst    proc_tty_canon_repeat
-        move    1,10
-        pushj   17,proc_tty_echo_erase
-        jrst    proc_tty_canon_repeat
-proc_tty_canon_full:
-        trnn    13,02
-        jrst    proc_tty_canon_repeat
-        move    1,10
-        movei   2,007
-        pushj   17,proc_tty_echo
-proc_tty_canon_repeat:
-        movni   1,3
-        jrst    proc_tty_canon_return
-proc_tty_canon_raw:
-        move    1,11
-        andi    1,0177
-        jrst    proc_tty_canon_return
-proc_tty_canon_bad:
-        seto    1,
-        jrst    proc_tty_canon_return
-proc_tty_canon_take:
-        pop     17,013
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        ; Submission is non-draining.  READCHAR retries through line_take;
-        ; READ_WORDS consumes the complete packed READY line directly.
-        jrst    kret_neg3
-proc_tty_canon_return:
-        pop     17,013
-        pop     17,012
-        pop     17,011
-        pop     17,010
-        popj    17,
-
-/** @brief Enter or resume a blocking read on the current controlling TTY. */
-proc_tty_read_enter:
-proc_tty_read_enter_retry:
-        move    5,proc_current_ptr
-        hlrz    6,(5)
-        move    1,PROC_FDCTL_OFFSET(6)
-        tlne    1,016                 ; pending native INT/TERM/HUP
-        jrst    kret_neg1
-        trne    1,1
-        jrst    kret_neg1
-        lsh     1,-036                 ; packed TTY state
-        jumpe   1,kret_zero       ; NO_TTY -> historical CTY
-        subi    1,2                    ; attached state -> tty id
-        jumpl   1,kret_neg1        ; DETACHED becomes -1
-        cail    1,025
-        jrst    kret_neg1
-        move    2,proc_tty_records(1)
-        move    3,2
-        andi    3,0377                 ; record session
-        ldb     4,[POINT 8,PROC_FDCTL_OFFSET(6),32]
-        came    3,4
-        jrst    kret_neg1
-        ldb     3,[POINT 8,proc_tty_records(1),27] ; foreground pgrp
-        hrrz    4,(5)
-        andi    4,0377                 ; current pgrp
-        camn    3,4
-        popj    17,                    ; AC1 still tty id
-        move    1,4                    ; stop the current background pgrp
-        movei   2,3                    ; SYS_EVENT_TSTP
-        movei   3,1                    ; group delivery
-        pushj   17,proc_event_send
-        jumpn   1,kret_neg1
-        jrst    proc_tty_read_enter_retry
-
-/** @brief Route one hardware input byte to the owning foreground process group. */
-proc_tty_input:
-        move    4,1                    ; tty
-        move    5,2                    ; character
-        cail    4,025
-        jrst    kret_neg1
-        move    7,proc_current_ptr
-        hlrz    2,(7)                  ; u-area; keep callee-saved AC10+ intact
-        hlrz    3,PROC_FDCTL_OFFSET(2)
-        lsh     3,-014                 ; TTY state
-        jumpn   3,proc_tty_input_attached
-        jumpn   4,kret_neg1       ; NO_TTY accepts CTY only
-        move    1,5
-        andi    1,0177
-        popj    17,
-proc_tty_input_attached:
-        subi    3,2
-        came    3,4
-        jrst    kret_neg1
-        move    1,proc_tty_records(4)  ; retain record until mode extraction
-        move    3,1
-        andi    3,0377
-        ldb     6,[POINT 8,PROC_FDCTL_OFFSET(2),32]
-        came    3,6
-        jrst    kret_neg1
-        ldb     6,[POINT 8,proc_tty_records(4),27] ; foreground pgrp
-        jumpe   6,kret_neg1
-        hrrz    3,(7)
-        andi    3,0377
-        came    6,3
-        jrst    kret_neg1
-        andi    5,0177
-        move    3,1
-        lsh     3,-031
-        andi    3,07                   ; canonical/echo/signals mode
-        trnn    3,04                   ; SIGNALS disabled: do not consume ^C/^Z
-        jrst    proc_tty_input_mode
-        caie    5,3                    ; ^C
-        jrst    proc_tty_input_tstp
-        move    1,6
-        movei   2,0                    ; SYS_EVENT_INT
-        movei   3,1
-        pushj   17,proc_event_send
-        jrst    kret_neg1         ; interrupted, including a caught self INT
-proc_tty_input_tstp:
-        caie    5,032                  ; ^Z
-        jrst    proc_tty_input_mode
-        move    1,6
-        movei   2,3                    ; SYS_EVENT_TSTP
-        movei   3,1
-        pushj   17,proc_event_send
-        jumpn   1,kret_neg1
-        jrst    kret_neg3         ; consumed: caller retries
-proc_tty_input_mode:
-        trnn    3,01                   ; RAW: return byte directly
-        jrst    proc_tty_input_char
-        move    1,4                    ; canonical helper(tty, ch)
-        move    2,5
-        jrst    proc_tty_canon_input
-proc_tty_input_char:
-        move    1,5
-        popj    17,
-
-/** @brief Emit one packed TTY output character after ownership validation. */
-proc_tty_output:
-        move    4,1                    ; character
-        move    6,proc_current_ptr
-        hlrz    7,(6)
-        hlrz    1,PROC_FDCTL_OFFSET(7)
-        lsh     1,-014
-        jumpe   1,proc_tty_output_pack_cty
-        subi    1,2                    ; tty id
-        jumpl   1,kret_neg1        ; DETACHED becomes -1
-        cail    1,025
-        jrst    kret_neg1
-        move    3,proc_tty_records(1)
-        andi    3,0377
-        ldb     5,[POINT 8,PROC_FDCTL_OFFSET(7),32]
-        came    3,5
-        jrst    kret_neg1
-        lsh     1,010
-        andi    4,0377
-        ior     1,4
-        popj    17,
-proc_tty_output_pack_cty:
-        move    1,4
-        andi    1,0377
         popj    17,
 
 ; int proc_tty_output_route_get(unsigned int tty)
@@ -3931,15 +3167,11 @@ proc_tty_output_route_store:
 proc_tty_pending_take:
         cail    1,025
         jrst    kret_neg1
-        move    2,proc_tty_records(1)
-        move    3,2
-        lsh     3,-020
-        andi    3,0777
+        ldb     3,[POINT 9,proc_tty_records(1),19]
         jumpe   3,kret_neg1
-        and     2,[777600177777]       ; clear pending byte field
-        movem   2,proc_tty_records(1)
-        move    1,3
-        subi    1,1
+        setz    2,
+        dpb     2,[POINT 9,proc_tty_records(1),19]
+        movei   1,-1(3)
         popj    17,
 
 ; int proc_tty_pending_store(unsigned int tty, unsigned int ch)
@@ -3948,15 +3180,10 @@ proc_tty_pending_store:
         jrst    kret_neg1
         caile   2,0377
         jrst    kret_neg1
-        move    4,proc_tty_records(1)
-        move    3,4
-        lsh     3,-020
-        andi    3,0777
+        ldb     3,[POINT 9,proc_tty_records(1),19]
         jumpn   3,kret_neg1
         addi    2,1                    ; validated byte 0..0377 -> marker 1..0400
-        lsh     2,020
-        ior     4,2
-        movem   4,proc_tty_records(1)
+        dpb     2,[POINT 9,proc_tty_records(1),19]
         jrst    kret_zero
 
 /**
@@ -4662,119 +3889,7 @@ proc_timer_service_none:
         setzm   proc_timer_next
         popj    17,
 
-; Swap-out victim selection is distinct from OOM termination.
-; It may select another process to page out, but never to kill.
-; OOM v981: only a failed allocation's requester may be terminated,
-; and forced termination remains disabled until teardown is safe.
-proc_swap_victim:
-        add     17,kconst_7_7
-        movei   0,-6(17)
-        hrli    0,010
-        blt     0,(17)                  ; save AC10..AC16
-        move    010,1                   ; excluded owner
-        movei   011,1
-        move    012,proc_table
-        addi    012,PROC_WORDS
-        setz    013,                    ; no best slot yet
-        setz    014,                    ; best score
-
-proc_swap_victim_loop:
-        caml    011,proc_high_slot
-        jrst    proc_swap_victim_done
-        camn    011,010
-        jrst    proc_swap_victim_next
-        camn    011,proc_current_slot
-        jrst    proc_swap_victim_next
-
-        hlrz    015,2(012)              ; packed scheduling LH
-        move    016,015
-        andi    016,PROC_STATE_LH_MASK
-        caie    016,PROC_STATE_SLEEP
-        cain    016,PROC_STATE_STOP
-        jrst    proc_swap_victim_state_ok
-        caie    016,PROC_STATE_RUN
-        jrst    proc_swap_victim_next
-
-proc_swap_victim_state_ok:
-        move    1,(012)                 ; meta
-        trne    1,PROC_TRANSITION_RH
-        jrst    proc_swap_victim_next
-        trnn    1,0400000               ; PROC_F_UAREA in meta RH
-        jrst    proc_swap_victim_next
-        hlrz    1,1                     ; stable u-area base
-        move    2,PROC_FDCTL_OFFSET(1)
-        trne    2,PROC_USER_MAP_BIT
-        jrst    proc_swap_victim_next
-        trne    2,PROC_FATAL_CLOSE_BIT
-        jrst    proc_swap_victim_next
-        move    1,proc_swap_records
-        add     1,011
-        skipn   (1)
-        jrst    proc_swap_victim_next
-        hrrz    1,1(012)                ; resident VM relocation base
-        jumpe   1,proc_swap_victim_next
-        pushj   17,mm_is_pinned
-        jumpn   1,proc_swap_victim_next
-
-        ; Sleeping/stopped jobs strongly outrank runnable jobs.  Preserve the
-        ; exact C policy score so victim choice does not change.
-        move    1,015
-        andi    1,PROC_STATE_LH_MASK
-        caie    1,PROC_STATE_SLEEP
-        cain    1,PROC_STATE_STOP
-        jrst    proc_swap_victim_sleep_score
-
-        move    016,015                 ; recent CPU penalty
-        lsh     016,-6
-        andi    016,PROC_CPU_LH_MASK
-        move    1,015                   ; biased nice
-        andi    1,PROC_NICE_LH_MASK
-        add     016,1
-        addi    016,01000
-        caig    1,PROC_NICE_BIAS
-        jrst    proc_swap_victim_consider
-        subi    1,PROC_NICE_BIAS
-        lsh     1,3                     ; *010
-        add     016,1
-        addi    016,02000
-        jrst    proc_swap_victim_consider
-
-proc_swap_victim_sleep_score:
-        move    016,015
-        lsh     016,-012                ; sleep age is LH bits 10..12
-        andi    016,PROC_SLEEP_LH_MASK
-        lsh     016,6                   ; *0100
-        addi    016,04000
-        move    1,015
-        lsh     1,-015                  ; wait class is LH bits 13..14
-        andi    1,PROC_WAIT_LH_FIELD_MASK
-        jumpe   1,proc_swap_victim_consider
-        addi    016,040
-
-proc_swap_victim_consider:
-        jumpe   013,proc_swap_victim_take
-        camg    016,014
-        jrst    proc_swap_victim_next
-proc_swap_victim_take:
-        move    013,011
-        move    014,016
-
-proc_swap_victim_next:
-        addi    012,PROC_WORDS
-        aoja    011,proc_swap_victim_loop
-
-proc_swap_victim_done:
-        move    1,013
-        jumpn   1,proc_swap_victim_return
-        seto    1,
-proc_swap_victim_return:
-        movei   0,-6(17)
-        hrl     0,0
-        hrri    0,010
-        blt     0,016                   ; restore AC10..AC16
-        sub     17,kconst_7_7
-        popj    17,
-
+; Swap-out victim selection is now disk-swap MRES only.
         .globl  proc_idle_loop         ; v843 scheduler handoff trace
 proc_idle_loop:
         ; Both timer-driven admission and this already-running idle
@@ -4872,6 +3987,7 @@ proc_timer_clock:
         .block 1
 proc_timer_next:
         .block 1
+        .globl  proc_finish_last_tick_v881
 proc_finish_last_tick_v881:
         .block 1
 .if KINIT_STACK_WATERMARK

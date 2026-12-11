@@ -81,7 +81,9 @@ blockset_boot_phys_write(unsigned int unit, kword_t block, const kword_t *buf)
 #if KINIT_BADMAP
 static kword_t blockset_boot_badmap_start;
 static kword_t blockset_boot_badmap_blocks;
-static kword_t blockset_badmap_scratch[BLOCKSET_BLOCK_WORDS];
+/* BADMAP MINIT follows discovery and LOGSTORE recovery. From staging
+ * until badmap_post_minits(), it exclusively owns the shared KINIT block.
+ * Later MINITs do not use it; D6FS mount/root reads resume only afterwards. */
 #endif
 
 static kword_t
@@ -449,11 +451,11 @@ blockset_boot_badmap_count(void)
 
         if (blockset_boot_badmap_blocks != 1UL ||
             blockset_boot_read(blockset_boot_badmap_start,
-            blockset_badmap_scratch) != 0 ||
-            blockset_badmap_scratch[0] != BADMAP_MAGIC)
+            kinit_block_scratch_v20261210_1) != 0 ||
+            kinit_block_scratch_v20261210_1[0] != BADMAP_MAGIC)
                 return 0U;
         capacity = BLOCKSET_BLOCK_WORDS - BADMAP_HEADER_WORDS;
-        count = blockset_badmap_scratch[2];
+        count = kinit_block_scratch_v20261210_1[2];
         if (count > capacity || count > 0777777UL)
                 return 0U;
         return (unsigned int)count;
@@ -462,7 +464,7 @@ blockset_boot_badmap_count(void)
 kword_t *
 blockset_boot_badmap_staged(void)
 {
-        return blockset_badmap_scratch + BADMAP_HEADER_WORDS;
+        return kinit_block_scratch_v20261210_1 + BADMAP_HEADER_WORDS;
 }
 
 int
@@ -484,7 +486,7 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                 unsigned int limit;
 
                 if (blockset_boot_read(blockset_boot_badmap_start + b,
-                    blockset_badmap_scratch) != 0)
+                    kinit_block_scratch_v20261210_1) != 0)
                         return -1;
                 first = b == 0U ? BADMAP_HEADER_WORDS : 0U;
                 limit = BLOCKSET_BLOCK_WORDS;
@@ -495,7 +497,7 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                         unsigned int sm;
                         unsigned int rm;
 
-                        word = blockset_badmap_scratch[i];
+                        word = kinit_block_scratch_v20261210_1[i];
                         source = (word >> 18) & 0777777UL;
                         replacement = word & 0777777UL;
                         sm = (unsigned int)((source >> BADMAP_LOC_MEMBER_SHIFT) &

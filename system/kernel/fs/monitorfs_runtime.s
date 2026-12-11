@@ -1397,3 +1397,248 @@ mfsdom_read_words_done:
         pop     17,011
         pop     17,010
         popj    17,
+
+        .text
+        .globl  vfs_namespace_root
+        .globl  vfs_sixbit_name_chars
+        .globl  mfs_parent_mres_v20261210_16
+        .globl  mfs_parent_name_mres_v20261210_16
+; The synthetic device/process parent operations belong to MonitorFS.
+; AC1=node, AC2=parentp. Only provider 2 or 3 reaches this leaf.
+mfs_parent_mres_v20261210_16:
+        ldb     7,[POINT 6,1,5]
+        cain    7,2
+        jrst    mfs_parent_device
+        jrst    mfs_parent_proc
+mfs_parent_namespace:
+        move    4,vfs_namespace_root
+        jrst    mfs_parent_store
+mfs_parent_device:
+        ldb     4,[POINT 6,1,17]
+        jumpe   4,mfs_parent_namespace ; /DEV
+        cain    4,1                    ; /MONITOR/DEVICES
+        jrst    mfs_parent_monitor
+        caie    4,3                    ; state-view device directory
+        jrst    kret_neg1
+        move    4,monitorfs_names+027  ; /MONITOR/DEVICES
+        jrst    mfs_parent_store
+mfs_parent_monitor:
+        move    4,monitorfs_names+7    ; /MONITOR
+        jrst    mfs_parent_store
+mfs_parent_proc:
+        ldb     4,[POINT 6,1,17]
+        jumpe   4,mfs_parent_namespace ; /MONITOR
+        cain    4,1                    ; PROC/DOMAIN root
+        jrst    mfs_parent_monitor
+        caie    4,2                    ; process/domain ID directory
+        jrst    kret_neg1
+        movsi   4,030001               ; /MONITOR/PROCESSES
+        trne    1,0400000
+        tro     4,0400000              ; /MONITOR/DOMAIN
+mfs_parent_store:
+        movem   4,(2)
+        jrst    kret_zero
+
+; AC1=node, AC2=parentp, AC3=namep.  Only directories need a component name.
+mfs_parent_name_mres_v20261210_16:
+        push    17,1
+        push    17,3
+        pushj   17,mfs_parent_mres_v20261210_16
+        jumpn   1,monitorfs_parent_name_fail
+        move    6,-1(17)               ; original node
+        move    7,(17)                  ; namep
+        ldb     5,[POINT 6,6,5]
+        cain    5,2
+        jrst    monitorfs_parent_name_device
+
+        ; Provider 3: MONITOR, PROC/DOMAIN, or an ID directory.
+        ldb     4,[POINT 6,6,17]
+        jumpe   4,monitorfs_name_monitor
+        cain    4,1
+        jrst    monitorfs_name_proc_domain
+        caie    4,2
+        jrst    monitorfs_parent_name_fail
+        hrrz    1,6
+        andi    1,0377
+        pushj   17,mfsproc_format_slot
+        move    7,(17)                 ; formatter uses AC7
+        movem   1,(7)
+        movem   2,1(7)
+        jrst    monitorfs_parent_name_done
+monitorfs_name_proc_domain:
+        movei   4,monitorfs_names+014   ; PROCESSES record
+        trne    6,0400000
+        addi    4,4                    ; DOMAINS record
+        jrst    monitorfs_name_record
+monitorfs_name_monitor:
+        movei   4,monitorfs_names+4    ; MONITOR record
+        jrst    monitorfs_name_record
+
+monitorfs_parent_name_device:
+        ldb     4,[POINT 6,6,17]
+        jumpe   4,monitorfs_name_dev
+        cain    4,1
+        jrst    monitorfs_name_devices
+        caie    4,3
+        jrst    monitorfs_parent_name_fail
+        hrrz    4,6
+        cail    4,024
+        jrst    monitorfs_parent_name_fail
+        skipn   5,mfsdev_names(4)
+        jrst    monitorfs_parent_name_fail
+        movem   5,1(7)
+        caie    4,023                  ; TTYDPY0 is the sole seven-char name
+        jrst    monitorfs_parent_name_device_short
+        movei   1,7
+        movem   1,(7)
+        move    1,[200000000000]       ; SIXBIT /0     /
+        movem   1,2(7)
+        jrst    monitorfs_parent_name_done
+monitorfs_parent_name_device_short:
+        movei   1,mfsdev_names(4)
+        movei   2,6
+        pushj   17,vfs_sixbit_name_chars
+        movem   1,(7)
+        jrst    monitorfs_parent_name_done
+monitorfs_name_dev:
+        movei   4,monitorfs_names
+        jrst    monitorfs_name_record
+monitorfs_name_devices:
+        movei   4,monitorfs_names+024
+monitorfs_name_record:
+        ; The same three-word layout is used by getcwd components.
+        move    5,7
+        hrl     5,4
+        blt     5,2(7)
+monitorfs_parent_name_done:
+        sub     17,kconst_2_2
+        jrst    kret_zero
+monitorfs_parent_name_fail:
+        sub     17,kconst_2_2
+        jrst    kret_neg1
+
+        .text
+        .globl  vfs_readdir_raw
+        .globl  mfs_lookup_overlay_mres_v20261210_16
+        .globl  mfs_readdir_overlay_mres_v20261210_16
+; Synthetic namespace overlays. Lookup preserves AC2/3 on a miss so
+; VFS can fall back to the mounted provider. Readdir is selected only
+; for the namespace root or /MONITOR, never for ordinary directories.
+mfs_lookup_overlay_mres_v20261210_16:
+        camn    1,vfs_namespace_root
+        jrst    vfs_lookup_root_names
+        move    4,monitorfs_names+7    ; /MONITOR vnode
+        came    1,4
+        jrst    kret_neg1
+        movei   4,monitorfs_names+014  ; PROCESSES, DOMAINS, DEVICES
+        jrst    vfs_lookup_builtin_start
+vfs_lookup_root_names:
+        movei   4,monitorfs_names      ; DEV, MONITOR, PROC alias
+vfs_lookup_builtin_start:
+        movei   0,3                    ; both static namespaces have 3 names
+        move    5,(2)                  ; name chars
+vfs_lookup_builtin_loop:
+        came    5,(4)
+        jrst    vfs_lookup_builtin_next
+        move    6,1(2)
+        came    6,1(4)
+        jrst    vfs_lookup_builtin_next
+        move    6,2(2)
+        came    6,2(4)
+        jrst    vfs_lookup_builtin_next
+        move    4,3(4)                 ; vnode from shared name table
+        jrst    vfs_lookup_root_store
+vfs_lookup_builtin_next:
+        addi    4,4
+        sojg    0,vfs_lookup_builtin_loop
+        jrst    kret_neg1
+
+vfs_lookup_root_store:
+        movem   4,(3)
+        jrst    kret_zero
+
+mfs_readdir_overlay_mres_v20261210_16:
+        came    1,monitorfs_names+7    ; /MONITOR
+        jrst    vfs_readdir_general
+        cail    2,3
+        jrst    kret_zero
+        move    4,2
+        lsh     4,2
+        addi    4,monitorfs_names+014
+        jrst    vfs_readdir_table
+vfs_readdir_general:
+        push    17,1                   ; dir
+        push    17,2                   ; requested offset
+        push    17,3                   ; dirent
+        push    17,[0]                 ; underlying root-entry count
+        pushj   17,vfs_readdir_raw
+        jumpn   1,vfs_readdir_done
+vfs_readdir_count:
+        move    1,-3(17)
+        move    2,(17)
+        move    3,-1(17)
+        pushj   17,vfs_readdir_raw
+        jumple  1,vfs_readdir_extra
+        aos     (17)
+        jrst    vfs_readdir_count
+vfs_readdir_extra:
+        move    4,-2(17)               ; requested offset
+        sub     4,(17)                  ; built-in index after mounted entries
+        jumpl   4,vfs_readdir_zero
+        cail    4,3
+        jrst    vfs_readdir_zero
+vfs_readdir_builtin:
+        lsh     4,2                    ; four-word name-table record
+        addi    4,monitorfs_names
+        move    3,-1(17)
+        pushj   17,vfs_readdir_table
+        jrst    vfs_readdir_done
+vfs_readdir_zero:
+        setz    1,
+vfs_readdir_done:
+        sub     17,kconst_4_4
+        popj    17,
+
+; AC4 -> static four-word MonitorFS name record, AC3 -> dirent.
+vfs_readdir_table:
+        ; Copy the three counted-name words in one bounded BLT.
+        move    5,3
+        hrl     5,4
+        blt     5,2(3)
+        setzm   3(3)
+        setzm   4(3)
+        movei   5,1                    ; VFS_TYPE_DIR
+        movem   5,5(3)
+        jrst    kret_one
+
+        .data
+        .globl  monitorfs_names
+; Four words per static MonitorFS namespace component: length, two SIXBIT
+; words, and canonical vnode.  Lookup, readdir, and getcwd share this table.
+monitorfs_names:
+        ; root namespace: DEV, MONITOR, PROC(alias)
+        .word   3
+        .word   0444566000000
+        .word   0
+        .word   020000000000           ; DEV
+        .word   7
+        .word   0555756516457
+        .word   0620000000000
+        .word   030000000000           ; MONITOR
+        .word   4
+        .word   0606257430000
+        .word   0
+        .word   030001000000           ; PROC alias == PROCESSES
+        ; /MONITOR children
+        .word   9
+        .word   0606257434563
+        .word   0634563000000
+        .word   030001000000           ; PROCESSES
+        .word   7
+        .word   0445755415156
+        .word   0630000000000
+        .word   030001400000           ; DOMAINS
+        .word   7
+        .word   0444566514345
+        .word   0630000000000
+        .word   020001000000           ; DEVICES

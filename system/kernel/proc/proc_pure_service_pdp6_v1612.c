@@ -31,40 +31,12 @@
 #include "vm_pdp6.h"
 #include "mm.h"
 #include "bstore.h"
-
-#if defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1
-#include "proc_pure_bitmap_restore_v1664.h"
-#include "proc_pure_bitmap_terminal_v1661.h"
+#ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+#include "proc_pure_zero_tail_v20261211_5.h"
 #endif
 
-#if defined(DAIMOS_PBM_DIRTY_DROP_V1993) && \
-    (!defined(DAIMOS_PBM_COMMIT_V1979) || !defined(DAIMOS_PBM_IDLE_RECOVER_V1990))
-#error dirty_DROP_requires_directory_idle_service
-#endif
-#ifdef DAIMOS_PBM_COMMIT_V1979
-/* Staged only: no installed build target sets this flag. Old interleaved
- * restore cannot consume the directory format. */
-#include "proc_pure_bitmap_prefix_v1978.h"
-#if DAIMOS_PBM_V1667 == 1
-#error directory_DROP_requires_new_restore_not_v1667
-#endif
-#endif
 
-#if defined(DAIMOS_PBM_IDLE_RECOVER_V1990) && \
-    (!defined(DAIMOS_PBM_FULL_ESCROW_V1989) || !defined(DAIMOS_PBM_RESTORE_V1980))
-#error idle_directory_recovery_requires_full_escrow
-#endif
-#ifdef DAIMOS_PBM_RESTORE_V1980
-#include "proc_pure_bitmap_restore_v1980.h"
-#ifdef DAIMOS_PBM_IDLE_RECOVER_V1990
-#include "proc_pure_full_escrow_v1989.h"
-#endif
-#include "proc_pure_bitmap_terminal_v1661.h"
-#if DAIMOS_PBM_V1667 == 1
-#error directory_restore_incompatible_with_v1667
-#endif
-#define PPURE_BITMAP_SERVICE_V1981 1
-#endif
+
 
 #define PPURE_READY_ONCE_V1612 01000UL
 #define PPURE_COOLDOWN_V1612 0100UL
@@ -82,23 +54,6 @@ extern int exec_image_prefix_backing_v1386(kword_t, kword_t,
 extern int exec_image_full_bounded_v1391(kword_t, kword_t,
     kword_t, kword_t);
 
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-/* Fixed proc_storage_expect_v30 intentionally cannot read mode3.
- * Check the unchanged two-bit map only in this opt-in PURE module.
- */
-static int
-ppure_mode3_v1667(unsigned int slot)
-{
-        kword_t shift;
-        if (!proc_storage_runtime_v29.words ||
-            slot >= proc_storage_runtime_v29.slots)
-                return 0;
-        shift = (kword_t)(slot % PROC_STMAP_SLOTS_WORD_V28) * 2UL;
-        return ((proc_storage_runtime_v29.words[
-            slot / PROC_STMAP_SLOTS_WORD_V28] >> shift) & 3UL) ==
-            (kword_t)PROC_STORAGE_BITMAP_V1661;
-}
-#endif
 
 /* PI-excluded retry proof, using the same sole-owner scanner as DROP
  * and PREFIX. Escrowed transactions must use their saved identities,
@@ -119,12 +74,6 @@ ppure_retryable_v1612(unsigned int slot, struct proc *p,
         if (!backing || !words || (words & (VM_PDP6_ALIGN_WORDS - 1UL)))
                 return 0;
         u = (kword_t *)(unsigned long)PROC_UAREA_BASE(p);
-#ifdef DAIMOS_PBM_DIRTY_DROP_V1993
-        /* HOLD has no retry bit, but dirty text is never runnable. */
-        if ((u[PROC_FINALIZE_OFFSET] & PROC_PURE_KIND_MASK_V1919) ==
-            PROC_PURE_KIND_MASK_V1919)
-                return 0;
-#endif
         if (u[PROC_FINALIZE_OFFSET] &
             (PROC_FINALIZE_MARK | PROC_SWAP_RETRY_TAG_V1507))
                 return 0;
@@ -142,6 +91,11 @@ ppure_retryable_v1612(unsigned int slot, struct proc *p,
             pdp6_pure_skip_v1604(backing, words, &prefix) != MM_OK ||
             proc_storage_expect_v30(slot, mode) != 0)
                 return 0;
+#ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+        if (u[PROC_CRED_OFFSET] & PROC_PURE_ZERO_TAIL_V20261211_5)
+                return !u[PROC_FINALIZE_OFFSET] &&
+                    proc_pure_no_user_owner_v20261211_5(slot) == 0;
+#endif
         base = proc_pure_owner_v1918(slot, MM_TYPE_PACKED_PROCESS,
             0UL, words - prefix, 0U);
         return base > prefix &&
@@ -192,7 +146,16 @@ ppure_recover_preflight_v1902(unsigned int slot, struct proc **pp,
         kind = escrow & PROC_PURE_KIND_MASK_V1919;
         /* Reject timer epochs, terminal markers, mixed kinds and stray
          * bits. In-place operations never allocate a separate target. */
-        if (!source || kind == PROC_PURE_KIND_MASK_V1919 ||
+        if (
+#ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+            (!source && !(u[PROC_CRED_OFFSET] &
+                PROC_PURE_ZERO_TAIL_V20261211_5)) ||
+            ((u[PROC_CRED_OFFSET] & PROC_PURE_ZERO_TAIL_V20261211_5) &&
+                (source || kind || VM_PDP6_BASE(p))) ||
+#else
+            !source ||
+#endif
+            kind == PROC_PURE_KIND_MASK_V1919 ||
             (kind && target) || escrow !=
                 (PROC_PURE_FULL_ESCROW_V1917(source, target) | kind))
                 return 0;
@@ -201,8 +164,9 @@ ppure_recover_preflight_v1902(unsigned int slot, struct proc **pp,
         if (!backing || !words ||
             (words & (VM_PDP6_ALIGN_WORDS - 1UL)) ||
             pdp6_pure_skip_v1604(backing, words, &skip) != MM_OK ||
-            source <= skip || ((source - skip) & (VM_PDP6_ALIGN_WORDS - 1UL)) ||
-            words - skip > MM_HALF_MASK + 1UL - source)
+            (source && (source <= skip ||
+                ((source - skip) & (VM_PDP6_ALIGN_WORDS - 1UL)) ||
+                words - skip > MM_HALF_MASK + 1UL - source)))
                 return 0;
         if (VM_PDP6_BASE(p)) {
                 if (kind != PROC_PURE_DROP_TAG_V1919 ||
@@ -313,17 +277,27 @@ ppure_recover_one_v1902(unsigned int slot)
                                 proc_swap_storage_invariant_v30();
                 }
         } else {
+#ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+                int expected = source != 0UL;
+                if (!source)
+                        raw = 0UL;
+#else
+                #define expected 1
+#endif
                 owners = proc_pure_full_owners_v1917(slot, source, raw,
                     target, words, 0U, 0U);
-                if (owners == 3 && target) {
+                if (owners == (expected | 2) && target) {
                         /* Only the original provisional target may be
                          * freed; never release the authoritative RAW. */
                         (void)mm_free(target, MM_TYPE_PROCESS, slot);
                         owners = proc_pure_full_owners_v1917(slot, source, raw,
                             target, words, 0U, 0U);
                 }
-                if (owners != 1)
+                if (owners != expected)
                         goto out;
+#ifndef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+#undef expected
+#endif
         }
 done:
         u[PROC_FINALIZE_OFFSET] = 0UL;
@@ -396,11 +370,7 @@ proc_pure_mres_reclaim_v1612(kword_t words, kword_t alignment,
                     !proc_swap_records[slot].state)
                         continue;
                 PROC_SET_TRANSITION(p);
-#ifdef DAIMOS_PBM_COMMIT_V1979
-                rc = proc_pure_bitmap_drop_v1979(slot);
-#else
                 rc = proc_pure_ram_drop_v1381(slot);
-#endif
                 if (rc != MM_OK) {
                         /* Rebase can commit even when its last unpin
                          * refuses. Unlock only an exact unpinned owner.
@@ -437,25 +407,11 @@ proc_pure_mres_service_v1612(kword_t command_v1902)
         struct proc *p;
         kword_t request = proc_sched_cursor;
         int rc;
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-        int bitmap;
-#endif
 
         if ((command_v1902 & PPURE_RECOVER_REQUEST_V1902) != 0UL) {
                 if (command_v1902 &
                     ~(PPURE_RECOVER_REQUEST_V1902 | 0377UL))
                         return -1;
-#ifdef DAIMOS_PBM_IDLE_RECOVER_V1990
-                slot = (unsigned int)(command_v1902 & 0377UL);
-                if (ppure_mode3_v1667(slot))
-                        return proc_pure_bitmap_recover_v1989(slot);
-#endif
-#ifdef DAIMOS_PBM_DIRTY_DROP_V1993
-                rc = proc_pure_dirty_recover_v1993(
-                    (unsigned int)(command_v1902 & 0377UL));
-                if (rc != PBD_NOT_MINE_V1993)
-                        return rc;
-#endif
                 return ppure_recover_one_v1902(
                     (unsigned int)(command_v1902 & 0377UL));
         }
@@ -470,37 +426,23 @@ proc_pure_mres_service_v1612(kword_t command_v1902)
         if (PROC_STATE(p) != PROC_SRUN || PROC_TRANSITION(p) ||
             VM_PDP6_BASE(p) ||
             !proc_swap_records[slot].state
-#if (!defined(DAIMOS_PBM_V1667) || DAIMOS_PBM_V1667 != 1) && !defined(PPURE_BITMAP_SERVICE_V1981)
             || proc_storage_expect_v30(slot, PROC_STORAGE_PACKED) != 0
-#endif
             )
                 return 0;
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-        bitmap = ppure_mode3_v1667(slot);
-        if (!bitmap && proc_storage_expect_v30(slot,
-            PROC_STORAGE_PACKED) != 0)
-                return 0;
-#endif
         PROC_SET_TRANSITION(p);
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-        if (bitmap) {
-#ifdef PPURE_BITMAP_SERVICE_V1981
-                rc = proc_pure_bitmap_restore_v1980(slot,
-                    exec_image_full_bounded_v1391);
-#else
-                rc = proc_pure_bitmap_restore_v1664(slot,
-                    exec_image_full_bounded_v1391);
-#endif
-        } else {
-#endif
-        rc = proc_pure_restore_v1384(slot,
-            exec_image_prefix_backing_v1386);
-        if (rc == PROC_PURE_PREFIX_FALLBACK_V1384)
+#ifdef DAIMOS_PURE_ZERO_TAIL_V20261211_5
+        if (PROC_CRED_WORD(p) & PROC_PURE_ZERO_TAIL_V20261211_5)
                 rc = proc_pure_ram_restore_v1391(slot,
                     exec_image_full_bounded_v1391);
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-        }
+        else
 #endif
+        {
+                rc = proc_pure_restore_v1384(slot,
+                    exec_image_prefix_backing_v1386);
+                if (rc == PROC_PURE_PREFIX_FALLBACK_V1384)
+                        rc = proc_pure_ram_restore_v1391(slot,
+                            exec_image_full_bounded_v1391);
+        }
         /* Both restore transactions publish the runnable APR/mode and
          * clear TRANSITION only after every fallible MM commit succeeds.
          * A lost successful return cannot revoke that committed state:
@@ -518,27 +460,6 @@ proc_pure_mres_service_v1612(kword_t command_v1902)
          * remains an exact unpinned PACKED owner. Other failures retain
          * TRANSITION and must be handled by the existing terminal reaper;
          * never unlock an unknown MM owner or attempt a disk exchange. */
-#if (defined(DAIMOS_PBM_V1667) && DAIMOS_PBM_V1667 == 1) || defined(PPURE_BITMAP_SERVICE_V1981)
-        if (bitmap) {
-#ifdef PPURE_BITMAP_SERVICE_V1981
-                (void)proc_pure_bitmap_unlock_v1981(slot);
-#ifdef DAIMOS_PBM_IDLE_RECOVER_V1990
-                /* Only an exact authorized rollback may arm the
-                 * existing retry clock. Never arm HOLD or old RAW. */
-                if (PROC_TRANSITION(p))
-                        (void)proc_pure_bitmap_arm_v1990(slot);
-#else
-                /* A dirty directory transaction is not an old RAW
-                 * recovery request. K16 owns its deferred recovery. */
-#endif
-                proc_swap_pressure_ticks = PPURE_COOLDOWN_V1612;
-                return 0;
-#else
-                if (proc_pure_bitmap_retry_v1667(slot) == MM_OK)
-                        PROC_CLEAR_TRANSITION(p);
-#endif
-        } else
-#endif
                 (void)ppure_unlock_v1917(slot, p, PROC_STORAGE_PACKED);
         if (PROC_TRANSITION(p))
                 ppure_recover_arm_v1902(slot);

@@ -69,9 +69,31 @@ CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/che
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
 
-INIT_C_SRCS = $(COMMON_C_SRCS) libc/logevent.c init/init.c
+INIT_PROFILE ?= full
+ifneq ($(filter $(INIT_PROFILE),full minimal),$(INIT_PROFILE))
+$(error INIT_PROFILE must be full or minimal)
+endif
+INIT_FEATURE_STAMP_V2 = $(USERLAND_BUILD)/.init-profile-v2-$(INIT_PROFILE)
+INIT_C_SRCS = libc/u.c
+INIT_SYSCALL_NAMES_V2 = dsys_exit dsys_stat dsys_writechar dsys_run \
+        dsys_wait dsys_getpid dsys_sleep dsys_ttyctl
+INIT_FEATURE_FLAGS_V2 = -DU_LIBC_CONFIG_V20261211_1 -DU_LIBC_PACKED_ONLY -DU_LIBC_NATIVE_OUTPUT -DULOG_STACK_RECORD_V20261211_3
+ifeq ($(INIT_PROFILE),minimal)
+INIT_INITTAB_TEXT ?= $(PROJECT_ROOT)/userland/config/inittab.lowmem
+INIT_GENERATED_DIR_V4 = $(USERLAND_BUILD)/init/generated-v20261211-4
+INIT_GENERATED_HEADER_V4 = $(INIT_GENERATED_DIR_V4)/inittab-generated-v20261211-4.h
+INIT_FEATURE_FLAGS_V2 += -Dminimal -I$(INIT_GENERATED_DIR_V4)
+else
+INIT_C_SRCS += libc/text_direct_v331.c libc/config_s6_v20261211_3.c libc/logevent.c
+INIT_SYSCALL_NAMES_V2 += dsys_open dsys_close dsys_read_words dsys_gettime dsys_logctl dsys_storagectl
+endif
+INIT_C_SRCS += init/init.c
 INIT_C_OBJS = $(INIT_C_SRCS:%.c=$(USERLAND_BUILD)/init/%.dobj)
-INIT_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/init/%.dobj)
+INIT_S_OBJS = $(filter-out %/libc/syscall_helpers.dobj,$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/init/%.dobj)) \
+        $(addprefix $(USERLAND_BUILD)/init/libc/,uint-s6-v1.dobj put-s6-v1.dobj)
+ifeq ($(INIT_PROFILE),full)
+INIT_S_OBJS += $(addprefix $(USERLAND_BUILD)/init/libc/,s6_find-v1.dobj s6_slice-v1.dobj s6_uint-v1.dobj)
+endif
 INIT_DXR = $(USERLAND_BUILD)/init.dxr
 INIT_MAP = $(USERLAND_BUILD)/init.map
 
@@ -212,7 +234,11 @@ COMMAND_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$
 UTILITY_MISC_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(UTILITY_MISC_PROGRAMS)))
 UTILITY_TEXT_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(UTILITY_TEXT_PROGRAMS)))
 UTILITY_DOC_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(UTILITY_DOC_PROGRAMS)))
-PUBLIC_PROGRAM_DXRS = $(COMMAND_PROGRAM_DXRS) $(UTILITY_MISC_PROGRAM_DXRS) \
+NATIVE_TOOL_PROGRAMS = TR UNIQ REV OD ASCII2SIX SIX2ASCII DIS DXRINFO BENCH \
+	CPUSPEED ARGS SLEEP YES FACTOR PRIME RAND SUM CRC ID TTY SEQ MKFIFO LN
+NATIVE_TOOL_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(NATIVE_TOOL_PROGRAMS)))
+
+PUBLIC_PROGRAM_DXRS = $(NATIVE_TOOL_DXRS) $(COMMAND_PROGRAM_DXRS) $(UTILITY_MISC_PROGRAM_DXRS) \
 	$(UTILITY_TEXT_PROGRAM_DXRS) $(UTILITY_DOC_PROGRAM_DXRS)
 
 TSFSPROBE_C_SRCS = $(COMMON_C_SRCS) tsfs/tsfs_scan.c tsfs/tsfsprobe.c
@@ -256,7 +282,7 @@ OBJDUMP_DXR = $(USERLAND_BUILD)/objdump.dxr
 OBJDUMP_MAP = $(USERLAND_BUILD)/objdump.map
 
 .DEFAULT_GOAL := build
-.PHONY: build check manual-check clean
+.PHONY: build check manual-check clean native-tools native-tools-host-check
 
 # Runtime library replacement must invalidate every GCC link.
 $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR): $(TARGET_LINK_LIBS) $(COMPILER_STAMP)
@@ -264,8 +290,14 @@ $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XAR
 
 build: manual-check $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(PUBLIC_PROGRAM_DXRS) $(XARGS_DXR) $(SED_DXR) $(CONFIGCTL_DXR) $(MAKE_DXR) $(LOGD_DXR) $(LOGDUMP_DXR) $(TSFSPROBE_DXR) $(DTFSPROBE_DXR) $(LOGDRAIN_DXR) $(DARC_DXR) $(DLINK_DXR) $(OBJDUMP_DXR)
 
+# Focused entry points also work when unrelated programs cannot be built.
+native-tools: manual-check $(NATIVE_TOOL_DXRS)
+
+native-tools-host-check:
+	DAIMOS_REPO="$(PROJECT_ROOT)" sh "$(PROJECT_ROOT)/../daimos-testkit/tests/host/daimos-native-tools-v1.sh"
+
 PUBLIC_MANUAL_NAMES = $(COMMAND_PROGRAMS) $(UTILITY_MISC_PROGRAMS) \
-	$(UTILITY_TEXT_PROGRAMS) $(UTILITY_DOC_PROGRAMS) LOGD LOGDUMP \
+	$(UTILITY_TEXT_PROGRAMS) $(UTILITY_DOC_PROGRAMS) $(NATIVE_TOOL_PROGRAMS) LOGD LOGDUMP \
 	INIT LOGIN DSH XARGS SED CONFIGCTL MAKE TSFSPROBE DTFSPROBE \
 	LOGDRAIN DARC DLINK OBJDUMP
 PUBLIC_MANUAL_FILES = $(addprefix manual/,$(addsuffix .SIXMD,$(PUBLIC_MANUAL_NAMES)))
@@ -287,14 +319,34 @@ $(USERLAND_BUILD)/check/%.s: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP
 $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed_v171.inc
 $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line_v171.inc
 
-$(USERLAND_BUILD)/init/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+$(INIT_FEATURE_STAMP_V2):
+	@mkdir -p $(dir $@)
+	@rm -f $(USERLAND_BUILD)/.init-profile-v2-*
+	@touch $@
+
+ifeq ($(INIT_PROFILE),minimal)
+.PHONY: force-init-config-v20261211-4
+$(INIT_GENERATED_HEADER_V4): $(INIT_INITTAB_TEXT) init/inittab-header-v20261211-4.py force-init-config-v20261211-4
+	@mkdir -p $(dir $@)
+	python3 init/inittab-header-v20261211-4.py "$(INIT_INITTAB_TEXT)" "$@"
+
+$(USERLAND_BUILD)/init/init/init.dobj: $(INIT_GENERATED_HEADER_V4)
+endif
+
+$(USERLAND_BUILD)/init/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP) $(INIT_FEATURE_STAMP_V2) Makefile
 	mkdir -p $(dir $@)
-	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
+	$(KCC) $(KCCFLAGS) $(CPPFLAGS) $(INIT_FEATURE_FLAGS_V2) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
 $(USERLAND_BUILD)/init/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+$(USERLAND_BUILD)/init/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile $(INIT_FEATURE_STAMP_V2)
+	@mkdir -p $(dir $@)
+	awk -v names='$(INIT_SYSCALL_NAMES_V2)' -f libc/syscall-select-v1.awk $< > $(@:.dobj=-selected-v2.s).new
+	mv $(@:.dobj=-selected-v2.s).new $(@:.dobj=-selected-v2.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=-selected-v2.s)
 
 $(USERLAND_BUILD)/login/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
@@ -326,7 +378,7 @@ $(USERLAND_BUILD)/dsh/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(INIT_DXR): $(INIT_C_OBJS) $(INIT_S_OBJS)
+$(INIT_DXR): $(INIT_C_OBJS) $(INIT_S_OBJS) $(INIT_FEATURE_STAMP_V2) Makefile
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(INIT_MAP) $(INIT_S_OBJS) $(INIT_C_OBJS) $(TARGET_LINK_LIBS)
 
 $(USERLAND_BUILD)/mountall/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
@@ -511,6 +563,35 @@ $(HELP_LIB_OBJS): libhelp/sixmd-v1.h libc/text.h libc/u.h
 
 $(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS)
 	$(DARC) -o $@ $(UTILITY_DOC_LIB_OBJS)
+
+# Every small tool is compiled to its own main; shared libc objects are linked
+# normally. No runtime dispatcher or optional source installation is required.
+NATIVE_TOOL_COMMON = $(USERLAND_BUILD)/native-tools/libc/u.dobj \
+	$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/native-tools/%.dobj)
+
+$(NATIVE_TOOL_COMMON) $(USERLAND_BUILD)/native-tools/libc/text.dobj: Makefile
+$(USERLAND_BUILD)/native-tools/libc/text.dobj: NATIVE_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
+
+$(USERLAND_BUILD)/native-tools/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+	mkdir -p $(dir $@)
+	$(KCC) $(KCCFLAGS) $(CPPFLAGS) $(NATIVE_LIBC_FLAGS) -S $< -o $(@:.dobj=.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+
+$(USERLAND_BUILD)/native-tools/%.dobj: %.s
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+define NATIVE_TOOL_template
+$(USERLAND_BUILD)/native-tools/$(1).dobj: exec/native_tools.c exec/native_tools.h Makefile $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+	mkdir -p $$(dir $$@)
+	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -DNATIVE_TOOL=NATIVE_$(1) -S $$< -o $$(@:.dobj=.s)
+	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
+
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/native-tools/$(1).dobj $(NATIVE_TOOL_COMMON) Makefile $$(if $$(filter TR UNIQ REV SIX2ASCII,$(1)),$$(USERLAND_BUILD)/native-tools/libc/text.dobj)
+	mkdir -p $$(dir $$@)
+	$$(DLINK) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(NATIVE_TOOL_COMMON) $$< $$(if $$(filter TR UNIQ REV SIX2ASCII,$(1)),$$(USERLAND_BUILD)/native-tools/libc/text.dobj) $$(TARGET_LINK_LIBS)
+endef
+$(foreach p,$(NATIVE_TOOL_PROGRAMS),$(eval $(call NATIVE_TOOL_template,$(p))))
 
 define COMMAND_PROGRAM_template
 $(USERLAND_BUILD)/command-member/$(1).dobj: exec/commands.c exec/cmd.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)

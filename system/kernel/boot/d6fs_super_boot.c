@@ -43,15 +43,6 @@ d6fs_uuid_equal(const kword_t a[2], const kword_t b[2])
 }
 
 static int
-d6fs_sequence_newer(kword_t a, kword_t b)
-{
-        kword_t delta;
-
-        delta = (a - b) & 0777777777777UL;
-        return delta != 0UL && delta < 0400000000000UL;
-}
-
-static int
 d6fs_range_valid(kword_t start, kword_t blocks, kword_t total)
 {
         return blocks != 0UL && start < total && blocks <= total - start;
@@ -71,8 +62,7 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
         kword_t summary_blocks;
         kword_t magic_version;
 
-        if (sb == 0 || info == 0 || blockset_blocks == 0UL ||
-            d6fs_super_decode(sb, info) != 0)
+        if (blockset_blocks == 0UL || d6fs_super_decode(sb, info) != 0)
                 return 0;
         high = sb[D6FS_SB_RESERVATION_HIGH];
         swap_start = sb[D6FS_SB_SWAP_RESERVATION] >>
@@ -88,6 +78,11 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
         summary_start = sb[D6FS_SB_SUMMARY_START];
         summary_blocks = sb[D6FS_SB_SUMMARY_BLOCKS];
         magic_version = (D6FS_MAGIC & ~077UL) | D6FS_FORMAT_VERSION;
+        /* Compute the bounded FCB span once for validation and overlap. */
+        if (info->fcb_count == 0U || info->fcb_count > D6FS_FCB_MASK)
+                return 0;
+        fcb_blocks = ((kword_t)info->fcb_count * D6FS_FCB_WORDS +
+            D6FS_BLOCK_WORDS - 1UL) / D6FS_BLOCK_WORDS;
         if (sb[D6FS_SB_MAGIC_VERSION] != magic_version ||
             info->state > D6FS_STATE_DIRTY || info->total_blocks == 0UL ||
             info->total_blocks > blockset_blocks ||
@@ -96,11 +91,8 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
             (swap_blocks == 0UL ? swap_start != 0UL :
             (swap_start != blockset_blocks ||
             swap_blocks > D6FS_LOGICAL_BLOCK_MASK + 1UL - swap_start)) ||
-            info->fcb_count == 0U || info->fcb_count > D6FS_FCB_MASK ||
             info->root_fcb >= info->fcb_count ||
-            !d6fs_range_valid(info->fcb_start,
-            ((kword_t)info->fcb_count * D6FS_FCB_WORDS +
-            D6FS_BLOCK_WORDS - 1UL) / D6FS_BLOCK_WORDS,
+            !d6fs_range_valid(info->fcb_start, fcb_blocks,
             info->total_blocks) ||
             !d6fs_range_valid(info->freemap_start, info->freemap_blocks,
             info->total_blocks) ||
@@ -110,8 +102,6 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
             !d6fs_optional_range_valid(log_start, log_blocks,
             info->total_blocks))
                 return 0;
-        fcb_blocks = ((kword_t)info->fcb_count * D6FS_FCB_WORDS +
-            D6FS_BLOCK_WORDS - 1UL) / D6FS_BLOCK_WORDS;
         if (d6fs_ranges_overlap(log_start, log_blocks,
             info->fcb_start, fcb_blocks) ||
             d6fs_ranges_overlap(log_start, log_blocks,
@@ -130,6 +120,7 @@ d6fs_super_select_validated(const kword_t a[D6FS_SUPER_WORDS],
         struct d6fs_super_info ai;
         struct d6fs_super_info bi;
         unsigned int i;
+        kword_t delta;
         int av;
         int bv;
 
@@ -139,6 +130,8 @@ d6fs_super_select_validated(const kword_t a[D6FS_SUPER_WORDS],
         bv = d6fs_super_decode_valid(b, blockset_blocks, &bi);
         if (!av && !bv)
                 return -1;
+        /* Select first, then copy exactly one decoded record. Equal
+         * generations must still match in every on-media word. */
         if (av && bv) {
                 if (!d6fs_uuid_equal(ai.fs_uuid, bi.fs_uuid))
                         return -1;
@@ -146,24 +139,18 @@ d6fs_super_select_validated(const kword_t a[D6FS_SUPER_WORDS],
                         for (i = 0U; i < D6FS_SUPER_WORDS; ++i)
                                 if (a[i] != b[i])
                                         return -1;
-                        *info = ai;
-                        *copyp = 0U;
-                } else if (d6fs_sequence_newer(bi.sequence, ai.sequence)) {
-                        *info = bi;
-                        *copyp = 1U;
-                } else if (d6fs_sequence_newer(ai.sequence, bi.sequence)) {
-                        *info = ai;
-                        *copyp = 0U;
                 } else {
-                        return -1;
+                        /* Modular 36-bit ordering: zero or exactly half
+                         * a cycle is ambiguous. Otherwise the high bit
+                         * determines which of the two generations is newer. */
+                        delta = (bi.sequence - ai.sequence) & 0777777777777UL;
+                        if (delta == 0UL || delta == 0400000000000UL)
+                                return -1;
+                        av = (delta & 0400000000000UL) != 0UL;
                 }
-        } else if (av) {
-                *info = ai;
-                *copyp = 0U;
-        } else {
-                *info = bi;
-                *copyp = 1U;
         }
+        *info = *(av ? &ai : &bi);
+        *copyp = av ? 0U : 1U;
 
         /* The newest structurally valid generation is authoritative, even
          * when DIRTY.  Never fall back to an older CLEAN generation. */

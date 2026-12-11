@@ -1,5 +1,8 @@
 #include "u.h"
 
+/* Small configuration readers need counted SIXBIT paths and direct
+ * console output, but never a buffered S6REC output sink. */
+#ifndef U_LIBC_CONFIG_V20261211_1
 #define U_TEXT_SINK_DATA_WORDS 43U
 #define U_TEXT_SINK_MAX_CHARS  (U_TEXT_SINK_DATA_WORDS * 6U)
 #define U_S6REC_TEXT_HEADER     (1UL << 30)
@@ -87,10 +90,14 @@ u_text_sink_detach(void)
         u_text_sink_fd = -1;
         return rc == 0 ? 0 : -1;
 }
+#endif
 
 int
 u_putc(int fd, int ch)
 {
+#ifdef U_LIBC_CONFIG_V20261211_1
+        return dsys_writechar(fd, ch) == 0 ? 0 : 1;
+#else
         unsigned int slot;
         unsigned int shift;
 
@@ -108,6 +115,7 @@ u_putc(int fd, int ch)
         u_text_sink_record[1U + slot / 6U] |=
             ((kword_t)((unsigned int)ch - 040U)) << shift;
         return 0;
+#endif
 }
 
 #ifndef U_LIBC_NATIVE_OUTPUT
@@ -128,7 +136,7 @@ u_crlf(int fd)
         return u_putc(fd, '\r') != 0 || u_putc(fd, '\n') != 0;
 }
 
-#if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT)
+#if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG_V20261211_1)
 int
 u_put_s6(int fd, const kword_t *s)
 {
@@ -150,7 +158,7 @@ u_put_s6(int fd, const kword_t *s)
 
 #endif
 
-#ifndef U_LIBC_NATIVE_OUTPUT
+#if !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG_V20261211_1)
 int
 u_put_uint(int fd, kword_t v)
 {
@@ -178,6 +186,7 @@ u_put_octal(int fd, kword_t v, unsigned int digits)
 #endif
 
 #ifndef U_LIBC_PACKED_ONLY
+#ifndef U_LIBC_CONFIG_V20261211_1
 int
 u_s6_eq(const kword_t *s, const char *text)
 {
@@ -195,6 +204,7 @@ u_s6_eq(const kword_t *s, const char *text)
         }
         return i == n;
 }
+#endif
 
 int
 u_s6_pack(kword_t *dst, unsigned int words, const char *src)
@@ -222,6 +232,7 @@ u_s6_pack(kword_t *dst, unsigned int words, const char *src)
 
 #endif
 
+#ifndef U_LIBC_CONFIG_V20261211_1
 int
 u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent)
@@ -233,3 +244,4 @@ u_s6_from_dirent(kword_t *dst, unsigned int words,
         for (i = 0U; i < VFS_NAME_WORDS; ++i) dst[i + 1U] = ent->name.words[i];
         return 0;
 }
+#endif

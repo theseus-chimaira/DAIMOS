@@ -30,6 +30,7 @@
         .globl  mm_uarea_probe_v887
         .globl  mm_compact
         .globl  mm_extent_insert
+        .globl  mm_find_base
 
         .globl  vm_extent_move
         .globl  proc_swap_reclaim
@@ -58,17 +59,13 @@ mm_delete:
         subi    2,1
         caml    1,2
         jrst    mm_delete_done
-        move    3,1
-mm_delete_loop:
-        move    4,3
+        ; Destination precedes source: forward BLT is overlap-safe.
+        move    4,1
         lsh     4,1
-        move    5,mm_extents+2(4)
-        move    6,mm_extents+3(4)
-        movem   5,mm_extents(4)
-        movem   6,mm_extents+1(4)
-        aoj     3,
-        camge   3,2
-        jrst    mm_delete_loop
+        movei   3,mm_extents(4)
+        hrli    3,mm_extents+2(4)
+        lsh     2,1
+        blt     3,mm_extents-1(2)
 mm_delete_done:
         sos     mm_extent_count
         popj    17,
@@ -82,22 +79,22 @@ mm_extent_insert:
         popj    17,
 mm_extent_insert_space:
         move    6,2
-        caml    1,7
-        jrst    mm_extent_insert_copy
-        move    5,7
-mm_extent_insert_shift:
-        move    4,5
-        lsh     4,1
-        move    2,mm_extents-2(4)
-        move    3,mm_extents-1(4)
-        movem   2,mm_extents(4)
-        movem   3,mm_extents+1(4)
-        soj     5,
-        camle   5,1
-        jrst    mm_extent_insert_shift
-mm_extent_insert_copy:
         move    4,1
         lsh     4,1
+        move    5,7
+        lsh     5,1
+        caml    4,5
+        jrst    mm_extent_insert_copy
+mm_extent_insert_shift:
+        ; Backward pair copy is required when the destination is higher.
+        move    2,mm_extents-2(5)
+        move    3,mm_extents-1(5)
+        movem   2,mm_extents(5)
+        movem   3,mm_extents+1(5)
+        subi    5,2
+        camle   5,4
+        jrst    mm_extent_insert_shift
+mm_extent_insert_copy:
         move    2,(6)
         move    3,1(6)
         movem   2,mm_extents(4)
@@ -106,19 +103,42 @@ mm_extent_insert_copy:
         setz    1,
         popj    17,
 
-; AC1=base. Return AC1=matching slot or extent_count.
+; AC1=base. Return exact matching slot or extent_count. The sorted
+; lower-bound search also serves allocation and relocation.
 mm_find_base:
         move    2,1
         setz    1,
-mm_find_base_loop:
-        caml    1,mm_extent_count
-        popj    17,
-        move    3,1
-        lsh     3,1
-        hrrz    4,mm_extents(3)
+        pushj   17,mm_lower_bound_v20261210_17
         camn    4,2
         popj    17,
+        move    1,mm_extent_count
+        popj    17,
+
+; AC1=start slot, AC2=full requested base. Return first slot whose
+; base is >= AC2, or extent_count. AC4=base found or -1 at table end.
+; AC3/4 scratch; preserve key and AC5..7 for ownership checks.
+mm_lower_bound_v20261210_17:
+        move    3,1
+        lsh     3,1
+mm_find_base_loop:
+        caml    1,mm_extent_count
+        jrst    mm_lower_end_v20261210_17
+        hrrz    4,mm_extents(3)
+        caml    4,2
+        popj    17,
+        addi    3,2
         aoja    1,mm_find_base_loop
+mm_lower_end_v20261210_17:
+        seto    4,
+        popj    17,
+
+; Return exact AC1 with caller's global PI enable bit restored.
+; Enter by JRST with saved CONI word at top of stack.
+mm_restore_global_v20261210_17:
+        pop     17,2
+        trne    2,000200
+        cono    0004,000200
+        popj    17,
 
 ; int mm_is_pinned(kword_t base)
 mm_is_pinned:
@@ -144,13 +164,7 @@ mm_is_pinned_no:
 mm_is_pinned_yes:
         movei   1,1
 mm_is_pinned_restore_pi_v1711:
-        push    17,1                   ; preserve boolean across restore
-        move    1,-1(17)
-        trne    1,000200
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        popj    17,
+        jrst    mm_restore_global_v20261210_17
 
 ; Read-only u-area extent ownership/pin diagnostic. AC1 exact base,
 ; AC2 owning process slot. Returns 0..255 pins, or 0400 missing,
@@ -191,17 +205,10 @@ mm_uarea_probe_type_v887:
 mm_uarea_probe_owner_v887:
         movei   1,0402
 mm_uarea_probe_return_v1701:
-        push    17,1                   ; preserve exact diagnostic result
-        move    1,-1(17)
-        trne    1,000200
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        popj    17,
+        jrst    mm_restore_global_v20261210_17
 
-; Find a fitting free gap. The optional directory commit planner also
-; uses this read-only leaf under global PI exclusion, after validating
-; the entire MM table and positive power-of-two alignment.
+; Find a fitting free gap. The allocation and relocation callers own
+; PI exclusion and positive power-of-two alignment validation.
         .globl mm_find_fit
 ; AC1=words, AC2=alignment, AC3=preference, AC4=basep.
 ; Return AC1=1 fit / 0 no fit. On failure *basep=total free words.
@@ -225,9 +232,8 @@ mm_find_fit:
 mm_find_fit_arena:
         caml    014,mm_arena_count
         jrst    mm_find_fit_finish
-        move    1,014
-        hrrz    4,mm_arenas(1)
-        hlrz    5,mm_arenas(1)
+        hrrz    4,mm_arenas(014)
+        hlrz    5,mm_arenas(014)
         add     5,4
 
 mm_find_fit_skip:
@@ -237,7 +243,7 @@ mm_find_fit_skip:
         lsh     1,1
         hrrz    2,mm_extents(1)
         caml    2,4
-        jrst    mm_find_fit_extent
+        jrst    mm_find_fit_extent_ready_v20261210_17
         aoja    015,mm_find_fit_skip
 
 mm_find_fit_extent:
@@ -246,16 +252,16 @@ mm_find_fit_extent:
         move    1,015
         lsh     1,1
         hrrz    2,mm_extents(1)
+mm_find_fit_extent_ready_v20261210_17:
         caml    2,5
         jrst    mm_find_fit_tail
 
 ; Inspect an interior or arena-tail gap using the same low/high policy.
 ; AC2 is the exclusive gap end; AC4 is the first free word.
 mm_find_fit_gap:
-        camg    2,4
-        jrst    mm_find_fit_after_gap
         move    6,2
         sub     6,4
+        jumple  6,mm_find_fit_after_gap
         addm    6,(17)
         jumpe   012,mm_find_fit_low_gap
         camge   6,010
@@ -277,14 +283,10 @@ mm_find_fit_low_gap:
         jrst    mm_find_fit_low_found
 
 mm_find_fit_after_gap:
-        ; A tail gap has no in-arena extent to advance past.
-        caml    015,mm_extent_count
-        jrst    mm_find_fit_next_arena
+        ; Tail boundary equals arena end. Otherwise AC1 still indexes
+        ; the current extent and AC2 is its base; gap checks preserve both.
         caml    2,5
         jrst    mm_find_fit_next_arena
-        move    1,015
-        lsh     1,1
-        hrrz    2,mm_extents(1)
         hlrz    3,mm_extents(1)
         add     3,2
         camle   3,4
@@ -384,15 +386,8 @@ mm_alloc_nr_nomem:
 mm_alloc_nr_fit:
         move    016,-1(17)
         setz    1,
-mm_alloc_nr_slot:
-        caml    1,mm_extent_count
-        jrst    mm_alloc_nr_build
-        move    2,1
-        lsh     2,1
-        hrrz    3,mm_extents(2)
-        caml    3,016
-        jrst    mm_alloc_nr_build
-        aoja    1,mm_alloc_nr_slot
+        move    2,016
+        pushj   17,mm_lower_bound_v20261210_17
 mm_alloc_nr_build:
         hrlz    2,010
         hrr     2,016
@@ -497,18 +492,10 @@ mm_move_slot_nonnegative_v1694:
         pushj   17,mm_delete
         ; Moving upward: the destination insertion index is never below
         ; the source index. Start there instead of rescanning from zero.
-        move    014,010
-mm_move_new_slot:
-        caml    014,mm_extent_count
-        jrst    mm_move_publish
-        move    1,014
-        lsh     1,1
-        hrrz    2,mm_extents(1)
-        caml    2,015
-        jrst    mm_move_publish
-        aoja    014,mm_move_new_slot
+        move    1,010
+        move    2,015
+        pushj   17,mm_lower_bound_v20261210_17
 mm_move_publish:
-        move    1,014
         movei   2,-5(17)
         pushj   17,mm_extent_insert
         ; VM has already published the new physical base. If MM cannot
@@ -552,15 +539,7 @@ mm_move_pinned_locked_v1694:
         movni   1,5                   ; MM_ERR_BUSY, existing pin retained
 mm_move_locked_refuse_v1694:
         movem   1,-1(17)
-        move    1,-3(17)
-        trne    1,000002
-        cono    0004,02002
-        move    1,-1(17)
-        movei   0,010
-        hrli    0,-014(17)
-        blt     0,016
-        sub     17,[015,,015]
-        popj    17,
+        jrst    mm_move_restore_pi
 
 ; int mm_compact(words, alignment)
 mm_compact:
@@ -686,16 +665,15 @@ mm_arena_fits_v1260:
         jumpe   1,mm_arena_fits_yes_v1260
         jumpe   2,mm_arena_fits_yes_v1260
         movei   3,0
+        move    7,2
+        subi    7,1                   ; alignment mask, invariant across arenas
 mm_arena_fits_next_v1260:
         caml    3,mm_arena_count
         jrst    mm_arena_fits_no_v1260
         hrrz    4,mm_arenas(3)        ; first managed physical word
         hlrz    5,mm_arenas(3)        ; arena capacity in words
         move    6,4
-        add     6,2
-        subi    6,1
-        move    7,2
-        subi    7,1
+        add     6,7
         andcm   6,7                   ; aligned start, no MM mutation
         add     5,4                   ; exclusive arena end
         sub     5,6                   ; maximum aligned extent length
@@ -725,14 +703,7 @@ mm_alloc_aligned:
         move    015,6
         setz    016,
 mm_alloc_aligned_retry:
-        push    17,015
-        push    17,014
-        move    1,010
-        move    2,011
-        move    3,012
-        move    4,013
-        pushj   17,mm_alloc_aligned_noreclaim
-        sub     17,[2,,2]
+        pushj   17,mm_alloc_retry_leaf_v20261210_17
         movem   1,(17)
         ; A typed physical-pressure result means argument validation
         ; has already succeeded. Test physical arena capacity before
@@ -752,14 +723,7 @@ mm_alloc_aligned_retry:
         move    2,011
         pushj   17,mm_compact
         jumpn   1,mm_alloc_aligned_store_compact
-        push    17,015
-        push    17,014
-        move    1,010
-        move    2,011
-        move    3,012
-        move    4,013
-        pushj   17,mm_alloc_aligned_noreclaim
-        sub     17,[2,,2]
+        pushj   17,mm_alloc_retry_leaf_v20261210_17
 mm_alloc_aligned_store_compact:
         movem   1,(17)
 
@@ -813,6 +777,18 @@ mm_alloc_aligned_return:
         sub     17,[011,,011]
         popj    17,
 
+; Both allocation attempts use the same validated request registers.
+mm_alloc_retry_leaf_v20261210_17:
+        push    17,015
+        push    17,014
+        move    1,010
+        move    2,011
+        move    3,012
+        move    4,013
+        pushj   17,mm_alloc_aligned_noreclaim
+        sub     17,[2,,2]
+        popj    17,
+
 ; int mm_free(base,type,owner)
 mm_free:
         move    5,1
@@ -856,272 +832,132 @@ mm_free_restore_pi_v1697:
         popj    17,
 
 ; int mm_process_transfer_pinned(base,old_owner,new_owner)
-; int mm_process_verify_pinned_v792(base,owner,words)
-; Validate the precise pre-exchange extent without changing MM state.
-; Requires a process extent, exact owner, exact allocated size and one
-; physical pin. AC4..AC7 scratch; mm_find_base clobbers AC2..AC4.
+; Exact pinned-process transactions. One atomic lookup/validation path.
+; AC1=base, AC2=owner, AC3=size or new owner. Verify returns 0/-1;
+; mutations return 0/-4/-5, and grow also -1 for insufficient space.
+; AC10 selects the operation and is preserved. No new resident state.
 mm_process_verify_pinned_v792:
-        jumpe   1,mm_verify_bad_v792
-        jumpe   2,mm_verify_bad_v792
-        caile   2,0377
-        jrst    mm_verify_bad_v792
-        jumpe   3,mm_verify_bad_v792
-        trne    3,01777
-        jrst    mm_verify_bad_v792
-        push    17,010
-        push    17,011
-        move    010,2
-        move    011,3
-        ; The size and owner/pin words must describe ONE MM snapshot.
-        ; A PI-side extent mutation between the two reads could make
-        ; a torn descriptor appear to match this swap transaction.
-        move    5,1                    ; base across saved PI state
-        coni    0004,1
-        push    17,1                   ; prior global PI enable state
-        cono    0004,000400
-        move    1,5
-        pushj   17,mm_find_base
-        caml    1,mm_extent_count
-        jrst    mm_verify_fail_v792
-        lsh     1,1
-        hlrz    4,mm_extents(1)
-        came    4,011
-        jrst    mm_verify_fail_v792
-        move    4,mm_extents+1(1)
-        hlrz    5,4
-        andi    5,7
-        caie    5,MM_TYPE_PROCESS
-        jrst    mm_verify_fail_v792
-        hrrz    5,4
-        came    5,010
-        jrst    mm_verify_fail_v792
-        and     4,[MM_PIN_FIELD]
-        came    4,[MM_PIN_ONE]
-        jrst    mm_verify_fail_v792
-        setz    1,
-        jrst    mm_verify_done_v792
-mm_verify_fail_v792:
-        seto    1,
-mm_verify_done_v792:
-        push    17,1                   ; keep success/refusal across restore
-        move    1,-1(17)
-        trne    1,000200
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        pop     17,011
-        pop     17,010
-        popj    17,
-mm_verify_bad_v792:
-        seto    1,
-        popj    17,
-
-; Only a process extent pinned exactly once may change slot ownership.
-; AC5..AC7 scratch.  No descriptor insert/delete or physical movement.
+        setz    0,
+        jrst    mm_pinned_begin_v20261210_12
 mm_process_transfer_pinned:
+        movei   0,1
+        jrst    mm_pinned_begin_v20261210_12
+mm_process_shrink_pinned:
+        movei   0,2
+        jrst    mm_pinned_begin_v20261210_12
+mm_process_grow_pinned:
+        movei   0,3
+mm_pinned_begin_v20261210_12:
+        push    17,010
+        move    010,0
         move    5,2
         move    6,3
-        move    7,1                    ; base must survive PI snapshot
-        ; A concurrent pin/free must not change the descriptor between
-        ; verifying its sole pin and publishing the new slot owner.
+        move    7,1
+        ; Preserve the original global PI exclusion across lookup and
+        ; mutation. Do not reopen PI until the transaction has finished.
         coni    0004,1
-        push    17,1                   ; prior global PI state
+        push    17,1
         cono    0004,000400
         move    1,7
-        jumpe   5,mm_transfer_inval
-        jumpe   6,mm_transfer_inval
+        jumpe   5,mm_pinned_inval_v20261210_12
         caile   5,0377
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
+        jumpe   6,mm_pinned_inval_v20261210_12
+        cain    010,1
+        jrst    mm_pinned_transfer_args_v20261210_12
+        trne    6,01777
+        jrst    mm_pinned_inval_v20261210_12
+        jumpn   010,mm_pinned_lookup_v20261210_12
+        jumpe   1,mm_pinned_inval_v20261210_12
+        jrst    mm_pinned_lookup_v20261210_12
+mm_pinned_transfer_args_v20261210_12:
         caile   6,0377
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
         camn    5,6
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
+mm_pinned_lookup_v20261210_12:
         pushj   17,mm_find_base
         caml    1,mm_extent_count
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
         lsh     1,1
         move    4,mm_extents+1(1)
         hlrz    7,4
         andi    7,7
         caie    7,MM_TYPE_PROCESS
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
         hrrz    7,4
         came    7,5
-        jrst    mm_transfer_inval
+        jrst    mm_pinned_inval_v20261210_12
         move    7,4
         and     7,[MM_PIN_FIELD]
         came    7,[MM_PIN_ONE]
-        jrst    mm_transfer_busy
+        jrst    mm_pinned_busy_v20261210_12
+        cain    010,1
+        jrst    mm_pinned_transfer_v20261210_12
+        hlrz    7,mm_extents(1)
+        jumpe   010,mm_pinned_verify_v20261210_12
+        cain    010,3
+        jrst    mm_pinned_grow_v20261210_12
+        camle   6,7                    ; shrink cannot enlarge
+        jrst    mm_pinned_inval_v20261210_12
+mm_pinned_size_commit_v20261210_12:
+        hrlm    6,mm_extents(1)
+        jrst    mm_pinned_ok_v20261210_12
+mm_pinned_transfer_v20261210_12:
         hrr     4,6
         movem   4,mm_extents+1(1)
-        setz    1,
-        jrst    mm_transfer_return_v1699
-mm_transfer_busy:
-        movni   1,5
-        jrst    mm_transfer_return_v1699
-mm_transfer_inval:
-        movni   1,4
-mm_transfer_return_v1699:
-        push    17,1                   ; keep typed result through PI restore
-        move    1,-1(17)
-        trne    1,000200
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        popj    17,
-
-; int mm_process_shrink_pinned(base,owner,new_words)
-; AC5..AC7 scratch; exact one pin and process owner required.
-; Shrinking keeps the base and sorted descriptor order unchanged.
-mm_process_shrink_pinned:
-        move    5,2
-        move    6,3
-        move    7,1                    ; source base across CONI PI
-        ; The sole-pin owner and physical extent size form one MM
-        ; transaction; do not expose a stale size after a concurrent pin.
-        coni    0004,1
-        push    17,1
-        cono    0004,000400
-        move    1,7
-        jumpe   5,mm_shrink_inval
-        caile   5,0377
-        jrst    mm_shrink_inval
-        jumpe   6,mm_shrink_inval
-        trne    6,01777
-        jrst    mm_shrink_inval
-        pushj   17,mm_find_base
-        caml    1,mm_extent_count
-        jrst    mm_shrink_inval
-        lsh     1,1
-        move    4,mm_extents+1(1)
-        hlrz    7,4
-        andi    7,7
-        caie    7,MM_TYPE_PROCESS
-        jrst    mm_shrink_inval
-        hrrz    7,4
-        came    7,5
-        jrst    mm_shrink_inval
-        move    7,4
-        and     7,[MM_PIN_FIELD]
-        came    7,[MM_PIN_ONE]
-        jrst    mm_shrink_busy
-        hlrz    7,mm_extents(1)
-        camle   6,7
-        jrst    mm_shrink_inval
-        hrlm    6,mm_extents(1)
-        setz    1,
-        jrst    mm_shrink_return_v1699
-mm_shrink_busy:
-        movni   1,5
-        jrst    mm_shrink_return_v1699
-mm_shrink_inval:
-        movni   1,4
-mm_shrink_return_v1699:
-        push    17,1
-        move    1,-1(17)
-        trne    1,000200
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        popj    17,
-
-; int mm_process_grow_pinned(base,owner,new_words)
-; AC5=owner, AC6=size, AC7=span; AC10=index, AC11=limit.
-; AC10/AC11 are caller-preserved PDP-6 registers. Swap preparation
-; retains its request pointer in AC10 across this call.
-; The next extent or arena end must accommodate the enlarged image.
-mm_process_grow_pinned:
-        push    17,010
-        push    17,011
-        move    5,2
-        move    6,3
-        move    7,1                    ; physical base across PI snapshot
-        ; Hold stable pin/owner, arena and successor checks through the
-        ; extent-size store. A stale gap may overlap another owner.
-        coni    0004,1
-        push    17,1
-        cono    0004,000400
-        move    1,7
-        jumpe   5,mm_grow_inval
-        caile   5,0377
-        jrst    mm_grow_inval
-        jumpe   6,mm_grow_inval
-        trne    6,01777
-        jrst    mm_grow_inval
-        pushj   17,mm_find_base
-        caml    1,mm_extent_count
-        jrst    mm_grow_inval
-        move    010,1
-        lsh     1,1
-        move    4,mm_extents+1(1)
-        hlrz    7,4
-        andi    7,7
-        caie    7,MM_TYPE_PROCESS
-        jrst    mm_grow_inval
-        hrrz    7,4
-        came    7,5
-        jrst    mm_grow_inval
-        move    7,4
-        and     7,[MM_PIN_FIELD]
-        came    7,[MM_PIN_ONE]
-        jrst    mm_grow_busy
-        hlrz    7,mm_extents(1)
-        camge   7,6
-        jrst    mm_grow_limit
-        ; No growth is needed; do not modify the descriptor.
-        setz    1,
-        jrst    mm_grow_return_v1684
-mm_grow_limit:
+        jrst    mm_pinned_ok_v20261210_12
+mm_pinned_verify_v20261210_12:
+        came    6,7
+        jrst    mm_pinned_inval_v20261210_12
+        jrst    mm_pinned_ok_v20261210_12
+mm_pinned_grow_v20261210_12:
+        caml    7,6                    ; already large enough
+        jrst    mm_pinned_ok_v20261210_12
         hrrz    7,mm_extents(1)
-        move    011,7
-        add     011,6
-        ; Locate the containing managed arena, not another arena.
+        move    0,7
+        add     0,6                    ; exclusive new end
         setz    2,
-mm_grow_arena:
+mm_pinned_arena_v20261210_12:
         caml    2,mm_arena_count
-        jrst    mm_grow_inval
+        jrst    mm_pinned_inval_v20261210_12
         hrrz    3,mm_arenas(2)
         caml    7,3
-        jrst    mm_grow_arena_upper
-        aoja    2,mm_grow_arena
-mm_grow_arena_upper:
+        jrst    mm_pinned_arena_upper_v20261210_12
+        aoja    2,mm_pinned_arena_v20261210_12
+mm_pinned_arena_upper_v20261210_12:
         hlrz    4,mm_arenas(2)
         add     4,3
         caml    7,4
-        aoja    2,mm_grow_arena
-        camle   011,4
-        jrst    mm_grow_nospace
-        ; Sorted table: only the immediately following extent can overlap.
-        move    2,010
-        addi    2,1
+        aoja    2,mm_pinned_arena_v20261210_12
+        camle   0,4
+        jrst    mm_pinned_nospace_v20261210_12
+        move    2,1
+        lsh     2,-1
+        aoj     2,
         caml    2,mm_extent_count
-        jrst    mm_grow_commit
+        jrst    mm_pinned_size_commit_v20261210_12
         lsh     2,1
         hrrz    3,mm_extents(2)
-        camle   011,3
-        jrst    mm_grow_nospace
-mm_grow_commit:
-        move    1,010
-        lsh     1,1
-        hrlm    6,mm_extents(1)
-        setz    1,
-        jrst    mm_grow_return_v1684
-mm_grow_nospace:
-        movni   1,1
-        jrst    mm_grow_return_v1684
-mm_grow_busy:
+        camle   0,3
+        jrst    mm_pinned_nospace_v20261210_12
+        jrst    mm_pinned_size_commit_v20261210_12
+mm_pinned_busy_v20261210_12:
         movni   1,5
-        jrst    mm_grow_return_v1684
-mm_grow_inval:
+        jrst    mm_pinned_error_v20261210_12
+mm_pinned_inval_v20261210_12:
         movni   1,4
-mm_grow_return_v1684:
-        push    17,1                   ; retain exact return across restore
-        move    1,-1(17)
-        trne    1,000200
+mm_pinned_error_v20261210_12:
+        jumpn   010,mm_pinned_return_v20261210_12
+mm_pinned_nospace_v20261210_12:
+        seto    1,
+        jrst    mm_pinned_return_v20261210_12
+mm_pinned_ok_v20261210_12:
+        setz    1,
+mm_pinned_return_v20261210_12:
+        pop     17,2                   ; AC1 retains exact return status
+        trne    2,000200
         cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        pop     17,011
         pop     17,010
         popj    17,
 
@@ -1163,13 +999,7 @@ mm_pin_sub:
         movem   4,mm_extents+1(1)
         setz    1,
 mm_pin_restore_pi_v1698:
-        push    17,1                   ; preserve typed result during restore
-        move    1,-1(17)
-        trne    1,000200               ; previously enabled?
-        cono    0004,000200
-        pop     17,1
-        sub     17,[1,,1]
-        popj    17,
+        jrst    mm_restore_global_v20261210_17
 
 mm_pin:
         movei   2,1

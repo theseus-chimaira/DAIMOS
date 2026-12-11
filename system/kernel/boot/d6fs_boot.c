@@ -18,9 +18,9 @@
 #define ROOT_INFO_LOC_SHIFT  9U
 #define ROOT_INFO_MASK_SHIFT 2U
 
-/* KINIT-only scratch used while probing and mounting the root D6FS.
- * It is reclaimed with KINIT and does not consume resident FS storage. */
-static kword_t d6fs_boot_scratch[D6FS_BLOCK_WORDS];
+/* Shared, serial KINIT scratch. D6FS and BLOCKSET already used this
+ * block together; TSFS and LOGSTORE now use it between their own reads. */
+kword_t kinit_block_scratch_v20261210_1[D6FS_BLOCK_WORDS];
 static kword_t root_info[ROOT_D6FS_UNITS];
 /* D6FS and tape providers occupy disjoint public mount slots. */
 extern kword_t *dtfs_media_base, *tsfs_file_shape_base, *tsfs_extent_media_base;
@@ -224,7 +224,7 @@ d6fs_boot_select(unsigned int root_class, unsigned int ordinal)
 kword_t *
 d6fs_boot_block_buffer(void)
 {
-        return d6fs_boot_scratch;
+        return kinit_block_scratch_v20261210_1;
 }
 
 static int

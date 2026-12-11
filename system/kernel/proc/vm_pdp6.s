@@ -30,10 +30,11 @@
         .globl  fs_provider_reg_call
         .globl  mm_extents
         .globl  mm_arenas
+        .globl  mm_find_base
         .globl  mm_extent_count
         .globl  mm_arena_count
         .globl  proc_swap_detach
-        .globl  proc_storage_expect_v30
+        .globl  proc_storage_mode_v20261210_18
         .globl  proc_swap_reclaim
         .globl  vfs_read_words
         .globl  proc_runq_add
@@ -72,35 +73,36 @@ vm_user_words:
 ; resident u-area control word and therefore adds no per-process storage.
 vm_user_mapping_hold:
         push    17,0
+        movei   0,02
+        jrst    vm_mapping_change_v20261210_18
+vm_user_mapping_release:
+        push    17,0
+        movni   0,02
+vm_mapping_change_v20261210_18:
         push    17,5
         move    5,proc_current_ptr
-        hlrz    0,(5)
-        jumpe   0,vm_user_mapping_hold_done
-        move    5,0                     ; AC0 cannot be an index register
-        move    0,0024(5)
-        iori    0,02
-        movem   0,0024(5)
-vm_user_mapping_hold_done:
+        hlrz    5,(5)
+        jumpe   5,vm_mapping_done_v20261210_18
+        jumpl   0,vm_mapping_clear_v20261210_18
+        iorm    0,024(5)                ; preserve all other control bits
+        jrst    vm_mapping_done_v20261210_18
+vm_mapping_clear_v20261210_18:
+        movn    0,0
+        andcam  0,024(5)
+vm_mapping_done_v20261210_18:
         pop     17,5
         pop     17,0
         popj    17,
 
-; Clear only the mapping bit.  ANDI would also zero the left half of the packed
-; control word and destroy TTY/stop/report state, so use ANDCMI deliberately.
-vm_user_mapping_release:
-        push    17,0
-        push    17,5
-        move    5,proc_current_ptr
-        hlrz    0,(5)
-        jumpe   0,vm_user_mapping_release_done
-        move    5,0                     ; AC0 cannot be an index register
-        move    0,0024(5)
-        andcmi  0,02
-        movem   0,0024(5)
-vm_user_mapping_release_done:
-        pop     17,5
-        pop     17,0
-        popj    17,
+; MEMFS provider queries share the exact operation/provider pair.
+vm_xip_owns_v20261210_18:
+        movei   6,031                  ; XIP_OWNS_BASE
+        jrst    vm_xip_call_v20261210_18
+vm_xip_release_v20261210_18:
+        movei   6,026                  ; XIP_RELEASE
+vm_xip_call_v20261210_18:
+        movei   7,4                    ; MEMFS provider
+        jrst    fs_provider_reg_call
 
 /** @brief Program the PDP-6 APR for the current process's resident VM. */
 vm_activate_current:
@@ -146,6 +148,7 @@ vm_space_brk_current:
         hlrz    13,1(11)                ; old allocated words
         jumpe   13,vm_brk_fail
         hlrz    12,(11)                 ; stable u-area base
+        jumpe   12,vm_brk_fail
         move    4,0507(12)              ; PROC_BRK_OFFSET: floor,,current
         hlrz    5,4
         movem   5,-005(17)
@@ -158,9 +161,7 @@ vm_brk_set:
         ; Reject every mutating BRK before a same-size publication or MM
         ; resize; a zero-argument break query above remains read-only.
         move    1,14                   ; physical VM base
-        movei   6,031                  ; XIP_OWNS_BASE, no pin release
-        movei   7,4                    ; MEMFS provider
-        pushj   17,fs_provider_reg_call
+        pushj   17,vm_xip_owns_v20261210_18
         jumpg   1,vm_brk_fail
         tlne    10,0777777              ; break must be an 18-bit address
         jrst    vm_brk_fail
@@ -201,18 +202,15 @@ vm_brk_resize:
         cono    0004,001002
 
         ; Find and validate the current MM_TYPE_PROCESS descriptor.
-        setz    16,
 vm_brk_find_extent:
-        caml    16,mm_extent_count
+        move    1,14
+        pushj   17,mm_find_base
+        caml    1,mm_extent_count
         jrst    vm_brk_fail_pi
-        move    4,16
-        lsh     4,1
-        hrrz    5,mm_extents(4)
-        camn    5,14
-        jrst    vm_brk_extent_found
-        aoja    16,vm_brk_find_extent
+        move    16,1                    ; sorted descriptor slot
+        lsh     1,1
+        movei   6,mm_extents(1)
 vm_brk_extent_found:
-        movei   6,mm_extents(4)
         movem   6,-004(17)
         hlrz    5,1(6)
         andi    5,7
@@ -305,11 +303,7 @@ vm_brk_have_prev:
         move    2,5
         move    3,13
         pushj   17,fs_move_words
-        move    1,(17)
-        add     1,13
-        move    2,15
-        sub     2,13
-        pushj   17,fs_zero_words
+        pushj   17,vm_brk_zero_tail_v20261210_18
         jrst    vm_brk_rebase_extent
 
 vm_brk_shrink:
@@ -353,7 +347,6 @@ vm_brk_fallback:
         cono    0004,001002
         ; Reclaim deletes/reorders extent descriptors.  Retry the search
         ; from slot zero, not the stale pre-reclaim index in AC16.
-        setz    16,
         jrst    vm_brk_find_extent
 
 vm_brk_full_alloc:
@@ -382,11 +375,7 @@ vm_brk_full_alloc:
         move    2,(17)
         move    3,13
         pushj   17,fs_copy_words
-        move    1,(17)
-        add     1,13
-        move    2,15
-        sub     2,13
-        pushj   17,fs_zero_words
+        pushj   17,vm_brk_zero_tail_v20261210_18
         move    1,14
         movei   2,1
         move    3,proc_current_slot
@@ -471,6 +460,14 @@ vm_brk_return_commit:
         cono    0004,002002
         popj    17,
 
+; AC13=old length, AC15=new length; caller's top local is new base.
+vm_brk_zero_tail_v20261210_18:
+        move    1,-1(17)
+        add     1,13
+        move    2,15
+        sub     2,13
+        jrst    fs_zero_words
+
 /**
  * @brief Allocate and clear one aligned contiguous PDP-6 user extent.
  *
@@ -533,23 +530,9 @@ vm_space_destroy:
         ; PDP-6 raw suffix before retiring the storage mode. Never treat
         ; its resident executable record as a disk swap allocation.
         move    1,(17)                 ; slot
-        movei   2,0                    ; RESIDENT
-        pushj   17,proc_storage_expect_v30
+        pushj   17,proc_storage_mode_v20261210_18
+        jumpl   1,vm_space_destroy_fail
         jumpe   1,vm_space_destroy_mode_ok
-        ; v1982 staged directory terminal export validates the exact
-        ; nonresident mode and physical owner before common detach.
-        ; Only a zero APR base may reach it. Default builds retain
-        ; the original explicit mode3 refusal until K15/K16 acceptance.
-        .ifndef DAIMOS_PBM_VM_TERM_V1982
-        move    1,(17)
-        movei   2,1                    ; DISK
-        pushj   17,proc_storage_expect_v30
-        jumpe   1,vm_space_destroy_check_absent_v1609
-        move    1,(17)
-        movei   2,2                    ; PACKED raw suffix
-        pushj   17,proc_storage_expect_v30
-        jumpn   1,vm_space_destroy_fail
-        .endif
 vm_space_destroy_check_absent_v1609:
         move    2,-1(17)              ; DISK cannot have a resident VM base
         hrrz    3,1(2)
@@ -574,18 +557,14 @@ vm_space_destroy_mode_ok:
         ; extent and prevented a legitimate later retry.  The read-only
         ; query selects this case before either ownership operation.
         move    1,3
-        movei   6,031                  ; XIP_OWNS_BASE
-        movei   7,4                    ; MEMFS provider
-        pushj   17,fs_provider_reg_call
+        pushj   17,vm_xip_owns_v20261210_18
         caie    1,1
         jrst    vm_space_destroy_release_normal_v1471
         move    1,-1(17)               ; slot saved below physical base
         pushj   17,proc_swap_detach
         jumpn   1,vm_space_destroy_xip_detach_fail_v1471
         move    1,(17)                 ; XIP base: still pinned
-        movei   6,026                  ; XIP_RELEASE
-        movei   7,4
-        pushj   17,fs_provider_reg_call
+        pushj   17,vm_xip_release_v20261210_18
         caie    1,1
         jrst    vm_space_destroy_xip_detach_fail_v1471
         pop     17,3
@@ -598,9 +577,7 @@ vm_space_destroy_xip_detach_fail_v1471:
         jrst    vm_space_destroy_fail
 vm_space_destroy_release_normal_v1471:
         move    1,(17)                 ; saved base, query clobbered AC3
-        movei   6,026                  ; FS_MRES_OP_XIP_RELEASE
-        movei   7,4                    ; MEMFS provider
-        pushj   17,fs_provider_reg_call
+        pushj   17,vm_xip_release_v20261210_18
         pop     17,3
         caie    1,1
         jrst    vm_space_destroy_xip_other_v1094
@@ -697,15 +674,10 @@ vm_space_startup:
         move    12,4                   ; startup result
         move    13,3                   ; argc,,envc before provider call
         hrrz    1,1(11)
-        movei   6,031                  ; XIP_OWNS_BASE
-        movei   7,4                    ; MEMFS provider
-        pushj   17,fs_provider_reg_call
+        pushj   17,vm_xip_owns_v20261210_18
         caie    1,1
         jrst    vm_startup_normal_v1469
-        hlrz    5,13
-        hrrz    6,13
-        jumpn   5,vm_startup_xip_bad_v1469
-        jumpn   6,vm_startup_xip_bad_v1469
+        jumpn   13,vm_startup_xip_bad_v1469 ; argc or envc nonzero
         setzm   (12)                   ; argc=0
         setzm   1(12)                  ; argv=0
         setzm   2(12)                  ; envp=0
@@ -718,32 +690,27 @@ vm_startup_xip_bad_v1469:
         seto    1,                     ; caller destroys staged pinned VM
         jrst    vm_startup_return_v1469
 vm_startup_normal_v1469:
-        move    1,11
-        move    2,10
-        move    3,13
-        move    4,12
+        move    3,13                  ; argc,,envc metadata
         hlrz    5,3                    ; argc
         hrrz    6,3                    ; envc
-        hlrz    13,1(1)                ; logical user words
+        hlrz    13,1(11)                ; logical user words
         subi    13,02000               ; startup-area logical base
 
         movem   5,(12)
+        movei   7,1(13)
+        skipn   5
         setz    7,
-        jumpe   5,vm_startup_no_argv
-        move    7,13
-        addi    7,1
 vm_startup_no_argv:
         movem   7,1(12)
 
         setz    7,
         jumpe   6,vm_startup_no_env
-        move    7,13
-        addi    7,1
+        movei   7,1(13)
         add     7,5
 vm_startup_no_env:
         movem   7,2(12)
 
-        hrrz    11,1(1)                ; physical user-space base
+        hrrz    11,1(11)               ; physical user-space base
         add     11,13                  ; physical startup-area base
         movem   3,(11)                 ; argc,,envc metadata
 
@@ -763,8 +730,6 @@ vm_startup_copy_loop:
         addi    1,5
         idivi   1,6
         addi    1,1                    ; count word + payload words
-        push    17,1                   ; preserve nwords across copy
-
         move    2,13
         add     2,15
         movem   2,(16)                 ; logical string address
@@ -774,9 +739,9 @@ vm_startup_copy_loop:
         move    1,10
         pushj   17,fs_copy_words
 
-        pop     17,1
-        add     10,1
-        add     15,1
+        ; fs_copy_words preserves AC3 (word count).
+        add     10,3
+        add     15,3
         addi    16,1
         sojg    14,vm_startup_copy_loop
 
@@ -792,11 +757,7 @@ vm_startup_finish:
         setz    1,
 
 vm_startup_return_v1469:
-        movei   0,10
-        hrli    0,-6(17)
-        blt     0,16
-        sub     17,kconst_7_7
-        popj    17,
+        jrst    kret_restore7_v20261211_31
 
 /**
  * @brief Move one inactive process extent and publish the new PDP-6 base.
@@ -960,11 +921,7 @@ vm_extent_move_ok:
 vm_extent_move_busy:
         movni   1,5
 vm_extent_move_restore:
-        movei   0,10
-        hrli    0,-5(17)
-        blt     0,15
-        sub     17,kconst_6_6
-        popj    17,
+        jrst    kret_restore6_v20261211_34
 
 /**
  * @brief Enter the first user process after KINIT; does not normally return.

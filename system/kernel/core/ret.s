@@ -74,6 +74,29 @@ kret_neg5:
         hrroi   1,0777773
         popj    017,
 
+/** Restore AC10..AC16 from the seven words above the caller frame.
+ * Call by JRST after dropping any locals above the contiguous saves.
+ * AC0 scratch; AC1..AC7 and original return address unchanged.
+ */
+        .globl  kret_restore7_v20261211_31
+kret_restore7_v20261211_31:
+        movei   0,010
+        hrli    0,-6(17)
+        blt     0,016
+        sub     17,kconst_7_7
+        popj    17,
+
+/** Restore AC10..AC15 from the six words at the top of the frame.
+ * Drop any local words first; AC0 scratch, original return unchanged.
+ */
+        .globl  kret_restore6_v20261211_34
+kret_restore6_v20261211_34:
+        movei   0,010
+        hrli    0,-5(17)
+        blt     0,015
+        sub     17,kconst_6_6
+        popj    17,
+
 /*
  * Shared stack-adjust literals.  DAS coalesces repeated literals within one
  * object, but independently linked KCORE/MRES objects otherwise each retain

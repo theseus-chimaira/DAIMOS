@@ -146,8 +146,7 @@ proc_run_records_done:
         ; the reserved tail of the already-bounded process table.
         move    011,proc_slots
         move    4,file_table
-        hlrz    4,040(4)               ; u-area 066 credential word
-        andi    4,0777                ; UID9, not packed executable/catch bits
+        ldb     4,[POINT 9,040(4),17]  ; UID9 only
         jumpe   4,proc_run_slot_limit_ready
         subi    011,PROC_ROOT_RESERVED_SLOTS
 proc_run_slot_limit_ready:
@@ -186,8 +185,7 @@ proc_run_id_in_use:
 proc_run_id_scan:
         caml    4,proc_high_slot
         jrst    proc_run_id_tty_begin
-        hrrz    2,(3)
-        andi    2,0377                  ; process group
+        ldb     2,[POINT 8,(3),35]     ; process group
         camn    2,012
         jrst    kret_one
         move    1,3
@@ -196,8 +194,7 @@ proc_run_id_scan:
         andi    2,0377
         camn    2,012
         jrst    kret_one
-        lsh     1,-010
-        andi    1,0377
+        ldb     1,[POINT 8,1,27]
         camn    1,012
         jrst    kret_one
         addi    3,PROC_WORDS
@@ -267,19 +264,14 @@ proc_run_watermark_loop:
         add     17,kconst_4_4
         move    1,013
         move    2,6
-        hrrz    3,4(010)
-        lsh     3,022
-        hrrz    4,5(010)
-        ior     3,4
+        hrlz    3,4(010)
+        hrr     3,5(010)               ; validated argc,,envc
         movei   4,-3(17)
         pushj   17,vm_space_startup
         jumpn   1,proc_run_startup_failed
-        move    4,-3(17)
-        movem   4,1(014)
-        move    4,-2(17)
-        movem   4,2(014)
-        move    4,-1(17)
-        movem   4,3(014)
+        movei   4,1(014)
+        hrli    4,-3(17)
+        blt     4,3(014)               ; argc, argv, envp
         move    4,(17)
         movem   4,017(014)
         sub     17,kconst_4_4
@@ -341,10 +333,8 @@ proc_run_map_loop:
         and     1,[017,,017]
         came    1,2
         jrst    proc_run_fdmap_bad
-        hlrz    1,2
-        andi    1,017                   ; child fd 0..15
+        hlrz    1,2                    ; both halves already validated
         hrrz    2,2
-        andi    2,017                   ; parent fd 0..15
         movei   7,1
         lsh     7,0(1)
         tdne    4,7
@@ -359,10 +349,9 @@ proc_run_map_loop:
         lsh     1,1
         add     1,014
         addi    1,PROC_FILE_TABLE_OFFSET
-        move    2,(7)
-        movem   2,(1)
-        move    2,1(7)
-        movem   2,1(1)
+        move    2,1
+        hrl     2,7
+        blt     2,1(1)
         ; Vnode and full mount ID were copied with descriptor word zero.
 proc_run_map_next:
         addi    015,1
@@ -373,8 +362,7 @@ proc_run_map_done:
         move    2,file_table
         ldb     3,[POINT 3,040(2),3]
         lsh     3,023
-        setca   3,
-        and     3,-2(2)
+        andca   3,-2(2)
         tlne    3,016
         jrst    proc_run_claimed_bad
         trne    3,1
@@ -407,8 +395,5 @@ proc_run_claimed_bad:
 proc_run_bad:
         seto    1,
 proc_run_return:
-        movei   0,010
-        hrli    0,-6(17)
-        blt     0,015
-        sub     17,kconst_7_7
-        popj    17,
+        sub     17,kconst_1_1           ; discard records pointer
+        jrst    kret_restore6_v20261211_34

@@ -73,6 +73,7 @@ kinit_stack_watermark_record(void)
 /**
  * @brief Copy fixed KCORE from its embedded KINIT image to low memory.
  *
+ * Forward copy permits an overlapping source strictly above the destination.
  * Initialized words are copied from the embedded image and KCORE BSS is
  * cleared explicitly.  This establishes the permanent resident core before
  * any MRES packages are placed immediately above it.
@@ -367,41 +368,17 @@ module_service_get(unsigned int service)
  * on the 32K PDP-6 profile.
  */
 void
-module_run_minits(void)
+module_run_minits(const kword_t *minit_table, unsigned int table_words)
 {
-        /*
-         * The MINIT table is deliberately bounded at 040 words (32 decimal).
-         * Keeping the copy fixed-size avoids a dynamic allocation while the
-         * permanent MRES block is still being assembled.
-         */
-        kword_t minit_table[040];
         const kword_t *p;
         const kword_t *end;
         const kword_t *previous_package;
         const kword_t *package;
         unsigned int entry;
-        unsigned int i;
-        unsigned int table_words;
 
 #ifdef KINIT_DEBUG
         KINIT_TRACE(MODULE_RUN_MINITS);
 #endif
-        table_words = (unsigned int)(&__minit_table_end -
-            &__minit_table_begin);
-        if (table_words > 040U)
-                kinit_halt();
-        for (i = 0U; i < table_words; ++i)
-                minit_table[i] = (&__minit_table_begin)[i];
-
-        /* KCORE has already been copied to its permanent low-memory address.
-         * Preserve the small MINIT table on the disposable KINIT stack, then
-         * publish the complete KINIT prefix containing the table and embedded
-         * KCORE source.  Permanent MRES may therefore grow through 030000
-         * without colliding with dead bootstrap data. */
-        if (mm_add_free(KINIT_IMAGE_BASE,
-            (kword_t)(unsigned long)&__kcore_load_end - KINIT_IMAGE_BASE) !=
-            MM_OK)
-                kinit_halt();
         p = minit_table;
         end = minit_table + table_words;
         previous_package = 0;
@@ -475,6 +452,10 @@ kinit_enter(void)
         kword_t reclaim_end;
         struct vfs_mount_slab_v4 vfs_slab;
         unsigned int mount_capacity;
+        kword_t minit_table[040];
+        unsigned int table_words;
+        unsigned int i;
+        kword_t prefix_end;
 
 #if KINIT_STACK_WATERMARK
         /* kinit_enter() has already allocated its fixed frame.  Mark only
@@ -485,6 +466,16 @@ kinit_enter(void)
 #ifdef KINIT_DEBUG
         KINIT_TRACE(KINIT_ENTER);
 #endif
+        /* Preserve the MINIT table before the forward KCORE copy can
+         * overwrite its source. Both raw load geometries use this path.
+         * All remaining boot code and package data lie above the prefix. */
+        table_words = (unsigned int)(&__minit_table_end -
+            &__minit_table_begin);
+        if (table_words > 040U)
+                kinit_halt();
+        for (i = 0U; i < table_words; ++i)
+                minit_table[i] = (&__minit_table_begin)[i];
+        prefix_end = (kword_t)(unsigned long)&__kcore_load_end;
         kcore_load();
         kinit_lowcore_init();
         memory_kwords = kinit_memory_kwords();
@@ -503,9 +494,9 @@ kinit_enter(void)
                 mm_boot_init(core_words);
                 /* Reserve the direct-address extent table before exposing
                  * the adjacent low-memory arena or installing MRES. */
-                if (low_base > KINIT_IMAGE_BASE ||
+                if (low_base > prefix_end ||
                     (kword_t)(2U * mm_extent_capacity) >
-                        KINIT_IMAGE_BASE - low_base)
+                        prefix_end - low_base)
                         kinit_halt();
                 {
                         kword_t *table = (kword_t *)(unsigned long)low_base;
@@ -514,14 +505,13 @@ kinit_enter(void)
                                 table[i] = 0UL;
                         low_base += 2U * mm_extent_capacity;
                 }
-                if (low_base < KINIT_IMAGE_BASE && low_base < core_words) {
-                        kword_t low_end = KINIT_IMAGE_BASE;
-                        if (low_end > core_words)
-                                low_end = core_words;
-                        if (low_end > low_base &&
-                            mm_add_free(low_base, low_end - low_base) != MM_OK)
-                                kinit_halt();
-                }
+                /* KCORE source and the original MINIT table are dead.
+                 * Publish one contiguous arena after the extent table.
+                 * Never expose installed KCORE, even if the original
+                 * image began inside its final address range. */
+                if (low_base < prefix_end &&
+                    mm_add_free(low_base, prefix_end - low_base) != MM_OK)
+                        kinit_halt();
                 /* The pushdown list begins at image_end and grows upward.
                  * Keep its bootstrap reserve outside MM until KINIT is gone. */
                 if (image_end < core_words &&
@@ -541,7 +531,7 @@ kinit_enter(void)
         module_pi_init();
         kinit_diag_system(memory_kwords);
         mres_init();
-        module_run_minits();
+        module_run_minits(minit_table, table_words);
 #if KINIT_TAPE_BOOT
         dtfs_post_minits();
 #endif

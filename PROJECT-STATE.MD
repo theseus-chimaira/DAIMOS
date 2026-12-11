@@ -1,3 +1,420 @@
+## 2026-12-11 - INIT/PURE integration checkpoint V20261211.19
+
+Operator approved integration and push after AAP V18 complete zero-tail
+DROP witness. This is an opt-in candidate: DAIMOS_PURE_ZERO_TAIL_V20261211_7
+remains 0 by default. Keep RAW suffix support and requester-only OOM policy.
+Stackless INIT remains a testkit fixture, not the default installed INIT.
+Current main already contains the DSH V363 checkpoint. Commit the coherent
+integrated system/userland/tools build-source dependency set, including
+the earlier KCORE V35-P1 baseline, compression retirement and shared
+build recipes; do not stage concurrent historical documentation cleanup,
+unrelated test experiments or local agent configuration. The matching
+testkit DROP evidence and native/AAP fixtures are in commit 3027e89.
+AAP V19 reload qualification remains open; no default enablement or
+deployment is claimed. Physical V18 DROP alone is qualified.
+
+## 2026-12-11 - AAP 48K INIT zero-tail DROP V20261211.18 PASS
+
+Same actual 48K AAP PDP-6, three-member TSFS, V12 PURE (3223
+words) and 119-TEXT stackless CTY INIT. V18 controlled BRK fixture
+grows in 1024-word quanta from 2048 to 9216 private words (seven
+successful growth steps). Eighth growth request ends PRESS and returns
+DSH prompt. Two matching physical MM scans at pressure-step-08 prove
+INIT slot 1 SLEEP, base 0, logical VM 2048, storage mode PACKED,
+zero-tail CRED bit set, TRANSITION clear, no PROCESS/PACKED MM
+extent owned by slot 1. Stable 328-word U-area at decimal 19573
+retained, saved executable backing 003560000013 octal.
+Actual DROP of all 2048 private user words is qualified on AAP.
+Requester exit cause not captured; OOM policy is a plausible cause.
+Do not infer restore qualification from DROP. V18 host incorrectly
+treats DSH return as failure before checking valid zero-tail witness,
+then times out during ECHO status diagnostic. V19 checks DROP first,
+skips release input when PRESS already ended, and proceeds to DSH
+EXIT / LOGIN respawn and restored physical owner checks, including
+same U-area, RESIDENT, nonzero base, 2048 private words, zero-tail
+and TRANSITION clear, SLEEP. No kernel changes, no OOM policy
+changes, same V17 media. V19 running, restore unqualified.
+Evidence TMPDIR/init-tsfs-aap48-v20261211-13.pu69xK:
+aap-pressure-v18/snapshots.jsonl, cty.log, monitor.log,
+aap-pressure-v18.log; V19 aap-pressure-v19.log.
+
+## 2026-12-11 - AAP 48K INIT/PURE V20261211.13-.18 partial evidence
+
+Actual AAP PDP-6, three 16K core modules, GCC strict swapless TSFS
+three-member root, V12 PURE (3223 image words), stackless CTY INIT
+(119 TEXT, 126 DXR words, zero BSS). Exact physical 48K boot, INIT,
+ROOT login and DSH observed. Formatted fourth DTFS reel removes
+MOUNTALL error in V16/V17. The V15 read-only physical witness records
+INIT slot 1 sleeping RESIDENT at 0134000, 2048 private words; all
+1913 words after origin+119 TEXT are zero. U-area remains 328 words.
+Neither complete DROP nor reload has yet been witnessed on AAP.
+
+Testkit tests/validation/init-tsfs-aap48-v20261211-13: monitor stdout
+unbuffered, phase timeout 900 s, monitor timeout 120 s, two matching
+MM-table reads. V16 grows BRK until refusal; requester-only OOM policy
+can terminate it before marker, so absence of marker is not a PURE
+failure proof. V17 controlled 28-word PRESS emits initial P; physical
+snapshot proves actual launched slot 3, 2048 words, DSH 12288 words,
+INIT 2048 words. First G input omitted CR; canonical CTY waits for a
+submitted line. V18 testkit host sends G/CR and X/CR; same V17 media
+and executable, unchanged kernel and policy. Superseded V17 stopped.
+V18 outcome not yet qualified. Evidence under
+TMPDIR/init-tsfs-aap48-v20261211-13.pu69xK:
+aap-unbuffered-v15/init-zero-tail-v16.json, aap-pressure-v17.log,
+aap-pressure-v18.log. No production source change or deployment;
+pdp10-doc update deferred until runtime test completion.
+
+## 2026-12-11 - Unified RAW/zero-length PURE MRES V20261211.12
+
+Operator rejected separate RELOAD-only and RAW PURE implementations:
+both zero-length and nonempty RAW suffixes must work in the same service,
+including on 32K systems. V10/V11 remain historical testkit experiments,
+not production profiles. V12 shares the existing FULL owner scanner and
+idle rollback for both source lengths. The separate zero-tail terminal
+C leaf is removed; the existing terminal ASM preflight/publication now
+uses the shared empty-owner proof. DROP, PREFIX and FULL call one
+lifecycle/backing/geometry prepare function, proc_pure_prepare_v20261211_12.
+The existing spare U-area bit explicitly encodes committed zero length;
+MM absence alone is NOT evidence that a nonempty RAW suffix was safely
+discarded. No new process words, storage mode, verifier, or fixed KCORE
+code. Preserve RAW in-place PREFIX restore and bounded FULL fallback.
+
+Source-matched GCC image words, BSS zero: original RAW-only 3253,
+V7 4107, V9 3623, V12 without zero length 3048, with zero length 3223.
+V12 saves 400 words over V9 and is 30 words smaller than original RAW-only
+while supporting both. Marginal zero-length cost in the common V12 is
+175 words. Exact previous KCORE map; rebase/expand/image objects unchanged.
+Evidence: TMPDIR/pure-unified-v20261211-12.H3Ilbf/build-{0,1}/pure.dxr.
+Native GCC/KCC service and direct leaf tests PASS; new lost nonempty
+RAW source and unexpected empty-suffix user-owner refusals PASS.
+Native v1395/v1397 rollback (feature on/off), v1918 DROP/PREFIX/MM
+identity, v1919 deferred recovery and v1654/v1648 commit/fault regressions
+PASS; unsafe mutants executed and rejected. The v1648 RAW-overlay
+mutation pattern was updated for the existing shared branch indentation.
+All regressions in daimos-testkit. Evidence final-service.log,
+rollback-{0,1}.log, pure-mm-identity-v1918.log, pure-mm-recover-v1919.log,
+commit-final.log under the same evidence directory.
+
+Single implementation retained; experimental zero-length selection
+remains off by default until live boot qualification. No fresh 32K
+TSFS boot, physical INIT eviction or single-device-read measurement.
+Further optimization: consolidate MM owner scans and investigate
+sharing the existing EXEC/DXR loader without fixed KCORE growth.
+Documentation completion deferred. No commit, push or deployment.
+
+## 2026-12-11 - Isolated RELOAD-only PURE experiments V20261211.10/.11
+
+Operator requested a substantially smaller memory mechanism, not more
+RAW+zero-tail code. Alternative compile-time model: PACKED means no
+private user extent; no zero-tail credential bit, RAW suffix, PREFIX
+restore, or dual-owner transaction. A nonzero writable tail refuses
+eviction and remains resident. Preserve immutable backing admission,
+actual zero scan, exact MM ownership, pinned reload, transition and
+target-only escrow. No additional verifier or permanent process word.
+
+V10 source-linked experimental MRES: 1540 GCC image words, zero BSS
+(includes existing MM geometry/rebase and bounded FULL/PREFIX loader).
+V11 shares admission/preparation, removes unused rebase and PREFIX
+branches from the comparison build, restores additional MM geometry,
+lifecycle, recovery and known-pin refusal checks. Final GCC 1559 and
+KCC 1825 image words, zero BSS, same V7 fixed KCORE map. GCC V11 is
+2064 words smaller than V9 (3623), but above the exploratory 512-word
+whole-service goal. Both native GCC and KCC lifecycle fixtures PASS:
+zero extent, nonzero-tail refusal, allocation/load refusals, wake,
+idle target rollback/pin refusal and terminal detach. V11 additionally
+tests unavailable provider, mapped/pinned/current/excluded victims,
+non-PURE rejection and unavailable mount on wake followed by retry.
+Tests use controlled MM and loader; stripped FULL loader has been
+linked, not independently qualified in a live TSFS system.
+
+All experimental source and reproducible scripts are in
+daimos-testkit/tests/validation/pure-reload-only-v20261211-10/.
+V10 evidence: TMPDIR/pure-reload-only-v20261211-10.xO21Zm;
+V11 final comparison: TMPDIR/pure-reload-only-v20261211-11.SDBnRw.
+Production DAIMOS implementation/build selection remains V9, disabled
+by default. No production KCORE changes or new ABI. Existing resident
+exec_load_process is coupled to path lookup, VM creation and process
+publication; its current entrypoint cannot restore a saved process.
+A shared bounded DXR inspector/payload loader would be the next
+substantial code-reuse candidate, provided fixed KCORE does not grow.
+Actual 32K TSFS boot, eviction and physical one-block reload remain
+unproven; documentation completion deferred. No commit/push/deployment.
+
+## 2026-12-11 - Shared PURE DROP and FULL restore V20261211.9
+
+Continues the V7 optional zero-private-user-RAM INIT experiment. The
+126-word V6 stackless INIT executable and the default-disabled
+DAIMOS_PURE_ZERO_TAIL_V20261211_7 build selection are unchanged.
+V8 combined FULL/zero-tail allocation, pinned target reload, ownership
+proof, publication and rollback. Source-less restore uses the same
+transaction with no RAW source; reload preserves TEXT and zeros the
+exact writable tail. V9 integrates zero-tail release directly in the
+original RAW DROP, reusing its pinned suffix and escrow. The zero scan
+runs with normal PI enabled, followed by exact owner proof and checked
+unpin/free. A nonzero word retains ordinary RAW data. Separate DROP
+and restore leaves are removed; the remaining zero-tail file provides
+terminal cleanup only. No fixed KCORE source, process table expansion,
+or new verifier.
+
+Source-matched GCC PURE MRES packages (decimal image words, zero BSS):
+baseline 3253, V7 4107, V8 3889, V9 3623. V9 overhead +370 words over
+baseline, down 484 (56.7 percent) from V7 overhead. Same fixed KCORE
+map and unchanged prefix/image/terminal assembly objects used for
+comparisons. Native controlled-MM/loader service regression PASS on
+GCC and KCC (both zero and ordinary RAW restore, nonzero preservation,
+load/allocation refusals, idle recovery, pin refusal, terminal).
+Existing native KCC RAW rollback V1395/V1397 PASS with the zero-tail
+feature both off and on (PURE_ZERO_TAIL_TEST_V9=1). All tests in
+daimos-testkit. Evidence: TMPDIR/init-zero-shared-v20261211-8.boRzfQ,
+including v9/pure.dxr, shared-drop-test.log, v9/raw-rollback.log and
+v9/raw-rollback-enabled.log.
+
+This is source-linked native transaction qualification, not a live
+32K TSFS boot or physical device read measurement. Previous KINIT
+geometry blocker remains; no fresh complete 32K image built here.
+Next reduce transient boot loading footprint, then measure actual
+INIT user extent absence and physical backing reads under pressure.
+Do not enable by default. No commit, push or deployment; documentation
+completion deferred until experiment is qualified.
+
+## 2026-12-11 - Optional PURE zero-tail service integration V20261211.7
+
+Continues the operator's 0 private user RAM and one-block INIT restore
+experiment. The 126-word V6 stackless INIT fixture is unchanged.
+DAIMOS_PURE_ZERO_TAIL_V20261211_7=1 explicitly selects the experimental
+MRES integration; default is 0. No fixed KCORE source or ABI change.
+After an ordinary pressure-triggered RAW DROP, the service may release
+an exactly all-zero writable tail; no new verifier or PID1 special case.
+Preserve backing admission, original MM owner checks, transition and
+escrow. A target-only restore escrow can use existing slot-zero rollback;
+never consume an outstanding unknown pin. The terminal MRES entry
+handles absent user extents without reading backing. Known RAW refusals
+keep the ordinary RAW owner. No proactive eviction on every WAIT.
+
+Native source-linked PDP-6 tests V7 PASS GCC and KCC: real reclaim/service/
+terminal MRES entrypoints, controlled MM allocator/compactor and loader,
+zero extent, successful wake, allocation/load refusals, nonzero-tail
+preservation, target-only idle rollback, pin refusal and terminal detach.
+V5 direct transaction regression also PASS both compilers. Testkit:
+tests/validation/pure-zero-tail-v20261211-5/run-v7.sh.
+Evidence: TMPDIR/pure-zero-service-v20261211-7.RUK7ch.
+
+Fresh GCC strict swapless 64K TSFS/DTC image builds successfully, media
+TSFS check PASS (3 members, 53 files, 276 extents). Fixed KCORE DXRCHECK
+9281 image + 271 BSS = 9552 words. Source-matched disabled/enabled PURE
+MRES package image sizes 3253/4107 decimal words, zero BSS: +854 package
+words (header/relocation distinctions to be accounted at install).
+This is too expensive as a final 32K optimization. Reuse common DROP,
+FULL restore and ownership code before production selection.
+
+The 64K-built image run at physical 32K times out before INIT/KINIT
+console output; PC 052605 inside kinit_enter. It is not a qualified
+32K image. Running the actual mkimage load-geometry gate against the
+same linked source with 32K core rejects KINIT end 0115027, stack-safe
+limit 077400, excess 015427 octal = 6935 decimal words. This establishes
+a boot geometry blocker, not an INIT/zero-tail runtime failure. No
+32K native INIT eviction or actual physical single-block reload proven.
+Evidence: TMPDIR/init-zero-integrated-v20261211-7.eP8DZ2 (build.log,
+console32.log, geometry32.log and source-matched baseline MRES).
+Do not enable the candidate by default. Next share transaction paths,
+reduce MRES overhead, then qualify actual TSFS restore and boot geometry.
+No commit, push or deployment; documentation completion deferred.
+
+## 2026-12-11 - Stackless INIT one-block candidate V20261211.6
+
+Operator's target: zero private user RAM while INIT sleeps and preferably
+one backing data block per restore. Static MINIMAL V4 generates a readable
+SIXBIT header from inittab.lowmem, with configurable build input, immutable
+paths and one mutable PID word for the default service. GCC default
+MINIMAL V4 image/BSS 353/1 words; native D6FS bootstrap and host supervisor
+regressions PASS. FULL retains runtime configuration.
+
+Staged V5 zero-tail transaction in proc_pure_zero_tail_v20261211_5.c:
+source-linked native PDP-6 GCC/KCC tests PASS, with controlled MM allocator
+and backing loader, zero remaining private user extent, successful restore,
+allocation/read refusal, nonzero-tail refusal and terminal cleanup.
+Uses existing PURE backing policy and a candidate bit in stable U-area,
+no new persistent process word. Not linked into production MRES; scheduler,
+terminal and fault recovery integration and physical TSFS pressure tests
+remain open. Evidence: TMPDIR/pure-zero-tail-v20261211-5.7jduj3.
+
+Stackless one-service RESPWN/NATIVE INIT fixtures in
+daimos-testkit/tests/validation/pure-zero-tail-v20261211-5/.
+V5 image 137 words, total DXR2 file 144, BSS zero. V6 uses the initial
+startup SP to clear consumed argv, prebuilt immutable RUN packets,
+zero arguments for MOUNTALL main(void), and a shared restart delay.
+Both CTY and actual lowmem DCS configurations build to 119 TEXT words,
+zero DATA/BSS, three DXR2 header words and four relocation words:
+126 total (decimal), no compression required. Raw file header verified;
+the installed linker and repository-built linker both supply TX2.
+Native CTY D6FS bootstrap LOGIN -> DSH -> EXIT -> LOGIN PASS for V5
+and V6. V6 evidence: TMPDIR/init-one-block-v20261211-6.rgKzbC.
+The reload header and TEXT fit a single 128-word file data block;
+physical device I/O count, metadata accesses and complete INIT eviction
+on 32K TSFS are not yet measured. EXEC's fixed 1024-word stack reserve
+still applies while resident. The assembly fixture is not a replacement
+for the general C supervisor, and is not installed by default.
+No production MRES activation, commit, push or deployment.
+
+## 2026-12-11 - INIT packed SIXBIT candidate V20261211.3
+
+Operator approved native SIXBIT throughout INIT and shortened configuration
+keywords. V2 INITTAB accepts RESPWN and ONCE, with optional NATIVE or DPY;
+V2 SYSTEM accepts SWAP and LOG with AUTO/OFF. No legacy keyword aliases.
+All active DAIMOS configuration records and eleven testkit fixture files
+migrated; Logstore API names and historical evidence are unchanged.
+Current configuration documentation and INIT manual updated. The existing
+INIT V1 boot diagnostic is retained for test compatibility, independently
+of the configuration grammar version.
+
+INIT uses the direct packed S6REC reader, reusable read-only SIXBIT field
+tokenizer, native slice/search/uint/output leaves and compile-time packed
+path/diagnostic constants. No C-string routines linked. FULL logevent
+record is temporary stack storage; MINIMAL omits logging/storage policy.
+No additional runtime verification scheme or feature expansion.
+
+Final fresh DXRCHECK image/BSS in decimal: GCC FULL 1048/153, MINIMAL
+868/153; KCC FULL 1296/153, MINIMAL 1078/153. GCC MINIMAL image+BSS is
+1021 words, but the complete 1 KW limit is NOT met: EXEC still reserves
+1024 stack words and APR rounds user extents to 1024-word units. Including
+the 16-word origin, both GCC builds currently require 3072 VM words.
+No actual immutable-drop or stack-watermark measurement yet. Automatic
+32K profile selection remains unqualified. Next reduce resident path
+state and determine actual stack needs before changing the EXEC contract.
+
+Host parser/policy/supervisor tests PASS, including rejection of old
+keywords, exact RUN layout, valid/invalid fields and storage mask cases;
+terminal presence regression PASS. Fresh full/disk bootstrap tests PASS
+for both INIT profiles with SDL dummy drivers: INIT, LOGIN, DSH, EXIT,
+LOGIN. The previous V1 bootstrap failure is resolved in this environment.
+These are not 32K TSFS/DTFS or native KA10 runtime qualifications.
+No KCORE change, deployment, commit or push. Evidence: TMPDIR
+init-v20261211-3.N8FF5O; earlier packed experiments in
+init-v20261211-2.4cZ7Jg.
+
+## 2026-12-11 - INIT V2 first candidate V20261211.1
+
+Operator selects existing INIT as the starting point, with a hard 1024
+word complete runtime limit for minimal TSFS/DTFS and a 2048 word full
+target. No feature bloat in either profile. First source changes retain
+the V1 INITTAB grammar and boot marker. INIT_PROFILE=full|minimal
+selects the build; minimal excludes storage activation, logevent and
+LOGCTL entirely and reports errors with one character. No automatic
+minimal boot-image selection until the budget and runtime are qualified.
+Shared configuration-only libc compilation removes unused record/output
+functions and the 45-word sink BSS. Reuse syscall-select-v1.awk; service
+control fits one 21-bit field group, saving 24 BSS words across eight
+entries. Existing ONCE/RESPAWN semantics retained with failed RUN retry,
+blocking WAIT when possible, and a shared 300-tick retry/idle sleep.
+No additional persistent timer. Full RUN failure diagnostics unified;
+INIT_READY follows the first launch attempts, not successful readiness
+of every service. No new runtime verification mechanism.
+
+Fresh PDP-6 GCC DXRCHECK image/BSS (decimal): original 2150/350,
+full 1527/281, minimal 1208/153. Complete unrounded sizes including the
+unchanged 1024-word stack are 3524/2832/2385, excluding the 16-word origin
+and APR rounding. Both goals remain open. KCC full/minimal links PASS.
+Same-directory minimal/full/minimal GCC switch reproduces both isolated
+DXRs. Source-linked host supervisor testkit V20261211-1 PASS both
+profiles, including failed initial RUN with live sibling, delayed retry,
+STOP and adopted EXIT, failed respawn, ONCE and no-child sleep. Existing
+v23c terminal-presence test PASS. Native bootstrap build and media checks
+PASS, but simulator produced XDG_RUNTIME_DIR/ALSA errors and no CTY login
+prompt; guest acceptance not established. Evidence in TMPDIR
+init-v20261211-1.Dxaoj8. No stack ABI/kernel change, no immutable-drop
+measurement, no deployment, commit or push. Next investigate a compact
+native packed configuration reader and shared RUN construction, exact
+stack needs and the existing fixed 02000-word EXEC reserve. WAIT/NONE,
+duplicate TTY policy, recovery/error handling and native tests remain
+open. Documentation in pdp10-doc is not updated until completion.
+
+## 2026-12-11 - Fixed KCORE production qualification V20261211.37
+
+Operator selects approximately 9.5 KW and retires 8K/9K size targets.
+Retain V35-P1 production source with all newer scheduler/atomic wait
+fixes: PDP-6 GCC 9552 fixed words (exclusive end 022602), KA10 GCC/KCC
+9568 (022622). No kernel code or tool binary changed in V37. No further
+size-only campaign, mandatory feature extraction or artificial padding.
+Independent architectural memory limits and remaining functional gates
+are not waived. Updated active TODOs, agent contract and pdp10-doc.
+
+Fresh PDP-6 GCC 96K full/disk image with DSH minimal-000: existing
+EDCORE live V4 DCS regression 5/5 PASS, ROOT -> DSH, terminal erase/tab,
+external TRUE status 0, PS, orderly HALT; D6FS postflight CLEAN. KCORE
+DXR byte-identical to V35-P1, SHA256
+307f9417317a0f359c85694ea33a702e1173b0959e32d8b2e81372ba570917f0.
+Evidence: TMPDIR/edcore-dsh-live-v4-gcc-off.vxY4mj.
+Existing bootstrap fixture incorrectly referenced retired .d6lz.dxr
+files. Fixed the paths to production .block.dxr files in testkit; the
+original compression, login and respawn assertions remain. Fresh
+256K PDP-6 GCC minimal-000 bootstrap PASS (INIT -> LOGIN -> DSH -> EXIT
+-> LOGIN). Default standard DSH build remains blocked at 16782 initial
+VM words vs 16384 maximum; do not weaken that limit. Evidence logs in
+TMPDIR/kcore-production-20261211-v37.zJJJc8. Remaining full KA10,
+alternate root/fault, RT contention and stack-watermark release tests
+remain open. This is a productive scoped baseline, not 0.9 signoff.
+No deployment, commit or push; preserve existing dirty checkout.
+
+## 2026-12-11 - Production integration V20261211.35-P1
+
+Operator approved production adoption of the isolated KCORE V35 campaign.
+Integrate with the current V363 userspace checkout and the newer V345-
+V350 interrupt-safe scheduler/atomic wait publication. Retain the
+production queue unlink and conditional event wake transaction in both
+source conflicts, not the older V29 implementations. Preserve all unrelated
+local source edits. Mutable-memory compression retirement is included;
+RAW PURE, ordinary swap and compressed executable/boot files remain.
+Production P10FOLD uses the V35 compatible-subset selection, default
+KCORE_FOLD_MIN_V20261211_35=1; old tool is saved for rollback. No remote
+machines or deployed disk media changed. This is a local production
+source/tool baseline, not a 0.9 release acceptance.
+
+Merged PDP-6 fixed 9552 (end 022602), KA10 GCC/KCC 9568 (end 022622).
+Isolated V35 measurements 9451/9467 below are historical, not the merged
+baseline. PDP-6 configured lowmem fixed+MRES 17761, full 24007.
+Intermediate 9216 gap 336/352, strict 8141 gap 1411/1427. Normal 32K
+image end 077173, 133 words beyond unchanged 0400 boot stack reserve.
+All six merged-source build profiles PASS; actual minimal 32K D6FS
+TTY/MonitorFS/PROCINFO/MEMINFO guest PASS. Existing V349 runqueue policy
+PASS with 19 rejected mutants. V345/V348/V349/V350 native positive and
+negative controls PASS on PDP-6 and KA10; V347 historical fixture still
+references the removed proc_wait_raced leaf, superseded by V348.
+Native event/WAIT, Reaper, RUN rollback, timer frontier, scheduler
+selection, VM move/startup, ret frame, FILE, PURE staging, 83 optional
+syscall and P10FOLD selection/plan regressions PASS. PROCINFO positive
+native tests and original BRK negative control PASS in production.
+After applying all four source trees and installing P10FOLD, default
+PDP-6 GCC and KA10 GCC/KCC builds reproduce the staged KCORE DXRs
+byte-for-byte. Installed-tool selection, event/WAIT, 83 syscall cases
+and actual production 32K guest PASS. Full guest, alternate-host,
+RT contention and stack-watermark release gates remain open.
+Evidence/rollback: TMPDIR kcore-production-20261211-v35.334xkZ.
+No automatic commit of the preexisting dirty checkout.
+
+## 2026-12-10 - Remove mutable-memory compression V20261210.9
+
+Operator retired all runtime compression of writable process memory.
+Delete bitmap/directory codecs, mode3 DROP/FULL/TERM/recovery sources,
+MM bitmap commit/finish helpers and obsolete packed encoder/decoder
+transaction prototypes. Remove optional PBM build switches. Retain
+uncompressed RAW PURE suffix, disk swap, immutable executable backing,
+DXR file codec and Stage1 boot codec. Former TX2 eligibility marker is
+ignored on legacy input and no longer enters credentials, SIDL state
+or attachment flags. Host/native DAIMOS DLINK no longer generates it.
+Ordinary execute permission, PURE admission and RT remain independent.
+Fixed PDP-6 span 10834, end 025204; KA10 span 10850, end 025224.
+Both save 17 words versus V8. RAW PURE resident 3258 -> 3253.
+Normal 32K image end 077475 exceeds stack-safe 077400 by 61 decimal
+words; unchanged boot layout and 0400 stack reserve. All three builds,
+full compressed stream and swapless RAW link PASS. Native RAW service
+and in-place tests, legacy marked DXR admission (26 cases), V1563
+attachment (43 cases, two mutants) and private host tool compatibility
+PASS. Native DLINK builds. Separate DAS tools not modified. Historical
+compression experiments in Git and old test evidence are not current
+features. Retire K15/K16 and obsolete compression acceptance tasks.
+Evidence TMPDIR kcore-no-mutable-compression-20261210-v9.GLtBhA.
+Unmerged candidate; full live guest lifecycle not newly qualified.
+
 ## 2026-12-09: DSH semantic completion V193
 
 Standard interactive DSH consumes the bounded V192 basename bundle with

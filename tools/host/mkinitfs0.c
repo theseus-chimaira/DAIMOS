@@ -469,8 +469,7 @@ static unsigned int *load_dxr_nonets(const char *path, int *nout)
 			die("%s: compressed DXR payload is empty", path);
 		text_words = (words[2] >> 18) & 0777777ULL;
 		if (image_words <= 0300000 && (text_words & 0400000ULL)) {
-			if (dxr_flags & 0400000)
-				die("%s: RT_REQUIRED cannot be mutable-compressible", path);
+			/* Ignore the retired TX2 marker on legacy inputs. */
 			text_words &= 0377777ULL;
 		}
 		if ((words[2] & 0777777ULL) != tx2 ||
@@ -484,8 +483,7 @@ static unsigned int *load_dxr_nonets(const char *path, int *nout)
 		           |  (word_t)('2' - 040);
 		word_t text_words = (words[2] >> 18) & 0777777ULL;
 		if (image_words <= 0300000 && (text_words & 0400000ULL)) {
-			if (dxr_flags & 0400000)
-				die("%s: RT_REQUIRED cannot be mutable-compressible", path);
+			/* Ignore the retired TX2 marker on legacy inputs. */
 			text_words &= 0377777ULL;
 		}
 		if ((words[2] & 0777777ULL) != tx2 ||

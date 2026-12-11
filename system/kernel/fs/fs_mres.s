@@ -49,121 +49,26 @@ device_range_configure:
         setz    3,
         jrst    blockset_direct_configure
 
+        ; Disk-SWAP is optional. Preserve zero-length transfer success
+        ; even when it is absent; refuse every actual transfer unbound.
         .globl  backstore_read
+        .globl  backstore_read_jump_v20261210_8
 backstore_read:
-blockset_direct_tail_read:
-        setz    4,
-        jrst    backing_region_io
+backstore_read_jump_v20261210_8:
+        jrst    backstore_absent_v20261210_8
         .globl  backstore_write
+        .globl  backstore_write_jump_v20261210_8
 backstore_write:
-blockset_direct_tail_write:
-        movei   4,1
-
-; One BACKING transfer gateway: direct DEVICE or mapped VOLUME.  The
-; legacy tail labels above retain their exact callable addresses.
-backing_region_io:
+backstore_write_jump_v20261210_8:
+        jrst    backstore_absent_v20261210_8
+backstore_absent_v20261210_8:
         jumpe   2,kret_zero
-        jumpe   3,kret_neg1
-        jumpl   1,kret_neg1
-        jumpl   2,kret_neg1
-        move    6,backing_region_count
-        jumpe   6,kret_neg1
-        caml    1,6
         jrst    kret_neg1
-        sub     6,1
-        camle   2,6
-        jrst    kret_neg1
-        jumpe   4,blockset_direct_tail_account_read
-        jrst    blockset_direct_tail_account_done
-blockset_direct_tail_account_read:
-blockset_direct_tail_account_done:
-        add     17,kconst_6_6
-        movei   0,-5(17)
-        hrli    0,010
-        blt     0,(17)
-        move    010,3                  ; buffer
-        move    011,1                  ; logical tail block
-        move    012,2                  ; count
-        move    013,4                  ; write flag
 
-blockset_direct_tail_loop:
-        skipn   volume_data_blocks
-        jrst    device_range_translate
-        ; A configured multi-member VOLUME requires its mapper.  Treat a
-        ; missing/unloaded mapper as an I/O error; direct arithmetic would
-        ; silently access the wrong physical sector on the first unit.
-        ; Absent MRES calls kret_neg1: never translate VOLUME as DEVICE.
-        move    1,011
-        add     1,volume_data_blocks ; offset past filesystem data
+        ; BLOCKSET/BADMAP MINIT continues to own this common tail gateway.
 blockset_runtime_service_call:
-        pushj   17,kret_neg1           ; KINIT patches RH to mapper service
-        jumpl   1,blockset_direct_tail_done
-        jrst    device_block_transfer
+        jrst    kret_neg1
 
-blockset_direct_tail_error:
-        seto    1,
-        jrst    blockset_direct_tail_done
-
-; Direct DEVICE path: selector/physical base come from the configured range.
-device_range_translate:
-        hlrz    1,device_region_map
-        andi    1,07                     ; strip direct-device tag bits
-        hrrz    2,device_region_map
-        add     2,011
-
-; Shared final hardware transfer, with no duplicate DSK/DRM dispatch.
-device_block_transfer:
-        move    3,010
-        hlrz    0,device_region_map
-        trne    0,0400000
-        jrst    blockset_direct_tail_drm
-        jumpe   013,blockset_direct_tail_read_one
-        pushj   17,dsk270_write_sector
-        jrst    blockset_direct_tail_after_one
-blockset_direct_tail_read_one:
-        pushj   17,dsk270_read_sector
-        jrst    blockset_direct_tail_after_one
-blockset_direct_tail_drm:
-        jumpe   013,blockset_direct_tail_drm_read
-        pushj   17,drm236_write_block
-        jrst    blockset_direct_tail_after_one
-blockset_direct_tail_drm_read:
-        pushj   17,drm236_read_block
-blockset_direct_tail_after_one:
-        jumpe   1,blockset_direct_tail_after_ok
-        jrst    blockset_direct_tail_done
-blockset_direct_tail_after_ok:
-        addi    010,0200
-        aoj     011,
-        sojn    012,blockset_direct_tail_loop
-        setz    1,
-blockset_direct_tail_done:
-        movei   0,010
-        hrli    0,-5(17)
-        blt     0,013
-        sub     17,kconst_6_6
-        ; v1541: BACKSTORE is critical just like the selected root. Once
-        ; the configured DEVICE/VOLUME provider actually refuses a valid
-        ; transfer after its normal driver recovery, continuing would
-        ; leave swapped owners or RAM-backed snapshot data inaccessible.
-        ; HALT at the existing v1515 BACKSTORE-specific instruction.
-        ; An inactive, unowned service must still return failure: KINIT
-        ; probes optional snapshots before STORAGECTL enables swap.
-        ; STORAGECTL may also disable new allocations while old swapped
-        ; owners still hold blocks; those owners remain critical. Range/
-        ; argument validation above never reaches this branch.
-        jumpe   1,blockset_direct_tail_return_v1541
-        skipn   backstore_enabled
-        jrst    blockset_direct_tail_owned_v1541
-        jrst    blockset_direct_tail_halt_v1541
-blockset_direct_tail_owned_v1541:
-        skipn   backstore_blocks_used
-        jrst    blockset_direct_tail_return_v1541
-blockset_direct_tail_halt_v1541:
-        movei   1,2
-        jrst    kcore_critical_device_lost_v1515
-blockset_direct_tail_return_v1541:
-        popj    17,
 blockset_tail_blocks:
 backing_region_blocks:
         move    1,backing_region_count
@@ -214,8 +119,7 @@ fs_provider_lock_retry:
         jrst    fs_provider_lock_probe_v1090
         ldb     2,[POINT 3,040(2),3]  ; caught events do not forbid free lease
         lsh     2,023
-        setca   2,
-        and     1,2
+        andcam  2,1                   ; exclude caught bits, keep PIPE
         tlne    1,016                 ; uncaught pending INT/TERM/HUP
         jrst    fs_provider_lock_refuse_v917
         trne    1,01                  ; pending PIPE
@@ -307,8 +211,7 @@ fs_provider_lock_wait:
         ; this very stack must release the lease. Fail without unlocking.
         hlrz    0,fs_provider_ready
         subi    0,1                   ; decode owner_slot+1
-        came    0,proc_current_slot
-        jrst    fs_provider_lock_foreign_v1078
+        camn    0,proc_current_slot
         jrst    fs_provider_lock_refuse_v917
 fs_provider_lock_foreign_v1078:
         ; Fatal FILE close is already on the owner's private retry path.

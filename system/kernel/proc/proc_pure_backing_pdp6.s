@@ -1,16 +1,12 @@
 /**
  * @file proc_pure_backing_pdp6.s
- * @brief PURE executable backing and text reconstruction shared by VM paths.
+ * @brief Fixed executable backing decoding and immutability guards.
  *
- * This is source isolation only.  The current swap caller still owns the
- * backing record and the restored writable image, and the existing reload
- * contract is unchanged.  A future resident packer can share these leaves.
+ * EXEC/RUN and all backing providers share these leaves. Disk-only text
+ * reconstruction lives in the disk-swap MRES.
  */
         .text
         .globl proc_swap_unpack_backing
-        .globl proc_swap_reload_pure
-        .globl vfs_read_words
-        .globl d6codec_decode_vfs_v1458
         .globl proc_table
         .globl proc_high_slot
         .globl proc_swap_records
@@ -82,75 +78,7 @@ proc_swap_unpack_backing_bad:
         setz    5,
         popj    17,
 
-/*
- * Recreate PURE executable text in a newly allocated process extent.
- *
- * Plain DXR2 needs only the text prefix.  Compressed DXR2 is decoded as a
- * complete initialized image and the subsequently restored swap suffix
- * overwrites all writable state, avoiding a second compressed-text decoder.
- *
- * Input: AC1 = packed backing state, AC2 = physical process base,
- *        AC3 = owning stable u-area base.
- * Return AC1 = 0 on success, -1 on backing/read/decode failure.
- */
-proc_swap_reload_pure:
-        add     17,[010,,010]
-        movei   0,-7(17)
-        hrli    0,010
-        blt     0,-1(17)                ; preserve AC10..AC16
-        move    10,1                    ; packed backing
-        move    11,2                    ; physical base
-        move    2,3                     ; owning u-area for slot bit 4
-        pushj   17,proc_swap_unpack_backing
-        move    12,1                    ; executable vnode
-        move    13,2                    ; text words
-        jumpe   13,proc_swap_reload_fail
-
-        move    1,12
-        movei   2,1                     ; DXR flags/image word
-        movei   3,(17)
-        movei   4,1
-        pushj   17,vfs_read_words
-        caie    1,1
-        jrst    proc_swap_reload_fail
-        move    14,(17)
-        trne    14,EXEC_DXR_F_COMPRESSED
-        jrst    proc_swap_reload_compressed
-
-        move    1,12
-        movei   2,3                     ; DXR2 payload offset
-        move    3,11
-        addi    3,EXEC_USER_ORIGIN
-        move    4,13
-        pushj   17,vfs_read_words
-        came    1,13
-        jrst    proc_swap_reload_fail
-        jrst    proc_swap_reload_ok
-
-proc_swap_reload_compressed:
-        hlrz    15,14                   ; uncompressed image words
-        jumpe   15,proc_swap_reload_fail
-        hrlz    4,15
-        move    6,11
-        addi    6,EXEC_USER_ORIGIN
-        hrr     4,6
-        move    1,12
-        movei   2,3
-        setz    3,                      ; trusted immutable backing
-        pushj   17,d6codec_decode_vfs_v1458
-        jumpn   1,proc_swap_reload_fail
-proc_swap_reload_ok:
-        setz    1,
-        jrst    proc_swap_reload_return
-proc_swap_reload_fail:
-        seto    1,
-proc_swap_reload_return:
-        movei   0,010
-        hrli    0,-7(17)
-        blt     0,016
-        sub     17,[010,,010]
-        popj    17,
-
+; PURE disk reload is implemented in proc_swap_reload_v20261210_3.s.
 
 ; Transient executable backing reservation. AC1 canonical vnode,
 ; AC2 address of two words on the live private kernel stack: next, vnode.
@@ -284,92 +212,17 @@ proc_exec_resv_busy_v1933:
         movei   1,1
         popj    17,
 proc_swap_backing_scan_v1933:
-        push    17,10
-        push    17,11
-        push    17,12
-        push    17,13
-        push    17,14
-        hrrz    10,1                    ; packed key: index + 4-bit mount slot
-        move    11,1
-        lsh     11,-030                 ; public mount id
-        andi    11,077
-        subi    11,1
-        move    14,11
-        lsh     14,-4
-        andi    14,1                    ; expected fifth slot bit
-        andi    11,017
-        lsh     11,PROC_SWAP_MOUNT_SHIFT
-        ior     10,11
+        push    17,4
+        push    17,5
+        push    17,7
+        hrrz    4,1                    ; packed key: index + low slot bits
+        ldb     2,[POINT 6,1,11]
+        subi    2,1
+        ldb     5,[POINT 1,2,31]       ; expected fifth slot bit
+        dpb     2,[POINT 4,4,17]
+        jrst    proc_owner_scan_v20261210_11
 
-        movei   11,1
-        move    12,proc_high_slot
-proc_swap_backing_busy_loop:
-        caml    11,12
-        jrst    proc_swap_backing_not_busy
-        move    13,11
-        lsh     13,1
-        add     13,11
-        add     13,proc_table
-        ; v1563: SIDL RUN may be asleep with a published PURE backing
-        ; but no stable u-area, or with a newly attached zeroed u-area
-        ; whose credential slot bit has not yet been copied. In both
-        ; cases its SIDL scheduler RH is the authoritative extension.
-        hlrz    2,2(13)
-        andi    2,0700000
-        caie    2,0100000              ; PROC_SIDL
-        jrst    proc_swap_backing_stable_v1563
-        hrrz    3,2(13)
-        andi    3,1
-        came    3,14
-        jrst    proc_swap_backing_busy_next
-        skipn   1,proc_swap_records
-        jrst    proc_swap_backing_is_busy
-        add     1,11
-        move    1,(1)
-        jrst    proc_swap_backing_record_v962
-proc_swap_backing_stable_v1563:
-        move    1,(13)
-        trnn    1,0400000              ; SIDL may hold an entry PC, not u-area
-        jrst    proc_swap_backing_busy_next
-        hlrz    1,1
-        jumpe   1,proc_swap_backing_busy_next
-        move    3,066(1)
-        lsh     3,-033                 ; bit 27 decimal = 033 octal
-        andi    3,1
-        came    3,14
-        jrst    proc_swap_backing_busy_next
-        hrrz    2,1(13)                 ; nonzero for a resident image
-        jumpe   2,proc_swap_backing_saved_v962
-        move    1,proc_swap_records
-        add     1,11
-        move    1,(1)                   ; resident backing, not disk span
-        jrst    proc_swap_backing_record_v962
-proc_swap_backing_saved_v962:
-        move    1,PROC_SWAP_BACKING_OFFSET(1)
-proc_swap_backing_record_v962:
-        move    2,1
-        lsh     2,-PROC_SWAP_TEXT_SHIFT
-        andi    2,PROC_SWAP_TEXT_MASK
-        jumpe   2,proc_swap_backing_busy_next
-        and     1,[017,,0777777]
-        camn    1,10
-        jrst    proc_swap_backing_is_busy
-proc_swap_backing_busy_next:
-        aoja    11,proc_swap_backing_busy_loop
-proc_swap_backing_is_busy:
-        movei   1,1
-        jrst    proc_swap_backing_busy_return
-proc_swap_backing_not_busy:
-        setz    1,
-proc_swap_backing_busy_return:
-        pop     17,14
-        pop     17,13
-        pop     17,12
-        pop     17,11
-        pop     17,10
-        popj    17,
-
-/* Return nonzero while a resident or swapped PURE image owns MOUNT id.
+/* Return nonzero while any staged, resident or swapped PURE image owns MOUNT id.
  * The resident backing record is in proc_swap_records; swap-out moves it
  * to the stable u-area before clearing the VM base. Never inspect a disk
  * span as though it were an executable backing record.
@@ -388,75 +241,79 @@ proc_exec_mount_busy_v1933:
         movei   1,1
         popj    17,
 proc_swap_mount_scan_v1933:
-        push    17,10
-        push    17,11
-        push    17,12
-        move    10,1
-        movei   11,1
-        move    12,proc_high_slot
-proc_swap_mount_busy_loop:
-        caml    11,12
-        jrst    proc_swap_mount_not_busy
-        move    2,11
-        lsh     2,1
-        add     2,11
-        add     2,proc_table
-        ; v1563: RUN can publish an executable PURE record before the
-        ; child's stable u-area exists, then sleep during MM allocation
-        ; and startup. The staged fifth mount bit remains in SIDL sched
-        ; RH even after its u-area is published and until SRUN. Examine
-        ; SIDL FIRST: neither PROC_F_UAREA nor credential word 066 can
-        ; be trusted to classify this in-flight executable owner.
-        hlrz    3,2(2)
-        andi    3,0700000              ; three-bit process state
-        caie    3,0100000              ; PROC_SIDL
-        jrst    proc_swap_mount_stable_v1563
-        skipn   1,proc_swap_records
-        jrst    proc_swap_mount_is_busy  ; absent owner table: fail closed
-        add     1,11
-        move    1,(1)                  ; staged resident PURE backing
-        hrrz    4,2(2)
-        andi    4,1                     ; SIDL RH fifth mount-slot bit
-        jrst    proc_swap_mount_record_v961
-proc_swap_mount_stable_v1563:
-        move    1,(2)
-        trnn    1,0400000
-        jrst    proc_swap_mount_busy_next
-        hlrz    1,1
-        jumpe   1,proc_swap_mount_busy_next
-        move    4,066(1)
-        lsh     4,-033
-        andi    4,1
-        hrrz    3,1(2)                 ; resident physical VM base
-        jumpe   3,proc_swap_mount_saved_v961
-        move    1,proc_swap_records
-        add     1,11
-        move    1,(1)                  ; resident executable backing
-        jrst    proc_swap_mount_record_v961
-proc_swap_mount_saved_v961:
-        move    1,PROC_SWAP_BACKING_OFFSET(1)
-proc_swap_mount_record_v961:
-        move    3,1
-        lsh     3,-PROC_SWAP_TEXT_SHIFT
-        andi    3,PROC_SWAP_TEXT_MASK
-        jumpe   3,proc_swap_mount_busy_next
-        lsh     1,-PROC_SWAP_MOUNT_SHIFT
-        andi    1,017
-        lsh     4,4
-        ior     1,4
-        addi    1,1
-        camn    1,10
-        jrst    proc_swap_mount_is_busy
-proc_swap_mount_busy_next:
-        aoja    11,proc_swap_mount_busy_loop
-proc_swap_mount_is_busy:
-        movei   1,1
-        jrst    proc_swap_mount_busy_return
-proc_swap_mount_not_busy:
-        setz    1,
-proc_swap_mount_busy_return:
-        pop     17,12
-        pop     17,11
-        pop     17,10
-        popj    17,
+        push    17,4
+        push    17,5
+        push    17,7
+        move    4,1                    ; exact public mount id
+        seto    5,                    ; negative: mount-only query
 
+; One owner scan for both immutability and unmount checks. AC4 holds
+; either packed node key or public mount id, AC5 the expected fifth
+; slot bit or -1. AC7 is the slot index. Preserve AC0/4..7, including
+; AC6 (live provider operation). No callee-saved ACs needed.
+; SIDL missing record table retains its historical fail-closed rule.
+proc_owner_scan_v20261210_11:
+        movei   7,1
+proc_owner_loop_v20261210_11:
+        caml    7,proc_high_slot
+        jrst    proc_owner_not_busy_v20261210_11
+        move    2,7
+        imuli   2,3
+        add     2,proc_table
+        ; SIDL precedes UAREA classification even if a u-area exists.
+        ldb     1,[POINT 3,2(2),2]
+        caie    1,1                    ; PROC_SIDL
+        jrst    proc_owner_stable_v20261210_11
+        ldb     3,[POINT 1,2(2),35]     ; staged fifth bit
+        jumpl   5,proc_owner_staged_v20261210_11
+        came    3,5
+        jrst    proc_owner_next_v20261210_11
+proc_owner_staged_v20261210_11:
+        skipn   1,proc_swap_records
+        jrst    proc_owner_busy_v20261210_11
+        jrst    proc_owner_record_table_v20261210_11
+proc_owner_stable_v20261210_11:
+        move    1,(2)
+        trnn    1,0400000              ; PROC_F_UAREA
+        jrst    proc_owner_next_v20261210_11
+        hlrz    1,1
+        jumpe   1,proc_owner_next_v20261210_11
+        ldb     3,[POINT 1,066(1),8]    ; credential fifth bit
+        jumpl   5,proc_owner_select_v20261210_11
+        came    3,5
+        jrst    proc_owner_next_v20261210_11
+proc_owner_select_v20261210_11:
+        hrrz    2,1(2)
+        jumpe   2,proc_owner_saved_v20261210_11
+        move    1,proc_swap_records
+proc_owner_record_table_v20261210_11:
+        add     1,7
+        move    1,(1)                  ; resident or staged backing
+        jrst    proc_owner_record_v20261210_11
+proc_owner_saved_v20261210_11:
+        move    1,PROC_SWAP_BACKING_OFFSET(1)
+proc_owner_record_v20261210_11:
+        ldb     2,[POINT 14,1,13]
+        jumpe   2,proc_owner_next_v20261210_11
+        jumpl   5,proc_owner_compare_mount_v20261210_11
+        and     1,[017,,0777777]
+        jrst    proc_owner_compare_v20261210_11
+proc_owner_compare_mount_v20261210_11:
+        ldb     1,[POINT 4,1,17]
+        dpb     3,[POINT 1,1,31]
+        addi    1,1
+proc_owner_compare_v20261210_11:
+        camn    1,4
+        jrst    proc_owner_busy_v20261210_11
+proc_owner_next_v20261210_11:
+        aoja    7,proc_owner_loop_v20261210_11
+proc_owner_busy_v20261210_11:
+        movei   1,1
+        jrst    proc_owner_return_v20261210_11
+proc_owner_not_busy_v20261210_11:
+        setz    1,
+proc_owner_return_v20261210_11:
+        pop     17,7
+        pop     17,5
+        pop     17,4
+        popj    17,

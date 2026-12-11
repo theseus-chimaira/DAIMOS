@@ -387,8 +387,7 @@ static uint64_t *load_dxr(const char *path, unsigned *wordsp)
                     ((uint64_t)('X' - 040) << 6) | (uint64_t)('2' - 040);
                 text = (unsigned)((words[2] >> 18) & HALF_MASK);
                 if (image <= 0300000U && (text & 0400000U)) {
-                        if (flags & 0400000U)
-                                die("RT_REQUIRED cannot be mutable-compressible");
+                        /* Ignore the retired TX2 marker on legacy inputs. */
                         text &= 0377777U;
                 }
                 if ((words[2] & HALF_MASK) != tx2 || text > image)
@@ -401,8 +400,7 @@ static uint64_t *load_dxr(const char *path, unsigned *wordsp)
                     ((uint64_t)('X' - 040) << 6) | (uint64_t)('2' - 040);
                 text = (unsigned)((words[2] >> 18) & HALF_MASK);
                 if (image <= 0300000U && (text & 0400000U)) {
-                        if (flags & 0400000U)
-                                die("RT_REQUIRED cannot be mutable-compressible");
+                        /* Ignore the retired TX2 marker on legacy inputs. */
                         text &= 0377777U;
                 }
                 if ((words[2] & HALF_MASK) != tx2 || text > image)
