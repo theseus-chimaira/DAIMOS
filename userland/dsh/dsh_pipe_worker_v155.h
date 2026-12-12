@@ -92,7 +92,11 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
             st->argc>DSH_MAX_ARGS ||
             dsh_pipe_put(w,DSH_PIPE_MAGIC) || dsh_pipe_put(w,st->status) ||
             dsh_pipe_put(w,dsh_pipe_mask&7U) || dsh_pipe_put(w,dsh_opt_offset) ||
+#ifdef DSH_PACKED_STATE_V371
+            (st->identity ? dsh_pipe_record(w,st->identity) : dsh_pipe_put(w,0)) ||
+#else
             dsh_pipe_record(w,(const kword_t *)&st->identity) ||
+#endif
             dsh_pipe_put(w,positions)) return -1;
         for(i=0U;i<positions;++i) {
                 if(dsh_pipe_record(w,st->counted_args[i])) return -1;
@@ -100,8 +104,8 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
         /* A zero kind terminates each bounded list. Export and local
          * visibility are captured, but restoration frames are not shared. */
         if(sections&DSH_SNAP_VAR) for(i=0U;i<DSH_MAX_VARS;++i) {
-                const struct dsh_var *var=&st->vars[i];
-                kword_t meta=var->meta;
+                const struct dsh_var *var=dsh_var_at_v383(st,i);
+                kword_t meta=var?var->meta:0;
                 const kword_t *p;
                 unsigned int nl,vl,nw;
                 /* The payload is canonical packed name then value.
@@ -250,8 +254,14 @@ dsh_pipe_receive_v313(struct dsh_state *st,int argc,kword_t **argv,
         dsh_opt_offset=(unsigned int)block[3];
         p=block+4U;
         r=dsh_pipe_next(&p,end);
+#ifdef DSH_PACKED_STATE_V371
+        if(!r) goto done;
+        st->identity=r;
+        if((v=dsh_pipe_count_v239(&p,end,DSH_MAX_ARGS))<0) goto done;
+#else
         if(!r || dsh_s6_from_counted(&st->identity,r) ||
             (v=dsh_pipe_count_v239(&p,end,DSH_MAX_ARGS))<0) goto done;
+#endif
         st->argc=(unsigned int)v;
         if(dsh_pipe_vector_v213(&p,end,posargs,st->argc)) goto done;
         st->counted_args=posargs;
@@ -296,9 +306,6 @@ dsh_pipeline_worker_v140(struct dsh_state *st,int argc,kword_t **argv)
         int cmdc=dsh_pipe_receive_v313(st,argc,argv,posargs,cmdargs);
         int rc;
         if(!cmdc) return DSH_ERROR;
-#if DSH_MINIMAL_PROFILE
-        dsh_receive_release_v313();
-#endif
         dsh_pipeline_worker_active=1U;
         rc=dsh_exec_simple_expanded(st,0U,0,(unsigned int)cmdc,cmdargs,0,1,0U,0U,0);
         rc=dsh_trap_finish(st,rc);

@@ -5,11 +5,6 @@
 
 #include "dsh_init.h"
 
-#if DSH_MINIMAL_PROFILE
-extern kword_t dsh_init_begin_v305[],dsh_init_end_v305[];
-extern kword_t dsh_login_begin_v314[],dsh_login_end_v314[];
-void dsh_heap_reclaim_startup_v305(kword_t *,unsigned int);
-#endif
 
 union dsh_transient_v43 dsh_transient_v43;
 static struct dsh_state dsh_main_state;
@@ -80,15 +75,6 @@ main(int argc, kword_t **argv, kword_t **envp)
             &plan, argc, argv, envp);
         if (rc != 0)
                 return rc;
-#if DSH_MINIMAL_PROFILE
-        /* The monolithic minimal linker bounds the one-shot initializer.
-         * It has returned; all continuing state is owned elsewhere. */
-        dsh_heap_reclaim_startup_v305(dsh_init_begin_v305,
-            (unsigned int)((unsigned long)dsh_init_end_v305-
-            (unsigned long)dsh_init_begin_v305));
-        if (plan.mode != DSH_START_IR62 && plan.mode != DSH_START_PIPE140)
-                dsh_receive_release_v313();
-#endif
         if (plan.mode == DSH_START_LOOP) {
                 if (plan.interactive && dsh_interactive_enter_tty() != 0)
                         return 1;
@@ -96,13 +82,6 @@ main(int argc, kword_t **argv, kword_t **envp)
                         dsh_interactive_begin(&dsh_main_state, plan.login,
                             plan.interactive);
         }
-#if DSH_MINIMAL_PROFILE
-        /* The login continuation has returned (or was not needed).
-         * No worker or nested shell evaluation can enter it again. */
-        dsh_heap_reclaim_startup_v305(dsh_login_begin_v314,
-            (unsigned int)((unsigned long)dsh_login_end_v314-
-            (unsigned long)dsh_login_begin_v314));
-#endif
         if (plan.mode == DSH_START_IR62) {
                 rc=dsh_ir_worker_v62(&dsh_main_state);
                 return dsh_trap_finish(&dsh_main_state,rc);
@@ -120,7 +99,12 @@ main(int argc, kword_t **argv, kword_t **envp)
                 return rc;
         }
         if (plan.mode == DSH_START_FILE) {
+#ifdef DSH_PACKED_STATE_V371
+                rc = dsh_execute_file(&dsh_main_state,
+                    (const struct dsh_s6 *)dsh_main_state.identity);
+#else
                 rc = dsh_execute_file(&dsh_main_state, &dsh_main_state.identity);
+#endif
                 return dsh_trap_finish(&dsh_main_state, rc);
         }
         rc = dsh_run_loop(&dsh_main_state, plan.interactive, &script_workspace);

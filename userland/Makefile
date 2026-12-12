@@ -128,7 +128,7 @@ DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
 DSH_C_OBJS := $(patsubst %/libc/s6_getopt-v1.dobj,%/libc/s6_getopt_pdp6_v297.dobj,$(DSH_C_OBJS)) $(USERLAND_BUILD)/dsh/libc/u_s6_truncate_pdp6_v297.dobj
 DSH_C_OBJS := $(patsubst %/libc/text.dobj,%/libc/text_direct_v331.dobj,$(DSH_C_OBJS))
-DSH_C_OBJS += $(USERLAND_BUILD)/dsh/dsh/dsh_heap_reserve_v306.dobj
+DSH_C_OBJS += $(USERLAND_BUILD)/dsh/dsh/dsh_heap_padding_v378.dobj
 endif
 # Only DSH's required syscall veneers, including its pinned overlays.
 # Generate from the shared authoritative assembly, never duplicate UUOs.
@@ -374,6 +374,13 @@ $(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select-v1.a
 	mv $(@:.dobj=-selected-v1.s).new $(@:.dobj=-selected-v1.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=-selected-v1.s)
 
+ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
+$(USERLAND_BUILD)/dsh/dsh/dsh_var_pdp6.dobj: dsh/dsh_var_pdp6.s $(DSH_FEATURE_STAMP) Makefile
+	mkdir -p $(dir $@)
+	{ printf '.equ DSH_SPARSE_V384,1\n'; cat $<; } > $(@:.dobj=-sparse-v384.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=-sparse-v384.s)
+endif
+
 $(USERLAND_BUILD)/dsh/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
@@ -412,7 +419,7 @@ $(USERLAND_BUILD)/dsh/dsh/dsh_env.dobj: DSH_NATIVE_FLAGS = -DDSH_NATIVE_OUTPUT_V
 endif
 $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
-$(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT
+$(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT $(if $(and $(filter gcc,$(COMPILER)),$(filter minimal,$(DSH_PROFILE))),-DU_TEXT_SINK_ALLOC_V369=dsh_heap_alloc -DU_TEXT_SINK_FREE_V369=dsh_heap_free)
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/libc/s6_getopt-v1.dobj $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt-v1.h
 $(USERLAND_BUILD)/dsh/libc/s6_getopt_pdp6_v297.dobj: libc/s6_getopt-v1.h
@@ -434,8 +441,8 @@ $(filter %/dsh_semantic_v193.dobj %/dsh_complete_v44.dobj %/sixmd-desc-v189.dobj
 # Overlay and other profile links retain their existing policy.
 DSH_STRIP_V257 = $(if $(filter minimal,$(DSH_PROFILE)),--strip-unused)
 ifeq ($(COMPILER):$(DSH_PROFILE),gcc:minimal)
-DSH_LAYOUT_TOOLS_V359 = $(addprefix $(PROJECT_ROOT)/tools/host/,dsh-layout-v359.py p10frame-share-v300.py p10frame-extend-v301.py)
-DSH_LAYOUT_INPUT_V359 = $(firstword $(DSH_S_OBJS)) $(filter %/dsh_heap_reserve_v306.dobj,$(DSH_C_OBJS)) $(filter-out $(firstword $(DSH_S_OBJS)) %/dsh_argv_pdp6_v87.dobj,$(DSH_S_OBJS)) $(filter-out %/dsh_heap_reserve_v306.dobj,$(DSH_C_OBJS))
+DSH_LAYOUT_TOOLS_V359 = $(addprefix $(PROJECT_ROOT)/tools/host/,dsh-layout-v378.py p10frame-share-v300.py p10frame-extend-v301.py)
+DSH_LAYOUT_INPUT_V359 = $(firstword $(DSH_S_OBJS)) $(filter-out $(firstword $(DSH_S_OBJS)) %/dsh_argv_pdp6_v87.dobj,$(DSH_S_OBJS)) $(DSH_C_OBJS)
 $(DSH_DXR): $(DSH_LAYOUT_INPUT_V359) $(DSH_LAYOUT_TOOLS_V359) $(P10FOLD_TOOL_DEP) Makefile
 	python3 $(firstword $(DSH_LAYOUT_TOOLS_V359)) --output $@ --map $(DSH_MAP) --fold $(DSH_FOLD_PLAN) --linker $(DLINK) --fold-tool $(P10FOLD) $(DSH_LAYOUT_INPUT_V359)
 else

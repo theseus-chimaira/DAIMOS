@@ -1,3 +1,33 @@
+## 2026-12-12 - DSH PURE production checkpoint V385
+
+Operator approved interim production integration of V384. Integrate
+only the DSH and shared libc changes onto current V37/INIT main;
+retain all independent kernel and INIT changes. GCC minimal profile
+image10487 TEXT10486 DATA1 BSS83, raw11610, VM12288, APR heap678,
+PURE skip10496, retained1792 (geometry, not physical RAW proof).
+SHA256 53c94a4c747573ebd984487bdd18aaa70d4ae114aa43a59a0108f5023e08e0f7.
+Fresh full source build and installed-compiler rebuild byte-identical
+V384. Integrated kernel SHA256
+307f9417317a0f359c85694ea33a702e1173b0959e32d8b2e81372ba570917f0.
+Fresh profile56/56 depth12/12 identity10/10 GETOPTS24/24 and
+verified swap11/11 PASS, actual DSH PID3 swapped, three pressure
+children, SWAPRC0, all CLEAN. Native variable SIMH/AAP, sink lifetime
+and compiler V373 regression (eight control failures/eight corrected
+passes) PASS. Testkit main 131e5da459c11b97fdc1f0ec637ab12c091cbe8a.
+Corrected V375 cc1 installed with original V1454 backup. Installed
+SHA256 be26e59121359055c6cd719bdd101de4354ca4dcd8e2bf5dae63a65091c85053.
+Exact compiler release source published separately at cfd635ef,
+release/pdp6-v1454-bitfield-v385; local compiler master fix28a55998,
+other unpublished compiler experiments not pushed. Existing compiler
+release matrix not repeated in full. Standard profile policy and
+kernel PURE opt-in defaults unchanged. Not qualified for actual
+swapless RAW DROP/restore or a complete 32KW deployment. Exact V384
+peak still open. Production scope is the GCC minimal profile and
+installed compiler, not a general release or remote hardware deployment.
+Evidence TMPDIR/dsh-integration-20261212-v385.yqqeqZ; normal full
+build TMPDIR/edcore-dsh-live-v4-gcc-off.pgTC0e/build. Old cc1 in
+compiler-install-backup/cc1-v1454. Preserve unrelated worktree changes.
+
 ## 2026-12-11 - INIT/PURE integration checkpoint V20261211.19
 
 Operator approved integration and push after AAP V18 complete zero-tail

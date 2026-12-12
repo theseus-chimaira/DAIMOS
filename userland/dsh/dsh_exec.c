@@ -1254,10 +1254,10 @@ dsh_build_view_v250(kword_t *block,unsigned int limit,
                         return -1;
         envc = 0U;
         for (i = 0U; i < DSH_MAX_VARS; ++i) {
-                if ((req->st->vars[i].meta & DSH_VAR_EXPORTED) == 0UL)
+                const struct dsh_var *var = dsh_var_at_v383(req->st,i);
+                if (!var || (var->meta & DSH_VAR_EXPORTED) == 0UL)
                         continue;
-                if (dsh_append_env_record(block, limit, &used,
-                    &req->st->vars[i]) != 0)
+                if (dsh_append_env_record(block, limit, &used,var) != 0)
                         return -1;
                 ++envc;
         }
@@ -2038,14 +2038,14 @@ dsh_launch_worker(struct dsh_state *st, kword_t *command,
 {
         /* /SYSTEM/EXEC/DSH, DSH, -S in native SIXBIT. */
 
-        static kword_t capture[] = { 02UL, 0156300000000UL };
-        static kword_t wire[] = { 7UL, 0155162156626UL, 0220000000000UL };
+        static const kword_t capture[] = { 02UL, 0156300000000UL };
+        static const kword_t wire[] = { 7UL, 0155162156626UL, 0220000000000UL };
         kword_t *argv[3];
 
         argv[0] = (kword_t *)dsh_worker_prefix_v248+4U;
-        argv[1] = wire;
+        argv[1] = (kword_t *)wire;
         if (command != 0) {
-                argv[1] = capture;
+                argv[1] = (kword_t *)capture;
                 argv[2] = command;
         }
         return dsh_launch_path(st, dsh_worker_prefix_v248, command != 0 ? 3U : 2U,
@@ -2241,8 +2241,14 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
         } else {
                 /* Existing text ABI: builtins emit S6REC on non-TTY stdout.
                  * A containing function or capture may already own the sink. */
-                if ((fn || builtin!=DSH_BI_NONE) && dsys_isatty(1)<0)
-                        own_sink=u_text_sink_attach(1)==0;
+                if ((fn || builtin!=DSH_BI_NONE) && dsys_isatty(1)<0) {
+                        rc=u_text_sink_attach(1);
+                        if (rc < -1) {
+                                rc=DSH_ERROR;
+                                goto sink_cleanup_v369;
+                        }
+                        own_sink=rc==0;
+                }
                 {
                         if (fn != 0)
                                 rc = dsh_exec_function(st, fn, argc, argv);
@@ -2261,6 +2267,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 dsh_diagnostic(dsh_diag_v267_2,name);
         }
         if (own_sink && u_text_sink_detach()!=0) rc=DSH_ERROR;
+sink_cleanup_v369:
         dsh_redirect_restore(saved);
         dsh_pipe_mask=oldpipes;
         rc = dsh_fd_status(st,rc);
@@ -2312,7 +2319,7 @@ dsh_job_tty_mode(const struct dsh_job_progress *job)
 static void
 dsh_job_set_state(struct dsh_job_progress *job, unsigned int state)
 {
-#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202)
+#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202) && !defined(DSH_PACKED_STATE_V371)
         __asm__ volatile ("dpb %1,[POINT 2,%0,27]"
                 : "+m"(job->meta) : "r"(state) : "cc");
 #else
@@ -2325,7 +2332,7 @@ dsh_job_set_state(struct dsh_job_progress *job, unsigned int state)
 static void
 dsh_job_set_status(struct dsh_job_progress *job, unsigned int status)
 {
-#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202)
+#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202) && !defined(DSH_PACKED_STATE_V371)
         __asm__ volatile ("dpb %1,[POINT 8,%0,35]"
                 : "+m"(job->meta) : "r"(status) : "cc");
 #else
@@ -2337,7 +2344,7 @@ dsh_job_set_status(struct dsh_job_progress *job, unsigned int status)
 static void
 dsh_job_set_tty(struct dsh_job_progress *job, unsigned int tty_mode)
 {
-#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202)
+#if defined(__GNUC__) && defined(DSH_NATIVE_RUN_V202) && !defined(DSH_PACKED_STATE_V371)
         __asm__ volatile ("dpb %1,[POINT 4,%0,25]"
                 : "+m"(job->meta) : "r"(tty_mode) : "cc");
 #else
@@ -2686,8 +2693,12 @@ dsh_publish_background(struct dsh_state *st, unsigned int pgrp,
                 (void)dsh_wait_inner_pipeline(pids,count,1);
                 return DSH_ERROR;
         }
-        if(dsh_pipeline_worker_active && dsys_isatty(1)<0)
-                own_sink=u_text_sink_attach(1)==0;
+        if(dsh_pipeline_worker_active && dsys_isatty(1)<0) {
+                int sink_rc=u_text_sink_attach(1);
+                /* The job is already published; output is best effort. */
+                if (sink_rc < -1) return 0;
+                own_sink=sink_rc==0;
+        }
         (void)u_putc(1, '%');
         (void)u_put_uint(1, (kword_t)((unsigned int)slot + 1U));
         (void)u_crlf(1);
@@ -3099,21 +3110,6 @@ dsh_execute_line(struct dsh_state *st,const struct dsh_line *line,
         return DSH_ERROR;
 }
 
-/* Private non-PURE startup receive region, bounded at link time.
- * It has no continuing code or data users after admission completes. */
-#if DSH_MINIMAL_PROFILE
-extern kword_t dsh_receive_begin_v313[],dsh_receive_end_v313[];
-void dsh_heap_reclaim_startup_v305(kword_t *,unsigned int);
-
-void
-dsh_receive_release_v313(void)
-{
-        dsh_heap_reclaim_startup_v305(dsh_receive_begin_v313,
-            (unsigned int)((unsigned long)dsh_receive_end_v313-
-            (unsigned long)dsh_receive_begin_v313));
-}
-#endif
-
 #include "dsh_pipe_worker_v155.h"
 #include "dsh_pipe_functions_v140.h"
 
@@ -3219,7 +3215,6 @@ dsh_ir_worker_v62(struct dsh_state *st)
         int rc=DSH_ERROR;
         if(!body) return rc;
 #if DSH_MINIMAL_PROFILE
-        dsh_receive_release_v313();
         dsh_background_group_active=1U;
 #endif
         rc=dsh_group_run_records(st,body+words-1U);

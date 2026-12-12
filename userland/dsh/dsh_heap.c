@@ -14,14 +14,14 @@ struct dsh_heap_block {
 };
 static struct dsh_heap_block *dsh_heap_free_list;
 
-/* The reserve is below the BRK floor, separated by the stack.
- * One address-ordered list therefore searches the reserve first.
- * Only physically adjacent extents are coalesced or grown. */
+/* The initial EXEC stack occupies the top 02000 words of the rounded
+ * VM.  The linker publishes the exclusive BSS end; the gap before that
+ * stack is private, zero-filled RAM already owned by this process.
+ * DSH exclusively owns BRK, so the first allocation observes its floor.
+ * Reuse this gap as the lower extent without reserving any BSS words. */
 #if DSH_MINIMAL_PROFILE
-#define DSH_RESERVE_V276_WORDS 719U
-extern kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
+extern kword_t dsh_heap_padding_v378[];
 #else
-/* Standard retains the V303 reserve and ordinary BSS storage. */
 #define DSH_RESERVE_V276_WORDS 904U
 static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
 #endif
@@ -32,26 +32,25 @@ dsh_heap_init_v305(void)
 {
         struct dsh_heap_block *block;
         if(!dsh_heap_initialized_v306) {
+#if DSH_MINIMAL_PROFILE
+                kword_t floor = dsys_brk(0UL);
+                kword_t start = (kword_t)(unsigned long)dsh_heap_padding_v378;
+                if (floor != (kword_t)-1L && floor >= 02000UL &&
+                    floor - 02000UL >= start + 2UL) {
+                        block = (struct dsh_heap_block *)dsh_heap_padding_v378;
+                        block->words = (int)(floor - 02000UL - start);
+                        block->next = 0;
+                        dsh_heap_free_list = block;
+                }
+#else
                 block=(struct dsh_heap_block *)dsh_heap_reserve_v276;
                 block->words=DSH_RESERVE_V276_WORDS;
                 block->next=0;
                 dsh_heap_free_list=block;
+#endif
                 dsh_heap_initialized_v306=1U;
         }
 }
-
-/* The caller owns a disjoint, writable startup extent, with no live
- * return addresses or data references. Its size word becomes the
- * ordinary heap header. Register exactly once. */
-#if DSH_MINIMAL_PROFILE
-void
-dsh_heap_reclaim_startup_v305(kword_t *base, unsigned int words)
-{
-        dsh_heap_init_v305();
-        base[0]=words;
-        dsh_heap_free(base+1U);
-}
-#endif
 
 /* Both callers already queried the current break. */
 static int

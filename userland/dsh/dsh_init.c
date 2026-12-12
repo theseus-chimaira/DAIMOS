@@ -32,8 +32,14 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         /* A fresh native state has no live allocations. Clear it directly
          * rather than materializing an aggregate on the user stack. */
         __builtin_memset(st, 0, sizeof(*st));
+#ifdef DSH_PACKED_STATE_V371
+        if (argc > 0 && argv != 0 && argv[0] != 0 &&
+            argv[0][0] <= DSH_S6_MAX_CHARS)
+                st->identity = argv[0];
+#else
         if (argc > 0 && argv != 0)
                 (void)dsh_s6_from_counted(&st->identity, argv[0]);
+#endif
         {
                 int pgrp;
                 int tty;
@@ -155,7 +161,12 @@ dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
         }
         first = 3U;
         if (plan->mode == DSH_START_FILE) {
+#ifdef DSH_PACKED_STATE_V371
+                /* The classifier already admitted this path. */
+                st->identity = argv[1];
+#else
                 (void)dsh_s6_from_counted(&st->identity, argv[1]);
+#endif
                 first = 2U;
         }
         st->argc = (unsigned int)argc - first;

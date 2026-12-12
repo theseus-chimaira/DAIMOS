@@ -31,9 +31,6 @@
 #define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
 #define DSH_ARGV_ARENA_V316_WORDS 1U
 void dsh_argv_extra_init_v316(kword_t *);
-#if DSH_MINIMAL_PROFILE
-void dsh_receive_release_v313(void);
-#endif
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
 #define DSH_MAX_JOBS            2U
@@ -128,11 +125,24 @@ typedef char dsh_var_native_word_check[
  * fixed pair capacity so replacement never requires allocation. */
 #define DSH_ALIAS_PAIR_WORDS 14U
 
+/* Native process IDs/groups fit eight bits; pipeline admission is at
+ * most eight stages. The job status/state/TTY metadata uses 14 bits.
+ * These are existing bounds, not smaller resource limits. */
+#if DSH_MINIMAL_PROFILE && defined(__PDP10__) && !defined(__COMPILER_KCC__)
+#define DSH_PACKED_STATE_V371 1
+#endif
 struct dsh_job_progress {
+#ifdef DSH_PACKED_STATE_V371
+        unsigned int pgrp : 8;
+        unsigned int last_pid : 8;
+        unsigned int remaining : 4;
+        unsigned int meta : 14;
+#else
         unsigned int pgrp;
         unsigned int last_pid;
         unsigned int remaining;
         kword_t meta;
+#endif
 };
 
 struct dsh_job {
@@ -141,13 +151,42 @@ struct dsh_job {
 };
 
 struct dsh_state {
+#ifdef DSH_PACKED_STATE_V371
+        /* Four stable 16-slot chunks. Even chunk pointers occupy the
+         * left halfword; odd chunk pointers occupy the right halfword.
+         * Empty slots are searched in their original numeric order. */
+        kword_t vars[2];
+#else
         struct dsh_var vars[DSH_MAX_VARS];
+#endif
         /* Null slots consume no heap; slot numbers remain stable. */
         kword_t *aliases[DSH_MAX_ALIASES];
         struct dsh_job *jobs[DSH_MAX_JOBS];
+#ifdef DSH_PACKED_STATE_V371
+        /* Borrow the admitted counted startup record, or the worker's
+         * own decoded snapshot. Both owners outlive shell evaluation. */
+        const kword_t *identity;
+#else
         struct dsh_s6 identity;
+#endif
         /* Borrowed plain counted records, owned by startup or evaluator. */
         kword_t **counted_args;
+#ifdef DSH_PACKED_STATE_V371
+        unsigned int status;
+        /* One 36-bit word: existing RUN argc <=24, pgrp <=255,
+         * four booleans, two exit codes, call depth 0..3,
+         * and the most recent of the two job slots. */
+        unsigned int argc : 5;
+        unsigned int shell_pgrp : 8;
+        unsigned int tty_attached : 1;
+        unsigned int interactive : 1;
+        unsigned int exit_requested : 1;
+        unsigned int exit_status : 8;
+        unsigned int return_requested : 1;
+        unsigned int return_status : 8;
+        unsigned int call_depth : 2;
+        unsigned int job_recent_v219 : 1;
+#else
         unsigned int argc;
         unsigned int status;
         unsigned int shell_pgrp;
@@ -159,8 +198,22 @@ struct dsh_state {
         unsigned int return_status;
         unsigned int call_depth;
         unsigned int job_recent_v219;
+#endif
         struct dsh_job job_storage_v220[DSH_MAX_JOBS];
 };
+
+#ifdef DSH_PACKED_STATE_V371
+static inline const struct dsh_var *
+dsh_var_at_v383(const struct dsh_state *st, unsigned int i)
+{
+        kword_t pair = st->vars[i >> 5U];
+        unsigned int addr = (unsigned int)((i & 16U ? pair : pair >> 18U) & 0777777UL);
+        const struct dsh_var *chunk = (const struct dsh_var *)(unsigned long)addr;
+        return chunk ? chunk + (i & 15U) : 0;
+}
+#else
+#define dsh_var_at_v383(st,i) (&(st)->vars[i])
+#endif
 
 struct dsh_script {
         kword_t *tokens; /* Consecutive packed records, owned by the script. */

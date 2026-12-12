@@ -63,6 +63,74 @@ dv_copy_in:
 
 ; Common slot search: state AC10, name AC11. AC5 returns matching
 ; slot or first free slot, or zero when full. AC14/15 are scratch.
+        .ifdef DSH_SPARSE_V384
+; AC3 nonzero admits a new chunk, only for assignment and LOCAL.
+; Chunks never move or disappear while LOCAL frames borrow slots.
+dv_find_v208:
+        push    17,12
+        push    17,13
+        move    13,3
+        setz    12,
+        setz    15,
+dvf_chunk_v383:
+        move    1,12
+        lsh     1,-1
+        add     1,10
+        move    5,0(1)
+        trnn    12,1
+         hlrz   5,5
+        andi    5,0777777
+        jumpe   5,dvf_missing_v383
+        movei   14,020(5)
+dvf_loop_v383:
+        skipn   0(5)
+         jrst   dvf_free_v383
+        pushj   17,dv_nameeq
+        jumpn   1,dvf_done_v383
+dvf_next_v383:
+        addi    5,1
+        camge   5,14
+         jrst   dvf_loop_v383
+        addi    12,1
+        caige   12,4
+         jrst   dvf_chunk_v383
+dvf_first_v383:
+        move    5,15
+dvf_done_v383:
+        pop     17,13
+        pop     17,12
+        popj    17,
+dvf_free_v383:
+        skipn   15
+         move   15,5
+        jrst    dvf_next_v383
+dvf_missing_v383:
+        jumpn   15,dvf_first_v383
+        jumpe   13,dvf_first_v383
+        movei   1,020
+        pushj   17,dsh_heap_alloc
+        move    5,1
+        jumpe   5,dvf_done_v383
+        ; Allocator payload is not necessarily zero. Publish only after
+        ; initializing all descriptors in the newly owned extent.
+        move    2,5
+        movei   3,020(5)
+dvf_clear_v383:
+        setzm   0(2)
+        addi    2,1
+        camge   2,3
+         jrst   dvf_clear_v383
+        move    1,12
+        lsh     1,-1
+        add     1,10
+        trne    12,1
+         jrst   dvf_right_v384
+        hrlm    5,0(1)
+        jrst    dvf_done_v383
+dvf_right_v384:
+        hrrm    5,0(1)
+        jrst    dvf_done_v383
+        .else
 dv_find_v208:
         move    5,10
         movei   14,0100(10)
@@ -84,6 +152,8 @@ dvf_free_v208:
          move   15,5
         jrst    dvf_next_v208
 
+        .endif
+
 ; struct dsh_var *dsh_var_slot_v208(state,name)
 ; Requires a validated nonempty name. Hidden locals count as occupied.
         .globl dsh_var_slot_v208
@@ -94,6 +164,9 @@ dsh_var_slot_v208:
         push    17,15
         move    10,1
         move    11,2
+        .ifdef DSH_SPARSE_V384
+        movei   3,1
+        .endif
         pushj   17,dv_find_v208
         move    1,5
         pop     17,15
@@ -135,6 +208,9 @@ dsh_var_set:
         jumple 13,dvs_find_v208
         movei   13,1
 dvs_find_v208:
+        .ifdef DSH_SPARSE_V384
+        movei   3,1
+        .endif
         pushj   17,dv_find_v208
         jumpe   5,dvs_fail
         move    14,5
@@ -231,6 +307,9 @@ dsh_var_view_v209:
         move    10,1
         move    11,2
         move    12,3
+        .ifdef DSH_SPARSE_V384
+        setz    3,
+        .endif
         pushj   17,dv_find_v208
         jumpe   5,dvg_absent_v209
         skipn   0(5)
@@ -266,6 +345,9 @@ dsh_var_unset:
         push    17,15
         move    10,1
         move    11,2
+        .ifdef DSH_SPARSE_V384
+        setz    3,
+        .endif
         pushj   17,dv_find_v208
         jumpe   5,dvu_absent_v208
         skipn   0(5)

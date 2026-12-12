@@ -9,7 +9,16 @@
 
 static int u_text_sink_fd = -1;
 static unsigned int u_text_sink_chars;
+/* Optional allocation policy: the caller supplies the same word allocator
+ * used for other transient objects. Keep the ordinary static sink for
+ * other programs; never publish an attachment before storage exists. */
+#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
+extern kword_t *U_TEXT_SINK_ALLOC_V369(unsigned int);
+extern void U_TEXT_SINK_FREE_V369(kword_t *);
+static kword_t *u_text_sink_record;
+#else
 static kword_t u_text_sink_record[U_TEXT_SINK_DATA_WORDS + 1U];
+#endif
 
 int
 u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
@@ -66,6 +75,11 @@ u_text_sink_attach(int fd)
 
         if (fd < 0 || u_text_sink_fd >= 0)
                 return -1;
+#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
+        u_text_sink_record = U_TEXT_SINK_ALLOC_V369(U_TEXT_SINK_DATA_WORDS + 1U);
+        if (u_text_sink_record == 0)
+                return -2;
+#endif
         u_text_sink_fd = fd;
         u_text_sink_chars = 0U;
         for (i = 0U; i <= U_TEXT_SINK_DATA_WORDS; ++i)
@@ -88,6 +102,10 @@ u_text_sink_detach(void)
                 return 0;
         rc = u_text_sink_emit(0);
         u_text_sink_fd = -1;
+#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
+        U_TEXT_SINK_FREE_V369(u_text_sink_record);
+        u_text_sink_record = 0;
+#endif
         return rc == 0 ? 0 : -1;
 }
 #endif
