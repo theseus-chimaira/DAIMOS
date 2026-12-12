@@ -1,3 +1,37 @@
+# V20261211.37 - Fixed KCORE production baseline
+
+The operator selected approximately 9.5 KW, retiring the former 8K/9K
+size-reduction objectives for both PDP-6 and KA10. The V35-P1 integrated
+kernel remains the production source baseline: 9552 PDP-6 and 9568 KA10
+fixed linked words, including TEXT, DATA and BSS. Preserve the newer
+scheduler/atomic wait changes and all necessary kernel functionality.
+Functional qualification, real RAM accounting and compiler/assembler
+correctness take priority; no artificial padding or size-driven code
+extraction. Existing 32K kernel-only and architectural memory gates
+remain distinct. See PROJECT-STATE.MD and TODO.MD for evidence and open
+release qualification.
+
+# V20261210.9 - Mutable-memory compression retired
+
+The operator removed all runtime compression of mutable process memory.
+Mode3, PBM build variants, their codec, DROP/FULL/TERM and recovery
+implementations are no longer supported. RAW PURE (uncompressed retained
+suffix), ordinary disk swap and compressed DXR/boot files are distinct
+and retained. The former TX2 marker has no runtime effect. The historical
+compression reports are retained in Git history, not as release gates. See PROJECT-STATE.MD and the current open-work TODOs.
+
+## Current RAW PURE status
+
+K01-K09 and the basic native KA10 ONESEG K17 milestone retain their
+previously accepted scoped contracts. The remaining release and RAM
+qualification work is tracked in TODO.MD and kcore-todo.md. RAW PURE
+remains opt-in. The retired compression experiments are available in
+Git history, not part of the current KCORE contract.
+
+## Historical implementation record
+
+The following pre-retirement mode3 reports are historical only.
+
 # RAW PURE Git consolidation in main v1809
 
 All named DAIMOS and testkit topic heads are ancestors of
@@ -106,7 +140,7 @@ RAW PURE/mode3 remain OFF by default. Dated statements
 below distinguishing an unmerged PURE branch from main
 are historical, not current ancestry. See
 `design/daimos-branch-consolidation-v1809.md` and
-`design/kcore-k05-restore-reply-v1808.md`.
+`archived historical report (V1808)`.
 
 # DAIMOS KCORE - architecture, accepted boundaries and RAM state (v1676)
 
@@ -141,7 +175,7 @@ two distinct development states (now historical):
 - **`kcore-pure-reclaim-pressure-v1673-20261118`** was the unmerged
   PDP-6 PURE development branch. Its accepted v1674 RAW 48K physical
   work is recorded at `ae03d40f` and in
-  `design/kcore-pure-runtime-highwater-48k-v1674.md` on that branch.
+  `archived historical report (V1674)` on that branch.
   A successful feature-branch guest is not evidence that `main` boots
   the same configuration or that KA10 and mode3 are accepted.
 
@@ -213,10 +247,10 @@ two distinct development states (now historical):
 
 | Gate | Accepted contract | Detailed evidence |
 | --- | --- | --- |
-| P0-A | Critical ROOT/BACKSTORE failure correctly stops the original KCORE, with source-linked real DSK/DRM and TSFS error paths. | `design/kcore-p0a-failstop-acceptance-v1548.md` |
-| P0-B | **CLOSED v1575** for trusted-operator DTVOL2 durability/quarantine. The operator is responsible for reel retention/exchange; do not revive the rejected hardware-interlock requirement. | `design/kcore-dtfs-operator-discard-v1575.md` |
-| P1-C | **CLOSED v1603** mixed physical swap/BCACHE/LOGSTORE/MEMFS and independent owner/PI6/PI2 matrix. Failed critical BACKSTORE I/O fails closed; cache is clean-only WRITE-through. | `design/kcore-p1c-final-physical-acceptance-v1603.md` |
-| P1-D | **CLOSED v1601** dynamic FSINFO/controller/root inventory, including genuinely absent controllers, high mount slots and correct physical capacity. A 26-slot ABI is not proof of 26 attached drives. | `design/kcore-p1d-final-controller-matrix-v1601.md` |
+| P0-A | Critical ROOT/BACKSTORE failure correctly stops the original KCORE, with source-linked real DSK/DRM and TSFS error paths. | `archived historical report (V1548)` |
+| P0-B | **CLOSED v1575** for trusted-operator DTVOL2 durability/quarantine. The operator is responsible for reel retention/exchange; do not revive the rejected hardware-interlock requirement. | `archived historical report (V1575)` |
+| P1-C | **CLOSED v1603** mixed physical swap/BCACHE/LOGSTORE/MEMFS and independent owner/PI6/PI2 matrix. Failed critical BACKSTORE I/O fails closed; cache is clean-only WRITE-through. | `archived historical report (V1603)` |
+| P1-D | **CLOSED v1601** dynamic FSINFO/controller/root inventory, including genuinely absent controllers, high mount slots and correct physical capacity. A 26-slot ABI is not proof of 26 attached drives. | `archived historical report (V1601)` |
 | P1-E | Architecture boundary **reviewed v1604**, not merged or cross-target accepted. PDP-6 RAW implementation lives on a separate branch. | `design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md` |
 
 Accepted native/physical cases are **version- and source-qualified**;
@@ -294,7 +328,7 @@ event high-water** for this specific workload, not a timing-neutral
 instruction/scheduler worst-case bound. SIMH write watches can alter
 clock interleavings; intermediate descriptor shifts are not genuine
 committed memory consumers. Full detail and binary identities:
-`design/kcore-pure-runtime-highwater-48k-v1674.md` on the PURE branch,
+`archived historical report (V1674)` on the PURE branch,
 and `daimos-testkit/tests/validation/pure-runtime-highwater-v1674/`.
 
 ### Feature exclusions that remain in the TODO
@@ -353,18 +387,18 @@ is **post-1.0** and cannot compromise installed mandatory services.
 
 ## Reference index and update policy
 
-- **Active work:** root `TODO.MD` (53 source-audited open items as of
-  v1675r2), and specialist `DSHTODO.MD` for shell tasks.
+- **Active work:** root `TODO.MD`, `kcore-todo.md` and
+  `TODO_USERSPACE.MD` for userspace and shell tasks.
 - **Detailed implementation state:** root `PROJECT-STATE.MD`, which
   records versions, acceptance provenance and late regressions.
 - **Current mainline/PURE branch reconciliation:**
-  `design/kcore-open-feature-audit-v1674.md`, interpreted with the
+  `archived historical report (V1674)`, interpreted with the
   *newer* v1674 physical result in the PURE branch. Older text in this
   audit predates v1673/v1674 acceptance and is not a current gate.
 - **KCORE accepted physical contracts:** `design/kcore-p0a-*`,
-  `design/kcore-dtfs-operator-discard-v1575.md`,
-  `design/kcore-p1c-final-physical-acceptance-v1603.md`,
-  `design/kcore-p1d-final-controller-matrix-v1601.md`, and
+  `archived historical report (V1575)`,
+  `archived historical report (V1603)`,
+  `archived historical report (V1601)`, and
   `design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md`.
 - **Long-term architecture:** `pdp10-doc/KERNEL/` and hardware-
   specific PDP-6, KA10, DECtape, D6FS and MM documentation. Those

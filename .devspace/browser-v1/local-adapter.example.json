@@ -1,0 +1,11 @@
+{
+  "name": "local-chat-v1",
+  "enabled": false,
+  "zeroCost": false,
+  "url": "http://127.0.0.1:8080/",
+  "input": "#prompt",
+  "submit": "#send",
+  "response": ".assistant-response",
+  "complete": ".complete",
+  "timeoutMs": 120000
+}

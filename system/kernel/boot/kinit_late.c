@@ -74,6 +74,7 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         kword_t source_end;
         kword_t init_path[3];
         kword_t startup[4];
+        int load;
 
         late_base = (kword_t)(unsigned long)&__kinit_late_begin;
         late_end = (kword_t)(unsigned long)&__kinit_late_end;
@@ -107,10 +108,12 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
                 if (proc_slot_claim(0U) != (int)slot)
                         return;
                 p = &proc_table[slot];
-                if (exec_load_process(p, slot, init_path) < 0)
+                load = exec_load_process(p, slot, init_path, 5U);
+                if (load < 0)
                         return;
                 entry = PROC_ENTRY(p);
-                if (vm_space_startup(p, init_path,
+                if (vm_space_startup(p, ((kword_t)load & 0777777000000UL) |
+                    (kword_t)(unsigned long)init_path,
                     (kword_t)1U << 18U, startup) != 0)
                         return;
                 stack = startup[3];
@@ -125,6 +128,7 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
                     startup[0], startup[1], startup[2]) != 0)
                         return;
                 uarea = (kword_t *)(unsigned long)PROC_UAREA_BASE(p);
+                uarea[PROC_BRK_OFFSET] |= (kword_t)load & 0777777000000UL;
                 /* Same staged identity as RUN, with root credentials. */
                 uarea[PROC_CRED_OFFSET] =
                     ((p->sched & (PROC_SWAP_STAGE_ID_MASK_V1924 & ~1UL)) << 26U) |

@@ -1,0 +1,195 @@
+#include "cmp-v20261212-1.h"
+#include "s6-getflags-v20261212-3.h"
+#include "stream-words-v20261212-3.h"
+#include "text.h"
+
+#define CMP_WORD_MAX 0777777777777UL
+#define CMP_LIST 1U
+#define CMP_SILENT 2U
+
+/* A raw stream may return a short successful read, not necessarily EOF.
+ * Retain its unconsumed words independently of the other input. */
+static int
+cmp_fill_v1(struct u_text_reader *r)
+{
+        int n;
+        if (r->pos != r->used)
+                return 1;
+        n = dsys_read_words(r->fd, r->words, U_TEXT_READ_WORDS);
+        if (n < 0 || n > (int)U_TEXT_READ_WORDS)
+                return -1;
+        r->pos = 0U;
+        r->used = (unsigned int)n;
+        return n != 0;
+}
+
+/* Only one shared S6REC sink can be attached. Use it around each complete
+ * short report, including errors on redirected stderr. No data copying
+ * uses the sink; -S does not attach it or emit diagnostic records. */
+static int
+cmp_report_v1(int fd, const char *label, kword_t pos,
+    const kword_t *path, const kword_t *a, const kword_t *b)
+{
+        int sink, rc;
+        sink = dsys_isatty(fd) < 0;
+        if (sink && u_text_sink_attach(fd) != 0)
+                return 1;
+        rc = (label != 0 && u_puts(fd, label) != 0) ||
+            (path != 0 ? u_put_s6(fd, path) : u_put_uint(fd, pos)) != 0 ||
+            (a != 0 && (u_putc(fd, ' ') != 0 ||
+            u_put_octal(fd, *a, 12U) != 0 || u_putc(fd, ' ') != 0 ||
+            u_put_octal(fd, *b, 12U) != 0)) || u_crlf(fd) != 0;
+        if (sink && u_text_sink_detach() != 0)
+                rc = 1;
+        return rc;
+}
+
+static int
+cmp_error_v1(struct u_io *io, unsigned int flags, const char *label,
+    const kword_t *path)
+{
+        /* An empty counted path also suppresses the numeric field. */
+        static const kword_t empty = 0UL;
+        if (!(flags & CMP_SILENT))
+                (void)cmp_report_v1(io->err_fd, label, 0UL,
+                    path != 0 ? path : &empty, 0, 0);
+        return 2;
+}
+
+/* Never require seeking: exactly the same skip semantics for pipes.
+ * Use the final comparison status convention for all failures. */
+static int
+cmp_skip_v3(struct u_text_reader *r, kword_t count, struct u_io *io,
+    unsigned int flags, const char *eof_label)
+{
+        int n, got;
+        kword_t requested;
+
+        requested = count;
+        while (count != 0UL) {
+                n = count > U_TEXT_READ_WORDS ? (int)U_TEXT_READ_WORDS :
+                    (int)count;
+                got = dsys_read_words(r->fd, r->words, (unsigned int)n);
+                if (got < 0 || got > n)
+                        break;
+                if (got == 0) {
+                        if ((flags & CMP_SILENT) ||
+                            cmp_report_v1(io->out_fd, eof_label, requested,
+                                0, 0, 0) == 0)
+                                return 1;
+                        break;
+                }
+                count -= (kword_t)got;
+        }
+        return count == 0UL ? 0 :
+            cmp_error_v1(io, flags, "CMP: SKIP FAILED", 0);
+}
+
+static int
+cmp_streams_v1(struct u_text_reader *a, struct u_text_reader *b,
+    struct u_io *io, unsigned int flags)
+{
+        int na, nb, status, n, left, equal;
+        kword_t pos, *pa, *pb;
+
+        pos = 0UL;
+        status = 0;
+        for (;;) {
+                na = cmp_fill_v1(a);
+                if (na < 0)
+                        return cmp_error_v1(io, flags, "CMP: READ FAILED", 0);
+                nb = cmp_fill_v1(b);
+                if (nb < 0)
+                        return cmp_error_v1(io, flags, "CMP: READ FAILED", 0);
+                if (na == 0 && nb == 0)
+                        return status;
+                if (na == 0 || nb == 0) {
+                        if (!(flags & CMP_SILENT) && cmp_report_v1(io->out_fd,
+                            na == 0 ? "INPUT 1 EOF AT WORD " :
+                            "INPUT 2 EOF AT WORD ", pos, 0, 0, 0) != 0)
+                                return 2;
+                        return 1;
+                }
+                /* Both available counts are bounded by 16. Signed
+                 * counters avoid full-word unsigned ordering in the
+                 * inner loop; compute an offset only on a mismatch. */
+                n = (int)(a->used - a->pos);
+                if ((int)(b->used - b->pos) < n)
+                        n = (int)(b->used - b->pos);
+                pa = a->words + a->pos;
+                pb = b->words + b->pos;
+                /* Check once per chunk, not once per equal word. */
+                if ((kword_t)n > CMP_WORD_MAX - pos)
+                        return cmp_error_v1(io, flags, "CMP: OFFSET OVERFLOW", 0);
+                left = n;
+                while (left != 0) {
+                        equal = u_word_equal_prefix_v1(pa, pb, left);
+                        left -= equal;
+                        if (left == 0)
+                                break;
+                        pa += equal;
+                        pb += equal;
+                        status = 1;
+                        if (flags & CMP_SILENT)
+                                return 1;
+                        if (cmp_report_v1(io->out_fd,
+                            flags & CMP_LIST ? 0 : "DIFFER WORD ",
+                            pos + (kword_t)(n - left), 0,
+                            flags & CMP_LIST ? pa : 0, pb) != 0)
+                                return 2;
+                        if (!(flags & CMP_LIST))
+                                return 1;
+                        ++pa;
+                        ++pb;
+                        --left;
+                }
+                pos += (kword_t)n;
+                a->pos += (unsigned int)n;
+                b->pos += (unsigned int)n;
+        }
+}
+
+int
+u_cmp_v1(int argc, kword_t **argv, struct u_io *io)
+{
+        static const kword_t options = PDP10_SIX6('L','S',' ',' ',' ',' ');
+        struct u_text_reader a, b;
+        kword_t skip1, skip2;
+        unsigned int flags;
+        int i, rc, fa, fb, own1, own2;
+
+        i = u_s6_getflags_v1(argc, argv, options, &flags);
+        if (i < 0)
+                return cmp_error_v1(io, flags, "CMP: INVALID OPTION", 0);
+        skip1 = skip2 = 0UL;
+        if (flags == (CMP_LIST | CMP_SILENT) || argc - i < 2 || argc - i > 4 ||
+            (argc - i >= 3 && u_s6_decimal36_v1(argv[i+2], &skip1)) ||
+            (argc - i == 4 && u_s6_decimal36_v1(argv[i+3], &skip2)))
+                return cmp_error_v1(io, flags, "CMP: INVALID USAGE", 0);
+        own1 = !U_S6_IS_DASH_V1(argv[i]);
+        own2 = !U_S6_IS_DASH_V1(argv[i+1]);
+        if (!own1 && !own2)
+                return cmp_error_v1(io, flags, "CMP: TWO STDIN OPERANDS", 0);
+        fa = own1 ? dsys_open(argv[i], SYS_O_RDONLY) : io->in_fd;
+        if (fa < 0)
+                return cmp_error_v1(io, flags, "CMP: OPEN FAILED: ", argv[i]);
+        fb = own2 ? dsys_open(argv[i+1], SYS_O_RDONLY) : io->in_fd;
+        if (fb < 0) {
+                rc = cmp_error_v1(io, flags, "CMP: OPEN FAILED: ", argv[i+1]);
+                if (own1)
+                        (void)dsys_close(fa);
+                return rc;
+        }
+        U_TEXT_READER_INIT_V1(&a, fa);
+        U_TEXT_READER_INIT_V1(&b, fb);
+        rc = cmp_skip_v3(&a, skip1, io, flags, "INPUT 1 EOF BEFORE SKIP ");
+        if (rc == 0)
+                rc = cmp_skip_v3(&b, skip2, io, flags, "INPUT 2 EOF BEFORE SKIP ");
+        if (rc == 0)
+                rc = cmp_streams_v1(&a, &b, io, flags);
+        if (own1 && dsys_close(fa) != 0)
+                rc = cmp_error_v1(io, flags, "CMP: CLOSE FAILED: ", argv[i]);
+        if (own2 && dsys_close(fb) != 0)
+                rc = cmp_error_v1(io, flags, "CMP: CLOSE FAILED: ", argv[i+1]);
+        return rc;
+}

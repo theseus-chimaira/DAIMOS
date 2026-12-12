@@ -650,7 +650,6 @@ static const struct daimos_uuo_veneer daimos_uuo_veneers[] = {
     { "dsys_writechar",   0062UL, 1UL },
     { "dsys_halt",        0063UL, 0UL },
     { "dsys_chmod",       0064UL, 1UL },
-    { "dsys_dtfs_format", 0065UL, 1UL },
     { "dsys_dtfs_mount",  0066UL, 1UL },
     { "dsys_unmount",     0067UL, 1UL },
     { "dsys_flock",       0070UL, 1UL },
@@ -1375,7 +1374,7 @@ static int xip_instructions_safe(const struct dobj_word *image,
 }
 
 static int write_dxr(const char *name, struct linker *l, int purity_request,
-                     int rt_required, int xip_mode)
+                     int rt_required, int xip_mode, unsigned long stack_words)
 {
     unsigned long tw, dw, bw, iw, rw;
     struct dobj_word *image;
@@ -1392,8 +1391,7 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
         return -1;
     iw = tw + dw;
     /* Validate representability before encoding the 15-bit BSS
-     * field and the complete fixed-base extent. Large unmarked host
-     * images retain their legacy DXR2 TEXT-count interpretation. */
+     * field and the complete fixed-base extent. Host images may use the full representable TEXT count. */
     if (iw == 0UL || bw > DXR_BSS_MASK ||
         l->image_base + iw + bw > HALF_MASK + 1UL) {
         fprintf(stderr, "dlink: DXR image or BSS exceeds supported extent\n");
@@ -1487,7 +1485,7 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
     h.rh = entry;
     if (dobj_write_word(f, h) != 0 ||
         dobj_write_word(f, dobj_word_halves(iw, (bw & DXR_BSS_MASK) | flags)) != 0 ||
-        dobj_write_word(f, dobj_word_halves(tw, sixbit_word("TX2   ").lh)) != 0) goto bad;
+        dobj_write_word(f, dobj_word_halves(tw, stack_words)) != 0) goto bad;
     for (pos = 0UL; pos < iw; pos++) if (dobj_write_word(f, image[pos]) != 0) goto bad;
     for (pos = 0UL; pos < rw; pos++) if (dobj_write_word(f, relmap[pos]) != 0) goto bad;
     if (fclose(f) != 0) { remove(name); free(image); free(relmap); return -1; }
@@ -1727,7 +1725,7 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--stack-words N] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
                     "       dlink -R out.dobj -N package [-X export] ... [-M out.map] [-A map] [--fold-plan file] inputs...\n"
                     "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
@@ -1754,6 +1752,7 @@ int main(int argc, char **argv)
     int rc;
     int purity_request;
     int rt_required;
+    unsigned long stack_words = 1024UL;
     int xip_mode;
     int fixed_base_option = 0;
 
@@ -1806,6 +1805,15 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[first], "--xip") == 0) {
             xip_mode = 1;
             first++;
+        } else if (strcmp(argv[first], "--stack-words") == 0 && first + 1 < argc) {
+            char *end;
+            const char *value = argv[first + 1];
+            stack_words = strtoul(value, &end, 10);
+            if (*value < '0' || *value > '9' || *end != '\0' ||
+                stack_words == 0UL || stack_words > 1024UL) {
+                usage(); return 1;
+            }
+            first += 2;
         } else if (strcmp(argv[first], "--rt-required") == 0) {
             rt_required = 1;
             first++;
@@ -1942,7 +1950,7 @@ int main(int argc, char **argv)
     if (fold_plan != NULL && prepare_text_maps(&l) != 0)
         goto done;
     if (out != NULL && (l.extended ? write_p10x(out, &l) :
-         write_dxr(out, &l, purity_request, rt_required, xip_mode)) != 0) {
+         write_dxr(out, &l, purity_request, rt_required, xip_mode, stack_words)) != 0) {
         fprintf(stderr, "dlink: link failed\n");
         goto done;
     }

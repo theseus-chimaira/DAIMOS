@@ -68,7 +68,7 @@ int vm_space_load_file(struct proc *p, vnode_t node, kword_t file_offset,
 /** Destroy the current backend address space and detach swap backing. */
 int vm_space_destroy(struct proc *p, unsigned int owner);
 int vm_space_can_swap(const struct proc *p);
-int vm_space_startup(struct proc *p, const kword_t *records,
+int vm_space_startup(struct proc *p, kword_t span_records,
     kword_t counts, kword_t *startup);
 int vm_space_inspect_word(const struct proc *p, kword_t offset,
     kword_t *wordp);

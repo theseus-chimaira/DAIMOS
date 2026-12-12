@@ -23,7 +23,6 @@
         .equ    PROC_SWAP_BACKING_OFFSET,0506
         .equ    PROC_UAREA_OWNER_BASE,01000
         .equ    MM_TYPE_KERNEL_DYNAMIC,3
-        .equ    EXEC_DXR_STACK_WORDS,02000
         .equ    RUN_VERSION,2
         .equ    RUN_MIN_WORDS,010
         .equ    RUN_FIXED_WORDS,6
@@ -140,6 +139,18 @@ proc_run_records_done:
         came    4,7
         jrst    proc_run_bad
 
+        ; Count exact startup storage, excluding the path and FD map.
+        move    4,015
+        sub     4,(17)
+        add     4,4(010)
+        add     4,5(010)
+        aoj     4,                     ; argc,,envc word
+        skipn   5(010)
+         jrst    proc_run_stack_counted_v1
+        aoj     4,                     ; environment terminator
+proc_run_stack_counted_v1:
+        hrlm    4,(17)                 ; startup words,,records pointer
+
         ; Keep the highest slots available to UID 0 so an ordinary account
         ; cannot consume every process descriptor and lock out administration.
         ; No quota state is needed: non-root allocation simply stops before
@@ -212,11 +223,14 @@ proc_run_slot_found:
         move    1,013
         move    2,012
         move    3,014
+        hlrz    4,(17)
         pushj   17,exec_load_process
         jumpge  1,proc_run_exec_ok
         ; All loader errors discard the claimed child slot identically.
         jrst    proc_run_claimed_bad
 proc_run_exec_ok:
+        hlrz    4,1
+        hrlm    4,(17)                 ; span/2,,records pointer
         hlrz    011,(013)
 
         add     17,kconst_3_3
@@ -279,9 +293,12 @@ proc_run_watermark_loop:
         ; RUN constructs the stable u-area directly rather than calling the
         ; boot-time C context initializer.  Seed the same floor,,current break
         ; pair here: the initial heap begins immediately above the complete
-        ; allocated user VM, including its fixed startup/stack reservation.
+        ; allocated user VM, including the declared startup/stack reservation.
         hlrz    4,1(013)
         hrl     4,4
+        move    5,(17)
+        hrri    5,0
+        ior     4,5
         movem   4,0507(014)             ; PROC_BRK_OFFSET
 
         hrrz    4,011

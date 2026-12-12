@@ -995,8 +995,25 @@ mfsproc_image_read_words:
         move    4,1(1)
         hrrz    014,4                  ; resident image base
         jumpe   014,mfsproc_image_words_eof
-        hlrz    6,4
-        subi    6,02000
+        move    7,(1)
+        trnn    7,0400000              ; stable u-area required
+        jrst    mfsproc_image_words_eof
+        trne    7,0200000              ; transition is not readable
+        jrst    mfsproc_image_words_eof
+        hlrz    7,7
+        jumpe   7,mfsproc_image_words_fail
+        hlrz    6,0507(7)              ; initial floor, not current VM end
+        move    5,6
+        andi    6,0776000
+        hlrz    4,4
+        camle   6,4
+        jrst    mfsproc_image_words_fail
+        andi    5,01777
+        lsh     5,1
+        jumpe   5,mfsproc_image_words_eof ; certified stackless XIP
+        caml    5,6
+        jrst    mfsproc_image_words_fail
+        sub     6,5
         add     6,014                  ; argc,,envc metadata
         move    7,(6)
         hlrz    4,7                    ; argc

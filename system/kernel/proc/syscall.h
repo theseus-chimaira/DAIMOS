@@ -41,7 +41,6 @@
 #define SYS_WRITECHAR        062U
 #define SYS_HALT             063U
 #define SYS_CHMOD            064U
-#define SYS_DTFS_FORMAT      065U
 #define SYS_DTFS_MOUNT       066U
 #define SYS_UNMOUNT          067U
 #define SYS_FLOCK            070U
@@ -298,12 +297,10 @@ struct sys_fsinfo {
         ((((kword_t)(version) & 0777777UL) << 18U) | \
         ((kword_t)(words) & 0777777UL))
 
-#define SYS_EXEC_VERSION_1        1U
 #define SYS_EXEC_V1_FIXED_WORDS   3U
 #define SYS_EXEC_V1_MIN_WORDS     5U
-/* V2 has the same three-word header and record stream. The LH of
- * argc is a close-on-success mask (bits 0..15 select FD 0..15).
- * The remaining two LH bits must be zero. V1 requires the whole LH zero. */
+/* The LH of argc is a close-on-success mask (bits 0..15 select
+ * FD 0..15). The remaining two LH bits must be zero. */
 #define SYS_EXEC_VERSION_2        2U
 #define SYS_EXEC_V2_FD_MASK       0177777UL
 #define SYS_EXEC_V2_ARGC(argc, close_mask) \
@@ -366,7 +363,7 @@ struct sys_run_v2 {
         kword_t path[1];
 };
 
-/* Common layout: argc is a pure RH count in V1, mask,,count in V2. */
+/* EXEC layout: argc is mask,,count. */
 struct sys_exec_v1 {
         kword_t version_words;
         kword_t argc;
@@ -385,7 +382,7 @@ struct sys_procinfo {
 struct sys_meminfo {
         kword_t total_words;
         kword_t resident_words;
-        kword_t process_words;
+        kword_t process_words;  /* Physical PROCESS + PACKED extents and published u-areas. */
         kword_t memfs_used_words;
         kword_t memfs_capacity_words;
         kword_t process_slots_used;

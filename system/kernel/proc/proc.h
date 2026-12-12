@@ -38,7 +38,6 @@
 #define PROC_SRUN   2U
 #define PROC_SLEEP  3U
 #define PROC_ZOMB   4U
-#define PROC_SSWAP  5U        /* reserved compatibility state; not steady-state */
 #define PROC_STOP   6U
 
 /* meta RH: pgrp:8, parent-slot:8, flags:2.  meta LH retains initial entry PC. */
@@ -239,6 +238,10 @@
 #define PROC_SWAP_BACKING_OFFSET \
         0506UL
 #define PROC_BRK_OFFSET          0507UL
+/* Initial VM floor is APR-aligned: its low ten bits hold half the
+ * even-sized startup/stack span. Zero is reserved for stackless XIP. */
+#define PROC_BRK_FLOOR_V1(word) (((word) >> 18U) & 0776000UL)
+#define PROC_BRK_SPAN_V1(word) ((((word) >> 18U) & 01777UL) * 2UL)
 /*
  * The PDP-6 PUSH instruction increments the kernel SP before storing.
  * With the SP based at PROC_USTACK_BASE, the last legal pushed word is

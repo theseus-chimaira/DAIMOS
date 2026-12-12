@@ -11,7 +11,7 @@
 ; No permanent storage is allocated. Caller owns descriptor lifetime.
 ;
 ; exec_image_inspect_v1386(vnode, file_words, descriptor):
-;   Returns AC1=0 on a strictly valid DXR1/plain or DXR2/plain/compressed,
+;   Returns AC1=0 on a strictly valid DXR (plain or compressed),
 ;   AC1=-1 on invalid bounds, header shape, short read, or corrupt metadata.
 ;   Does not write descriptor until all validations succeed.
 ;
@@ -36,7 +36,6 @@
         .globl fs_provider_reg_call
 
         .equ EI_DXR_MAGIC_V1386,0447062
-        .equ EI_DXR_TEXT_TAG_V1386,0647022
         .equ EI_MAX_IMAGE_V1386,0300000
         .equ EI_PURE_V1386,0200000
         .equ EI_COMP_V1386,0100000
@@ -54,14 +53,14 @@ exec_image_inspect_v1386:
         move    012,3                   ; caller descriptor
         jumpe   010,ei_bad_v1386
         jumpe   012,ei_bad_v1386
-        caige   011,2
+        caige   011,3
         jrst    ei_bad_v1386
         move    1,010
         setz    2,
         movei   3,-2(17)
-        movei   4,2
+        movei   4,3
         pushj   17,vfs_read_words
-        caie    1,2
+        caie    1,3
         jrst    ei_bad_v1386
         hlrz    1,-2(17)
         caie    1,EI_DXR_MAGIC_V1386
@@ -83,50 +82,25 @@ exec_image_inspect_v1386:
         ; Scratch header[0] now reused: relmap in LH, compressed in RH.
         hrlz    6,5
         movem   6,-2(17)
-        movei   7,2                     ; DXR1 unless shape requires DXR2
-        move    5,011
-        sub     5,013
-        hlrz    6,-2(17)
-        sub     5,6
-        subi    5,2                     ; plain DXR1 => 0, DXR2 => 1
-        trne    015,EI_COMP_V1386
-        jrst    ei_compressed_v1386
-        jumpe   5,ei_publish_v1386
-        caie    5,1
+        hrrz    1,(17)                 ; runtime stack words
+        jumpe   1,ei_bad_v1386
+        caile   1,02000
         jrst    ei_bad_v1386
-        movei   7,3
-        jrst    ei_dxr2_v1386
-ei_compressed_v1386:
-        ; Compressed payload is before the reloc map and must be nonempty.
-        move    5,011
-        hlrz    6,-2(17)
-        sub     5,6
-        subi    5,3
-        jumple  5,ei_bad_v1386
-        hrrm    5,-2(17)
-        movei   7,3
-ei_dxr2_v1386:
-        ; VFS is allowed to clobber AC0..AC7. Retain the selected DXR2
-        ; header length in a dead stack word until the read completes.
-        movem   7,-1(17)
-        move    1,010
-        movei   2,2
-        movei   3,(17)
-        movei   4,1
-        pushj   17,vfs_read_words
-        caie    1,1
-        jrst    ei_bad_v1386
-        hrrz    1,(17)
-        caie    1,EI_DXR_TEXT_TAG_V1386
-        jrst    ei_bad_v1386
-        hlrz    6,(17)                 ; TX2 text count
-        trz     6,0400000              ; ignore retired TX2 marker
+        hlrz    6,(17)                 ; TEXT count
         camle   6,013
         jrst    ei_bad_v1386
-        move    7,-1(17)
+        move    5,011
+        hlrz    7,-2(17)
+        sub     5,7
+        subi    5,3
+        jumple  5,ei_bad_v1386
+        trne    015,EI_COMP_V1386
+        jrst    ei_compressed_v1386
+        came    5,013
+        jrst    ei_bad_v1386
         jrst    ei_pack_v1386
-ei_publish_v1386:
-        setz    6,                      ; DXR1 has no TX2 text
+ei_compressed_v1386:
+        hrrm    5,-2(17)
 ei_pack_v1386:
         hrlz    1,014
         hrr     1,013
@@ -135,7 +109,7 @@ ei_pack_v1386:
         hrr     1,016
         movem   1,1(012)
         hrlz    1,6
-        hrr     1,7
+        hrri    1,3
         movem   1,2(012)
         move    1,-2(17)
         movem   1,3(012)
@@ -172,9 +146,6 @@ exec_image_apply_v1386:
         jrst    ei_apply_bad_v1386
         trne    013,0177
         jrst    ei_apply_bad_v1386
-        hrrz    5,2(012)
-        caie    5,3                     ; DXR2 required for PURE
-        jrst    ei_apply_bad_v1386
         hlrz    6,2(012)
         jumpe   6,ei_apply_bad_v1386
         move    5,6
@@ -189,7 +160,7 @@ exec_image_apply_v1386:
         jrst    ei_apply_unsupported_v1386
         subi    013,EI_ORIGIN_V1386    ; exact plain prefix output words
         move    1,010
-        movei   2,3                     ; DXR2 plain payload file offset
+        movei   2,3                     ; DXR plain payload file offset
         move    3,011
         move    4,013
         pushj   17,vfs_read_words
@@ -273,7 +244,7 @@ ei_bridge_enter_v1391:
         jumpe   012,ei_bridge_bad_v1386
         ; A zero prefix selects the FULL image for the raw-swap caller.
         ; Nonzero means a bounded in-place PURE prefix. Both paths
-        ; enforce original immutable backing identity and DXR2 TX2.
+        ; enforce original immutable backing identity and DXR header.
         move    1,010
         move    2,012
         pushj   17,proc_swap_unpack_backing
@@ -297,10 +268,10 @@ ei_bridge_enter_v1391:
         movei   3,-003(17)             ; compact 4-word DXR meta
         pushj   17,exec_image_inspect_v1386
         jumpn   1,ei_bridge_bad_v1386
-        hlrz    5,-1(17)              ; DXR2 text_words
+        hlrz    5,-1(17)              ; DXR text_words
         came    5,015
         jrst    ei_bridge_bad_v1386
-        hlrz    5,-002(17)             ; flags, not just matching TX2
+        hlrz    5,-002(17)             ; flags
         trnn    5,EI_PURE_V1386
         jrst    ei_bridge_bad_v1386
         pushj   17,ei_bridge_identity_v1923

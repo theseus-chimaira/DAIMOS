@@ -10,9 +10,7 @@ u_text_open_fd(struct u_text_reader *r, int fd)
 {
         if (r == 0 || fd < 0)
                 return -1;
-        r->fd = fd;
-        r->pos = 0U;
-        r->used = 0U;
+        U_TEXT_READER_INIT_V1(r, fd);
         return 0;
 }
 

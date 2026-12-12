@@ -15,6 +15,14 @@ struct u_text_reader {
         kword_t words[U_TEXT_READ_WORDS];
 };
 
+/* Initialize a reader for a descriptor already checked by the caller.
+ * Keep the tiny initialization available without pulling in text.c. */
+#define U_TEXT_READER_INIT_V1(r, descriptor) do { \
+        (r)->fd = (descriptor); \
+        (r)->pos = 0U; \
+        (r)->used = 0U; \
+} while (0)
+
 int u_text_open(struct u_text_reader *r, const char *path);
 int u_text_open_fd(struct u_text_reader *r, int fd);
 int u_text_getline(struct u_text_reader *r, char *buf, unsigned int size);

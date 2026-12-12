@@ -75,7 +75,7 @@ exec_native_table:
         .word   %L86,,%L124
         .word   %L129,,%L134
         .word   %L135,,%L136
-        .word   native_sys_chmod,,native_sys_dtfs_format
+        .word   native_sys_chmod,,kret_neg1
         .word   native_sys_dtfs_mount,,native_sys_unmount
         .word   native_sys_flock,,native_sys_dup
         .word   native_sys_symlink,,native_sys_nice
@@ -436,11 +436,6 @@ native_sys_owned_path_v20261210_21:
 native_sys_owned_bad_v20261210_21:
         pop     17,0
         jrst    kret_zero
-
-native_sys_dtfs_format:
-        ; Formatting policy is transient userspace.  Preserve the legacy
-        ; syscall number as an explicit unsupported operation.
-        jrst    kret_neg1
 
 native_sys_dtfs_mount:
         .globl  sys_dtfs_mount_jump
@@ -839,14 +834,12 @@ native_sys_exec:
         move    2,4
         add     2,3
         sub     2,1                    ; mapped parent words available
-        ; Save the optional V2 mask before the old image can disappear.
+        ; Save the close-on-success mask before the old image can disappear.
         ; Do not read beyond the mapped span. exec_replace_current validates
         ; version, counts, mask and complete stream before any commit.
         setz    5,
         caige   2,3
         jrst    native_sys_exec_mask_v117
-        hlrz    6,(1)
-        cain    6,2
         hlrz    5,1(1)
 native_sys_exec_mask_v117:
         push    17,5

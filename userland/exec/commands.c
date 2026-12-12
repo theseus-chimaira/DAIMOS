@@ -55,48 +55,79 @@ cmd_echo(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CAT
+#include "cat_stream-v20261212-1.h"
+#include "s6-getflags-v20261212-3.h"
+
+static int
+cat_err_v1(struct u_io *io, const char *name, kword_t *path)
+{
+        int sink;
+        /* Only diagnostics need the ordinary short-record sink. CAT's
+         * data stream must never be routed through it. */
+        sink = dsys_isatty(io->err_fd) < 0 &&
+            u_text_sink_attach(io->err_fd) == 0;
+        (void)cmd_err(io, name, path);
+        if (sink)
+                (void)u_text_sink_detach();
+        return 1;
+}
+
 static int
 cmd_cat(int argc, kword_t **argv, struct u_io *io)
 {
         struct u_text_reader r;
-        int i;
-        int rc;
-        int next;
+        struct u_cat_state_v1 state;
+        /* Alphabet order matches the U_CAT_* bit definitions. */
+        static const kword_t options = PDP10_SIX6('B','E','N','S','6','R');
+        kword_t *path;
+        int i, rc, next, fd, tty, own, text;
 
-        /* CAT forwards S6REC words directly to files/pipes and writes
-         * characters to the terminal.  A 258-character output sink would
-         * reintroduce the line limit removed from the input reader. */
+        state.number = 0UL;
+        state.blank = 0;
+        i = u_s6_getflags_v1(argc, argv, options, &state.flags);
+        if (i < 0)
+                return cat_err_v1(io, "CAT: INVALID OPTION", 0);
+        tty = dsys_isatty(io->out_fd) >= 0;
+        text = tty || (state.flags & (U_CAT_TEXT | U_CAT_FORMAT)) != 0U;
+        if (text && (state.flags & U_CAT_RAW))
+                return cat_err_v1(io, "CAT: RAW MODE CONFLICT", 0);
+
+        /* No operands means one borrowed stdin. A literal '-' also
+         * borrows stdin; never close it between operands. */
         rc = 0;
-        if (argc < 2) {
-                r.fd = -1;
-                if (u_text_open_fd(&r, io->in_fd) != 0) {
-                        rc = cmd_err(io, "CAT", 0);
-                } else {
-                        while ((next = u_text_copy_line(&r,
-                            io->out_fd)) == 1)
-                                ;
-                        if (next != U_TEXT_EOF)
-                                rc = 1;
-                        u_text_close(&r);
+        do {
+                path = i < argc ? argv[i] : 0;
+                own = path != 0 && !U_S6_IS_DASH_V1(path);
+                fd = own ? dsys_open(path, SYS_O_RDONLY) : io->in_fd;
+                if (fd < 0) {
+                        rc = cat_err_v1(io, "CAT: OPEN FAILED", path);
+                        ++i;
+                        continue;
                 }
-                return rc;
-        }
-        for (i = 1; i < argc; ++i) {
-                r.fd = -1;
-                {
-                        int fd = dsys_open(argv[i], SYS_O_RDONLY);
-                        if (fd < 0 || u_text_open_fd(&r, fd) != 0) {
-                                if (fd >= 0) (void)dsys_close(fd);
-                                rc = cmd_err(io, "CAT", argv[i]);
-                                continue;
-                        }
+                if (!text)
+                        next = u_copy_words_v1(fd, io->out_fd, r.words,
+                            U_TEXT_READ_WORDS);
+                else {
+                        U_TEXT_READER_INIT_V1(&r, fd);
+                        do {
+                                next = (state.flags & U_CAT_FORMAT) ?
+                                    u_cat_format_v1(&r, io->out_fd, tty, &state) :
+                                    u_cat_plain_v1(&r, io->out_fd, tty);
+                        } while (next == 1);
                 }
-                while ((next = u_text_copy_line(&r, io->out_fd)) == 1)
-                        ;
-                if (next != U_TEXT_EOF)
-                        rc = 1;
-                u_text_close(&r);
-        }
+                if (own && dsys_close(fd) != 0)
+                        rc = cat_err_v1(io, "CAT: CLOSE FAILED", path);
+                if (next == U_CAT_WRITE_ERROR)
+                        return cat_err_v1(io, "CAT: OUTPUT FAILED", 0);
+                if (next != U_TEXT_EOF) {
+                        rc = cat_err_v1(io, "CAT: INPUT FAILED", path);
+                        /* A partial S6REC output cannot safely be followed
+                         * by another header. Raw I/O may continue. */
+                        if (text)
+                                return rc;
+                }
+                ++i;
+        } while (i < argc);
         return rc;
 }
 #endif
@@ -1505,8 +1536,7 @@ cmd_dpyview(int argc, kword_t **argv, struct u_io *io)
 }
 #endif
 
-#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MEMSTAT || \
-    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_SYSCTL
+#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MEMSTAT
 static int
 cmd_memstat(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1602,8 +1632,7 @@ CMD_PROGRAM_ENTRY(DAIMOS_CMD_TOKEN)(int argc, kword_t **argv,
         return cmd_mounts(argc, argv, io);
 #elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FREE
         return cmd_free(argc, argv, io);
-#elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MEMSTAT || \
-      DAIMOS_CMD_PROGRAM == CMD_PROGRAM_SYSCTL
+#elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MEMSTAT
         return cmd_memstat(argc, argv, io);
 #elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_DF
         return cmd_df(argc, argv, io);

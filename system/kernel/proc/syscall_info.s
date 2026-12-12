@@ -15,7 +15,11 @@
         .globl  proc_comm_words
         .globl  sys_memfs_usage_call
         .globl  mm_core_words
+        .globl  mm_extents
+        .globl  mm_extent_count
 
+        .equ    MM_TYPE_PROCESS,1
+        .equ    MM_TYPE_PACKED_PROCESS,4
         .equ    PROC_WORDS,3
         .equ    PROC_UAREA_WORDS,0510
         .equ    PROC_STATE_LH_MASK,0700000
@@ -81,8 +85,12 @@ sys_meminfo_file_next:
         addi    3,2
         sojg    4,sys_meminfo_file_loop
         movem   1,7(2)
-        ; Count occupied slots and resident process+u-area words.
-        movei   1,0                    ; resident process words
+        ; Snapshot occupied slots, stable u-areas and physical user extents.
+        ; Preserve the previous PI6 enable state, as in the MM allocator.
+        ; Device PI remains enabled; there is no blocking call in this scan.
+        coni    0004,5
+        cono    0004,01002
+        movei   1,0                    ; physical process words
         movei   3,0                    ; occupied logical slots
         movei   6,0                    ; slot index
         move    4,proc_table           ; process pointer; AC4 is caller-scratch
@@ -96,20 +104,30 @@ sys_meminfo_proc_loop:
         move    7,(4)
         trne    7,PROC_UAREA_RH
         addi    1,PROC_UAREA_WORDS      ; stable u-area remains while swapped
-        hrrz    7,1(4)
-        jumpe   7,sys_meminfo_proc_next
-        hlrz    7,1(4)
-        ; VM_SPACE_NONE (-1) marks an EXITed child awaiting WAIT.
-        ; Its all-ones high half must not inflate PROCESS-WORDS.
-        cain    7,0777777
-        jrst    sys_meminfo_proc_next
-        add     1,7
 sys_meminfo_proc_next:
         addi    4,PROC_WORDS
         aoja    6,sys_meminfo_proc_loop
 sys_meminfo_proc_done:
-        movem   1,2(2)
         movem   3,5(2)
+        ; MM is authoritative for physical user ownership. Both source and
+        ; destination are real allocations while a restore is in progress.
+        ; Kernel-dynamic u-areas were counted above; never count other types.
+        move    6,mm_extent_count
+        jumple  6,sys_meminfo_mm_done_v20261212_16
+        movei   4,mm_extents
+sys_meminfo_mm_loop_v20261212_16:
+        hlrz    7,1(4)
+        andi    7,7                     ; ignore owner and pin bits
+        hlrz    3,(4)                   ; physical span size
+        caie    7,MM_TYPE_PROCESS
+        cain    7,MM_TYPE_PACKED_PROCESS
+        add     1,3
+        addi    4,2
+        sojg    6,sys_meminfo_mm_loop_v20261212_16
+sys_meminfo_mm_done_v20261212_16:
+        movem   1,2(2)
+        trne    5,000002
+        cono    0004,02002              ; restore PI6 only if previously on
         move    3,proc_slots
         movem   3,6(2)
         movei   3,020                   ; same FILE_NFILE as the scan

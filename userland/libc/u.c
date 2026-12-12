@@ -3,7 +3,14 @@
 /* Small configuration readers need counted SIXBIT paths and direct
  * console output, but never a buffered S6REC output sink. */
 #ifndef U_LIBC_CONFIG_V20261211_1
+#ifdef U_LIBC_STREAM_V20261212_3
+/* Stream commands buffer only diagnostics and short comparison reports.
+ * 132 characters cover a full 102-character RUN argument plus labels.
+ * Long data records are streamed separately. */
+#define U_TEXT_SINK_DATA_WORDS 22U
+#else
 #define U_TEXT_SINK_DATA_WORDS 43U
+#endif
 #define U_TEXT_SINK_MAX_CHARS  (U_TEXT_SINK_DATA_WORDS * 6U)
 #define U_S6REC_TEXT_HEADER     (1UL << 30)
 
@@ -20,6 +27,7 @@ static kword_t *u_text_sink_record;
 static kword_t u_text_sink_record[U_TEXT_SINK_DATA_WORDS + 1U];
 #endif
 
+#ifndef U_LIBC_STREAM_V20261212_3
 int
 u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
 {
@@ -45,6 +53,7 @@ u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
         }
         return 0;
 }
+#endif
 
 static int
 u_text_sink_emit(int empty)
@@ -87,11 +96,13 @@ u_text_sink_attach(int fd)
         return 0;
 }
 
+#ifndef U_LIBC_STREAM_V20261212_3
 int
 u_text_sink_flush(void)
 {
         return u_text_sink_fd < 0 ? 0 : u_text_sink_emit(0);
 }
+#endif
 
 int
 u_text_sink_detach(void)
@@ -250,7 +261,7 @@ u_s6_pack(kword_t *dst, unsigned int words, const char *src)
 
 #endif
 
-#ifndef U_LIBC_CONFIG_V20261211_1
+#if !defined(U_LIBC_CONFIG_V20261211_1) && !defined(U_LIBC_STREAM_V20261212_3)
 int
 u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent)

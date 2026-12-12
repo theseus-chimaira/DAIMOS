@@ -312,14 +312,14 @@ tested in daimos-testkit, committed and pushed.
 - `PROJECT-STATE.MD` entries v1606/v1604/v1603/v1601,
   v1575, v1548 and v1298/v1351.
 - `KCORE.MD` current v1605/v1603/v1601 entries.
-- `design/kcore-p1e-ka10-portable-boundary-v1604.md` and
-  `design/kcore-pdp6-first-cpu-contract-v1606.md`.
-- `design/kcore-p1c-final-physical-acceptance-v1603.md`;
-  `design/kcore-p1d-final-controller-matrix-v1601.md`.
-- `design/kcore-dtfs-operator-discard-v1575.md` and
-  `design/kcore-dtfs-media-retention-v1571.md`.
+- `archived historical report (V1604)` and
+  `archived historical report (V1606)`.
+- `archived historical report (V1603)`;
+  `archived historical report (V1601)`.
+- `archived historical report (V1575)` and
+  `archived historical report (V1571)`.
 - pdp10-doc `KERNEL/SWAPLESS-MEMORY.MD`,
-  `KERNEL/MULTI-CPU-PORTABILITY-V1606.MD`,
+  `archived historical report (V1606)`,
   `STATUS/KCORE-FEATURE-STATE-V1603.MD`,
   `STATUS/KCORE-FEATURE-STATE-V1601.MD`,
   `STATUS/KCORE-FEATURE-STATE-V1575.MD`.

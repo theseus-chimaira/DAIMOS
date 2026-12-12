@@ -36,7 +36,6 @@ extern kword_t kinit_block_scratch_v20261210_1[0200];
  */
 #define KINIT_HALF_MASK          0777777UL
 #define KINIT_KCORE_BASE         000062UL
-#define KINIT_IMAGE_BASE         030000UL /* legacy boot geometry */
 #ifndef KINIT_STACK_RESERVE_WORDS
 #define KINIT_STACK_RESERVE_WORDS 0400UL
 #endif

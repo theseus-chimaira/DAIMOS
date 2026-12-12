@@ -29,7 +29,6 @@
 #define CMD_PROGRAM_MOUNTS    24
 #define CMD_PROGRAM_FREE      25
 #define CMD_PROGRAM_MEMSTAT   26
-#define CMD_PROGRAM_SYSCTL    27
 #define CMD_PROGRAM_DF        28
 #define CMD_PROGRAM_TTYOUT    29
 #define CMD_PROGRAM_HALT      30

@@ -100,5 +100,5 @@ using a real complete linked KINIT image. DSK, DRM, DECtape, magnetic
 tape and two-volume paper tape all enter KINIT at 053524. Two corrupt
 DECtape media tests (oversized decoded length and zero-token control)
 halt before KINIT and leave 030000 untouched. See
-`design/d6codec-stage1-real-boot-v1365.md`. No production format
+`archived historical report (V1365)`. No production format
 selection or resident KCORE code has changed.

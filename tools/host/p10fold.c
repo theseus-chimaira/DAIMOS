@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+
 #include "dobj.h"
 
 #define DEFAULT_MIN_WORDS 4UL
@@ -49,6 +50,7 @@ struct occurrence {
 
 struct group {
         unsigned long words;
+        unsigned long ordinal;
         struct occurrence *occ;
         unsigned long count;
         unsigned long cap;
@@ -196,30 +198,27 @@ half_equal(const struct input *a, unsigned long ao,
                     ar->addend.rh != br->addend.rh)
                         return 0;
         } else {
+                int ain;
+                int bin;
+
                 if (ar->target_sec != br->target_sec)
                         return 0;
-                if (ar->target_sec == DOBJ_SEC_TEXT &&
+                ain = ar->target_sec == DOBJ_SEC_TEXT &&
                     ar->addend.rh >= abase &&
-                    ar->addend.rh < abase + span &&
+                    ar->addend.rh < abase + span;
+                bin = br->target_sec == DOBJ_SEC_TEXT &&
                     br->addend.rh >= bbase &&
-                    br->addend.rh < bbase + span) {
-                        /* A local TEXT relocation within the folded span
-                         * is equivalent only at the same relative offset.
-                         * This remains safe across distinct input objects. */
+                    br->addend.rh < bbase + span;
+                if (ain != bin)
+                        return 0;
+                if (ain) {
                         if (ar->addend.rh - abase != br->addend.rh - bbase ||
                             ar->addend.lh != br->addend.lh)
                                 return 0;
-                } else {
-                        /* Local TEXT/DATA/BSS targets outside the span
-                         * belong to their own objects.  Equal numeric
-                         * offsets in different objects do not identify
-                         * the same relocated address after linking.
-                         * Absolute constants have no such object identity. */
-                        if (a != b && ar->target_sec != DOBJ_SEC_ABS)
-                                return 0;
-                        if (ar->addend.lh != br->addend.lh ||
-                            ar->addend.rh != br->addend.rh)
-                                return 0;
+                } else if (a != b ||
+                    ar->addend.lh != br->addend.lh ||
+                    ar->addend.rh != br->addend.rh) {
+                        return 0;
                 }
         }
         return 1;
@@ -434,9 +433,12 @@ jump_foldable_block(const struct input *in, unsigned long off,
 {
         unsigned long i;
 
-    if (words < 2UL || off + words > in->obj.text_words ||
-            !block_ends_path(in, off, words) ||
-            (off != 0UL && may_skip_next(in, off - 1UL)))
+        if (words < 2UL || off + words > in->obj.text_words ||
+            !block_ends_path(in, off, words))
+                return 0;
+        /* A preceding skip can enter the second word without executing
+         * the retained JRST. That implicit edge cannot be relocated. */
+        if (off != 0UL && may_skip_next(in, off - 1UL))
                 return 0;
         /*
          * Word zero remains present and becomes the JRST to the external
@@ -702,6 +704,7 @@ add_zero_group(struct group **groupsp, unsigned long *countp,
         }
         memset(&groups[*countp], 0, sizeof(groups[*countp]));
         groups[*countp].words = words;
+        groups[*countp].ordinal = *countp;
         if (group_add(&groups[*countp], ai, ao, ar) != 0 ||
             group_add(&groups[*countp], bi, bo, br) != 0)
                 return -1;
@@ -1009,7 +1012,68 @@ group_cmp(const void *av, const void *bv)
                 return 1;
         if (asave > bsave)
                 return -1;
+        if (a->ordinal < b->ordinal)
+                return -1;
+        return a->ordinal > b->ordinal;
+}
+
+/* Equal-length intervals: earliest finishing donor first maximizes the
+ * number of disjoint donors for a fixed anchor. Keep object order stable. */
+static int
+occurrence_cmp_v20261211_35(const void *av, const void *bv)
+{
+        const struct occurrence *a = av, *b = bv;
+        if (a->input != b->input)
+                return a->input < b->input ? -1 : 1;
+        if (a->off != b->off)
+                return a->off < b->off ? -1 : 1;
         return 0;
+}
+
+static int
+occurrence_free_v20261211_35(const struct occurrence *o,
+    unsigned long words, unsigned char **used)
+{
+        unsigned long j;
+        for (j = 0UL; j < words; j++)
+                if (used[o->input][o->off + j])
+                        return 0;
+        return 1;
+}
+
+static int
+occurrence_overlap_v20261211_35(const struct occurrence *a,
+    const struct occurrence *b, unsigned long words)
+{
+        return a->input == b->input &&
+            (a->off <= b->off ? b->off - a->off : a->off - b->off) < words;
+}
+
+/* The candidate admission rules have already checked instruction and
+ * relocation identity, address identity and implicit control-flow edges.
+ * This function only selects a disjoint subset. When chosen is NULL,
+ * calculate the score without allocating a temporary selection map. */
+static unsigned long
+choose_donors_v20261211_35(const struct group *g, unsigned long anchor,
+    unsigned char **used, unsigned char *chosen)
+{
+        unsigned long i, count = 0UL;
+        const struct occurrence *last = NULL;
+        for (i = 0UL; i < g->count; i++) {
+                const struct occurrence *o = &g->occ[i];
+                if (i == anchor || !o->removable ||
+                    !occurrence_free_v20261211_35(o, g->words, used) ||
+                    occurrence_overlap_v20261211_35(o, &g->occ[anchor],
+                        g->words) ||
+                    (last != NULL && occurrence_overlap_v20261211_35(o,
+                        last, g->words)))
+                        continue;
+                if (chosen != NULL)
+                        chosen[i] = 1U;
+                last = o;
+                count++;
+        }
+        return count;
 }
 
 static int
@@ -1032,6 +1096,7 @@ load_input(struct input *in, const char *name)
                 return -1;
         }
         fclose(f);
+#ifdef DOBJ_FORMAT_ADDR30
         if (in->obj.format == DOBJ_FORMAT_ADDR30) {
                 fprintf(stderr, "p10fold: DOBJ2 is not supported yet: %s\n", name);
                 return -1;
@@ -1040,6 +1105,7 @@ load_input(struct input *in, const char *name)
                 fprintf(stderr, "p10fold: DOBJ3 is not supported yet: %s\n", name);
                 return -1;
         }
+#endif
         if (in->obj.text_words == 0UL)
                 return 0;
         in->reloc_at = (const struct dobj_reloc **)calloc(
@@ -1424,83 +1490,57 @@ main(int argc, char **argv)
                 for (gi = 0UL; gi < group_count; gi++) {
                         struct group *g = &groups[gi];
                         unsigned long oi;
-                        unsigned long usable = 0UL;
-                        unsigned long removable = 0UL;
                         unsigned long group_saved;
                         unsigned long anchor = ~0UL;
-                        int blocked = 0;
+                        unsigned long best = 0UL;
+                        unsigned char *chosen;
 
+                        qsort(g->occ, (size_t)g->count, sizeof(*g->occ),
+                            occurrence_cmp_v20261211_35);
                         for (oi = 0UL; oi < g->count; oi++) {
-                                unsigned long j;
-                                struct occurrence *o = &g->occ[oi];
-                                int occ_blocked = 0;
-
-                                for (j = 0UL; j < g->words; j++)
-                                        if (used[o->input][o->off + j])
-                                                occ_blocked = 1;
-                                if (occ_blocked)
-                                        blocked = 1;
-                                else {
-                                        usable++;
-                                        if (o->removable)
-                                                removable++;
-                                }
-                        }
-                        if (blocked || usable < 2UL)
-                                continue;
-                        if (removable >= usable)
-                                removable = usable - 1UL;
-                        if (removable == 0UL)
-                                continue;
-                        group_saved = g->words * removable;
-                        for (oi = 0UL; oi < g->count; oi++) {
-                                struct occurrence *o = &g->occ[oi];
-                                unsigned long j;
-                                int occ_blocked = 0;
-                                for (j = 0UL; j < g->words; j++)
-                                        if (used[o->input][o->off + j])
-                                                occ_blocked = 1;
-                                if (!occ_blocked && !o->removable) {
+                                unsigned long n;
+                                if (!occurrence_free_v20261211_35(&g->occ[oi],
+                                    g->words, used))
+                                        continue;
+                                n = choose_donors_v20261211_35(g, oi, used,
+                                    NULL);
+                                if (n > best || (n != 0UL && n == best &&
+                                    g->occ[anchor].removable &&
+                                    !g->occ[oi].removable)) {
+                                        best = n;
                                         anchor = oi;
-                                        break;
                                 }
                         }
-                        if (anchor == ~0UL)
-                                for (oi = 0UL; oi < g->count; oi++) {
-                                        struct occurrence *o = &g->occ[oi];
-                                        unsigned long j;
-                                        int occ_blocked = 0;
-                                        for (j = 0UL; j < g->words; j++)
-                                                if (used[o->input][o->off + j])
-                                                        occ_blocked = 1;
-                                        if (!occ_blocked) {
-                                                anchor = oi;
-                                                break;
-                                        }
-                                }
-                        if (anchor == ~0UL)
+                        if (best == 0UL)
                                 continue;
+                        chosen = calloc((size_t)g->count, 1U);
+                        if (chosen == NULL)
+                                return 1;
+                        choose_donors_v20261211_35(g, anchor, used, chosen);
+                        chosen[anchor] = 1U;
+                        group_saved = g->words * best;
                         printf("GROUP %lu: %lu WORDS x %lu COPIES; SAVE %lu\n",
-                            accepted + 1UL, g->words, g->count,
+                            accepted + 1UL, g->words, best + 1UL,
                             group_saved);
                         for (oi = 0UL; oi < g->count; oi++) {
                                 unsigned long j;
                                 struct occurrence *o = &g->occ[oi];
-                                const char *s = symbol_at(&inputs[o->input],
-                                    o->off);
-
+                                const char *s;
+                                if (!chosen[oi])
+                                        continue;
+                                s = symbol_at(&inputs[o->input], o->off);
                                 printf("  %s %s+%06lo%s%s%s\n",
-                                    o->removable ? "DONOR " : "ANCHOR",
+                                    oi == anchor ? "ANCHOR" : "DONOR ",
                                     inputs[o->input].name, o->off,
                                     s ? " (" : "", s ? s : "",
                                     s ? ")" : "");
                                 if (plan != NULL && oi != anchor &&
-                                    o->removable &&
                                     fprintf(plan,
                                     "FOLD\t%s\t%lo\t%s\t%lo\t%lo\n",
                                     inputs[o->input].name, o->off,
                                     inputs[g->occ[anchor].input].name,
                                     g->occ[anchor].off, g->words) < 0) {
+                                        free(chosen);
                                         fclose(plan);
                                         remove(plan_name);
                                         return 1;
@@ -1508,6 +1548,7 @@ main(int argc, char **argv)
                                 for (j = 0UL; j < g->words; j++)
                                         used[o->input][o->off + j] = 1U;
                         }
+                        free(chosen);
                         saved += group_saved;
                         accepted++;
                 }

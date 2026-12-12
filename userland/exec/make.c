@@ -709,8 +709,7 @@ make_import_environment(kword_t **envp)
         return 0;
 }
 
-/* MAKEFLAGS contains only the serial, uppercase SIXBIT switch set.  Do not
- * propagate -J: it is accepted for compatibility but has no effect. */
+/* MAKEFLAGS contains the serial, uppercase SIXBIT switch set. */
 static int
 make_flag_apply(char flag)
 {
@@ -2091,22 +2090,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                 }
                 if (arg[0] == '-' && arg[1] != 0) {
                         for (j = 1U; arg[j] != 0; ++j) {
-                                if (arg[j] == 'J') {
-                                        /* Compatibility-only: serial execution.
-                                         * Accept optional numeric job count. */
-                                        if (arg[j + 1U] >= '0' &&
-                                            arg[j + 1U] <= '9') {
-                                                while (arg[j + 1U] >= '0' &&
-                                                    arg[j + 1U] <= '9')
-                                                        ++j;
-                                        } else if (j == 1U && arg[j + 1U] == 0 &&
-                                            i + 1U < (unsigned int)argc) {
-                                                if (make_counted_text(argv[i + 1U],
-                                                    arg, sizeof(arg)) == 0 &&
-                                                    arg[0] >= '0' && arg[0] <= '9')
-                                                        ++i;
-                                        }
-                                } else if (make_flag_apply(arg[j]) != 0) {
+                                if (make_flag_apply(arg[j]) != 0) {
                                         make_diag("UNKNOWN OPTION", arg);
                                         return 2;
                                 }

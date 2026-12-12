@@ -91,10 +91,13 @@ sys_procinfo_user_comm:
         addi    5,PROC_BRK_OFFSET
         caml    5,mm_core_words
         jrst    sys_procinfo_comm
-        hlrz    4,(5)                  ; immutable initial VM floor
-        caige   4,STARTUP_WORDS
-        jrst    sys_procinfo_comm
-        trne    4,STARTUP_WORDS-1      ; APR-aligned, no escrow bits
+        hlrz    4,(5)                  ; packed initial floor and span
+        move    5,4
+        andi    4,0776000
+        andi    5,01777
+        lsh     5,1
+        jumpe   5,sys_procinfo_comm     ; stackless XIP
+        caml    5,4
         jrst    sys_procinfo_comm
         hlrz    6,6
         camle   4,6
@@ -104,8 +107,8 @@ sys_procinfo_user_comm:
         jrst    sys_procinfo_comm
         ; The startup area is writable user RAM. Validate the counts,
         ; logical pointer and complete record before following any of it.
-        move    5,4
-        subi    5,STARTUP_WORDS
+        movn    5,5
+        add     5,4
         add     5,7                    ; physical argc,,envc word
         hlrz    1,(5)
         jumpe   1,sys_procinfo_comm

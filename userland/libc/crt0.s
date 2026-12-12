@@ -1,5 +1,6 @@
         .text
         .globl _start
+        .entry _start
         .globl main
         .globl dsys_exit
 ; Native startup ABI: AC1=argc, AC2=argv, AC3=envp.  KCC passes these

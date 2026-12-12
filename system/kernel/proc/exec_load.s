@@ -3,7 +3,7 @@
  * @brief Compact resident DXR loader for the PDP-6/PDP-10 family.
  *
  * exec_load_process() validates a regular executable, checks execute access,
- * accepts DXR1 or DXR2 shape, optionally decompresses block LZ/RLE payload directly
+ * accepts the canonical three-word DXR header, optionally decompresses block LZ/RLE payload directly
  * into the new VM, attaches pure-text swap backing, and publishes the initial
  * process entry/state only after the image is complete.  A failed load destroys
  * the staged VM and releases only an RT reservation acquired by this attempt.
@@ -11,12 +11,11 @@
  * certifies every instruction before handing the loader a pinned physical
  * extent; the loader neither copies nor writes any of its image words.
  *
- * DXR2 is mandatory for compressed executables and carries the TX2 text-word
- * count used by pure backing.  RT_REQUIRED reserves the single proc_rt_owner;
+ * The third DXR word carries TEXT size and runtime stack words.  RT_REQUIRED reserves the single proc_rt_owner;
  * an owner may replace its own RT image without dropping the reservation.
  *
  * Entry ABI for exec_load_process(): AC1=struct proc *, AC2=owner slot,
- * AC3=counted SIXBIT path.  AC10..AC16 are callee-saved as one contiguous BLT
+ * AC3=counted SIXBIT path, AC4=validated startup data words.  AC10..AC16 are callee-saved as one contiguous BLT
  * block.  The combined 024-word frame contains those seven saved ACs plus the
  * following 015-word local area:
  *   -014..-013 transient backing reservation (next, vnode)
@@ -25,7 +24,7 @@
  *   -002..0    DXR header words 0..2
  * After validation, dead stat fields are reused for:
  *   -010 relocation-map words
- *   -007 header words (2 or 3)
+ *   -007 half the even-sized startup/stack reservation
  *   -005 text words
  *   -004 compressed payload words
  *   -012 nonzero if this load acquired a new RT reservation
@@ -60,7 +59,6 @@
 
         .equ    EXEC_DXR_MAGIC,0447062      ; SIXBIT /DXR/
         .equ    EXEC_XIP_MAGIC_LH_V1469,054506
-        .equ    EXEC_DXR_TEXT_TAG,0647022   ; SIXBIT /TX2/
         .equ    EXEC_DXR_MAX_IMAGE_WORDS,0300000
         .equ    EXEC_SCHED_SIDL_LH,0100024  ; SIDL + default nice bias
 
@@ -98,7 +96,8 @@ sixbit_record_bad:
  * @param AC1 Process descriptor to populate.
  * @param AC2 Process/VM owner slot.
  * @param AC3 Counted SIXBIT executable path.
- * @return AC1 = EXEC_LOAD_OK, EXEC_LOAD_RT_REQUIRED, -1 or -2 on failure.
+ * @param AC4 Exact validated startup data words (including vectors).
+ * @return AC1 = span/2,,status on success, -1 or -2 on failure.
  *         AC2 = logical entry on success (also for a live descriptor).
  *
  * The routine creates the VM only after validating file/header shape, and any
@@ -116,6 +115,7 @@ exec_load_process:
         move    10,1                    ; proc
         move    11,2                    ; owner
         move    12,3                    ; path
+        move    14,4                    ; startup words until header read
         ; -011..-003 is the seven-word vfs_stat scratch area.  The RT
         ; ownership flag cannot live there: vfs_stat writes the final
         ; mtime word at -003.  Once lookup returns, the vnode is held in
@@ -165,16 +165,17 @@ exec_load_lookup_v1936:
         pushj   17,file_check_access
         jumpn   1,exec_load_fail
         move    0,-006(17)              ; size_words
-        caige   0,2
+        caige   0,3
         jrst    exec_load_fail
+        movem   14,-007(17)             ; stat scratch now free
 
 exec_load_read_header:
         move    1,12
         setz    2,
         movei   3,-002(17)
-        movei   4,2
+        movei   4,3
         pushj   17,vfs_read_words
-        caie    1,2
+        caie    1,3
         jrst    exec_load_fail
         hlrz    0,-002(17)
         caie    0,EXEC_DXR_MAGIC
@@ -210,52 +211,30 @@ exec_load_header_shape:
         addi    4,043
         idivi   4,044                   ; ceil(image_words / 36)
         movem   4,-010(17)              ; relocation-map words
-        movei   0,2
-        movem   0,-007(17)              ; header words
-        setzm   -005(17)                ; text words
-        setzm   -004(17)                ; compressed words
-        trnn    15,0100000
-        jrst    exec_load_plain_shape
-
-        ; Compressed executables are always DXR2: the third word is required.
-        ; The variable compressed payload lies before the normal reloc map.
-        move    0,-006(17)              ; file size
+        ; Fixed header, identical TEXT/stack metadata for both payloads.
+        hlrz    0,(17)
+        camle   0,13
+        jrst    exec_load_fail
+        movem   0,-005(17)
+        hrrz    0,(17)
+        jumpe   0,exec_load_fail
+        caile   0,02000                ; maximum runtime stack (1024 words)
+        jrst    exec_load_fail
+        add     0,-007(17)             ; actual startup data
+        aoj     0,                     ; round up to even reservation
+        lsh     0,-1
+        caile   0,01777                ; packed floor/span field
+        jrst    exec_load_fail
+        movem   0,-007(17)
+        move    0,-006(17)
         sub     0,-010(17)
-        subi    0,3
+        subi    0,3                    ; payload length
         jumple  0,exec_load_fail
         movem   0,-004(17)
-        jrst    exec_load_dxr2_header
-
-exec_load_plain_shape:
-        move    0,-006(17)              ; actual file words
-        sub     0,13
-        sub     0,-010(17)
-        subi    0,2                     ; 0=DXR1, 1=DXR2
-        jumpe   0,exec_load_create_vm
-        caie    0,1
+        trne    15,0100000
+        jrst    exec_load_create_vm
+        came    0,13
         jrst    exec_load_fail
-
-exec_load_dxr2_header:
-        move    1,12
-        movei   2,2
-        movei   3,(17)
-        movei   4,1
-        pushj   17,vfs_read_words
-        caie    1,1
-        jrst    exec_load_fail
-        hrrz    0,(17)
-        caie    0,EXEC_DXR_TEXT_TAG
-        jrst    exec_load_fail
-        hlrz    0,(17)
-        trz     0,0400000              ; ignore retired TX2 marker
-        camle   0,13                    ; text_words <= image_words
-        jrst    exec_load_fail
-exec_load_dxr2_header_ok:
-        movem   0,-005(17)
-        aos     -007(17)                ; header_words: DXR1 2 -> DXR2 3
-        ; DXR2 is still the ordinary private-VM path. The raw-XIP branch
-        ; below is reached ONLY from the separate magic-header decision;
-        ; do not fall through from valid DXR2 into the XIP rejection gate.
         jrst    exec_load_create_vm
 
 ; v1469: the only raw-XIP loader is a privileged, certified MEMFS path.
@@ -283,6 +262,7 @@ exec_load_xip_header_v1469:
         hrr     1,-011(17)             ; pinned MEMFS physical extent
         movem   1,1(10)                ; publish rollback owner immediately
         setz    14,                    ; certified entry = origin + 0
+        setzm   -007(17)               ; certified XIP has no startup span
         pushj   17,exec_load_publish_v1935
         move    1,11
         move    2,12
@@ -296,7 +276,10 @@ exec_load_xip_header_v1469:
 exec_load_create_vm:
         move    3,13
         add     3,16
-        addi    3,02020                 ; user origin + user stack
+        move    4,-007(17)
+        lsh     4,1
+        add     3,4
+        addi    3,020                   ; user origin
         move    1,10
         move    2,11
         pushj   17,vm_space_create
@@ -308,14 +291,14 @@ exec_load_create_vm:
         addi    4,020                    ; destination = base + user origin
         hrl     4,13                    ; image_words,,destination
         move    1,12
-        move    2,-007(17)
+        movei   2,3
         move    3,-004(17)
         pushj   17,d6codec_decode_vfs_v1458
         jumpn   1,exec_load_vm_fail
         jrst    exec_load_image_ok
 
 exec_load_plain_image:
-        move    3,-007(17)              ; load locals before fifth-arg push
+        movei   3,3                    ; fixed payload offset
         movei   4,020                   ; EXEC_USER_ORIGIN
         push    17,13                   ; fifth arg: image words
         move    1,10
@@ -326,8 +309,7 @@ exec_load_plain_image:
 
 exec_load_image_ok:
         pushj   17,exec_load_publish_v1935
-        move    4,-007(17)              ; validated header_words is 2 or 3
-        subi    4,2                     ; DXR2 => 1, DXR1 => 0
+        movei   4,1                    ; canonical DXR has TEXT metadata
         trnn    15,0200000              ; non-pure images never keep backing
         setz    4,
         jrst    exec_load_attach
@@ -357,6 +339,7 @@ exec_load_attach:
         movei   1,0
         trne    15,0400000              ; report RT_REQUIRED to caller
         movei   1,1
+        hrl     1,-007(17)             ; span code,,RT status
         jrst    exec_load_return
 
 exec_load_vm_fail:

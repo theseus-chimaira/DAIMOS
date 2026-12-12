@@ -16,7 +16,8 @@ The obsolete migration checklist is in Git history, not active work.
   current decoder/producer paths under relevant worst-case input,
   refill, malformed-stream and resource-pressure tests; include
   alignment and stack reservations. No additional permanent RAM
-  without measured net benefit. Respect the 32K test hold.
+  without measured net benefit. Retain the 32K kernel-only regression;
+  full 32K userspace is a separate deferred size goal.
 - [ ] Keep all current host producers and native readers source-matched;
   test bit-exact round trips and linked ABI preservation in the
   remaining toolchain/host-image regression gates. Do not revive

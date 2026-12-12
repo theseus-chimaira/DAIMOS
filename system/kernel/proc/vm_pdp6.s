@@ -167,6 +167,7 @@ vm_brk_set:
         jrst    vm_brk_fail
         move    5,10
         move    6,-005(17)
+        andi    6,0776000               ; exclude packed span
         camge   5,6                     ; never below initial image/stack floor
         jrst    vm_brk_fail
         move    15,10
@@ -694,7 +695,11 @@ vm_startup_normal_v1469:
         hlrz    5,3                    ; argc
         hrrz    6,3                    ; envc
         hlrz    13,1(11)                ; logical user words
-        subi    13,02000               ; startup-area logical base
+        hlrz    7,10
+        lsh     7,1
+        jumpe   7,vm_startup_xip_bad_v1469
+        sub     13,7                   ; startup-area logical base
+        hrrz    10,10                  ; unpack source record pointer
 
         movem   5,(12)
         movei   7,1(13)

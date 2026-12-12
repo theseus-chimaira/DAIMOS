@@ -38,31 +38,8 @@ set_digit(kword_t *p, unsigned int i, unsigned int value)
     NATIVE_TOOL == NATIVE_PRIME || NATIVE_TOOL == NATIVE_BENCH || \
     NATIVE_TOOL == NATIVE_RAND || NATIVE_TOOL == NATIVE_SEQ || \
     NATIVE_TOOL == NATIVE_MKFIFO
-/* Full-word bounds; unlike the legacy parsers, reject overflow. */
-static int
-number_from(const kword_t *s, unsigned int radix, kword_t max,
-    kword_t *value, unsigned int first)
-{
-        unsigned int i, len, d;
-        kword_t n;
-
-        len = (unsigned int)(s[0] & HALF_MASK);
-        if (len <= first)
-                return 1;
-        n = 0;
-        for (i = first; i < len; ++i) {
-                d = (unsigned int)((s[1U + i / 6U] >>
-                    (30U - i % 6U * 6U)) & 077UL);
-                if (d < 020U || d >= 020U + radix)
-                        return 1;
-                d -= 020U;
-                if ((kword_t)d > max || n > (max - d) / radix)
-                        return 1;
-                n = n * radix + d;
-        }
-        *value = n;
-        return 0;
-}
+#include "s6-number-v20261212-1.h"
+#define number_from u_s6_number_v1
 #define number(s,r,m,v) number_from((s),(r),(m),(v),0U)
 #endif
 
@@ -266,20 +243,24 @@ word_file(int argc, kword_t **argv)
                 return 1;
         rc = 0;
 #if NATIVE_TOOL == NATIVE_DXRINFO
-        for (i = 0U; i < 2U;) {
-                n = dsys_read_words(fd, buf + i, 2U - i);
-                if (n <= 0 || (unsigned int)n > 2U - i) {
+        for (i = 0U; i < 3U;) {
+                n = dsys_read_words(fd, buf + i, 3U - i);
+                if (n <= 0 || (unsigned int)n > 3U - i) {
                         rc = 1;
                         break;
                 }
                 i += (unsigned int)n;
         }
-        if (!rc && (buf[0] >> 18U) != 0447062UL)
+        if (!rc && ((buf[0] >> 18U) != 0447062UL ||
+            (buf[2] >> 18U) > (buf[1] >> 18U) ||
+            !(buf[2] & HALF_MASK) || (buf[2] & HALF_MASK) > 1024UL))
                 rc = 1;
         if (!rc)
                 rc = u_puts(1, "ENTRY ") || u_put_octal(1, buf[0] & HALF_MASK, 6U) || u_crlf(1) ||
                     u_puts(1, "IMAGE ") || u_put_octal(1, buf[1] >> 18U, 6U) || u_crlf(1) ||
-                    u_puts(1, "BSS   ") || u_put_octal(1, buf[1] & HALF_MASK, 6U) || u_crlf(1) ||
+                    u_puts(1, "BSS   ") || u_put_octal(1, buf[1] & 077777UL, 6U) || u_crlf(1) ||
+                    u_puts(1, "TEXT  ") || u_put_octal(1, buf[2] >> 18U, 6U) || u_crlf(1) ||
+                    u_puts(1, "STACK ") || u_put_octal(1, buf[2] & HALF_MASK, 6U) || u_crlf(1) ||
                     u_puts(1, "RELOC ") || u_put_octal(1, ((buf[1] >> 18U) + 35UL) / 36UL, 6U) || u_crlf(1);
 #else
 #if NATIVE_TOOL == NATIVE_SUM

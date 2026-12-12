@@ -1,0 +1,7 @@
+{
+  "name": "daimos-devspace-browser-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright": "1.65.2" }
+}

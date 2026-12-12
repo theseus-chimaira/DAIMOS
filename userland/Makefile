@@ -202,7 +202,7 @@ LOGDUMP_DXR = $(USERLAND_BUILD)/program/LOGDUMP.dxr
 # libraries without changing /SYSTEM/EXEC or command lookup semantics.
 COMMAND_PROGRAMS = ECHO CAT LS MKDIR RM PWD STAT TOUCH DATE RMDIR CP CHMOD INSTALL \
 	CHOWN MKFS.DTFS FSCK.DTFS MOUNT MOUNT.DTFS UNMOUNT MV HEXDUMP PS DEVS \
-	MODS MOUNTS FREE MEMSTAT SYSCTL DF TTYOUT HALT CLEAR DPYVIEW KILL
+	MODS MOUNTS FREE MEMSTAT DF TTYOUT HALT CLEAR DPYVIEW KILL
 UTILITY_MISC_PROGRAMS = TRUE FALSE CHECK BASENAME DIRNAME ENV WHICH EXPR BC \
 	TEST BRACKET CAL
 UTILITY_TEXT_PROGRAMS = CMP HEAD GREP WC TEE TAIL CUT SORT DD STRINGS
@@ -219,7 +219,8 @@ COMMAND_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/command/%.dobj)
 # CAT's long-line stream forwarding is needed only by CAT.  A separate
 # archive member avoids adding its TEXT to unrelated commands and MAKE.
 COMMAND_CAT_STREAM_OBJ = $(USERLAND_BUILD)/command/libc/cat_stream_v1814.dobj
-COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS) $(COMMAND_COMMON_OBJS) $(COMMAND_CAT_STREAM_OBJ)
+COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS) $(COMMAND_COMMON_OBJS) $(COMMAND_CAT_STREAM_OBJ) \
+	$(addprefix $(USERLAND_BUILD)/command/libc/,cat_format-v20261212-1.dobj cat-copy-line-v20261212-3.dobj)
 UTILITY_MISC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-misc/,$(addsuffix .dobj,$(UTILITY_MISC_PROGRAMS)))
 UTILITY_TEXT_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-text/,$(addsuffix .dobj,$(UTILITY_TEXT_PROGRAMS)))
 UTILITY_DOC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-doc/,$(addsuffix .dobj,$(UTILITY_DOC_PROGRAMS)))
@@ -227,8 +228,25 @@ UTILITY_MISC_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-misc/%.
 UTILITY_TEXT_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-text/%.dobj)
 UTILITY_DOC_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-doc/%.dobj)
 UTILITY_MISC_LIB_OBJS = $(UTILITY_MISC_MEMBER_OBJS) $(UTILITY_MISC_COMMON_OBJS)
-UTILITY_TEXT_LIB_OBJS = $(UTILITY_TEXT_MEMBER_OBJS) $(UTILITY_TEXT_COMMON_OBJS)
+UTILITY_TEXT_LIB_OBJS = $(UTILITY_TEXT_MEMBER_OBJS) $(UTILITY_TEXT_COMMON_OBJS) \
+	$(addprefix $(USERLAND_BUILD)/utility-text/libc/,cmp-v20261212-1.dobj)
 UTILITY_DOC_LIB_OBJS = $(UTILITY_DOC_MEMBER_OBJS) $(UTILITY_DOC_COMMON_OBJS)
+
+# Compact stream programs use the same libc implementations, but omit
+# unrelated string conversion/dirent code and unused syscall veneers.
+# Ordinary command and utility libraries remain unchanged.
+STREAM_SYSCALL_NAMES_V3 = dsys_exit dsys_open dsys_close dsys_read_words \
+        dsys_write_words dsys_writechar dsys_procctl
+STACK_WORDS_CAT ?= 256
+STACK_WORDS_CMP ?= 256
+STREAM_ROOT_V3 = $(USERLAND_BUILD)/stream-v20261212-3/libc
+STREAM_COMMON_V3 = $(addprefix $(STREAM_ROOT_V3)/,crt0.dobj syscall.dobj \
+        $(notdir $(GCC_STARTUP_SRC:.s=.dobj)) u.dobj puts-v1.dobj \
+        put-s6-v1.dobj s6-getflags-v20261212-3.dobj write-words-all-v20261212-3.dobj)
+STREAM_CMP_V3 = $(STREAM_COMMON_V3) $(addprefix $(STREAM_ROOT_V3)/, \
+        put-uint-v1.dobj put-octal-v1.dobj uint-s6-v1.dobj \
+        word-equal-prefix-v20261212-3.dobj s6-decimal36-v20261212-3.dobj)
+STREAM_CAT_V3 = $(STREAM_COMMON_V3) $(STREAM_ROOT_V3)/uint-s6-v1.dobj
 
 COMMAND_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(COMMAND_PROGRAMS)))
 UTILITY_MISC_PROGRAM_DXRS = $(addprefix $(USERLAND_BUILD)/program/,$(addsuffix .dxr,$(UTILITY_MISC_PROGRAMS)))
@@ -573,8 +591,8 @@ $(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS)
 
 # Every small tool is compiled to its own main; shared libc objects are linked
 # normally. No runtime dispatcher or optional source installation is required.
-NATIVE_TOOL_COMMON = $(USERLAND_BUILD)/native-tools/libc/u.dobj \
-	$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/native-tools/%.dobj)
+NATIVE_TOOL_COMMON = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/native-tools/%.dobj) \
+	$(USERLAND_BUILD)/native-tools/libc/u.dobj
 
 $(NATIVE_TOOL_COMMON) $(USERLAND_BUILD)/native-tools/libc/text.dobj: Makefile
 $(USERLAND_BUILD)/native-tools/libc/text.dobj: NATIVE_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
@@ -612,12 +630,13 @@ $(USERLAND_BUILD)/command-member/$(1).dobj: exec/commands.c exec/cmd.h $(KCC_TOO
 $(USERLAND_BUILD)/program/$(1).dobj: exec/standalone.c exec/cmd.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) \
+	    -DDAIMOS_CMD_PROGRAM=CMD_PROGRAM_$(subst .,_,$(1)) \
 	    -DDAIMOS_CMD_TOKEN=$(subst .,_,$(1)) \
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $(COMMAND_S_OBJS) $(COMMAND_LIB)
-	$$(DLINK) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(COMMAND_S_OBJS) $$< $$(COMMAND_LIB) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3),$(COMMAND_S_OBJS)) $(COMMAND_LIB)
+	$$(DLINK) $$(if $$(STACK_WORDS_$(1)),--stack-words $$(STACK_WORDS_$(1))) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3),$$(COMMAND_S_OBJS)) $$< $$(COMMAND_LIB) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
@@ -638,12 +657,28 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
-	$$(DLINK) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
+	$$(DLINK) $$(if $$(STACK_WORDS_$(1)),--stack-words $$(STACK_WORDS_$(1))) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
 $(foreach p,$(UTILITY_DOC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),doc,DOC,3)))
+
+$(STREAM_ROOT_V3)/u.dobj: STREAM_FLAGS_V3 = -DU_LIBC_NATIVE_OUTPUT -DU_LIBC_PACKED_ONLY -DU_LIBC_STREAM_V20261212_3
+$(STREAM_ROOT_V3)/%.dobj: libc/%.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP) Makefile
+	mkdir -p $(dir $@)
+	$(KCC) $(KCCFLAGS) $(CPPFLAGS) $(STREAM_FLAGS_V3) -S $< -o $(@:.dobj=.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+
+$(STREAM_ROOT_V3)/syscall.dobj: libc/syscall.s libc/syscall-select-v1.awk Makefile
+	mkdir -p $(dir $@)
+	awk -v names='$(STREAM_SYSCALL_NAMES_V3)' -f libc/syscall-select-v1.awk $< > $(@:.dobj=-selected-v3.s).new
+	mv $(@:.dobj=-selected-v3.s).new $(@:.dobj=-selected-v3.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=-selected-v3.s)
+
+$(STREAM_ROOT_V3)/%.dobj: libc/%.s
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
 
 $(USERLAND_BUILD)/utility-misc/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)

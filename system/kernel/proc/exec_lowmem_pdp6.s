@@ -101,11 +101,8 @@ exec_replace_current:
         caige   11,5
         jrst    exec_replace_invalid
         hlrz    1,(10)
-        caie    1,1                    ; SYS_EXEC_VERSION_1
-        cain    1,2                    ; SYS_EXEC_VERSION_2
-        jrst    exec_replace_version_ok_v117
+        caie    1,2                    ; sole supported EXEC layout
         jrst    exec_replace_invalid
-exec_replace_version_ok_v117:
         hrrz    7,(10)
         caige   7,5
         jrst    exec_replace_invalid
@@ -113,12 +110,10 @@ exec_replace_version_ok_v117:
         jrst    exec_replace_invalid
         move    11,7
 
-        hlrz    13,1(10)               ; V2 close-on-success mask
-        cain    1,1                    ; V1 requires a pure RH argc
-        jumpn   13,exec_replace_invalid
+        hlrz    13,1(10)               ; close-on-success mask
         caile   13,0177777             ; exactly sixteen descriptor bits
         jrst    exec_replace_invalid
-        hrrz    13,1(10)               ; actual argc in either version
+        hrrz    13,1(10)               ; actual argc
         caile   13,030                 ; SYS_RUN_ARG_MAX, same startup ABI
         jrst    exec_replace_invalid
         move    14,2(10)               ; envc must also be a pure RH value
@@ -159,8 +154,20 @@ exec_replace_validate_done:
         came    15,16
         jrst    exec_replace_invalid
 
-        ; Record stream was already validated; do not parse the path twice.
+        ; Count startup storage and retain it with the record pointer.
+        move    4,15
+        sub     4,14
+        hrrz    1,EXEC_R_COUNTS(17)
+        hlrz    2,EXEC_R_COUNTS(17)
+        add     4,1
+        add     4,2
+        aoj     4,
+        skipn   1
+         jrst    exec_replace_stack_counted_v1
+        aoj     4,
+exec_replace_stack_counted_v1:
         move    15,14
+        hrl     15,4
 
         move    13,proc_current_slot
         move    16,proc_current_ptr
@@ -194,6 +201,7 @@ exec_replace_validate_done:
         movei   1,EXEC_R_STAGED(17)
         move    2,13
         movei   3,3(10)                 ; validated path
+        hlrz    4,15
         pushj   17,exec_load_process
         movem   1,EXEC_R_STAGED+2(17)   ; staged.sched is dead; keep result here
         ; CAIE uses an 18-bit immediate and cannot match the full 36-bit
@@ -208,6 +216,7 @@ exec_replace_validate_done:
         pushj   17,proc_exec_release_v1933
         move    1,10
         move    2,11
+        hll     2,15                   ; startup words,,launch length
         move    3,EXEC_R_COUNTS(17)
         move    4,12
         pushj   17,exec_replace_current_lowmem
@@ -215,6 +224,8 @@ exec_replace_validate_done:
 
 exec_replace_loaded:
         jumpl   1,exec_replace_load_failed_v1719
+        hlrz    4,1
+        hrl     15,4                   ; span/2,,record pointer
         ; No yielding operation between loader return and the new
         ; hold. The permanent record still identifies the new image.
         move    1,proc_swap_records
@@ -303,6 +314,9 @@ exec_replace_commit:
         hlrz    1,(16)
         hlrz    2,1(16)
         hrl     2,2
+        move    3,15
+        hrri    3,0
+        ior     2,3
         movem   2,PROC_BRK_OFFSET(1)
         setzm   PROC_SWAP_BACKING_OFFSET(1)
         move    1,proc_swap_records
@@ -326,7 +340,8 @@ exec_replace_commit:
         movem   1,4(12)
 
         jumpe   14,exec_replace_success
-        skipn   EXEC_R_STAGED+2(17)     ; old RT + new non-RT image
+        move    1,EXEC_R_STAGED+2(17)
+        trnn    1,EXEC_LOAD_RT_REQUIRED ; old RT + new non-RT image
         jrst    exec_replace_release_rt
         jrst    exec_replace_success
 exec_replace_release_rt:
@@ -347,7 +362,8 @@ exec_replace_restore_fail:
         ; load and therefore need the C transaction's explicit rollback.
         jumpn   14,exec_replace_restore_swap
         move    1,EXEC_R_STAGED+2(17)
-        caie    1,EXEC_LOAD_RT_REQUIRED
+        jumpl   1,exec_replace_restore_swap
+        trnn    1,EXEC_LOAD_RT_REQUIRED
         jrst    exec_replace_restore_swap
         camn    13,proc_rt_owner        ; preserve ownership if it changed
         setzm   proc_rt_owner
@@ -422,7 +438,7 @@ exec_replace_current_lowmem:
         setzm   EXEC_LM_LAUNCH(17)
         movei   1,EXEC_LM_LAUNCH(17)
         push    17,1                    ; fifth mm_alloc argument
-        move    1,11
+        hrrz    1,11
         movei   2,MM_TYPE_KERNEL_DYNAMIC
         movei   3,EXEC_LAUNCH_MM_OWNER
         setz    4,                      ; MM_ALLOC_LOW
@@ -434,7 +450,7 @@ exec_replace_current_lowmem:
         ; resident overlap-safe word copier rather than open-coding BLT setup.
         move    1,10
         move    2,EXEC_LM_LAUNCH(17)
-        move    3,11
+        hrrz    3,11
         pushj   17,fs_copy_words
 
         ; The copied launch block no longer borrows the old physical VM.
@@ -464,21 +480,25 @@ exec_lowmem_fatal_v1720:
 
 exec_lowmem_old_gone:
         move    10,EXEC_LM_LAUNCH(17)
-        addi    10,3                    ; copied EXEC V1/V2 path record
+        addi    10,3                    ; copied EXEC path record
         move    1,10
         movei   2,1
         pushj   17,sixbit_record_words
         add     1,10
-        move    11,1                    ; argv/env record stream
+        hrr     11,1                   ; startup words,,records
 
         ; The transaction hold also protects the newly allocated VM while
         ; the loader sleeps. META and SCHED remain the live process identity.
         move    1,15
         move    2,14
         move    3,10
+        hlrz    4,11
         pushj   17,exec_load_process
         move    16,1
         jumpl   1,exec_lowmem_fatal
+        hlrz    4,1
+        hrl     11,4                   ; span/2,,record pointer
+        hrrzs   16
         movem   2,(13)
 
         move    1,15
@@ -503,9 +523,12 @@ exec_lowmem_commit:
         hlrz    1,(15)
         setzm   PROC_SWAP_BACKING_OFFSET(1)
         ; Reset floor,,current break to the complete newly allocated VM.  The
-        ; heap therefore begins above the fixed startup/stack reservation.
+        ; heap therefore begins above the declared startup/stack reservation.
         hlrz    2,1(15)
         hrl     2,2
+        move    3,11
+        hrri    3,0
+        ior     2,3
         movem   2,PROC_BRK_OFFSET(1)
 
         ; Return entry PC and move the temporary stack word from result[5]

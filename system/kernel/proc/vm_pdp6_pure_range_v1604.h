@@ -17,7 +17,7 @@
 
 /* Return the first retained logical word in a single contiguous APR image.
  * Retain every word from SKIP through WORDS-1, including all mutable data.
- * The layout is intentionally restricted to the accepted PDP-6 DXR/TX2
+ * The layout is intentionally restricted to the accepted PDP-6 DXR
  * sector-rounded PURE prefix and not an architectural shared-text API.
  */
 static int

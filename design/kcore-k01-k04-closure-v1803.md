@@ -8,10 +8,10 @@ or RAM is introduced by this decision.
 
 | Item | Decision | Evidence |
 | --- | --- | --- |
-| K01 | CLOSED v1718 | Permanent MM refusal, exact ownership, fail-closed retry and administrative recovery; see `design/kcore-k01-mm-refusal-v1678.md` |
+| K01 | CLOSED v1718 | Permanent MM refusal, exact ownership, fail-closed retry and administrative recovery; see `archived historical report (V1678)` |
 | K02 | CLOSED v1730 | Failure-safe EXIT, EXEC and RUN resource cleanup; see `design/kcore-k02-closure-v1730.md` |
-| K03 | CLOSED v1803 **by explicit policy** | Keep requester-only physical BRK OOM termination and swap-based reclamation; **do not implement cross-process OOM killing**; see `design/kcore-k03-policy-audit-v1802.md` and `pdp10-doc/KERNEL/OOM-F13-PRODUCTION-ACCEPTANCE-V1298.MD` |
-| K04 | CLOSED v1801 | Refused-owner retry, private fatal cleanup, orphan adoption/direct FREE and operator recovery; see `design/kcore-k04-closure-v1801.md` |
+| K03 | CLOSED v1803 **by explicit policy** | Keep requester-only physical BRK OOM termination and swap-based reclamation; **do not implement cross-process OOM killing**; see `archived historical report (V1802)` and `archived historical report (V1298)` |
+| K04 | CLOSED v1801 | Refused-owner retry, private fatal cleanup, orphan adoption/direct FREE and operator recovery; see `archived historical report (V1801)` |
 
 ## K03 final policy (not a newly implemented feature)
 

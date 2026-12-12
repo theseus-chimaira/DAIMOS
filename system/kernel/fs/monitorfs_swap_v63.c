@@ -173,6 +173,8 @@ mfsproc_swapped_read_words_v63(vnode_t node, kword_t off, kword_t *buf,
         kword_t backing;
         kword_t pure;
         kword_t base;
+        kword_t floor;
+        kword_t span;
         kword_t counts;
         kword_t argc;
         kword_t envc;
@@ -195,7 +197,7 @@ mfsproc_swapped_read_words_v63(vnode_t node, kword_t off, kword_t *buf,
         if (!PROC_HAS_UAREA(p) || (p->vm_state & PROC_HALF_MASK) != 0UL)
                 return -1;
         src.image_words = (p->vm_state >> 18U) & PROC_HALF_MASK;
-        if (src.image_words < EXEC_DXR_STACK_WORDS ||
+        if (src.image_words == 0UL ||
             (src.image_words & MFS_SWAP_BLOCK_MASK) != 0UL)
                 return -1;
         state = proc_swap_records[slot].state;
@@ -210,8 +212,16 @@ mfsproc_swapped_read_words_v63(vnode_t node, kword_t off, kword_t *buf,
         if (src.skip > src.image_words ||
             ((src.image_words - src.skip) >> 7U) != src.blocks)
                 return -1;
+        /* Startup location is immutable across BRK and swap. */
+        state = PROC_BRK_WORD(p);
+        floor = PROC_BRK_FLOOR_V1(state);
+        span = PROC_BRK_SPAN_V1(state);
+        if (floor > src.image_words || span == 0UL || span >= floor ||
+            floor - span < src.skip)
+                return -1;
+        src.image_words = floor;
         src.cached_block = MFS_SWAP_INVALID;
-        base = src.image_words - EXEC_DXR_STACK_WORDS;
+        base = floor - span;
         if (mfs_swap_word_v63(&src, base, &counts) != 0)
                 return -1;
         argc = (counts >> 18U) & PROC_HALF_MASK;

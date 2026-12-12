@@ -79,8 +79,7 @@ util_s6_text(const kword_t *s, char *dst, unsigned int size)
 }
 #endif
 
-#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CMP || \
-    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD || \
+#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_GREP || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_WC || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_TEE || \
@@ -362,62 +361,7 @@ util_cmd_which(int argc, kword_t **argv, struct u_io *io)
 
 #if UTIL_GROUP == 2
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CMP
-static int
-util_cmd_cmp(int argc, kword_t **argv, struct u_io *io)
-{
-        kword_t a[UTIL_WORD_BUF];
-        kword_t b[UTIL_WORD_BUF];
-        int fa;
-        int fb;
-        int na;
-        int nb;
-        unsigned int i;
-        kword_t pos;
-
-        if (argc != 3)
-                return 2;
-        fa = dsys_open(argv[1], SYS_O_RDONLY);
-        if (fa < 0)
-                return util_error(io, "CMP", argv[1]);
-        fb = dsys_open(argv[2], SYS_O_RDONLY);
-        if (fb < 0) {
-                (void)dsys_close(fa);
-                return util_error(io, "CMP", argv[2]);
-        }
-        pos = 0UL;
-        for (;;) {
-                na = dsys_read_words(fa, a, UTIL_WORD_BUF);
-                nb = dsys_read_words(fb, b, UTIL_WORD_BUF);
-                if (na < 0 || nb < 0) {
-                        (void)dsys_close(fa);
-                        (void)dsys_close(fb);
-                        return 2;
-                }
-                for (i = 0U; i < (unsigned int)(na < nb ? na : nb); ++i) {
-                        if (a[i] != b[i]) {
-                                (void)u_puts(io->out_fd, "DIFFER WORD ");
-                                (void)u_put_uint(io->out_fd, pos + i);
-                                (void)u_crlf(io->out_fd);
-                                (void)dsys_close(fa);
-                                (void)dsys_close(fb);
-                                return 1;
-                        }
-                }
-                if (na != nb) {
-                        (void)u_puts(io->out_fd, "DIFFER LENGTH");
-                        (void)u_crlf(io->out_fd);
-                        (void)dsys_close(fa);
-                        (void)dsys_close(fb);
-                        return 1;
-                }
-                if (na == 0)
-                        break;
-                pos += (kword_t)na;
-        }
-        (void)dsys_close(fa);
-        (void)dsys_close(fb);
-        return 0;
-}
+#include "cmp-v20261212-1.h"
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD
@@ -1614,7 +1558,7 @@ UTILITY_PROGRAM_ENTRY(DAIMOS_UTILITY_TOKEN)(int argc, kword_t **argv,
         return util_cmd_cal(argc, argv, io);
 #elif DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CMP
         (void)envp;
-        return util_cmd_cmp(argc, argv, io);
+        return u_cmp_v1(argc, argv, io);
 #elif DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD
         (void)envp;
         return util_cmd_head(argc, argv, io);

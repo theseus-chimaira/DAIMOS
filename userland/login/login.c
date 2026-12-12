@@ -264,7 +264,7 @@ exec_shell(const kword_t *path, const kword_t *home, const char *name)
 #undef APPEND_ENV_RECORD
 
         exec = (struct sys_exec_v1 *)block;
-        exec->version_words = SYS_RUN_HEADER(SYS_EXEC_VERSION_1, total);
+        exec->version_words = SYS_RUN_HEADER(SYS_EXEC_VERSION_2, total);
         exec->argc = 1UL;
         exec->envc = 5UL;
         return dsys_exec(exec);
