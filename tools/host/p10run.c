@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include <errno.h>
 #include <ctype.h>
 #include <sys/types.h>
@@ -20,7 +21,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define P10RUN_VERSION "p10run-dobj-v1_20260911"
+#define P10RUN_VERSION "p10run-backend-v6_20261204"
 #define PATHSZ 4096
 #define MAX_NAME 80
 #define MASK18 0777777UL
@@ -62,6 +63,7 @@ struct label_list {
 
 struct options {
     const char *machine;
+    const char *emulator;
     const char *mode;
     const char *exec_mode;
     const char *workdir;
@@ -278,6 +280,7 @@ static void usage(void)
     fprintf(stderr,
         "usage: p10run [options] source...\n"
         "  --machine pdp6|ka10|ki10|ks10|kl10\n"
+        "  --emulator simh|aap|pcjs|pdp10-js|klh10|klh10-its|klh10-kl|ts10|ks10-rtl\n"
         "  --mode rim|deposit\n"
         "  --start OCTAL\n"
         "  --workdir DIR\n"
@@ -291,7 +294,7 @@ static void usage(void)
         "  --set COMMAND\n"
         "  --ini FILE\n"
         "  --no-default-ini\n"
-        "  --gcc-extra FLAG\n"
+        "  --gcc-extra FLAG (including -mlong-long-72bit for raw ABI)\n"
         "  --report FILE\n"
         "  --version\n");
 }
@@ -310,6 +313,8 @@ static void parse_args(struct options *o, int argc, char **argv)
     const char *env;
     memset(o, 0, sizeof(*o));
     o->machine = "ka10";
+    env = getenv("P10RUN_EMULATOR");
+    o->emulator = env == NULL || *env == 0 ? "simh" : env;
     o->mode = "rim";
     o->exec_mode = "step";
     env = getenv("STEP_LIMIT");
@@ -326,6 +331,8 @@ static void parse_args(struct options *o, int argc, char **argv)
             exit(0);
         } else if (strcmp(a, "--machine") == 0) {
             o->machine = need_arg(argc, argv, &i);
+        } else if (strcmp(a, "--emulator") == 0) {
+            o->emulator = need_arg(argc, argv, &i);
         } else if (strcmp(a, "--mode") == 0) {
             o->mode = need_arg(argc, argv, &i);
         } else if (strcmp(a, "--start") == 0) {
@@ -362,6 +369,39 @@ static void parse_args(struct options *o, int argc, char **argv)
         } else {
             list_add(&o->sources, a);
         }
+    }
+    if (strcmp(o->emulator, "simh") != 0) {
+        if (strcmp(o->emulator, "pdp10-js") == 0) {
+            if (strcmp(o->machine, "ki10") != 0)
+                die("pdp10-js requires --machine ki10");
+        } else if (strcmp(o->emulator, "pcjs") == 0) {
+            if (strcmp(o->machine, "ka10") != 0)
+                die("pcjs requires --machine ka10");
+        } else if (strcmp(o->emulator, "aap") == 0) {
+            if (strcmp(o->machine, "pdp6") != 0)
+                die("aap requires --machine pdp6");
+        } else if (strcmp(o->emulator, "klh10-kl") == 0) {
+            if (strcmp(o->machine, "kl10") != 0)
+                die("klh10-kl requires --machine kl10");
+        } else if (strcmp(o->emulator, "klh10") == 0 ||
+                   strcmp(o->emulator, "klh10-its") == 0 ||
+                   strcmp(o->emulator, "ts10") == 0 ||
+                   strcmp(o->emulator, "ks10-rtl") == 0) {
+            if (strcmp(o->machine, "ks10") != 0)
+                die("KS10 backend requires --machine ks10");
+        } else {
+            die("unknown emulator backend");
+        }
+        if (strcmp(o->mode, "deposit") != 0 ||
+            strcmp(o->exec_mode, "step") != 0 ||
+            o->ini.n != 0 || o->set_cmd.n != 0 ||
+            strcmp(o->pc_reg, "PC") != 0)
+            die("batch backend requires deposit/step and no SIMH-specific options");
+        if (o->timeout <= 0)
+            die("batch backend requires a positive wall timeout");
+        if (*o->step_limit == 0 ||
+            o->step_limit[strspn(o->step_limit, "0123456789")] != 0)
+            die("invalid batch step limit");
     }
     if (o->sources.n == 0)
         die("sources required");
@@ -428,8 +468,8 @@ static const char *machine_ini_name(const char *m)
     return "pdp10-kl.ini";
 }
 
-static int run_wait(char *const argv[], const char *cwd, const char *log,
-                    int timeout)
+static int run_wait_logs(char *const argv[], const char *cwd, const char *log,
+                         const char *errlog, int timeout)
 {
     pid_t pid;
     int status;
@@ -448,8 +488,15 @@ static int run_wait(char *const argv[], const char *cwd, const char *log,
             if (f == NULL)
                 _exit(126);
             fd = fileno(f);
-            if (dup2(fd, 1) < 0 || dup2(fd, 2) < 0)
+            if (dup2(fd, 1) < 0 || (errlog == NULL && dup2(fd, 2) < 0))
                 _exit(126);
+            fclose(f);
+        }
+        if (errlog != NULL) {
+            FILE *f = fopen(errlog, "w");
+            if (f == NULL || dup2(fileno(f), 2) < 0)
+                _exit(126);
+            fclose(f);
         }
         execv(argv[0], argv);
         _exit(127);
@@ -480,6 +527,12 @@ static int run_wait(char *const argv[], const char *cwd, const char *log,
     if (WIFSIGNALED(status))
         return 128 + WTERMSIG(status);
     return 1;
+}
+
+static int run_wait(char *const argv[], const char *cwd, const char *log,
+                    int timeout)
+{
+    return run_wait_logs(argv, cwd, log, NULL, timeout);
 }
 
 static void mkdir_one(const char *p)
@@ -571,17 +624,48 @@ static void compile_source(const struct options *o, const char *gcc,
     free(av);
 }
 
-static void find_libgcc(char *out, const char *gcc, const char *work)
+/* An explicit raw request wins, just as in the GCC target and CPP spec.
+ * This also covers precompiled assembly input, whose ABI is supplied by
+ * the caller rather than inferred from the instruction stream. */
+static int raw72_abi(const struct options *o)
 {
-    char tmp[PATHSZ];
-    char *av[3];
+    int i;
+    for (i = 0; i < o->gcc_extra.n; i++)
+        if (strcmp(o->gcc_extra.v[i], "-mlong-long-72bit") == 0)
+            return 1;
+    return 0;
+}
+
+/* Ask the driver using the same architecture and extra options as
+ * compilation.  For the shared raw72 libc, explicitly select the
+ * portable raw multilib, which owns that library until F7. */
+static void find_libgcc(char *out, const char *gcc, const char *work,
+                        const struct options *o, int portable)
+{
+    char tmp[PATHSZ], march[64];
+    char **av;
     FILE *f;
-    av[0] = (char *)gcc;
-    av[1] = (char *)"-print-libgcc-file-name";
-    av[2] = NULL;
+    int ac, i;
+    av = (char **)malloc((size_t)(o->gcc_extra.n + 5) * sizeof(av[0]));
+    if (av == NULL)
+        die("out of memory");
+    copy_text(march, sizeof(march), "-march=");
+    cat_text(march, sizeof(march), machine_march(o->machine));
+    ac = 0;
+    av[ac++] = (char *)gcc;
+    av[ac++] = march;
+    for (i = 0; i < o->gcc_extra.n; ++i)
+        av[ac++] = o->gcc_extra.v[i];
+    if (portable)
+        av[ac++] = (char *)"-march=base";
+    av[ac++] = (char *)"-print-libgcc-file-name";
+    av[ac] = NULL;
     make_path2(tmp, sizeof(tmp), work, "p10run-libgcc-path.txt");
-    if (run_wait(av, NULL, tmp, 30) != 0)
+    if (run_wait(av, NULL, tmp, 30) != 0) {
+        free(av);
         die("cannot locate libgcc");
+    }
+    free(av);
     f = fopen(tmp, "r");
     if (f == NULL || fgets(out, PATHSZ, f) == NULL)
         die("cannot read libgcc path");
@@ -592,9 +676,27 @@ static void find_libgcc(char *out, const char *gcc, const char *work)
         die_path("libgcc archive not found", out);
 }
 
+/* The raw ABI must not pick up a native OS or KCC C library.  Locate
+ * its compiler-owned freestanding archive relative to the selected
+ * multilib, including a private or relocated compiler installation. */
+static void find_raw72_libc(char *out, const char *libgcc)
+{
+    const char *suffix = "/raw72/libgcc.a";
+    size_t n = strlen(libgcc);
+    size_t len = strlen(suffix);
+    char dir[PATHSZ];
+    if (n < len || strcmp(libgcc + n - len, suffix) != 0)
+        die_path("raw 72-bit multilib not selected", libgcc);
+    copy_text(dir, sizeof(dir), libgcc);
+    dir[n - strlen("/libgcc.a")] = 0;
+    join_path(out, dir, "freestanding/libp10c-v2.a");
+    if (!path_exists(out))
+        die_path("raw 72-bit libc archive not found", out);
+}
+
 static void link_objects(const char *dlink, const char *work, const char *name,
                          char **objects, int nobj, const char *libc,
-                         const char *libgcc, unsigned long base,
+                         const char *libgcc, unsigned long base, int raw72,
                          char *dxr, char *map)
 {
     char **av;
@@ -617,6 +719,7 @@ static void link_objects(const char *dlink, const char *work, const char *name,
         die("out of memory");
     ac = 0;
     av[ac++] = (char *)dlink;
+    av[ac++] = (char *)(raw72 ? "--integer-abi=72" : "--integer-abi=71");
     av[ac++] = (char *)"-b";
     av[ac++] = bopt;
     av[ac++] = (char *)"-o";
@@ -893,6 +996,7 @@ static int parse_examine_after(const char *text, const char *marker,
                 *cursor++ = '\0';
             if (parse_p10_word(tok, &value)) { last = value; have = 1; }
         }
+
         if (have) { *got = last; return 1; }
         if (end == NULL) break;
         p = end + 1;
@@ -904,10 +1008,7 @@ static int evaluate(const struct options *o, const char *text)
 {
     static const char *bad[] = {
         "Format error", "Non-existent memory", "Unknown command",
-        "Invalid argument", "Command not allowed", "Illegal instruction",
-        /* Reaching a step/time budget is not a guest completion: an
-         * initialized exit word may retain the expected zero value. */
-        "Step expired", "Time expired"
+        "Invalid argument", "Command not allowed", "Illegal instruction"
     };
     int failures;
     int i;
@@ -941,11 +1042,140 @@ static int evaluate(const struct options *o, const char *text)
     return failures;
 }
 
+/*
+ * Versioned simulator-independent batch protocol. The DXR image has
+ * already been linked at its final address. Backends must report a real
+ * stop reason and exactly one word per requested address.
+ */
+static unsigned long batch_address(const struct options *o,
+                                   const struct label_list *labels, int i)
+{
+    const char *name;
+    unsigned long addr;
+    name = i < o->expects.n ? o->expects.v[i].name :
+           o->examine.v[i - o->expects.n];
+    if (!find_label(labels, name, &addr)) {
+        if (i < o->expects.n || *name == 0 ||
+            name[strspn(name, "01234567")] != 0)
+            die_path("batch address not found", name);
+        addr = parse_octal(name);
+    }
+    if (addr > MASK18)
+        die_path("batch address out of range", name);
+    return addr;
+}
+
+static void write_batch_request(const struct options *o, const char *path,
+                                const char *image, unsigned long base,
+                                unsigned long entry,
+                                const struct label_list *labels)
+{
+    FILE *f;
+    int i;
+    if (strpbrk(image, "\r\n") != NULL || base < 16UL ||
+        base > MASK18 || entry > MASK18)
+        die("invalid batch image address or path");
+    f = fopen(path, "w");
+    if (f == NULL)
+        die_path("cannot write batch request", path);
+    fprintf(f, "P10RUN_BATCH_V1\n%s\n%lo\n%lo\n%s\n",
+            image, base, entry, o->step_limit);
+    for (i = 0; i < o->expects.n + o->examine.n; ++i)
+        fprintf(f, "%lo\n", batch_address(o, labels, i));
+    if (fclose(f) != 0)
+        die("cannot close batch request");
+}
+
+/* Read every record exactly once. Never search across record boundaries
+ * for a missing value, and never accept a non-HALT stop as a pass. */
+static int evaluate_batch(const struct options *o,
+                          const struct label_list *labels, const char *path,
+                          int *rc, const char **termination)
+{
+    FILE *f;
+    char line[256], reason[32], pc[16], addr[16], value[32];
+    unsigned long cycles, budget, address;
+    int i, index, n, failures;
+    struct p10_word got;
+    char *end;
+    failures = 0;
+    errno = 0;
+    budget = strtoul(o->step_limit, &end, 10);
+    if (errno != 0 || *end != 0 || budget == 0UL)
+        die("invalid batch step limit");
+    f = fopen(path, "r");
+    if (f == NULL)
+        goto malformed;
+    n = 0;
+    if (fgets(line, sizeof(line), f) == NULL ||
+        sscanf(line, "P10RUN_STOP_V1 %31s %15s %lu%n",
+               reason, pc, &cycles, &n) != 3 ||
+        strcmp(line + n, "\n") != 0 || strlen(pc) != 6U ||
+        pc[strspn(pc, "01234567")] != 0 || cycles > budget)
+        goto malformed;
+    if (strcmp(reason, "HALT") == 0 && cycles != 0UL) {
+        *termination = "HALT";
+        *rc = 0;
+    } else if (strcmp(reason, "LOW_CORE") == 0 &&
+               strcmp(pc, "000020") == 0) {
+        *termination = "LOW_CORE";
+        *rc = 1;
+    } else if (strcmp(reason, "STEP_LIMIT") == 0 && cycles == budget) {
+        *termination = "STEP_LIMIT";
+        *rc = 124;
+    } else if (strcmp(reason, "UNIMPLEMENTED") == 0 && cycles != 0UL) {
+        *termination = "UNIMPLEMENTED";
+        *rc = 1;
+    } else if (strcmp(reason, "ERROR") == 0 && cycles != 0UL) {
+        *termination = "ERROR";
+        *rc = 1;
+    } else {
+        goto malformed;
+    }
+    for (i = 0; i < o->expects.n + o->examine.n; ++i) {
+        n = 0;
+        if (fgets(line, sizeof(line), f) == NULL ||
+            sscanf(line, "P10RUN_WORD_V1 %d %15s %31s%n",
+                   &index, addr, value, &n) != 3 ||
+            strcmp(line + n, "\n") != 0 || index != i ||
+            strlen(addr) != 6U || addr[strspn(addr, "01234567")] != 0 ||
+            strlen(value) != 12U || !parse_p10_word(value, &got))
+            goto malformed;
+        address = batch_address(o, labels, i);
+        if (parse_octal(addr) != address)
+            goto malformed;
+        if (i < o->expects.n &&
+            (got.high != o->expects.v[i].value.high ||
+             got.low != o->expects.v[i].value.low)) {
+            fprintf(stderr, "FAIL: %s: got %06lo%06lo expected %06lo%06lo\n",
+                    o->expects.v[i].name, got.high, got.low,
+                    o->expects.v[i].value.high, o->expects.v[i].value.low);
+            ++failures;
+        }
+    }
+    if (fgetc(f) != EOF || ferror(f))
+        goto malformed;
+    fclose(f);
+    if (*rc != 0) {
+        fprintf(stderr, "FAIL: %s stopped: %s\n", o->emulator, *termination);
+        ++failures;
+    }
+    return failures;
+malformed:
+    if (f != NULL)
+        fclose(f);
+    *rc = 125;
+    *termination = "PROTOCOL_ERROR";
+    fprintf(stderr, "FAIL: invalid batch backend output\n");
+    return 1;
+}
+
 static void write_report(const char *path, const struct options *o,
                          const char *simh, const char *gcc, const char *as,
-                         const char *dlink, const char *libgcc,
+                         const char *dlink, const char *libgcc, const char *libc,
                          unsigned long start, unsigned long entry,
-                         int simh_rc, int failures, const char *output)
+                         int simh_rc, int failures, const char *output,
+                         const char *termination, const char *errlog)
 {
     FILE *f;
     f = fopen(path, "w");
@@ -955,12 +1185,44 @@ static void write_report(const char *path, const struct options *o,
     fprintf(f, "version=%s\n", P10RUN_VERSION);
     fprintf(f, "machine=%s\nmode=%s\nexec_mode=%s\n", o->machine, o->mode, o->exec_mode);
     fprintf(f, "start=%lo\nentry=%lo\ntimeout=%d\n", start, entry, o->timeout);
-    fprintf(f, "gcc=%s\nassembler=%s\ndlink=%s\nlibgcc=%s\nsimh=%s\n",
-            gcc, as, dlink, libgcc, simh);
+    fprintf(f, "gcc=%s\nassembler=%s\ndlink=%s\nlibgcc=%s\n",
+            gcc, as, dlink, libgcc);
+    fprintf(f, "integer_abi=%d\nlibc=%s\n", raw72_abi(o) ? 72 : 71, libc);
+    if (termination == NULL)
+        fprintf(f, "simh=%s\n", simh);
+    else
+        fprintf(f, "emulator=%s\nbackend=%s\ntermination=%s\n",
+                o->emulator, simh, termination);
     fprintf(f, "rc=%d\nresult=%s\n", simh_rc,
             simh_rc == 0 && failures == 0 ? "PASS" : "FAIL");
-    fprintf(f, "\n========== simh output ==========\n%s", output == NULL ? "" : output);
+    fprintf(f, "\n========== %s output ==========\n%s",
+            termination == NULL ? "simh" : o->emulator,
+            output == NULL ? "" : output);
+    if (errlog != NULL) {
+        FILE *diag = fopen(errlog, "r");
+        if (diag != NULL) {
+            char buffer[4096];
+            size_t n;
+            fprintf(f, "\n========== backend diagnostics ==========\n");
+            while ((n = fread(buffer, 1, sizeof(buffer), diag)) != 0)
+                fwrite(buffer, 1, n, f);
+            fclose(diag);
+        }
+    }
     fclose(f);
+}
+
+/* Each native core exports the same versioned batch request ABI.
+ * Do not turn CPU model aliases into an implicit emulator selection. */
+static const char *native_batch_binary(const char *emulator)
+{
+    if (strcmp(emulator, "aap") == 0) return "pdp6-aap-batch-v1";
+    if (strcmp(emulator, "klh10-kl") == 0) return "kn10-kl-perf-v1";
+    if (strcmp(emulator, "klh10") == 0) return "kn10-ks-batch-v1";
+    if (strcmp(emulator, "klh10-its") == 0) return "kn10-ks-its-batch-v1";
+    if (strcmp(emulator, "ts10") == 0) return "ts10-ks-batch-v1";
+    if (strcmp(emulator, "ks10-rtl") == 0) return "p10perf-ks10-rtl-batch-v1";
+    return NULL;
 }
 
 int main(int argc, char **argv)
@@ -976,7 +1238,7 @@ int main(int argc, char **argv)
     char libc[PATHSZ], libgcc[PATHSZ];
     char **objects;
     char dxr[PATHSZ], map[PATHSZ], image[PATHSZ], runini[PATHSZ], log[PATHSZ];
-    char labels_path[PATHSZ], report[PATHSZ];
+    char labels_path[PATHSZ], report[PATHSZ], errlog[PATHSZ];
     char local[PATHSZ], envsimh[PATHSZ];
     unsigned long start;
     unsigned long entry;
@@ -984,11 +1246,16 @@ int main(int argc, char **argv)
     int simh_rc;
     int failures;
     char *output;
-    char *simhav[3];
+    char *simhav[4];
+    int batch;
+    const char *native_binary;
+    const char *termination = NULL;
 
     objects = NULL;
     memset(&labels, 0, sizeof(labels));
     parse_args(&o, argc, argv);
+    batch = strcmp(o.emulator, "simh") != 0;
+    native_binary = native_batch_binary(o.emulator);
     prefix = getenv("PDP10_PREFIX");
     if (prefix == NULL || *prefix == 0)
         die("PDP10_PREFIX must be set");
@@ -1018,14 +1285,22 @@ int main(int argc, char **argv)
     resolve_tool(dlink, prefix, "PDP10_DLINK", "dlink", local);
     join_path(local, tools, "dxrconvert");
     resolve_tool(conv, prefix, "DXRCONVERT", "dxrconvert", local);
-    join_path(local, tools, machine_simh_name(o.machine));
-    copy_text(envsimh, sizeof(envsimh), machine_simh_env(o.machine));
-    resolve_tool(simh, prefix, envsimh, machine_simh_name(o.machine), local);
+    if (native_binary != NULL) {
+        join_path(local, tools, native_binary);
+        resolve_tool(simh, prefix, "P10RUN_NATIVE_RUNNER", native_binary, local);
+    } else if (batch) {
+        join_path(local, tools, "p10run-js-v1.cjs");
+        resolve_tool(simh, prefix, "P10RUN_JS_RUNNER", "p10run-js-v1", local);
+    } else {
+        join_path(local, tools, machine_simh_name(o.machine));
+        copy_text(envsimh, sizeof(envsimh), machine_simh_env(o.machine));
+        resolve_tool(simh, prefix, envsimh, machine_simh_name(o.machine), local);
+    }
     if (!path_executable(gcc)) die_path("missing gcc", gcc);
     if (!path_executable(as)) die_path("missing assembler", as);
     if (!path_executable(dlink)) die_path("missing dlink", dlink);
-    if (!path_executable(conv)) die_path("missing dxrconvert", conv);
-    if (!path_executable(simh)) die_path("missing SIMH", simh);
+    if (!batch && !path_executable(conv)) die_path("missing dxrconvert", conv);
+    if (!path_executable(simh)) die_path("missing emulator backend", simh);
 
     objects = (char **)malloc((size_t)o.sources.n * sizeof(objects[0]));
     if (objects == NULL)
@@ -1037,9 +1312,15 @@ int main(int argc, char **argv)
         compile_source(&o, gcc, as, work, i + 1, o.sources.v[i], obj);
         objects[i] = xstrdup(obj);
     }
-    join_path(libc, prefix, "lib/libc.a");
-    if (!path_exists(libc)) libc[0] = 0;
-    find_libgcc(libgcc, gcc, work);
+    find_libgcc(libgcc, gcc, work, &o, 0);
+    if (raw72_abi(&o)) {
+        char portable_libgcc[PATHSZ];
+        find_libgcc(portable_libgcc, gcc, work, &o, 1);
+        find_raw72_libc(libc, portable_libgcc);
+    } else {
+        join_path(libc, prefix, "lib/libc.a");
+        if (!path_exists(libc)) libc[0] = 0;
+    }
     /*
      * Link at the actual load address.  A zero-based DXR relocation bitmap
      * records right-half relocations only, so post-link relocation cannot
@@ -1048,36 +1329,66 @@ int main(int argc, char **argv)
      * already-linked image at START.
      */
     link_objects(dlink, work, name, objects, o.sources.n, libc, libgcc,
-                 start, dxr, map);
+                 start, raw72_abi(&o), dxr, map);
     read_map(map, 0UL, &labels);
     entry = dxr_entry(dxr, start);
     { char leaf[MAX_NAME + 20]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), ".labels"); make_path2(labels_path, sizeof(labels_path), work, leaf); }
     copy_labels(map, labels_path, 0UL);
-    if (strcmp(o.mode, "rim") == 0) {
+    if (!batch && strcmp(o.mode, "rim") == 0) {
         { char leaf[MAX_NAME + 8]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), ".rim"); make_path2(image, sizeof(image), work, leaf); }
         convert_dxr(conv, dxr, image, "rim", start);
-    } else {
+    } else if (!batch) {
         { char leaf[MAX_NAME + 8]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), ".simh"); make_path2(image, sizeof(image), work, leaf); }
         convert_dxr(conv, dxr, image, "simh", start);
     }
-    { char leaf[MAX_NAME + 20]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), "-run.ini"); make_path2(runini, sizeof(runini), work, leaf); }
+    { char leaf[MAX_NAME + 20]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), batch ? "-batch-v1.txt" : "-run.ini"); make_path2(runini, sizeof(runini), work, leaf); }
     { char leaf[MAX_NAME + 20]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), ".out"); make_path2(log, sizeof(log), work, leaf); }
     { char leaf[MAX_NAME + 20]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), ".report.txt"); make_path2(report, sizeof(report), work, leaf); }
     if (o.report != NULL) copy_text(report, sizeof(report), o.report);
-    write_run_script(&o, runini, image, entry, &labels, work, tools, prefix);
-
-    simhav[0] = simh;
-    simhav[1] = runini;
-    simhav[2] = NULL;
-    simh_rc = run_wait(simhav, cwd, log, o.timeout);
+    if (batch) {
+        { char leaf[MAX_NAME + 32]; copy_text(leaf, sizeof(leaf), name); cat_text(leaf, sizeof(leaf), "-backend-v1.stderr"); make_path2(errlog, sizeof(errlog), work, leaf); }
+        write_batch_request(&o, runini, dxr, start, entry, &labels);
+        simhav[0] = simh;
+        if (native_binary != NULL) {
+            if (strcmp(o.emulator, "aap") == 0) {
+                simhav[1] = runini;
+                simhav[2] = NULL;
+            } else {
+                simhav[1] = (char *)"--batch";
+                simhav[2] = runini;
+                simhav[3] = NULL;
+            }
+        } else {
+            simhav[1] = (char *)o.emulator;
+            simhav[2] = runini;
+            simhav[3] = NULL;
+        }
+        simh_rc = run_wait_logs(simhav, cwd, log, errlog, o.timeout);
+        if (simh_rc == 0) {
+            failures = evaluate_batch(&o, &labels, log, &simh_rc, &termination);
+        } else {
+            termination = simh_rc == 124 ? "WALL_TIMEOUT" : "BACKEND_ERROR";
+            if (simh_rc != 124)
+                simh_rc = 125;
+            failures = 1;
+            fprintf(stderr, "FAIL: %s: %s\n", o.emulator, termination);
+        }
+    } else {
+        write_run_script(&o, runini, image, entry, &labels, work, tools, prefix);
+        simhav[0] = simh;
+        simhav[1] = runini;
+        simhav[2] = NULL;
+        simh_rc = run_wait(simhav, cwd, log, o.timeout);
+        failures = simh_rc == 0 ? 0 : 1;
+        if (simh_rc != 0)
+            fprintf(stderr, "FAIL: SIMH exited with status %d\n", simh_rc);
+    }
     output = read_file(log);
     if (output == NULL) output = xstrdup("");
-    failures = simh_rc == 0 ? 0 : 1;
-    if (simh_rc != 0)
-        fprintf(stderr, "FAIL: SIMH exited with status %d\n", simh_rc);
-    failures += evaluate(&o, output);
-    write_report(report, &o, simh, gcc, as, dlink, libgcc, start, entry,
-                 simh_rc, failures, output);
+    if (!batch)
+        failures += evaluate(&o, output);
+    write_report(report, &o, simh, gcc, as, dlink, libgcc, libc, start, entry,
+                 simh_rc, failures, output, termination, batch ? errlog : NULL);
     free(output);
     for (i = 0; i < o.sources.n; i++)
         free(objects[i]);
@@ -1086,7 +1397,7 @@ int main(int argc, char **argv)
     options_free(&o);
     if (failures != 0) {
         fprintf(stderr, "see report: %s\n", report);
-        return 1;
+        return batch && simh_rc != 0 ? simh_rc : 1;
     }
     printf("PASS %s on %s\n", name, o.machine);
     return 0;

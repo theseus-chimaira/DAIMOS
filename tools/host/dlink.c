@@ -1,4 +1,5 @@
 #include "dobj.h"
+#include "p10stack-policy-v20261212-2.inc"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -296,11 +297,15 @@ fold_half_equal(const struct dobj_object *a, unsigned long ao,
     }
     if (ar->target_sec != br->target_sec)
         return 0;
-    if (ar->target_sec == DOBJ_SEC_TEXT &&
-        ar->addend.rh >= abase && ar->addend.rh < abase + span &&
-        br->addend.rh >= bbase && br->addend.rh < bbase + span)
-        return ar->addend.rh - abase == br->addend.rh - bbase &&
-               ar->addend.lh == br->addend.lh;
+    if (ar->target_sec == DOBJ_SEC_TEXT) {
+        int ain = ar->addend.rh >= abase && ar->addend.rh < abase + span;
+        int bin = br->addend.rh >= bbase && br->addend.rh < bbase + span;
+        if (ain != bin)
+            return 0;
+        if (ain)
+            return ar->addend.rh - abase == br->addend.rh - bbase &&
+                   ar->addend.lh == br->addend.lh;
+    }
     /* Numeric local offsets in distinct objects are not identical
      * addresses after linking.  Only absolute constants or relocations
      * wholly within the matched TEXT ranges can be shared safely. */
@@ -1063,11 +1068,34 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
                 } else {
                     if (r->target_sec == DOBJ_SEC_TEXT &&
                         l->fold_count != 0) {
-                        fprintf(stderr,
-                            "dlink: cannot fold out-of-range local TEXT addend\n");
-                        return -1;
+                        unsigned long anchor;
+                        unsigned long delta;
+                        /* Packed-byte pointers may legitimately address
+                         * the word before the first TEXT literal (e.g.
+                         * POINT 9,label-1,35). Relocate the boundary first,
+                         * then apply the signed displacement. The same rule
+                         * handles references just beyond the TEXT end.
+                         * Neither case may wrap the 18-bit address space. */
+                        if (add < 0L) {
+                            if (text_address(l, oi, 0UL, &anchor) != 0)
+                                return -1;
+                            delta = (unsigned long)(-(add + 1L)) + 1UL;
+                            if (delta > anchor)
+                                return -1;
+                            target = anchor - delta;
+                        } else {
+                            if (text_address(l, oi, lo->obj.text_words,
+                                &anchor) != 0)
+                                return -1;
+                            delta = (unsigned long)add - lo->obj.text_words;
+                            if (delta > HALF_MASK - anchor)
+                                return -1;
+                            target = anchor + delta;
+                        }
+                        add = 0L;
+                    } else {
+                        target = section_base(l, lo, r->target_sec);
                     }
-                    target = section_base(l, lo, r->target_sec);
                 }
                 relative = l->image_base == 0UL;
             } else if (r->type == DOBJ_RELOC_SYMBOL_RH18 ||
@@ -1124,7 +1152,11 @@ static int apply_relocs(struct linker *l, struct dobj_word *image,
                     r->type == DOBJ_RELOC_LOCAL_RH18) && add < 0L &&
                    (long)target + add >= -(long)HALF_MASK)) ||
                 (long)target + add > (long)HALF_MASK) {
-                fprintf(stderr, "dlink: RH18 relocation overflow\n");
+                fprintf(stderr,
+                    "dlink: RH18 relocation overflow in %s at %06lo"
+                    " (type %lu, target %06lo, addend %ld)\n",
+                    lo->source_name ? lo->source_name : "archive member",
+                    r->offset, (unsigned long)r->type, target, add);
                 return -1;
             }
             if (r->type == DOBJ_RELOC_LOCAL_LH18 ||
@@ -1459,6 +1491,12 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
                         "MOVEI*/SYS_EXIT only, and no DATA/BSS\n");
         free(image); free(relmap); return -1;
     }
+    if (!stack_words) {
+        if (p10stack_bound_v2(image, relmap, iw, tw, entry, &stack_words)) {
+            free(image); free(relmap); return -1;
+        }
+        fprintf(stderr, "STACK_POLICY_V2 %s words=%lu\n", name, stack_words);
+    }
     f = fopen(name, "wb");
     if (f == NULL) { free(image); free(relmap); return -1; }
     if (xip_mode) {
@@ -1481,7 +1519,7 @@ static int write_dxr(const char *name, struct linker *l, int purity_request,
         }
         free(image); free(relmap); return 0;
     }
-    h = sixbit_word("DXR2  ");
+    h = sixbit_word("DXR   ");
     h.rh = entry;
     if (dobj_write_word(f, h) != 0 ||
         dobj_write_word(f, dobj_word_halves(iw, (bw & DXR_BSS_MASK) | flags)) != 0 ||
@@ -1725,7 +1763,7 @@ static void cleanup(struct linker *l)
 
 static void usage(void)
 {
-    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--stack-words N] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
+    fprintf(stderr, "usage: dlink -o out.dxr [--integer-abi=71|72] [--pure] [--xip] [--rt-required] [--stack-auto | --stack-words N] [--daimos-uuo-relax] [--fold-plan file] [--strip-unused [--keep-symbol name] ... [--keep-imports file] ...] [-M out.map] [-b octal] [-A map] [-R out.dobj -N symbol [-X export] ...] input.dobj|library.darc ...\n"
                     "       dlink -R out.dobj -N package [-X export] ... [-M out.map] [-A map] [--fold-plan file] inputs...\n"
                     "       dlink --extended text data bss [--integer-abi=71|72] -o out.p10x [-M map] inputs...\n");
 }
@@ -1753,6 +1791,7 @@ int main(int argc, char **argv)
     int purity_request;
     int rt_required;
     unsigned long stack_words = 1024UL;
+    int stack_option = 0;
     int xip_mode;
     int fixed_base_option = 0;
 
@@ -1805,9 +1844,16 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[first], "--xip") == 0) {
             xip_mode = 1;
             first++;
+        } else if (strcmp(argv[first], "--stack-auto") == 0) {
+            if (stack_option) { usage(); return 1; }
+            stack_option = 1;
+            stack_words = 0UL;
+            first++;
         } else if (strcmp(argv[first], "--stack-words") == 0 && first + 1 < argc) {
             char *end;
             const char *value = argv[first + 1];
+            if (stack_option) { usage(); return 1; }
+            stack_option = 1;
             stack_words = strtoul(value, &end, 10);
             if (*value < '0' || *value > '9' || *end != '\0' ||
                 stack_words == 0UL || stack_words > 1024UL) {
@@ -1891,6 +1937,10 @@ int main(int argc, char **argv)
         (strip_unused && (l.extended || abs_map_count || mres_out ||
                           mres_symbol || mres_export_count || xip_mode))) {
         fprintf(stderr, "dlink: --strip-unused requires ordinary DXR linking\n");
+        return 1;
+    }
+    if (!stack_words && (!out || l.image_base != 020UL || mres_out || xip_mode || l.extended)) {
+        fprintf(stderr, "dlink: --stack-auto requires ordinary DXR at base 020\n");
         return 1;
     }
     rc = 1;

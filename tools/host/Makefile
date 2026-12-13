@@ -11,15 +11,15 @@ MAGICKWAND_LIBS ?= $(shell $(PKG_CONFIG) --libs MagickWand)
 
 TOOLS = d6block-v1452 mkdsk mkd6fs mkauxstore d6fsck packfs d6bad logstore d6swap \
 	mkdt mkdtfs dta2dtr mktsfs tsfscheck mkstream mktap words2pt dlink darc \
-	p10run p10job pdp10-objdump p10fold p10super mkinitfs0 mkbootbanner \
+	p10run p10job pdp10-objdump p10fold p10objopt mkinitfs0 mkbootbanner \
 	sixmd-check csix img2dpic
 PROGRAMS = $(addprefix $(BUILD)/,$(TOOLS))
 ALIASES = pdp10-dec-none-darc pdp10-dec-none-objdump mkinitfs
-STALE_TOOLS = pdp10-dec-none-ar pdp10-dec-none-ranlib dxr2rim mkrim mkrim.py \
+STALE_TOOLS = p10super pdp10-dec-none-ar pdp10-dec-none-ranlib dxr2rim mkrim mkrim.py \
 	p10bare p10bare.py
 INSTALL_ROOT = $(DESTDIR)$(PDP10_PREFIX)
-# p10run and d6lz are owned by daimos-tools. Keep the legacy runner
-# available in the local build tree for historical DAIMOS tests.
+# p10run and d6lz are owned by daimos-tools. A fresh DAIMOS-only
+# prefix receives the identical canonical runner as a bootstrap.
 INSTALL_PROGRAMS = $(filter-out $(BUILD)/p10run,$(PROGRAMS))
 
 .DEFAULT_GOAL := build
@@ -84,7 +84,7 @@ $(BUILD)/mktap: mktap.c | $(BUILD)
 $(BUILD)/words2pt: words2pt.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ words2pt.c
 
-$(BUILD)/dlink: dlink.c dlink-strip-v1.inc dobj.c dobj.h | $(BUILD)
+$(BUILD)/dlink: dlink.c dlink-strip-v1.inc dobj.c dobj.h p10stack-policy-v20261212-2.inc | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ dlink.c dobj.c
 
 $(BUILD)/darc: darc.c dobj.c dobj.h | $(BUILD)
@@ -102,8 +102,8 @@ $(BUILD)/pdp10-objdump: pdp10-objdump.c dobj.c dobj.h | $(BUILD)
 $(BUILD)/p10fold: p10fold.c dobj.c dobj.h | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ p10fold.c dobj.c
 
-$(BUILD)/p10super: p10super.c dobj.c dobj.h | $(BUILD)
-	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ p10super.c dobj.c
+$(BUILD)/p10objopt: p10objopt.c dobj.c dobj.h | $(BUILD)
+	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ p10objopt.c dobj.c
 
 $(BUILD)/mkinitfs0: mkinitfs0.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ mkinitfs0.c
@@ -113,7 +113,7 @@ $(BUILD)/mkbootbanner: mkbootbanner.c | $(BUILD)
 
 SIXMD_DESC_V189 = ../../userland/libhelp/sixmd-desc-v189.c
 $(BUILD)/sixmd-check: sixmd-check.c $(SIXMD_DESC_V189) ../../userland/libhelp/sixmd-desc-v189.h ../../userland/libhelp/sixmd-bundle-v192.h | $(BUILD)
-	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ sixmd-check.c $(SIXMD_DESC_V189)
+	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -I../../userland/libhelp -o $@ sixmd-check.c $(SIXMD_DESC_V189)
 
 $(BUILD)/csix: csix.c | $(BUILD)
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -Werror -o $@ csix.c
@@ -133,7 +133,7 @@ install-built-v1:
 	@for f in $(INSTALL_PROGRAMS); do install -m 755 "$$f" "$(INSTALL_ROOT)/bin/$${f##*/}" || exit 1; done
 	@if [ ! -x "$(INSTALL_ROOT)/bin/p10run" ]; then \
 	    install -m 755 "$(BUILD)/p10run" "$(INSTALL_ROOT)/bin/p10run" && \
-	    printf '%s\n' daimos-legacy-runner-v1 > "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt"; \
+	    printf '%s\n' daimos-p10run-bootstrap-v2 > "$(INSTALL_ROOT)/share/daimos/p10run-bootstrap-owner-v2.txt"; \
 	fi
 	ln -sf darc $(INSTALL_ROOT)/bin/pdp10-dec-none-darc
 	ln -sf pdp10-objdump $(INSTALL_ROOT)/bin/pdp10-dec-none-objdump
@@ -144,8 +144,8 @@ install-built-v1:
 
 uninstall:
 	@for f in $(filter-out p10run,$(TOOLS)) $(ALIASES) $(STALE_TOOLS); do rm -f $(INSTALL_ROOT)/bin/$$f; done
-	@if [ -f "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt" ]; then \
-	    rm -f "$(INSTALL_ROOT)/bin/p10run" "$(INSTALL_ROOT)/share/daimos/legacy-p10run-owner-v1.txt"; \
+	@if [ -f "$(INSTALL_ROOT)/share/daimos/p10run-bootstrap-owner-v2.txt" ]; then \
+	    rm -f "$(INSTALL_ROOT)/bin/p10run" "$(INSTALL_ROOT)/share/daimos/p10run-bootstrap-owner-v2.txt"; \
 	fi
 	rm -f "$(INSTALL_ROOT)/share/daimos/host-tools-owner-v1.txt"
 	rm -f $(INSTALL_ROOT)/include/pdp10-sixbit.h $(INSTALL_ROOT)/include/tsfs-format.h

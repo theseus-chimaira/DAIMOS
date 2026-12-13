@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../userland/libhelp/sixmd-bundle-v192.h"
+#include "sixmd-bundle-v192.h"
 
 #define LINE_MAX_CHARS 255U
 #define IF_OPTIONS 1U

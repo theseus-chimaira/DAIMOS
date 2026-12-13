@@ -1,3 +1,234 @@
+## 2026-12-13 - DAIMOS main consolidation V1
+
+Single main checkout; six clean ancestor worktrees removed, two stashes
+verified redundant and dropped (408 changed status sections already present,
+Makefile changes integrated/superseded). No unmerged branch or obsolete
+source patch retained. Preserve independent private GCC research status,
+keep installed V2214; do not promote experimental compiler candidates.
+Host tool parity, P10OBJOPT rename, canonical stack sizing, storage and
+runner/checker synchronization retained. GCC is the RAM/image-size reference;
+KCC is required for native compilation and correctness, not a size target.
+KCC DSH size is not a request for further optimization. Boot target keeps
+GUI default but honors explicit HEADLESS for unattended acceptance.
+Consolidation boot evidence HOME/tmp/daimos-release-v20261213-1.Kxut2G.
+Commit/push followed by fresh make boot qualification; record results separately.
+
+## 2026-12-13 - GCC wide signed-residual O2 V2236 (private candidate)
+
+V2232 preserves adjacent equal-probability field diamonds: 22 changed
+objects, all metrics neutral; reject. V2233 extends native nonvolatile
+parameter byte load V793: two profiles -5 words/-404909 ticks/+1 stack;
+reject. V2234 late GCSE after strength reduction adds four absolute
+losses (parameter arrays), reject. V2235 extends V2047 signed residual
+wide store to O2: twelve improved objects, two native71 relative Os
+size deficits of two words each. V2236 retains the established Os path
+and admits O2 for unsigned native71 and both raw72 signedness modes;
+keeps conservative prior path for native71 signed wide stores. This
+selection is empirical, not a general profitability proof. H1024
+nofold and legacy each PASS; 12 changed O2 objects versus V2231,
+-376 resident words/-50642734 ticks/-6 summed stack peaks nofold,
+-376/-51836204/-6 legacy. Zero absolute regressions, O1/Os rank0/256,
+O2 rank72/256, positive gap38990524 nofold,40021580 legacy unchanged:
+improved wide profiles already met O2 rank. G462 exact assemblies.
+Fresh canonical DAS/DLINK/AAP/SIMH replay24/24 (12 pairs) exact metrics.
+V373 and V2214 correctness regressions PASS. Rebuilding the V2051
+observer fails original model hash binding after consolidation. Instead
+use hash-verified historical V2051 executable and generated source
+provenance, existing inspection unchanged; fresh V202/V203 observer
+32/32 profiles,512 marked intervals,1584 ordered memory requests PASS.
+No new verification scheme, no weakening of historical model binding.
+Independent KCC comparison and broader CPU/physical qualification open.
+Production V2214 unchanged, no commit/push/install. Next target remains
+mixed-stride, AC0 crossword and parameter-pair rank gaps, not already
+winning wide profiles. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2236/cc1,
+loop-profitability-v2236.patch, matrix-full-v2236/report.json,
+matrix-legacy-v2236/report.json, packed-observer-frozen-v2236/report.json,
+canonical-replay-v2236/report.json. Candidate SHA256 a8115851e53ff8fcc986d63d55ee992b0157d724c508fa957517f86a26b47420.
+
+## 2026-12-13 - GCC native short modular products V2231 (private candidate)
+
+V2229 extends V2228 early complete-product recognition to native O2
+call-free loop-free functions, but the target recognizer rejects native
+short shift/add products, so all256 O2 objects are unchanged. V2230
+permits only the shortest compound modular product in native O2 in the
+existing V1434 predicate, retaining other costs/levels. Two native
+mixed-stride profiles each improve -8 resident words/-1366942 ticks/0
+stack. V2231 also admits existing late exact REG_EQUAL ASHIFT recovery
+in native call-free single-loop functions. Two native parameter-array
+profiles each improve -3/-909275/-1. No global pass disabled or new
+verification policy. Both H1024 nofold and legacy PASS vs V2228: four
+changed O2 objects, -22 resident words/-4552434 ticks/-2 summed stack
+peaks each mode, no absolute loss. O1 and Os rank0/256; O2 rank72/256,
+positive timing gap38990524 nofold,40021580 legacy. G462 assembly hashes
+unchanged vs V2228. Fresh canonical DAS/DLINK/AAP/SIMH replay8/8 (4 pairs)
+matches frozen metrics. V373 eight corrected and eight expected negative
+controls; V2214 eight frame reload cases PASS. No new ordered physical
+observer, independent KCC comparison or general CPU/full system sweep.
+Production V2214 unchanged; no commit/push/install.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2231/cc1,
+loop-profitability-v2231.patch, matrix-full-v2231/report.json,
+matrix-legacy-v2231/report.json, canonical-replay-v2231/report.json.
+Candidate SHA256 2c8d9d443649585d2c138869d4430c984050f037ea382823efc549b81f383484.
+
+## 2026-12-13 - GCC repeated modular product and Os closure V2228 (private candidate)
+
+V2223 extends physical word-coordinate pair stores to native O2; six
+objects improve, no absolute loss. V2224 reuses V2153 exact short modular
+REG_EQUAL product recovery outside loops when the same product repeats.
+Ten further O2 objects improve; four relative Os size deficits (12 words).
+V2225 early MD recognition in Os plus broad ASHIFT recovery eliminates
+parameter-array deficits but duplicates shared partial products in mixed
+stride. V2226 loop-only recovery still loses time and parameter-array size.
+V2227 restricts Os late recovery to call-free single-loop functions;
+four parameter-array objects each save five resident and one stack word,
+1183220 ticks. V2228 exposes repeated full short products before classic
+GCSE in call-free loop-free functions, retaining ordinary availability
+analysis and exact REG_EQUAL proof. Four mixed-stride Os objects each
+save eight words and1376602 ticks. No verification policy change.
+H1024 nofold and legacy each PASS. Versus V2222: 24 changed objects
+(16 O2,8 Os); nofold -254/-41146784/-32, legacy -252/-40955994/-32
+resident words/ticks/summed stack peaks. No absolute regressions in
+both matrices. O1 and Os rank0/256; O2 rank72/256, positive timing gap
+43542958 nofold,44574014 legacy. G462 exact assemblies to V2222.
+Fresh canonical DAS/DLINK/AAP/SIMH replay48/48 (24 pairs) matches frozen
+nofold metrics. V373 and V2214 correctness regressions PASS. No new
+ordered physical observer, independent KCC comparison or general CPU
+qualification. Production V2214 unchanged; no commit/push/install.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2228/cc1,
+loop-profitability-v2228.patch, matrix-full-v2228/report.json,
+matrix-legacy-v2228/report.json, canonical-replay-v2228/report.json.
+Candidate SHA256 8d59624086158515d059d4c1476b868996a2b32b508962e31c2b3cb14d86f2f8.
+
+## 2026-12-13 - Host source synchronization V2 complete
+
+P10RUN canonical backend V6 and SIXMD descriptor/bundle checker now match
+in both host trees. 35 shared host source files + 3 SIXMD library files
+byte-identical; parity regression PASS. Independent bootstrap retained,
+legacy runner removed; staged owner transfer/reinstall/uninstall PASS.
+Both binaries already installed byte-identically. 88 backend cases PASS.
+SIXMD 88 descriptors, 105 lookups, 35 profile controls, 8 native
+GCC/KCC SIMH/AAP decoder/bundle cases and DSH semantic host PASS.
+Fresh PDP-6 GCC minimal 96KW disk image builds, automatic CAT/CMP 86/95;
+KCORE end 022677, DSH initial 11598/16384 accounting, logical VM 12288.
+Seven live checks including DXRINFO, TRUE, PS, HALT PASS; D6FS CLEAN.
+KA10 KCC standard exposed missing u_puts and memset. Reuse shared native
+output helpers and KCC memset-v1.s. DSH now links and dxrcheck PASS; CAT/CMP
+93/102 stack words. Full KA10 image still blocked by DSH size 19667 >
+15360 words (4307 excess); no feature or limit relaxation. Native PROCINFO
+fixture corrected to canonical packed BRK, short-span case added. PDP-6
+SIMH/AAP, KA10 SIMH and old-code negative control PASS; no kernel changes.
+Source sync complete, separate KCC shell size task and P10FOLD unification
+remain. No full KA10 boot, commit or push. Evidence HOME/tmp/
+host-runner-sync-v20261213-1.a44ohy, procinfo-brk-v107.1Pn3rR,
+edcore-dsh-live-v4-gcc-off.OQR7eL.
+
+## 2026-12-13 - GCC loop profitability and Os rank closure V2222 (private candidate)
+
+V2222 includes V2216 PRE/induction policy and installed V2214 reload fix.
+V2217 broad invariant coordinate motion rejected (four parameter array
+losses); V2218 scaled address-only motion restored six Os ranks but
+four mixed-byte stack/time losses. V2219 confines motion to call-free
+innermost loops, preserving existing movable legality, invariant pointer
+coordinates and direct addition to a single-definition power-of-two
+shifted index. Os256 PASS, eight improved objects, no absolute loss.
+V2220/V2221 share the self-step profitability check between PRE and
+classic GCSE; Os preserves the explicit increment for a repeated compound
+scale, counting intervening smaller shift/add notes correctly. V2221
+closes all eight relative Os size deficits; 16 Os objects improved.
+V2222 admits native compound-scale PRE preservation only with repeated
+largest scale and no volatile read in the scanned loop; two native
+parameter-array O2 objects improve -20 words/-8278682 ticks/0 stack.
+No global optimization disabled; existing legality and test policy used.
+H1024 nofold and legacy each PASS. Versus V2214/V2213 legacy reference:
+30 changed objects (14 O2,16 Os), -238 resident words/-60173036 ticks/
+-10 summed stack peaks per mode, no absolute size/time/stack losses.
+Os and O1 rank0/256, O2 rank74/256; positive timing gap52997810 nofold,
+54722400 legacy. Relative O2 loss count rose by two versus V2216 solely
+because Os improved. G462 exact assemblies to V2214. Fresh canonical
+DAS/DLINK/DXR AAP/SIMH replay 60/60 (30 pairs), exact ticks/stack to
+frozen harness; V373 eight corrected and eight expected negative controls,
+V2214 frame reload eight cases PASS. No fresh ordered physical observer,
+independent KCC comparison or general cross-CPU/full system qualification.
+Next largest nofold gaps: AC0 crossword11934144, parameter pair9940138,
+mixed stride9063072, parameter array4685838. Retain V2222 as the next
+private compiler baseline; installed V2214 and compiler tree unchanged.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2222/cc1,
+loop-profitability-v2222.patch, matrix-full-v2222/report.json,
+matrix-legacy-v2222/report.json, canonical-replay-v2222/report.json.
+Candidate SHA256 9c00fa75caf4b9a2e27a80fb9fe56b8ca6148c2b47e94d7dad4229be5edcfba6.
+
+## 2026-12-13 - Host object/storage source synchronization V1
+
+Eleven of thirteen divergent shared host source files synchronized across
+DAIMOS and daimos-tools. Retain bootstrap TEXT boundary-addend semantics
+and fold-range guard, integrated DOBJ2/3, archive/PURE/strip/DXR behavior.
+DOBJ2 32 calls, DOBJ3 58 checks, strip 29, canonical DXR 21 negative tests,
+stack Policy and four folded-boundary cases PASS. Both linker binaries
+identical; qualified DLINK installed (SHA256
+6554aaceb6315b297a8cde622cd116d24bea2a8e663103dfc0d881b87750cd12).
+D6FS geometry, fresh volume IDs, FCB reserve and repair improvements now
+shared; five D6FS suites, V1192, PATH lookup and private identity test PASS.
+TSFS uses canonical block codec, obsolete standalone library removed;
+eight-member and stored/compressed corruption tests PASS. Installed storage
+binaries already match. Source parity tests cover nine object and eleven
+storage files. P10RUN and SIXMD-CHECK still differ; independent bootstrap
+and owner split retained. Full fresh DAIMOS/KA10 and legacy-layout audit
+not completed. Existing uncommitted changes retained; no commit/push.
+Evidence HOME/tmp/host-object-sync-v20261213-1.w0V6rR.
+
+## 2026-12-12 - P10OBJOPT naming and automatic stack sizing V2
+
+Production p10objopt source/build/installation renamed in both tool trees;
+old p10super binary deleted, no alias. V291 passes; V300 8/8 and V301 12/12
+with corrected production script paths and explicit fixed-two-frame fixture.
+Canonical DXR spelling and current manuals/docs corrected. Twelve shared
+host-source copies differ; existing owner/bootstrap split means do not blindly
+synchronize them. P10FOLD stays separate; V78 unification is not installed.
+
+Host DLINK --stack-auto installed, shared C include module identical in both
+host linkers; temporary Python wrapper removed. Automatic CAT/CMP build rules
+replace manual 256-word values. GCC CAT/CMP 86/95; KCC 93/102. Observed peaks
+86/91/93/99 respectively, all 2048-word VM, no violations. Native CAT 26/26
+per compiler, CMP 44/44, CLEAN; KCC CAT retry used a fresh DCS port. C-linked
+outputs equal native-tested prototype byte-for-byte. Both host linkers and
+installed DLINK pass independent bound/rejection tests; 29 strip cases,
+21 canonical-header negative controls and PURE address regressions PASS.
+No resident change. Analysis assumes trusted ABI; unknown effects reject.
+Other utilities retain default stack; native linker has explicit -S only.
+Installed DLINK SHA256 9a47fab6200d9365d8ab2e9bc6337a2258d3e72f341463e54c4d65e2a70c4212.
+Evidence HOME/tmp/stack-policy-v20261212-1.fSeE81 and
+HOME/tmp/p10objopt-rename-v20261212-1.79s9yH. No full fresh system or KA10
+qualification for this task; source changes not yet committed.
+
+## 2026-12-12 - GCC O2 residual PRE/induction V2216 (private candidate)
+
+Installed V2214 (da9b6ee0) retained. Frozen H1024 nofold baseline all
+object hashes equal V2213. PRE edge insertion can conceal an explicit
+basic induction step from subsequent strength reduction. Broad V2215
+rejected: frame-slot/scalar-domain size and time losses and native
+parameter-array stack growth. V2216 retains self-updates only with a
+scaled same-loop induction use; native cost model admits single-shift
+scales only. No global pass disabled; no new verification policy.
+H1024 nofold and legacy each PASS, 12 changed O2 objects, aggregate
+-166 resident words/-37598846 timing ticks/-10 stack peak words per
+mode; no absolute size, timing or stack loss. O2 rank80 -> 72/256;
+positive gap87275178 -> 54971878 nofold, 88999768 -> 56696468 legacy.
+O1/Os objects unchanged. Eight newly relative Os size deficits (22
+words total per mode): base mixed stride 4 each, base union root 1 each,
+word stride 3 each across both ABIs and cost models. Do not promote
+until Os closure; do not inflate O2 to close relative ranking.
+G462 unchanged from V2214. Fresh canonical DAS/link/AAP/SIMH replay
+24/24 control/candidate cells PASS, exact prior ticks and stack;
+current model ID differs from frozen harness. V373 8 corrected passes
+and 8 expected negative controls; V2214 frame reload regression 8/8.
+Next: Os loop GIV profitability for power-of-two address strides and
+invariant frame coordinates, then native compound strides and AC0
+crossword/parameter pair. Production compiler/source unchanged.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2216/cc1,
+pre-loop-step-v2216.patch, matrix-full-v2216/report.json,
+matrix-legacy-v2216/report.json, canonical-replay-v2216/report.json.
+Candidate SHA256 cc1be1b0e9aa9d70b930beb2353d8ee7733a2dd7bd16a74c207a555a946b00f3.
+
 ## 2026-12-12 - System consolidation V1: canonical DXR / EXEC V2
 
 Qualified synchronized source and native bootstrap with GCC V2214, KCC,

@@ -4,7 +4,7 @@
 /*
  * Recreate PURE executable text in a newly allocated process extent.
  *
- * Plain DXR2 needs only the text prefix.  Compressed DXR2 is decoded as a
+ * Plain DXR needs only the text prefix.  Compressed DXR is decoded as a
  * complete initialized image and the subsequently restored swap suffix
  * overwrites all writable state, avoiding a second compressed-text decoder.
  *
@@ -37,7 +37,7 @@ proc_swap_reload_pure:
         jrst    proc_swap_reload_compressed
 
         move    1,12
-        movei   2,3                     ; DXR2 payload offset
+        movei   2,3                     ; DXR payload offset
         move    3,11
         addi    3,EXEC_USER_ORIGIN
         move    4,13

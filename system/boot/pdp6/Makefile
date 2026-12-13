@@ -687,6 +687,7 @@ USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
 	$(PROJECT_ROOT)/tools/host/dsh-layout-v359.py \
 	$(PROJECT_ROOT)/tools/host/p10frame-share-v300.py \
 	$(PROJECT_ROOT)/tools/host/p10frame-extend-v301.py \
+	$(PROJECT_ROOT)/tools/host/p10stack-policy-v20261212-2.inc \
 	$(PROJECT_ROOT)/userland/libc/text_direct_v331.c \
         $(PROJECT_ROOT)/userland/libc/config_s6_v20261211_3.c \
         $(PROJECT_ROOT)/userland/libc/config_s6_v20261211_3.h \
@@ -1798,9 +1799,12 @@ ifeq ($(DAIMOS_MACHINE),ka10)
 boot: image
 	$(PDP10_PREFIX)/bin/pdp10-ka $(SIMH_INI)
 else
+# Keep the interactive GUI default; permit the normal boot target to run
+# unattended with an explicit SIMH_DPY_MODE=HEADLESS.
+boot: SIMH_DPY_MODE = GUI
 boot:
 	rm -rf $(DISK_DIR) $(DRUM_DIR) $(SIMH_INI)
-	$(MAKE) image BOOT=dsk ROOT=disk SIMH_DPY_MODE=GUI DPY_LOGIN=0
+	$(MAKE) image BOOT=dsk ROOT=disk SIMH_DPY_MODE='$(SIMH_DPY_MODE)' DPY_LOGIN=0
 	$(SIMH_PDP6) $(SIMH_INI)
 endif
 

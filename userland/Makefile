@@ -143,9 +143,14 @@ ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
 DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint-v1.s libc/s6_slice-v1.s libc/s6_find-v1.s libc/s6_join-v1.s libc/put-s6-v1.s
-ifeq ($(COMPILER),gcc)
+# Both compilers disable the C output helpers with U_LIBC_NATIVE_OUTPUT.
+# The replacement library uses the common native calling convention.
 DSH_S_SRCS += libc/puts-v1.s libc/put-uint-v1.s libc/put-octal-v1.s libc/uint-s6-v1.s
+ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_s6_pdp6_v20.s dsh/dsh_s6_copy_pdp6_v257.s dsh/dsh_env_encode_pdp6_v65.s dsh/dsh_run_append_pdp6_v65.s dsh/dsh_argv_pdp6_v87.s
+else
+# KCC emits a memset call for the aggregate initialization in dsh_init.
+DSH_S_SRCS += libc/memset-v1.s
 endif
 DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
@@ -237,8 +242,9 @@ UTILITY_DOC_LIB_OBJS = $(UTILITY_DOC_MEMBER_OBJS) $(UTILITY_DOC_COMMON_OBJS)
 # Ordinary command and utility libraries remain unchanged.
 STREAM_SYSCALL_NAMES_V3 = dsys_exit dsys_open dsys_close dsys_read_words \
         dsys_write_words dsys_writechar dsys_procctl
-STACK_WORDS_CAT ?= 256
-STACK_WORDS_CMP ?= 256
+# Automatic host DLINK stack sizing for qualified compact stream programs.
+STACK_LINK_V2 = --stack-auto
+STACK_LINK_DEP_V2 != command -v "$(DLINK)" 2>/dev/null || echo "$(DLINK)"
 STREAM_ROOT_V3 = $(USERLAND_BUILD)/stream-v20261212-3/libc
 STREAM_COMMON_V3 = $(addprefix $(STREAM_ROOT_V3)/,crt0.dobj syscall.dobj \
         $(notdir $(GCC_STARTUP_SRC:.s=.dobj)) u.dobj puts-v1.dobj \
@@ -635,8 +641,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/standalone.c exec/cmd.h $(KCC_TOOL_DEP
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3),$(COMMAND_S_OBJS)) $(COMMAND_LIB)
-	$$(DLINK) $$(if $$(STACK_WORDS_$(1)),--stack-words $$(STACK_WORDS_$(1))) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3),$$(COMMAND_S_OBJS)) $$< $$(COMMAND_LIB) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3) $$(STACK_LINK_DEP_V2),$(COMMAND_S_OBJS)) $(COMMAND_LIB)
+	$$(DLINK) $$(if $$(filter CAT,$(1)),$$(STACK_LINK_V2)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CAT,$(1)),$$(STREAM_CAT_V3),$$(COMMAND_S_OBJS)) $$< $$(COMMAND_LIB) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
@@ -657,8 +663,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
-	$$(DLINK) $$(if $$(STACK_WORDS_$(1)),--stack-words $$(STACK_WORDS_$(1))) --daimos-uuo-relax -b 020 -o $$@ -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3) $$(STACK_LINK_DEP_V2),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
+	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK_V2)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP_V3),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
