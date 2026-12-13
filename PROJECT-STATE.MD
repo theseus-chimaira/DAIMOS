@@ -1,3 +1,49 @@
+## 2026-12-13 - DAIMOS main consolidation V2: boot qualification complete
+
+Consolidation commits pushed: DAIMOS ce28b815, daimos-tools 97e9a96,
+daimos-testkit 2055493, pdp10-testkit d88e98bf, pdp10-doc 1f14b30.
+Actual top-level make boot tested with fresh source-built tools/images,
+installed GCC V2214, PDP-6 96KW full and KA10 64KW lowmem, GCC minimal DSH.
+Initial PDP-6 HEADLESS launch stalled before DCS: WCNSLS CSCOPE still
+initialized host GUI. Correct simulator template to enable graphical scopes
+only in GUI; HEADLESS keeps present Type 340 shadow framebuffer. Normal
+GUI default preserved. Retest both CPUs 9/9 PASS (INIT/LOGIN/DSH,
+DXRINFO CAT/CMP, CMP, CAT pipe, MEMSTAT, rejected MAKE -J, TRUE, PS, HALT).
+Both DSH logical VMs 12288 words; GCC image initial VM accounting
+11598/16384 PDP-6, 11691/16384 KA10; KCORE ends 022677/022717 octal.
+CAT/CMP automatic stack words 86/95 PDP-6, 87/97 KA10. Both final
+D6FS checks CLEAN, superblock seq3, 179196 blocks / 808 FCBs each.
+No runtime code, limits, or compiler changes during boot qualification.
+KCC is not the size reference. Historical GUI and private GCC experiments
+not included in this boot sweep. Evidence HOME/tmp/
+daimos-release-v20261213-1.Kxut2G: build-pdp6.log, build-ka10.log,
+pdp6-report-v2.md, ka10-report.md, live-pdp6-v2, live-ka10,
+pdp6-final-fsck.log and ka10-final-fsck.log.
+
+## 2026-12-13 - GCC generic parameter pair word coordinate V2239 (private candidate)
+
+V2237 extends existing direct physical word coordinates to nonvolatile
+parameter pair stores at generic O2. Four improved objects, two ranks
+closed. V2238 admits volatile stores too, closing two more ranks but
+introducing two seven-word Os deficits in generic DI Roots. V2239
+retains V2237 ordinary stores and admits DFmode volatile stores while
+preserving the conservative generic volatile integer pair selection.
+Mode-specific profitability is empirical. H1024 nofold and legacy each
+PASS, four changed O2 objects vs V2236, -48 resident words, nofold
+-5173956 ticks, legacy -5172795 ticks, no stack change. Zero absolute
+regressions. O1/Os rank0/256, O2 rank68/256, positive gap36062410 nofold,
+37095105 legacy. G462 exact assemblies vs V2236. Fresh canonical
+DAS/DLINK/AAP/SIMH replay8/8 (4 pairs), V373 eight corrected and eight
+expected negatives, V2214 eight reload cases PASS. No new ordered
+physical observer for parameter pair stores; earlier V202/V203 evidence
+is not a fresh parameter-specific observation. Independent KCC and
+broader CPU qualification remain open. No policy change. Production
+V2214 unchanged, no commit/push/install. Next prioritize native Mixed
+Stride, Parameter Array and AC0 Crossword. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2239/cc1,
+loop-profitability-v2239.patch, matrix-full-v2239/report.json,
+matrix-legacy-v2239/report.json, canonical-replay-v2239/report.json.
+Candidate SHA256 4e012844dbe960aa17cb3ca771f46f5dd4014632faeb4c8934cda11832c0cbbb.
+
 ## 2026-12-13 - DAIMOS main consolidation V1
 
 Single main checkout; six clean ancestor worktrees removed, two stashes

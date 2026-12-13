@@ -1777,6 +1777,12 @@ $(SIMH_INI): $(SIMH_TEMPLATE) $(STAGE1_TAPE) $(SIMH_MEDIA_DEPS) \
 			else \
 			    for unit in 0 1 2 3; do printf 'attach -q dtc%s %s\n' "$$unit" "$$(case $$unit in 0) echo '$(DTC0_IMAGE)' ;; 1) echo '$(DTC1_IMAGE)' ;; 2) echo '$(DTC2_IMAGE)' ;; 3) echo '$(DTC3_IMAGE)' ;; esac)"; done; \
 			fi; \
+		elif test "$$line" = "@SCOPE_COMMANDS@"; then \
+			if test '$(SIMH_DPY_MODE)' = GUI; then \
+			    printf '%s\n' 'set wcnsls cscope' 'set wcnsls enabled' 'set ocnsls enabled'; \
+			else \
+			    printf '%s\n' 'set wcnsls disabled' 'set ocnsls disabled'; \
+			fi; \
 		elif test "$$line" = "@BOOT_COMMANDS@"; then \
 			cat '$(BOOT_COMMANDS)'; \
 		else \
