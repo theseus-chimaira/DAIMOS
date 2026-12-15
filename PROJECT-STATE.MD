@@ -139,6 +139,13 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   512/513 symbols, 16/17 archives and exact host/native KCPP DXR compare.
   Evidence `$HOME/tmp/native-dlink-guest.Kqb0YA`; use the current
   `test-daimos-native-dlink-capacity` target.
+- Native object tool source ownership: daimos-tools now delegates its
+  native DARC/DLINK/OBJDUMP build to DAIMOS/userland/Makefile; the old
+  DOBJ1-only implementation and duplicate manuals are retired. All
+  three DXRs and maps match the direct canonical builds byte for byte;
+  DLINK matches the prior 14/14 guest-qualified image. See pdp10-doc
+  TOOLCHAIN/DLINK-NATIVE-CAPACITY.MD. The host mirrors and OVLPACK core
+  remain independent; no new native guest qualification is implied.
 - Native KCC: host phase/filename checks, native KPT fatal/refusal
   probes and DLINK capacity passed. Generation transition 4/6 probes
   passed before deliberate interruption; positive INSTALL/CMP/MAKE
