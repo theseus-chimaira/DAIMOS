@@ -103,17 +103,38 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   TOOLCHAIN/GCC-PDP6-OS-OPTIMIZATION.MD. Independent KCC, direct physical
   access, cross-CPU and clean full-build qualification remain separate.
   Compiler/assembler defects take priority over other development.
-- Latest concurrent private GCC candidate (2026-12-15): shared multiword
-  parameter-home EA for Os/O2, nofold/legacy H1024 and G462 pass,
-  18 changed objects, -40 resident words, no absolute loss, O2 deficits
-  zero; Os relative size 17/39 words and stack 4/6 words. Next DI Roots
-  generic coordinate sharing. Not installed or published. Evidence
-  `$HOME/tmp/gcc-shared-parameter-home.HVFIwgy9`, manifest SHA256
-  `8e2867efc188cd3f33a2b1157f3f392b538889b5d5b426c6c8591c0e8802f624`,
-  cc1 SHA256 `1562f6ed8c3df9a1cdf03482d2246733e37f12416627a15a70a1d1383cc759df`.
-- The live prefix lacks canonical GCC/KCC freestanding archives needed
-  by some tests. Qualified isolated prefixes were used for recent
-  testkit regressions; no implied live toolchain deployment.
+- Latest private GCC candidate (2026-12-15): keep inner initialization
+  constants local instead of extending their carriers across calling
+  outer loops. Operator-approved RAM-first timing policy permits at
+  most 1 percent additional ticks per matched Os/O2 profile if at
+  least one RAM metric decreases and neither increases. Compare
+  predecessor, installed baseline and fixed pre-exception anchor;
+  all correctness and applicable physical gates remain strict.
+  Four Indirect Root O2 profiles each save three resident words and
+  two peak-stack words for 118576 additional ticks (0.534/0.535
+  percent nofold/legacy). H1024 both modes, G462 exact462, canonical
+  DAS4, existing Os/O2 observer32, directed72, field-offset eight
+  negative/eight corrected and sibling36 pass. Four explicitly
+  accepted RAM tradeoffs per mode; no rejected regressions. O0/O1/Os
+  unchanged. Four relative Os size deficits (12 words in aggregate)
+  reopened because O2 became smaller; these are diagnostic. Os stack,
+  O2 timing and admissible equal-size Os timing remain closed.
+  Two equal-size stack-priority conflicts remain (19360882 ticks
+  per mode); Indirect Root peak Os/O2 now 12/13, with O2 three words
+  smaller. Independent production qualification remains open;
+  observer not exhaustive. Not installed or published. Evidence
+  `$HOME/tmp/gcc-local-initializer-carriers.f90WeKNO`,
+  manifest SHA256 `2ccc217c0768c3efee6b4022e89323caad84c1161b25ea0f1441be61f54e1acd`,
+  cc1 SHA256 `43614ab97f0024db0f67d0be5c1a7277f3df8ed6ed4d7b0245d954dedb735e42`.
+- Live prefix: current host KCC, its canonical runtime and shared
+  freestanding archives, P10RUN and its canonical backend entry points
+  installed on 2026-12-15. GCC cc1 unchanged; GCC-specific math/stdio
+  and raw72 archive migration is not qualified. The KCC/PDP-6 matrix
+  was deliberately stopped after 45 PASS, zero FAIL and one interrupted
+  cell. Live accounting and bounded SIMH/AAP smoke tests passed (4/4
+  after installing the missing AAP batch executable). No full sweep.
+  Evidence and stopped checkpoints: HOME/tmp/kcc-pdp6-sweep.fDhj0lV3;
+  installation backup: HOME/tmp/kcc-p10run-install-backup.6Wt6ogYE.
 - Native DLINK capacity: fresh 256K PDP-6 guest passed 14/14, including
   512/513 symbols, 16/17 archives and exact host/native KCPP DXR compare.
   Evidence `$HOME/tmp/native-dlink-guest.Kqb0YA`; use the current
@@ -146,11 +167,11 @@ directories. Four identical-source host builds (Alpine and Debian
 x86-64, OpenBSD MIPS64, Android/Termux AArch64) pass -O3 -Wall -Wextra
 -Werror with zero compiler/linker warnings. Private install, bare
 quit and tape dump pass on all four. KS10 batch build, ten assembly
-regression runs and byte-swap tests pass. Qualified ts10 and dump10
-are installed in PDP10_PREFIX on all four hosts; installed-file
-comparison and bare quit pass. Full CPU/device/OS qualification and
-known configured KS10 shutdown failure remain open. The earlier full
-backend sweep was blocked by the missing GCC archive. See pdp10-doc
+regression runs and byte-swap tests pass. The qualified KS batch
+adapter is now installed. Qualified ts10 and dump10 are also installed
+in PDP10_PREFIX on all four hosts; installed-file comparison and bare
+quit pass. Full CPU/device/OS qualification and the known configured
+KS10 shutdown failure remain open. See pdp10-doc
 HARDWARE/EMULATORS.MD. Evidence HOME/tmp/ts10-port.V8hNjdry.
 
 Latest focused qualification (2026-12-15):
@@ -158,8 +179,9 @@ Latest focused qualification (2026-12-15):
 - P10RUN: restored SIMH step/time expiry refusal lost in the earlier
   host-tool consolidation. The two host source copies remain identical.
   Existing source-linked DLINK/P10RUN matrix passes on both; actual
-  PDP-6 SIMH completed GO and one-step refusal pass. No installed
-  runner replaced or full backend sweep. Evidence
+  PDP-6 SIMH completed GO and one-step refusal pass. Corrected runner
+  now installed with canonical backend entry points; no full backend
+  sweep. Evidence
   HOME/tmp/extern-expiry-review.p3ChymlX.
 - AAP direct hardware reference: 364 instruction probes PASS; all 34
   batch groups / 2900 cases PASS with original and shared oracles on
