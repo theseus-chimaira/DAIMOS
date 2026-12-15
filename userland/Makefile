@@ -2,6 +2,7 @@ PROJECT_ROOT := $(abspath ..)
 BUILD_ROOT ?= $(PROJECT_ROOT)/build
 USERLAND_BUILD := $(BUILD_ROOT)/userland
 PDP10_PREFIX ?= $(HOME)/cross
+SIXMD_SOURCE_DIR ?= $(PDP10_PREFIX)/share/daimos-tools/libhelp
 KCC ?= kcc
 # The historical KCC variable names remain recipe aliases; COMPILER selects
 # the actual target compiler for every userspace translation unit.
@@ -42,7 +43,7 @@ $(COMPILER_STAMP):
 	@rm -f "$(USERLAND_BUILD)"/.compiler-*
 	@touch "$@"
 P10FOLD_TOOL_DEP != command -v "$(P10FOLD)" 2>/dev/null || echo "$(P10FOLD)"
-CPPFLAGS = -I$(PROJECT_ROOT)/system/kernel/boot -I$(PROJECT_ROOT)/system/kernel/core -I$(PROJECT_ROOT)/system/kernel/drivers -I$(PROJECT_ROOT)/system/kernel/fs -I$(PROJECT_ROOT)/system/kernel/mm -I$(PROJECT_ROOT)/system/kernel/modules -I$(PROJECT_ROOT)/system/kernel/proc -I$(PROJECT_ROOT)/system/kernel/storage -I$(PROJECT_ROOT)/userland/libc -I$(PROJECT_ROOT)/userland/exec -I$(PDP10_PREFIX)/include
+CPPFLAGS = -I$(PROJECT_ROOT)/system/kernel/boot -I$(PROJECT_ROOT)/system/kernel/core -I$(PROJECT_ROOT)/system/kernel/drivers -I$(PROJECT_ROOT)/system/kernel/fs -I$(PROJECT_ROOT)/system/kernel/mm -I$(PROJECT_ROOT)/system/kernel/modules -I$(PROJECT_ROOT)/system/kernel/proc -I$(PROJECT_ROOT)/system/kernel/storage -I$(PROJECT_ROOT)/userland/libc -I$(PROJECT_ROOT)/userland/exec -I$(SIXMD_SOURCE_DIR) -I$(PDP10_PREFIX)/include
 KCCFLAGS ?= -Pgnu99 -O -x=pdp6 -m=gas
 KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.h) \
@@ -386,10 +387,17 @@ $(DSH_FEATURE_STAMP): force-dsh-features
 	@set -e; printf '%s\n' '$(DSH_FEATURE_KEY)' > $@.new; \
 	if cmp -s $@.new $@; then rm -f $@.new; else mv $@.new $@; fi
 
-$(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+define DSH_COMPILE_C
 	mkdir -p $(dir $@)
 	$(KCC) $(filter-out -DDSH_MINIMAL_PROFILE=% -DDSH_ENABLE_EDITOR=% -DDSH_ENABLE_HISTORY=% -DDSH_ENABLE_COMPLETION=%,$(KCCFLAGS)) $(DSH_FEATURE_FLAGS) $(DSH_LIBC_FLAGS) $(DSH_NATIVE_FLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+endef
+
+$(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+	$(DSH_COMPILE_C)
+
+$(USERLAND_BUILD)/dsh/libhelp/sixmd-desc.dobj: $(SIXMD_SOURCE_DIR)/sixmd-desc.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+	$(DSH_COMPILE_C)
 
 $(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select.awk Makefile $(DSH_FEATURE_STAMP)
 	mkdir -p $(dir $@)
@@ -457,7 +465,7 @@ $(filter %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_inter
 $(filter %/dsh/dsh.dobj %/dsh/dsh_init.dobj,$(DSH_C_OBJS)): dsh/dsh_init.h
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
-$(filter %/dsh_semantic.dobj %/dsh_complete.dobj %/sixmd-desc.dobj %/sixmd-bundle.dobj,$(DSH_C_OBJS)): libhelp/sixmd-desc.h libhelp/sixmd-bundle.h
+$(filter %/dsh_semantic.dobj %/dsh_complete.dobj %/sixmd-desc.dobj %/sixmd-bundle.dobj,$(DSH_C_OBJS)): $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-bundle.h
 
 # GCC uses the shared native71 frame passes. Minimal retains its
 # PURE startup layout; standard keeps its full reader, fixed heap and

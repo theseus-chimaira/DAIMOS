@@ -33,26 +33,27 @@ $(WALL_CLOCK_HZ_STAMP):
 DAS_REPO ?= $(PROJECT_ROOT)/../das
 PDP10_OVLPACK ?= $(PDP10_PREFIX)/bin/ovlpack
 HOST_TOOLS ?= $(PDP10_PREFIX)/bin
+SIXMD_SOURCE_DIR ?= $(PDP10_PREFIX)/share/daimos-tools/libhelp
 
 DAS ?= das
 DASFLAGS ?= -F
-DLINK ?= dlink
-P10FOLD ?= p10fold
+DLINK ?= $(HOST_TOOLS)/dlink
+P10FOLD ?= $(HOST_TOOLS)/p10fold
 P10FOLD_DEP != command -v "$(P10FOLD)" 2>/dev/null || echo "$(P10FOLD)"
 DXRCONVERT ?= dxrconvert
-MKSTREAM ?= mkstream
-D6BLOCK_HOST ?= $(BUILD)/d6block
+MKSTREAM ?= $(HOST_TOOLS)/mkstream
+D6BLOCK_HOST ?= $(HOST_TOOLS)/d6block
 DXRCHECK ?= dxrcheck
 MKDSK ?= $(HOST_TOOLS)/mkdsk
 MKD6FS ?= $(HOST_TOOLS)/mkd6fs
 MKAUXSTORE ?= $(HOST_TOOLS)/mkauxstore
-MKDT ?= mkdt
+MKDT ?= $(HOST_TOOLS)/mkdt
 MKDTFS ?= $(HOST_TOOLS)/mkdtfs
-MKTSFS ?= $(BUILD)/mktsfs
-TSFSCHECK ?= $(BUILD)/tsfscheck
+MKTSFS ?= $(HOST_TOOLS)/mktsfs
+TSFSCHECK ?= $(HOST_TOOLS)/tsfscheck
 HOST_CC ?= cc
-MKTAP ?= mktap
-WORDS2PT ?= words2pt
+MKTAP ?= $(HOST_TOOLS)/mktap
+WORDS2PT ?= $(HOST_TOOLS)/words2pt
 S6FILTER ?= s6filter
 SIXMD_CHECK ?= $(HOST_TOOLS)/sixmd-check
 S6TEXT ?= s6text
@@ -533,10 +534,10 @@ include $(PROJECT_ROOT)/userland/dsh/dsh_features.mk
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_COMPLETION_SOURCE = $(PROJECT_ROOT)/userland/dsh/dsh_complete.c \
 	$(PROJECT_ROOT)/userland/dsh/dsh_semantic.c \
-	$(PROJECT_ROOT)/userland/libhelp/sixmd-desc.c \
-	$(PROJECT_ROOT)/userland/libhelp/sixmd-desc.h \
+	$(SIXMD_SOURCE_DIR)/sixmd-desc.c \
+	$(SIXMD_SOURCE_DIR)/sixmd-desc.h \
 	$(PROJECT_ROOT)/userland/libhelp/sixmd-bundle.c \
-	$(PROJECT_ROOT)/userland/libhelp/sixmd-bundle.h
+	$(SIXMD_SOURCE_DIR)/sixmd-bundle.h
 DSH_COMPLETION_INDEX_DEP = $(SYSTEM_COMMAND_INDEX) $(SYSTEM_COMPLETION_DESC)
 DSH_COMPLETION_INDEX_ARG = -f "/SYSTEM/MANUAL/COMMANDS:$(SYSTEM_COMMAND_INDEX):444:binwords" \
 	-f "/SYSTEM/MANUAL/COMPLETE:$(SYSTEM_COMPLETION_DESC):444:binwords"
@@ -687,7 +688,7 @@ USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
         $(if $(filter minimal,$(INIT_PROFILE)),$(SYSTEM_INITTAB_TEXT)) \
 	$(PROJECT_ROOT)/tools/host/p10frame-share.py \
 	$(PROJECT_ROOT)/tools/host/p10frame-extend.py \
-	$(PROJECT_ROOT)/tools/host/p10stack-policy.inc \
+	$(DLINK) \
 	$(PROJECT_ROOT)/userland/libc/text_direct.c \
         $(PROJECT_ROOT)/userland/libc/config_s6.c \
         $(PROJECT_ROOT)/userland/libc/config_s6.h \
@@ -809,27 +810,6 @@ DTC3_IMAGE = $(MEDIA_DIR)/$(if $(filter 1,$(TSFS_INPLACE_BOOT)),dtc3-home.tap,dt
 TSFS_ROOT_MANIFEST = $(BUILD)/tsfs-root.manifest
 TSFS_ROOT_PREFIX = $(MEDIA_DIR)/tsfs-root
 TSFS_ROOT_IMAGE = $(TSFS_ROOT_PREFIX)0.dta
-TSFS_HOST_SRCS = $(PROJECT_ROOT)/tools/host/tsfs-format.c \
-	$(PROJECT_ROOT)/tools/host/tsfs-format.h \
-	$(PROJECT_ROOT)/tools/host/d6block-codec.c \
-	$(PROJECT_ROOT)/tools/host/d6block-codec.h
-BLOCK_HOST_SRCS = $(PROJECT_ROOT)/tools/host/d6block.c \
-	$(PROJECT_ROOT)/tools/host/d6block-codec.c \
-	$(PROJECT_ROOT)/tools/host/d6block-codec.h
-$(BUILD)/d6block: $(BLOCK_HOST_SRCS) | $(BUILD)
-	$(HOST_CC) -O2 -std=c99 -Wall -Wextra -Werror -o $@ \
-		$(PROJECT_ROOT)/tools/host/d6block.c \
-		$(PROJECT_ROOT)/tools/host/d6block-codec.c
-$(BUILD)/mktsfs: $(PROJECT_ROOT)/tools/host/mktsfs.c $(TSFS_HOST_SRCS) | $(BUILD)
-	$(HOST_CC) -O2 -std=c99 -Wall -Wextra -Werror -o $@ \
-		$(PROJECT_ROOT)/tools/host/mktsfs.c \
-		$(PROJECT_ROOT)/tools/host/tsfs-format.c \
-		$(PROJECT_ROOT)/tools/host/d6block-codec.c
-$(BUILD)/tsfscheck: $(PROJECT_ROOT)/tools/host/tsfscheck.c $(TSFS_HOST_SRCS) | $(BUILD)
-	$(HOST_CC) -O2 -std=c99 -Wall -Wextra -Werror -o $@ \
-		$(PROJECT_ROOT)/tools/host/tsfscheck.c \
-		$(PROJECT_ROOT)/tools/host/tsfs-format.c \
-		$(PROJECT_ROOT)/tools/host/d6block-codec.c
 TSFS_ROOT_MEMBERS ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),3,1)
 TSFS_INPLACE_BOOT ?= $(if $(and $(filter ka10,$(DAIMOS_MACHINE)),$(filter tape,$(ROOT))),1,0)
 ifeq ($(DAIMOS_MACHINE),ka10)
@@ -1329,8 +1309,8 @@ $(KCC_BOOT_DXRS) &:
 		}; \
 	done
 
-$(KCC_SOURCE_STAMP): $(KCC_SOURCE_INPUTS) $(KCC_BOOT_DXRS) $(PROJECT_ROOT)/scripts/stage-kcc-sources.sh
-	sh $(PROJECT_ROOT)/scripts/stage-kcc-sources.sh \
+$(KCC_SOURCE_STAMP): $(KCC_SOURCE_INPUTS) $(KCC_BOOT_DXRS) $(PDP10_PREFIX)/include/pdp10-sixbit.h $(PROJECT_ROOT)/scripts/stage-kcc-sources.sh
+	PDP10_PREFIX="$(PDP10_PREFIX)" sh $(PROJECT_ROOT)/scripts/stage-kcc-sources.sh \
 	    $(KCC_REPO) $(KCC_SOURCE_BUILD) $(CSIX) $(S6TEXT) \
 	    $(PROJECT_ROOT) \
 	    $(abspath $(KCC_BOOT_BUILD))
@@ -1361,7 +1341,7 @@ $(SYSTEM_MANUAL_INDEX): $(SYSTEM_MANUAL_SRCS) $(DSH_BOOT_FEATURE_STAMP) | $(MANU
 
 # Single compact optional metadata file. No dependency on an executable's
 # version; enabled only with the standard interactive completion feature.
-$(SYSTEM_COMPLETION_DESC): $(SYSTEM_MANUAL_SRCS) $(PROJECT_ROOT)/tools/host/sixmd-check.c $(PROJECT_ROOT)/userland/libhelp/sixmd-desc.h $(PROJECT_ROOT)/userland/libhelp/sixmd-desc.c $(PROJECT_ROOT)/userland/libhelp/sixmd-bundle.h | $(MANUAL_BUILD)
+$(SYSTEM_COMPLETION_DESC): $(SYSTEM_MANUAL_SRCS) $(SIXMD_CHECK) $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-desc.c $(SIXMD_SOURCE_DIR)/sixmd-bundle.h | $(MANUAL_BUILD)
 	@set -eu; tmp='$@.tmp.$$$$'; trap 'rm -f "$$tmp"' 0 1 2 3 15; \
 	$(SIXMD_CHECK) --bundle $(SYSTEM_MANUAL_SRCS) > "$$tmp"; \
 	mv "$$tmp" $@; trap - 0 1 2 3 15
@@ -1442,7 +1422,7 @@ $(MAKE_BLOCK_DXR): $(MAKE_DXR)
 
 $(LOGIN_BLOCK_DXR) $(DSH_BLOCK_DXR) $(SYSTEM_LIBRARY_COMMAND_BLOCK_DXRS) \
     $(XARGS_BLOCK_DXR) $(SED_BLOCK_DXR) $(CONFIGCTL_BLOCK_DXR) \
-    $(MAKE_BLOCK_DXR): $(BUILD)/d6block
+    $(MAKE_BLOCK_DXR): $(D6BLOCK_HOST)
 
 $(IMAGE_DXR): $(MINIT_TABLE_OBJ) $(KCORE_EMBED_OBJ) $(KINIT_OBJS) \
     $(MRES_PACKAGE_OBJS) $(KINIT_LATE_OBJS) $(END_OBJ) $(KCORE_MAP)
@@ -1481,7 +1461,7 @@ $(IMAGE_LOWMEM_WORDS): $(IMAGE_WORDS)
 	mv "$$tmp" $@; \
 	trap - 0 1 2 3 15
 
-$(IMAGE_COMPRESSED_WORDS): $(IMAGE_WORDS) $(BUILD)/d6block
+$(IMAGE_COMPRESSED_WORDS): $(IMAGE_WORDS) $(D6BLOCK_HOST)
 	@set -eu; \
 	test "$(KINIT_OVERLAP_BOOT)" = 0 || { echo "overlapping KINIT requires raw boot" >&2; exit 1; }; \
 	tmp_raw='$@.raw.$$$$'; tmp_comp='$@.comp.$$$$'; tmp_out='$@.tmp.$$$$'; \
@@ -1620,7 +1600,7 @@ $(TSFS_INPLACE_MODE_STAMP): | $(BUILD)
 	@touch $@
 
 $(TSFS_ROOT_IMAGE): $(SYSTEM_INIT_DXR) $(SYSTEM_MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(TSFS_ROOT_COMMAND_DXRS) $(DTFSPROBE_DXR) \
-	$(SYSTEM_CONFIG_S6REC) $(TSFS_ROOT_MODE_STAMP) $(TSFS_INPLACE_MODE_STAMP) $(if $(filter 1,$(TSFS_INPLACE_BOOT)),$(IMAGE_LOWMEM_WORDS)) $(BUILD)/mktsfs $(BUILD)/tsfscheck | $(MEDIA_DIR)
+	$(SYSTEM_CONFIG_S6REC) $(TSFS_ROOT_MODE_STAMP) $(TSFS_INPLACE_MODE_STAMP) $(if $(filter 1,$(TSFS_INPLACE_BOOT)),$(IMAGE_LOWMEM_WORDS)) $(MKTSFS) $(TSFSCHECK) | $(MEDIA_DIR)
 	@set -eu; \
 	tmp='$(TSFS_ROOT_MANIFEST).tmp.$$$$'; \
 	trap 'rm -f "$$tmp"' 0 1 2 3 15; \

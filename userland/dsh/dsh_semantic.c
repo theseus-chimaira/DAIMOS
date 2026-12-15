@@ -4,7 +4,7 @@
  * its completed arguments against one on-demand SIXMD descriptor. */
 #include "dsh.h"
 #if DSH_ENABLE_COMPLETION
-#include "../libhelp/sixmd-bundle.h"
+#include "sixmd-bundle.h"
 #include "text.h"
 
 #define CT_END 0

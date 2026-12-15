@@ -73,11 +73,11 @@ awk '
 ' "$repo/daimos.mk" | tr '[:lower:]' '[:upper:]' > "$out/DAIMOS.MK.ascii"
 "$s6text" --encode "$out/DAIMOS.MK.ascii" "$out/DAIMOS.MK"
 rm -f "$out/DAIMOS.MK.ascii"
-for spec in userland/libc/u.h userland/libc/dsys.h \
-        system/kernel/proc/syscall.h system/kernel/fs/file.h \
-        system/kernel/fs/vfs.h system/kernel/core/kcore.h \
-        system/kernel/storage/storage.h tools/host/pdp10-sixbit.h; do
-        src="$daimos/$spec"
+for src in "$daimos/userland/libc/u.h" "$daimos/userland/libc/dsys.h" \
+        "$daimos/system/kernel/proc/syscall.h" "$daimos/system/kernel/fs/file.h" \
+        "$daimos/system/kernel/fs/vfs.h" "$daimos/system/kernel/core/kcore.h" \
+        "$daimos/system/kernel/storage/storage.h" \
+        "${PDP10_PREFIX:-$HOME/cross}/include/pdp10-sixbit.h"; do
         name=${src##*/}
         tr '\014' ' ' < "$src" > "$out/ABI/$name.ascii"
         "$csix" -e "$out/ABI/$name.ascii" "$out/ABI/$name"

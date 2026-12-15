@@ -138,8 +138,26 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   DOBJ1-only implementation and duplicate manuals are retired. All
   three DXRs and maps match the direct canonical builds byte for byte;
   DLINK matches the prior 14/14 guest-qualified image. See pdp10-doc
-  TOOLCHAIN/DLINK-NATIVE-CAPACITY.MD. The host mirrors and OVLPACK core
-  remain independent; no new native guest qualification is implied.
+  TOOLCHAIN/DLINK-NATIVE-CAPACITY.MD. The native OVLPACK core remains
+  independent; no new native guest qualification is implied.
+- Common host tools have one source and installation owner:
+  daimos-tools. Install it before building or installing DAIMOS.
+  DAIMOS owns MKDTFS, MKAUXSTORE, CSIX and its OS-specific build
+  helpers. The native DSH build uses installed SIXMD descriptor
+  sources; all 35 old host source mirrors and three library mirrors
+  are removed. D6BLOCK and the canonical C IMG2DPIC moved to
+  daimos-tools. All 26 transferred/shared host executables match
+  the former integrated build byte for byte. Isolated installation,
+  ownership refusal/reinstall/uninstall, eight independent tool
+  suites, DAIMOS host-tool regressions, SIXMD/DSH semantic checks,
+  fresh PDP-6 96K disk image build and CLEAN D6FS pass.
+  Standard-101 DSH is byte-identical (16301 initial VM words).
+  The full image required a fresh private KCC native bootstrap
+  because the live bootstrap still has obsolete filenames.
+  The live prefix has not been migrated; install the new daimos-tools
+  and current native KCC bootstrap before the next live DAIMOS build.
+  See pdp10-doc TOOLCHAIN/HOST-TOOL-SOURCE-OWNERSHIP.MD.
+  No fresh guest boot or four-host qualification is claimed.
 - Native KCC: host phase/filename checks, native KPT fatal/refusal
   probes and DLINK capacity passed. Generation transition 4/6 probes
   passed before deliberate interruption; positive INSTALL/CMP/MAKE
@@ -161,6 +179,12 @@ The coordinated 2026-12-15 checkpoint is not a full release sweep.
 DAIMOS kernel/OS tests belong to daimos-testkit; standalone compiler,
 assembler and CPU tests belong to pdp10-testkit. Use their own current
 README/TODO and registries; do not duplicate campaign inventories here.
+The current production consolidation includes pdp10-gcc; PDP-6/AAP,
+KLH10, TS10 and SIMS repositories are excluded from further cleanup.
+This does not change CPU support or the use of installed emulators
+for existing tests. The identical KCC/DAIMOS strlen, strcmp and
+strncmp implementations remain candidates for the coordinated library
+source migration.
 
 TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
 Makefile, 213 tracked files, no versioned filenames or empty
@@ -178,7 +202,7 @@ HARDWARE/EMULATORS.MD. Evidence HOME/tmp/ts10-port.V8hNjdry.
 Latest focused qualification (2026-12-15):
 
 - P10RUN: restored SIMH step/time expiry refusal lost in the earlier
-  host-tool consolidation. The two host source copies remain identical.
+  host-tool consolidation. daimos-tools now owns the single source.
   Existing source-linked DLINK/P10RUN matrix passes on both; actual
   PDP-6 SIMH completed GO and one-step refusal pass. Corrected runner
   now installed with canonical backend entry points; no full backend

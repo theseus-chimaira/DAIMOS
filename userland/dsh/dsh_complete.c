@@ -3,7 +3,7 @@
 #include "dsh.h"
 #if DSH_ENABLE_COMPLETION
 #include "text.h"
-#include "../libhelp/sixmd-desc.h"
+#include "sixmd-desc.h"
 
 /* /SYSTEM/MANUAL/COMMANDS, counted SIXBIT path. */
 static kword_t command_index[] = {

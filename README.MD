@@ -75,8 +75,13 @@ with a different ABI.
 | MKD6FS / D6FSCK | Filesystem image creation/check/repair |
 | Media tools | Disk, drum, tape, boot, swap and LOGSTORE images |
 
-Host tools in `tools/host`; native linker/archive/inspection sources
-in `userland/toolchain`. Independent bootstrap tooling is in daimos-tools.
+Install daimos-tools into `$PDP10_PREFIX` before building or
+installing DAIMOS. Common host executables, format headers and
+shared SIXMD descriptor sources have one owner: daimos-tools.
+DAIMOS `tools/host` contains only its OS-specific build helpers
+and programs (MKDTFS, MKAUXSTORE, CSIX). Native object tools remain
+in `userland/toolchain`. DAIMOS does not install or remove the
+common host tools.
 
 ## Release scope
 
