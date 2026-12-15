@@ -140,7 +140,7 @@ At these historical milestones, RAW PURE and mode3 were default-OFF.
 Current RAW PURE remains opt-in; mode3 is retired. Statements below
 distinguishing an unmerged PURE branch from main are historical, not
 current ancestry. See
-`design/daimos-branch-consolidation-v1809.md` and
+the historical DAIMOS Git record `bfab59f3e37b6a3d4224c11330bf194303763601:design/daimos-branch-consolidation-v1809.md` and
 `archived historical report (V1808)`.
 
 # DAIMOS KCORE - architecture, accepted boundaries and RAM state (v1676)

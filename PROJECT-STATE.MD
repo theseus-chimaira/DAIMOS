@@ -1,3 +1,25 @@
+## 2026-12-15 - Historical design report and DSH reference consolidation
+
+Retired 11 DAIMOS design artifacts: five completed branch/worktree
+inventory and preservation reports plus six superseded grouped-codec
+development reports. Exact original files remain at DAIMOS
+bfab59f3e37b6a3d4224c11330bf194303763601. The two duplicate historical
+branch/worktree status reports remain recoverable from pdp10-doc
+c04eedcf535f23d341434af071c1d740e9c26ca5. No branch refs or backup
+archives were altered. Updated KCORE and the historical branch testkit
+README to cite the immutable source rather than a live report.
+D6CODEC-INTEGRATION.MD points to all six original reports, including
+the detailed historical link and cold-boot evidence; the canonical
+production codec specification is unchanged.
+
+Canonicalized five DSH research/contract documents (FUZIX, ITS/TENEX,
+structural architecture, positional/builtin contract and background
+device-stop qualification) and all their live references. Preserved
+the original measured revisions and report contents. GCC is excluded.
+No source, runtime, test assertions or acceptance policy changed.
+The five native boundary and GCC-related script ownership findings
+remain open; no new guest qualification is claimed.
+
 ## 2026-12-15 - Canonical non-GCC kernel documentation references
 
 Canonicalized 14 kernel document names and three consolidated KCORE,
@@ -11002,7 +11024,7 @@ ITS-138.tar.gz apps/tsddt.1 (early debugger/monitor),
 its.tar.gz src/sysen1/ddt.1549 and src/cprog/shell.c,
 tenex.tar.gz 154-exec sources (EXEC 1.54).
 Completed study in pdp10-doc/USER/
-DSH-ITS-TENEX-COMPARISON-20261209-V223.MD.
+DSH-ITS-TENEX-COMPARISON.MD.
 New candidates: early command class selection and append-only
 RUN argument emission; packed builtin properties with shared
 lookup and snapshot mask (not an operations interpreter);
@@ -11344,7 +11366,7 @@ dsh-pull-redir-v216.mSsRCu,dsh-pull-redir-control-v216.snE9Sq.
 User advanced V205-H before plateau trigger. Read supplied
 FUZIX.tar.gz Applications/V7/cmd/sh (V7 Bourne-derived sh/fsh).
 Completed analysis in pdp10-doc/USER/
-DSH-FUZIX-COMPARISON-20261209-V215.MD; implementation queue in
+DSH-FUZIX-COMPARISON.MD; implementation queue in
 TODO_USERSPACE.MD. Main candidates: pull lexer/direct postfix,
 tagged character stream retaining mixed quoting, append-only final
 argv builder, command-scoped mark/rewind temporary arena. Secondary:
@@ -11635,7 +11657,7 @@ words removed from DOBJ baseline. 12 KW peak logical VM remains an
 independent gate. Compiler/folding gains supplemental, not assumed;
 no frequent overlay swaps, feature or limit reductions. Research
 areas and evidence contract: pdp10-doc/USER/
-DSH-STRUCTURAL-ARCHITECTURE-20261209-V205.MD. TODO_USERSPACE.MD owns
+DSH-STRUCTURAL-ARCHITECTURE.MD. TODO_USERSPACE.MD owns
 implementation queue: common state, process/job executor, compact
 resident operations interpreter, common worker request.
 User-approved DSH exception: C first, selective measured hot-path ASM
@@ -17599,7 +17621,7 @@ function calls now classify builtin before function scan. Evidence
 HOME/tmp/dsh-lookup-v93.R8J7zd,dsh-lookup-link-v93.puvr1egv,
 dlink-strip-dsh-v76.1dfuip2w,dsh-v93-replay.r9z6n6d9,
 dlink-strip-dsh-v76.3qgo07mb. Report pdp10-doc/USER/
-DSH-BUILTIN-POSITIONAL-CONTRACT-20261208-V93.MD. Manual and current
+DSH-BUILTIN-POSITIONAL-CONTRACT.MD. Manual and current
 language docs reconciled. V54 historical accepted checkpoint; compact
 production integration, standard/tape/pressure and native KCC compact
 shell open. No install or commit. Lookup/positional P0 closed.
@@ -17627,7 +17649,7 @@ compiler defect. Reproducible wrapper in testkit tests/validation/
 daimos-dsh-job-controls-20261208-v92.sh plus two C/Python fixtures.
 Evidence HOME/tmp/dsh-job-v92.ahHHAZ, dsh-job-controls-v92.4F8qU1,
 .L3WkOR,.6h8RhI,.wZLM9O. Report pdp10-doc/USER/
-DSH-BG-DEVICE-STOP-20261208-V92.MD. V90 initial10622, deficit382.
+DSH-BG-DEVICE-STOP.MD. V90 initial10622, deficit382.
 No install or commit. Wider standard/tape/pressure/multi-TTY gates
 unchanged. Focused remaining job-control item completed.
 

@@ -287,7 +287,7 @@ mandatory descriptor scan or freshness verification on RUN/EXEC.
   argv storage operations; existing repeated/distinct wide pressure
   fixtures functionally pass. No current high-water improvement proven.
 - [x] V205 measure current V204 code attribution and document structural
-  research in pdp10-doc/USER/DSH-STRUCTURAL-ARCHITECTURE-20261209-V205.MD.
+  research in pdp10-doc/USER/DSH-STRUCTURAL-ARCHITECTURE.MD.
   Target at least3000 structural TEXT words as first milestone; 10 KW
   TEXT requires3441 words removed from the V204 DOBJ total13681.
   Compiler/folding gains supplementary, not assumed. No frequent
@@ -355,7 +355,7 @@ mandatory descriptor scan or freshness verification on RUN/EXEC.
   workaround. Existing general utility rule remains unchanged.
 - [x] V215 FUZIX source comparison (V205-H), explicitly advanced by
   user before plateau trigger. See pdp10-doc/USER/
-  DSH-FUZIX-COMPARISON-20261209-V215.MD. V214 reference unchanged.
+  DSH-FUZIX-COMPARISON.MD. V214 reference unchanged.
 - [x] V216 first isolated pull parser comparison: replay admitted
   raw lines into PF62 with one lookahead. A initial13936 (-71), B
   initial13945 (-62); B emits redirects directly into the body tail.
@@ -425,7 +425,7 @@ mandatory descriptor scan or freshness verification on RUN/EXEC.
   gates. No raw staging or second lexer pass in minimal candidate.
   No assumed additive saving beyond measured V220.
 - [x] V223 ITS/TENEX historical source comparison, see pdp10-doc/
-  USER/DSH-ITS-TENEX-COMPARISON-20261209-V223.MD. No size change.
+  USER/DSH-ITS-TENEX-COMPARISON.MD. No size change.
 - [x] V224/V223-A packed builtin descriptor comparison: paired
   TEXT12117/initial13342 (-15 vs V221), counted-record12136/13361,
   separate mask12122/13347. All three host name12522/mask26 PASS;
