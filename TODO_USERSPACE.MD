@@ -1387,12 +1387,12 @@ shared dependencies; they are not parallel implementation tranches.
   clock/media diagnostics and other native admin utilities without
   reviving obsolete DAIMOSv1 SYSCTL/DEVIO interfaces.
 
-**v1814 source-linked CAT/MAKE guest acceptance:** focused host
-  CAT S6REC and native MAKE KCC/DAS frame tests pass; CAT and MAKE DXRs
-  link. The DSH image-size dependency is tracked in phase 1.
-  Retest long CAT record behavior here and native MAKE option/goal
-  semantics in phase 5 on a source-matched boot. See
-  `design/cat-make-dirty-consolidation-v1814.md`.
+**CAT/MAKE remaining guest acceptance:** the historical v1814 host
+  CAT and native MAKE frame checks passed. Later CAT V2 already passed
+  long-record guest tests; see pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD.
+  Preserve current CAT coverage and qualify remaining source-matched
+  MAKE option/goal/build cases in phase 5. Original v1814 evidence:
+  `1e657c319ba5c580e3fdf3fcb3feb9107dcee61d:design/cat-make-dirty-consolidation-v1814.md`.
 
 **Source maintenance:** bounded DIFF/PATCH and STRIP with shared
 DOBJ/DXR decoding where applicable. CTAGS belongs with the editor
@@ -2044,6 +2044,10 @@ security model, or additional applications without discussion.
   self-hosted programs and measured DSH/KCC/editor memory,
   experiment with safe opt-in overlays and PDP-6 shared execution
   areas without growing KCORE's permanent footprint.
+  The earlier common-window/BLT shared-state proposal is unapproved
+  historical research, not a production VM contract. Its source is
+  `1e657c319ba5c580e3fdf3fcb3feb9107dcee61d:design/user-overlay-shared-text-experiments-20261012-v1.md`. Preserve the existing process isolation
+  policy; no new shared-area implementation is authorized here.
 
 - [ ] **Runtime-selectable shared libraries (deferred):** design a
   common shared-library ABI with processor-specific implementations,

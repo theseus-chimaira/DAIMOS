@@ -254,7 +254,7 @@ two distinct development states (now historical):
 | P0-B | **CLOSED v1575** for trusted-operator DTVOL2 durability/quarantine. The operator is responsible for reel retention/exchange; do not revive the rejected hardware-interlock requirement. | `archived historical report (V1575)` |
 | P1-C | **CLOSED v1603** mixed physical swap/BCACHE/LOGSTORE/MEMFS and independent owner/PI6/PI2 matrix. Failed critical BACKSTORE I/O fails closed; cache is clean-only WRITE-through. | `archived historical report (V1603)` |
 | P1-D | **CLOSED v1601** dynamic FSINFO/controller/root inventory, including genuinely absent controllers, high mount slots and correct physical capacity. A 26-slot ABI is not proof of 26 attached drives. | `archived historical report (V1601)` |
-| P1-E | Architecture boundary **reviewed v1604**, not merged or cross-target accepted. PDP-6 RAW implementation lives on a separate branch. | `design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md` |
+| P1-E | **Historical v1676 state:** architecture reviewed v1604; RAW was then on a separate branch. Later mainline integration and K05-K09 closure are described above. | `1e657c319ba5c580e3fdf3fcb3feb9107dcee61d:design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md` |
 
 Accepted native/physical cases are **version- and source-qualified**;
 a historical note saying P0-B, P1-C or P1-D was OPEN does not reopen
@@ -402,7 +402,7 @@ is **post-1.0** and cannot compromise installed mandatory services.
   `archived historical report (V1575)`,
   `archived historical report (V1603)`,
   `archived historical report (V1601)`, and
-  `design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md`.
+  `1e657c319ba5c580e3fdf3fcb3feb9107dcee61d:design/kcore-p1e-pdp6-ka10-architecture-review-v1604.md`.
 - **Long-term architecture:** `pdp10-doc/KERNEL/` and hardware-
   specific PDP-6, KA10, DECtape, D6FS and MM documentation. Those
   documents should be updated on completed, accepted development,

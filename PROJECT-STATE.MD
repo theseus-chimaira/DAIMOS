@@ -1,3 +1,20 @@
+## 2026-12-15 - Historical PURE, CAT/MAKE and overlay design consolidation
+
+Retired seven DAIMOS design reports (five P1-E/K05 milestones,
+CAT/MAKE and the speculative shared-window proposal), and four
+duplicate pdp10-doc STATUS reports. Exact original bytes remain at
+DAIMOS 1e657c319ba5c580e3fdf3fcb3feb9107dcee61d and pdp10-doc
+327f9379b092b0374b51338c4372456bc09d5568. Existing references identify
+those snapshots. SWAPLESS-MEMORY and PURE-OWNER-RECOVERY distinguish
+historical implementation gaps from K05-K09 functional closure,
+RAW default-OFF release gates and retired mode3. Preserved the
+unapproved overlay research via the current userspace worklist.
+NATIVE-MAKE-RAM.MD records current goal-arena offsets and historical
+frame measurement; later CAT guest qualification supersedes the
+old preboot blocker for its tested scope. Remaining native MAKE
+and overlay work stays open. No source, policy, test, ABI or
+guest changes; GCC-specific and concurrent work excluded.
+
 ## 2026-12-15 - D6FS growth, native utilities and VFS history
 
 Retired ten superseded design reports: two D6FS ordered-growth
@@ -22398,7 +22415,7 @@ no-op, phony order-only edges, normal precedence both orders,
 automatic variables, missing prerequisite/cycle, normal directory
 control and full KCC graph dry-run preserving recovered CCDATA-CPP.
 Phase graph check PASS 53 ordered modules/defines plus runtime.
-Testkit run-order-only-v1.sh and fixtures; docs USER/NATIVE-MAKE-RAM-V1054.MD.
+Testkit run-order-only-v1.sh and fixtures; docs USER/NATIVE-MAKE-RAM.MD.
 No installed binaries replaced, no active guest changes, no rebuild
 of KCC with this MAKE. Deployment deferred until explicit approval
 after KCC self-build acceptance. Existing session 11552 dtZiKd still
@@ -24012,7 +24029,7 @@ Current KCORE SHA256
 PURE SHA256
 `55be5113d4d15fe5c4a44409dca22afd463c75f05f661b3f8f71451a057c577f`.
 Tests: `daimos-testkit/tests/validation/pure-k05-full-commit-v1903/`.
-Design: `design/kcore-k05-full-commit-v1903.md`.
+Design: `1e657c319ba5c580e3fdf3fcb3feb9107dcee61d:design/kcore-k05-full-commit-v1903.md`.
 Permanent doc: `pdp10-doc/KERNEL/PURE-OWNER-RECOVERY.MD#k05-full-commit`.
 Accepted private evidence:
 `$TMPDIR/daimos-k05-full-commit-v1903-physical-v3/`.
