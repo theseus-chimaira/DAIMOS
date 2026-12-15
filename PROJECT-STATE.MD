@@ -1,3 +1,31 @@
+## 2026-12-15 - Canonical native selfhost and KGEN replay ownership
+
+GCC explicitly excluded from this consolidation round. Merged the two
+native selfhost runners into one fresh-media test. Retained all original
+first-generation probes, five phase-image comparisons, 60 assembly
+comparisons, 256K disk/drum checks and the newer 2048-FCB formatter
+reserve. Historical preboot and breakpoint instrumentation remain in
+Git, not in the acceptance runner. Use explicit
+test-daimos-native-kcc-selfhost; no default regression expansion.
+
+Merged paired KGEN checkpoint media helpers and replay runners;
+baseline and optional candidate use the same generator, retain distinct
+default ports, and record input identity. Canonicalized the assignment
+recovery helper and six call sites. Historic checkpoint input layouts
+are preserved. Compared old/new media helper modes with synthetic
+inputs and mocked media-tool subprocesses: argument vectors, copied
+files and simulator config matched after deliberate path normalization.
+Original probe assertions unchanged; shell syntax, host KCC filename
+and phase checks, 60 assembly inventory, 68 command bounds, native
+dispatcher and phase ownership controls PASS. Inventory PASS.
+
+Boundary FAIL 10 -> 5. Remaining five native diagnostics/replay
+sources unchanged; attempted next edit was blocked by the tool.
+Script ownership 102 open from previous audit, not newly qualified.
+No fresh guest boot/selfhost run, compiler build or installation.
+Evidence HOME/tmp/kcc-selfhost-consolidation.ojFhoS2H.
+Concurrent development changes untouched.
+
 ## 2026-12-15 - Canonical native generation transition and probe ownership
 
 Retired five checkpoint-only recovery sources (assignment/build/DAS
