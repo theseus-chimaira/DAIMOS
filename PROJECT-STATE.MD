@@ -1,3 +1,38 @@
+## 2026-12-15 - Canonical native generation transition and probe ownership
+
+Retired five checkpoint-only recovery sources (assignment/build/DAS
+buffer/PI stack runners and DAS buffer helper) and the superseded
+one-generation selfhost runner. Original bytes verified against
+daimos-testkit 861bff8b31b6be0295d737007d110f52614d9f20. Shared recovery
+helpers with other consumers and both two-generation selfhost variants
+remain. Canonicalized generation2 gate, generation2/assembly probe
+generators and probe-limits helper; updated both selfhost consumers.
+Removed stale DSH SET OP syntax in favor of NAME=VALUE. All generated
+assertions identical after intended assignment and ID normalization:
+60 exact assembly comparisons, five phase-image comparisons, 68
+commands within current lexical limits. Duplicate append and missing
+CCPP.S recipe refused. Reused existing host checks and registered
+explicit guest transition target test-daimos-native-kcc-generation2.
+
+Fresh isolated 256K PDP-6 build PASS using prior qualified private
+prefix and installed OVLPACK (ab8892cd738603b71fd6ac11468bba5c514907f5920be538835ad49661e4cd2d).
+First attempt failed because the private prefix lacked OVLPACK. Four
+of six guest probes PASS: definition/status, actual missing KPARSE
+INSTALL refusal (status 1), restoration (status 0). Positive install/
+CMP/MAKE command interrupted by the consolidation session, not a
+natural timeout; harness reports FAIL after simulator termination.
+Final preservation probe not reached. No complete transition or
+selfhost qualification. Evidence HOME/tmp/daimos-native-kcc-generation2-gate.xfPJoi
+and kcc-generation-check.IU06916P. Private test simulator stopped.
+
+Boundary FAIL 20 -> 10, exact four reviewed paths now registered.
+Script ownership FAIL 102/204. Inventory PASS 2739 sources, 146
+companions, 1428 special; raw p10run PASS 85/85; fixture integrity PASS
+1655 scripts, 375 includes; phase harness six rejection controls and
+native dispatcher (25 suites, 71 fixtures) PASS. No compiler change,
+live installation, new verification scheme or full guest sweep.
+Concurrent OVLPACK/GCC work untouched.
+
 ## 2026-12-15 - Native KCC host checks and historical DLINK replays
 
 Retired eight older checkpoint-specific native DLINK replay scripts
