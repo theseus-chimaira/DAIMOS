@@ -146,9 +146,11 @@ directories. Four identical-source host builds (Alpine and Debian
 x86-64, OpenBSD MIPS64, Android/Termux AArch64) pass -O3 -Wall -Wextra
 -Werror with zero compiler/linker warnings. Private install, bare
 quit and tape dump pass on all four. KS10 batch build, ten assembly
-regression runs and byte-swap tests pass. No live installation or
-full CPU/device/OS qualification; known configured KS10 shutdown
-failure and missing GCC archive remain open. See pdp10-doc
+regression runs and byte-swap tests pass. Qualified ts10 and dump10
+are installed in PDP10_PREFIX on all four hosts; installed-file
+comparison and bare quit pass. Full CPU/device/OS qualification and
+known configured KS10 shutdown failure remain open. The earlier full
+backend sweep was blocked by the missing GCC archive. See pdp10-doc
 HARDWARE/EMULATORS.MD. Evidence HOME/tmp/ts10-port.V8hNjdry.
 
 Latest focused qualification (2026-12-15):
