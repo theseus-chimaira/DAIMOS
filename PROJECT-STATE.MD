@@ -1,26 +1,3 @@
-## 2026-12-15 - TS10 root Makefile and source consolidation
-
-TS10 323ce95ea21db2afb4b45d3f6a19d07bfc5d5a1e replaces build.sh with root
-make all/build/install/clean; installation-only SUDO and DESTDIR,
-atomic binary replacement, refusal of empty prefix or missing
-artifacts. Earlier install-priv already absent. Retired 13 paths
-(225 -> 213 tracked files); original snapshot cc145ca68fc6bd2822c7cf5880c45d4eaac6badb.
-Preserved actual CPU model build, unfinished unique devices and
-generator, removed obsolete alternate trees/configs and duplicate
-stubs. Updated local documentation and canonical pdp10-doc emulator
-record. Existing shared install checker recognizes TS10 Makefile.
-
-Old/new host builds .text/.rodata/.data byte-identical for both
-executables; private install/staging, byte-swap and bare quit PASS.
-Existing batch adapter builds; original smoke, mailbox and three
-negative assembly controls PASS using private current runner.
-Full backend suite blocked by missing canonical GCC freestanding
-archive; shared install checker pre-existing helper-copy mismatch.
-Configured KS10 quit repeats socket Accept errors in both old and
-new builds; not fixed by consolidation. No live prefix install,
-new CPU behavior, GCC, Policy or unrelated worktree changes.
-Evidence HOME/tmp/ts10-consolidation.cyZrxGFF.
-
 # DAIMOS current project state
 
 Updated 2026-12-15. Current implementation and scoped acceptance only.
@@ -162,6 +139,17 @@ The coordinated 2026-12-15 checkpoint is not a full release sweep.
 DAIMOS kernel/OS tests belong to daimos-testkit; standalone compiler,
 assembler and CPU tests belong to pdp10-testkit. Use their own current
 README/TODO and registries; do not duplicate campaign inventories here.
+
+TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
+Makefile, 213 tracked files, no versioned filenames or empty
+directories. Four identical-source host builds (Alpine and Debian
+x86-64, OpenBSD MIPS64, Android/Termux AArch64) pass -O3 -Wall -Wextra
+-Werror with zero compiler/linker warnings. Private install, bare
+quit and tape dump pass on all four. KS10 batch build, ten assembly
+regression runs and byte-swap tests pass. No live installation or
+full CPU/device/OS qualification; known configured KS10 shutdown
+failure and missing GCC archive remain open. See pdp10-doc
+HARDWARE/EMULATORS.MD. Evidence HOME/tmp/ts10-port.V8hNjdry.
 
 Latest focused qualification (2026-12-15):
 
