@@ -153,6 +153,12 @@ HARDWARE/EMULATORS.MD. Evidence HOME/tmp/ts10-port.V8hNjdry.
 
 Latest focused qualification (2026-12-15):
 
+- P10RUN: restored SIMH step/time expiry refusal lost in the earlier
+  host-tool consolidation. The two host source copies remain identical.
+  Existing source-linked DLINK/P10RUN matrix passes on both; actual
+  PDP-6 SIMH completed GO and one-step refusal pass. No installed
+  runner replaced or full backend sweep. Evidence
+  HOME/tmp/extern-expiry-review.p3ChymlX.
 - AAP direct hardware reference: 364 instruction probes PASS; all 34
   batch groups / 2900 cases PASS with original and shared oracles on
   actual APR pulse observations. No production trace restored. Direct
