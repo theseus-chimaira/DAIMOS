@@ -1,3 +1,22 @@
+## 2026-12-15 - D6FS growth, native utilities and VFS history
+
+Retired ten superseded design reports: two D6FS ordered-growth
+design notes, the historical 18-tool conversion report and seven
+completed/rejected FILE/VFS optimization reports. Exact original
+bytes remain at DAIMOS eaa064894b253456ca3e94c40077fdca6cb7e38a;
+historical references identify that snapshot. D6FS.MD now states
+the actual staged regular-file write path, old allocated-capacity
+rollback and ordinary/record error ABI distinction. TODO_USERSPACE
+does not treat the already implemented staging as unimplemented.
+No general crash-atomicity claim; ordinary-write fault qualification
+remains separate. SELFHOSTING.MD records 23 native tools and the
+existing host entry point; native manuals remain in DAIMOS.
+FILE-RUNTIME.MD retains scoped optimization evidence without treating
+the old RENAME frame or linked size as current.
+Existing staged-growth source test PASS and 23-tool host test PASS.
+No new test scheme, code, Policy, ABI or media changes. No guest
+execution; GCC-specific work and parallel edits excluded.
+
 ## 2026-12-15 - DTFS, PURE, MonitorFS and KINIT documentation consolidation
 
 Retired seven historical DAIMOS design reports: four DTFS/TSFS
@@ -25419,7 +25438,7 @@ SYMLINK and native DTFS tests PASS, but the full linked GCC PDP-6
 lowmem result was unchanged: KCORE **8960**, KCORE+MRES 15507,
 PERMANENT_LAST 15554. Reverted both source and test changes; no RAM
 reduction accepted. See
-`design/vfs-create-fallthrough-size-experiment-20261027-v473.md`.
+`eaa064894b253456ca3e94c40077fdca6cb7e38a:design/vfs-create-fallthrough-size-experiment-20261027-v473.md`.
 
 ## 2026-10-27 Proposal B v472: VFS RENAME three-word frame
 
@@ -25427,7 +25446,7 @@ Removed redundant saved AC4 across two `vfs_readonly` calls; AC4 is
 unchanged by the current helper. Native RENAME v455 and integrated
 gateway v466 PASS; v450 namespace and new v472 AC4 contract guards
 PASS. Full GCC PDP-6 lowmem KCORE **8960** (-2), KCORE+MRES 15507,
-PERMANENT_LAST 15554. See `design/vfs-rename-ac4-stack-20261027-v472.md`.
+PERMANENT_LAST 15554. See `eaa064894b253456ca3e94c40077fdca6cb7e38a:design/vfs-rename-ac4-stack-20261027-v472.md`.
 
 ## 2026-10-26 Proposal B v449: shared TRUNCATE/WRITE guard
 
@@ -25437,7 +25456,7 @@ KCORE **8966**, KCORE+MRES 15513, PERMANENT_LAST 15560, saving six
 resident words. TRUNCATE now uses two additional transient stack
 words, no permanent storage. Static ABI guard and native provider,
 FILE/PIPE and VFS STAT tests PASS. Syscall end-to-end still open.
-See `design/vfs-write-truncate-guard-20261026-v449.md`.
+See `eaa064894b253456ca3e94c40077fdca6cb7e38a:design/vfs-write-truncate-guard-20261026-v449.md`.
 
 ## 2026-10-26 Proposal B v447: shared CREATE/SYMLINK dispatch
 
@@ -25446,7 +25465,7 @@ argument E=0 instead of branching around it. Full linked GCC lowmem
 KCORE **8972**, KCORE+MRES 15519, PERMANENT_LAST 15566; saving one
 permanent word. Updated SYMLINK guard, DTFS CREATE and FILE/PIPE and
 provider tests PASS. Native SYMLINK runtime test still pending.
-See `design/vfs-symlink-provider-e-20261026-v447.md`.
+See `eaa064894b253456ca3e94c40077fdca6cb7e38a:design/vfs-symlink-provider-e-20261026-v447.md`.
 
 ## 2026-10-26 Proposal B v442: direct-op cutover rejected
 
@@ -25462,7 +25481,7 @@ KCORE=8987, KCORE+MRES=15534, PERMANENT_LAST=15581) by deriving
 `file_new_fd` directory flag from VFS stat type without an extra
 initialization. Native FILE/PIPE direct-mount, UMASK and OPEN lifetime
 checks PASS; new type projection guard PASS. DSH KCC gate remains
-fixed separately by v440. See `design/open-directory-projection-20261026-v441.md`.
+fixed separately by v440. See `eaa064894b253456ca3e94c40077fdca6cb7e38a:design/open-directory-projection-20261026-v441.md`.
 
 ## 2026-10-26 v440: KCC DSH code-size fix
 
@@ -25487,7 +25506,7 @@ unchanged at 8988. See `design/dsh-fifo-size-gate-validation-20261026-v439.md`.
 Accepted one KCORE word saving: GCC PDP-6 lowmem KCORE 8989,
 KCORE+MRES 15536, PERMANENT_LAST 15583. New exhaustive 18-bit OPEN
 flag semantics guard and EXEC ABI PASS. No FILE/VFS ownership redesign
-yet. See `design/open-flag-register-abi-20261026-v436.md`.
+yet. See `eaa064894b253456ca3e94c40077fdca6cb7e38a:design/open-flag-register-abi-20261026-v436.md`.
 
 ## 2026-10-26 Proposal B v431: provider bridge saves 3 KCORE words
 
@@ -25497,7 +25516,7 @@ PERMANENT_LAST=15586, all three below v430. PDP-6 native provider
 lock/lease and missing-service unlock tests PASS. A faster fast-path
 experiment increased KCORE by four words and was reverted; a test-
 caught fall-through bug was fixed before acceptance. Details in
-`design/provider-bridge-no-service-unification-20261026-v431.md`.
+`eaa064894b253456ca3e94c40077fdca6cb7e38a:design/provider-bridge-no-service-unification-20261026-v431.md`.
 
 ## 2026-10-26 Proposal B v424: FLOCK state update saves 3 words
 

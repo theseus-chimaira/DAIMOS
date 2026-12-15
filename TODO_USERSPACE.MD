@@ -2269,7 +2269,9 @@ substitute for independent runtime acceptance.
   Inject allocation/data/FCB/commit failures and concurrent writers;
   verify reboot, seven inline extents, map/FCB writes, metadata cost.
   V1 shadow-write/redundant-generation idea not accepted protocol.
-  Generic D6FS ordered-growth repair separate; no DSH-only journal.
+  Generic regular-file growth is staged in the current D6FS source;
+  its full failure/ordinary-write qualification is separate. No DSH-only
+  journal. See pdp10-doc/KERNEL/D6FS.MD for the implemented contract.
   V172 private explicit WRITE_WORDS record mode reuses D6FS ordered
   growth, 1..31 words, full span and provider/FD validation, exact count
   committed/-1 unpublished/-2 FCB outcome unknown. GCC96K guest6/6 CLEAN,
