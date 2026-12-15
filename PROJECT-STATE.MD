@@ -1,3 +1,61 @@
+## 2026-12-15 - Native KCC host checks and historical DLINK replays
+
+Retired eight older checkpoint-specific native DLINK replay scripts
+(v1-v8). All originals verified byte-identical to daimos-testkit
+19381c43dc70792255cbf4c356a7c9917c2d23a3; no current executable
+consumers found in tracked and untracked project sources. Retain the
+final historical replay (v9) until current-source capacity (512/513
+symbols, 16/17 archives) and exact KCPP comparison are qualified.
+No current test assertion is declared satisfied by historical evidence.
+The DSH engineering reference now records the historical source identity.
+
+Canonicalized native KCC filename-limit and phase-graph host scripts;
+registered exact paths through the existing ownership policy and
+Make target test-daimos-native-kcc-host. Actual host checks PASS:
+24-character filename/suffix/continued-dependency boundaries, ordered
+CPP/PARSE/GEN/OPT module and phase definitions (9/16/22/6), KGEN runtime
+and packed ASCII7 assembly. Canonical test-testkit-scope requires both
+repositories. Existing phase harness six rejection controls PASS.
+Native dispatcher PASS (25 suites, 71 fixtures; no guest execution).
+
+Fresh boundary FAIL 30 -> 20 (55 at initial audit); script ownership
+FAIL 102/204. Inventory PASS 2739 sources, 146 companions, 1428 special
+registrations. Raw p10run PASS 85/85, fixture integrity PASS 1655
+scripts and 375 quoted includes. Manual-root drift (1014 registered,
+52 reviewed) and installed canonical KCC archive remain open from
+preceding audit; no broad approval. No new verification scheme, compiler
+changes, live installation or full guest sweep. Evidence HOME/tmp/
+testkit-ownership-followup.2poEWxXI. Concurrent OVLPACK work untouched.
+
+## 2026-12-15 - Canonical testkit entry points and retired replays
+
+Canonicalized eight pdp10-testkit script paths, six registered IDs and
+three live ownership/selection ledgers. Existing rules unchanged; no
+compatibility aliases, new verifier or widened manual selection. Historical
+hash-bound manifests retain original names. The manual listing is byte-
+identical before/after. Both dispatch checks reject the pre-existing
+manual-root drift (1014 registered, 52 reviewed; 963 added, one removed).
+The ordinary prefix also lacks canonical KCC libp10c.a; the qualified
+private pointer-consolidation prefix reaches the same contract failure.
+
+Retired five unregistered G changed-cell campaign scripts with exact Git
+and historical manifest hashes in the existing retirement ledger (323
+entries). Registered compatibility and Phase H measurement roots remain.
+Retired four DAIMOS native KCC one-off recovery scripts: archive, fcb,
+filename and gen2 resume. They require exact earlier failed checkpoints
+and have no current consumers. Originals recoverable from daimos-testkit
+19381c43dc70792255cbf4c356a7c9917c2d23a3; no native registry or fixture
+removed. Shared resume helpers remain because other scripts use them.
+Full native self-host acceptance remains open.
+
+Fresh inventory PASS (2739 matrix, 146 companions, 1428 special), raw
+p10run PASS 85/85, fixture integrity PASS (1655 scripts, 375 includes).
+Script ownership FAIL 107 -> 102 scripts, diagnostics 214 -> 204; exact
+remaining diagnostic set unchanged. Boundary FAIL 34 -> 30, native
+registry dispatch PASS (25 suites, 71 fixtures). No actual guest execution,
+compiler changes, installation, commit or push. Evidence HOME/tmp/
+testkit-entrypoints.lKNgIN. Concurrent OVLPACK work untouched.
+
 ## 2026-12-15 - Repository consolidation checkpoint and testkit boundary
 
 Operator-authorized snapshot committed and pushed on all 15 active
