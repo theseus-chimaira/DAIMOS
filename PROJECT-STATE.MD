@@ -1,3 +1,21 @@
+## 2026-12-15 - FILE descriptor and KCORE closure documentation
+
+Retired eight superseded FILE design/milestone reports and four
+completed K01-K04/K02 design reports. Exact original bytes remain at
+DAIMOS 33720649fc7a7ffb65d085473c80cf5778c1d83c; historical state
+references now identify the Git snapshot. KERNEL/FILE-RUNTIME.MD
+documents the current six-bit canonical mount identity, two-word
+descriptor, process-local advisory FLOCK and explicit shared cursor.
+The earlier FILE extension map and handoff are historical, not current
+layout. Preserved scoped v417/v419/v422/v423/v424 results and the
+rejected v442 experiment. KCORE-K01-K04-CLOSURE.MD retains the
+completed K02 gate counts and precise original evidence references.
+MEMORY-MANAGEMENT.MD no longer links to the missing v1730 STATUS
+document or presents the superseded K03/K04 OPEN state as current.
+
+Documentation-only; no source, ABI, Policy, test or guest changes.
+GCC work and concurrent edits excluded. No new acceptance claimed.
+
 ## 2026-12-15 - Historical design report and DSH reference consolidation
 
 Retired 11 DAIMOS design artifacts: five completed branch/worktree
@@ -16714,7 +16732,7 @@ V137 ordered redirects (three max, typed records, original order, new
 native S6REC builtin stdout/selected stderr diagnostics. The V137 witness
 proved data overwrite when DUP/RUN clones regular-file offsets; this is
 an explicit existing decision, not a compiler or general kernel defect.
-See design/file-descriptor-mount-redesign-20261026-v400.md. V138 refuses
+See 33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-descriptor-mount-redesign-20261026-v400.md. V138 refuses
 unsupported duplication, never applies an append workaround. Kernel and
 other system components unchanged by this DSH work. V138 compact initial
 13108, executor6970 TEXT, 7 DATA,16 BSS; native redirect guest22/22 CLEAN.
@@ -24130,7 +24148,7 @@ OOM termination (`PROC_OOM_BRK_ENABLED_V1000,1`) and existing
 swap-based reclamation, and do not select/kill unrelated
 processes. v1739/v1743 physical refusal checks and v1802
 source-contract negative controls support the existing policy.
-See `design/kcore-k01-k04-closure-v1803.md` and
+See `33720649fc7a7ffb65d085473c80cf5778c1d83c:design/kcore-k01-k04-closure-v1803.md` and
 `archived historical report (V1802)`.
 
 No production KCORE text/DATA/BSS, ABI or RAM changed in v1803.
@@ -24227,7 +24245,7 @@ fatal EXEC, and v900 named-FIFO pinned MM final close/reopen.
 All 13 gates passed independently; none accepts a mere HALT
 without exact owner/refusal/WAIT witnesses. The grouped native
 runner retained a versioned nine-pass result manifest; fresh
-physical-run output checksums are in design/kcore-k02-closure-v1730.md
+physical-run output checksums are in 33720649fc7a7ffb65d085473c80cf5778c1d83c:design/kcore-k02-closure-v1730.md
 and the testkit closure report. Six unsafe v1729 transcript changes
 and the prior native unsafe mutations remain rejected.
 
@@ -24250,7 +24268,7 @@ GCC low-memory disk-root size remains KCORE 10,461, KCORE+MRES
 not claimed as accepted by K02 closure.
 
 Testkit sign-off: 6be1309. See
-design/kcore-k02-closure-v1730.md. Completed K02 behavior is now
+33720649fc7a7ffb65d085473c80cf5778c1d83c:design/kcore-k02-closure-v1730.md. Completed K02 behavior is now
 eligible for pdp10-doc, without introducing a separate handoff.
 
 ## 2026-11-20 v1720: K02 destructive low-memory EXEC owner recovery (partial)
@@ -24288,7 +24306,7 @@ v1720 remains 850 free-word accounting units above the limit. No added
 permanent RAM. K02 and K03 remain OPEN; this native evidence is not a
 substitute for physical injected backing-failure acceptance.
 
-See `design/kcore-k02-exec-lowmem-owner-v1720.md` and
+See `33720649fc7a7ffb65d085473c80cf5778c1d83c:design/kcore-k02-exec-lowmem-owner-v1720.md` and
 `daimos-testkit/tests/validation/daimos-k02-exec-lowmem-owner-v1720.sh`.
 
 ## 2026-11-20 v1719: K02 staged EXEC cleanup ownership (partial)
@@ -24321,7 +24339,7 @@ baseline already exceeds it by 820 free-word accounting units, v1719
 by 843. A physical fault-injection guest has not been run for this change.
 This is a K02 partial safety correction, not a claim of complete process-
 resource cleanup or an OOM-killer enablement. K01 remains closed;
-K02-K16 remain open. Details: `design/kcore-k02-exec-rollback-v1719.md` and testkit
+K02-K16 remain open. Details: `33720649fc7a7ffb65d085473c80cf5778c1d83c:design/kcore-k02-exec-rollback-v1719.md` and testkit
 `tests/validation/daimos-k02-exec-stage-owner-v1719.sh`.
 
 ## 2026-11-20 v1718: K01 permanent-MM failure handling CLOSED
@@ -25414,7 +25432,7 @@ See `design/vfs-symlink-provider-e-20261026-v447.md`.
 Shared FILE/VFS MKDIR/MKFIFO opcode cutover increased linked GCC PDP-6
 lowmem KCORE 8987 -> 8990 (+3 words), KCORE+MRES 15534 -> 15537;
 fully reverted. No change accepted. See
-`design/file-vfs-direct-op-cutover-20261026-v442.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-vfs-direct-op-cutover-20261026-v442.md`.
 
 ## 2026-10-26 Proposal B v441: OPEN directory argument
 
@@ -25467,7 +25485,7 @@ The three FLOCK operations now select their final state directly from
 branch. Full GCC PDP-6 lowmem KCORE 8995, KCORE+MRES 15543,
 PERMANENT_LAST 15590: three words below v423, 114 words below v388.
 Native FILE/directmount tests PASS. Details in
-`design/file-flock-mode-table-20261026-v424.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-flock-mode-table-20261026-v424.md`.
 
 ## 2026-10-26 Proposal B v423: one-word FILE mount-unlock saving
 
@@ -25475,7 +25493,7 @@ Accepted `file_unlock_mount` redundant load elimination. Full-linked
 PDP-6 GCC lowmem image KCORE 8998, KCORE+MRES 15546,
 PERMANENT_LAST 15593 (one word below v417, 111 below v388). Native
 FILE/directmount tests PASS, no new storage. See
-`design/file-unlock-mount-live-word-20261026-v423.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-unlock-mount-live-word-20261026-v423.md`.
 
 ## 2026-10-26 Proposal B v422: disk/drum/tape root-login PASS
 
@@ -25485,7 +25503,7 @@ All three root backends DSK/D6FS, DRM/D6FS and DTC/TSFS completed
 invalid-login rejection, ROOT login, PWD, EXIT/respawn and relogin.
 This resolves the previous incomplete TSFS `PWD` observation without
 changing kernel source or the DSH size limit. See
-`design/file-direct-mount-root-login-validation-20261026-v422.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-direct-mount-root-login-validation-20261026-v422.md`.
 
 ## 2026-10-26 Proposal B v419: RUN lifecycle acceptance
 
@@ -25496,7 +25514,7 @@ RUN/WAIT/zombie/orphan handling, explicit descriptor mappings and 16
 late RUN mapping failures under three live children with successful
 recovery. No production change or size difference from v417's
 KCORE=8999, KCORE+MRES=15547, PERMANENT_LAST=15594. See
-`design/file-direct-mount-lifecycle-validation-20261026-v419.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-direct-mount-lifecycle-validation-20261026-v419.md`.
 
 ## 2026-10-26 Proposal B v417: direct-mount FILE accepted
 
@@ -25508,7 +25526,7 @@ to 8999, KCORE+MRES 15657 to 15547, PERMANENT_LAST 15704 to 15594:
 110 permanent words saved, without claiming a smaller process u-area.
 Focused PDP-6 FILE/path/directmount/PIPE/UMASK tests PASS. Broad boot
 and multiuser acceptance is still pending. See
-`design/file-direct-mount-cutover-20261026-v417.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-direct-mount-cutover-20261026-v417.md`.
 
 ## 2026-10-26 v418: DSH-size blocker fixed in PIPE regression
 
@@ -27898,7 +27916,7 @@ increase. Disk-root single permanent last 037171, multi 037232, tape root
 words after reserved stack. Production mount capacity is still **four**.
 PURE backing's fifth mount bit, optional TENEX/ITS provider table/bounds,
 and KINIT capacity selection remain pending. Details in
-`design/file-mount-packing-20261016-v18.md`.
+`33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-mount-packing-20261016-v18.md`.
 
 ## 2026-10-16 COMPACT CREDENTIAL / FILE EXTENSION RESERVATION V18
 
@@ -27913,7 +27931,7 @@ reserved but not yet used**; KINIT still publishes only four mounts.
 
 Next update all FILE vnode readers/writers and FD lifecycle paths atomically,
 including RUN fd-map inheritance, then solve the separate overfull PURE-swap
-record. See `design/file-mount-packing-20261016-v18.md`.
+record. See `33720649fc7a7ffb65d085473c80cf5778c1d83c:design/file-mount-packing-20261016-v18.md`.
 
 An unused high credential bit is a possible home for PURE backing's fifth
 mount-slot bit, keeping its 36-bit primary record; attachment/restore/release
