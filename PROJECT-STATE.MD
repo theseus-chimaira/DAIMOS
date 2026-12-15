@@ -1,3 +1,28 @@
+## 2026-12-15 - Repository consolidation checkpoint and testkit boundary
+
+Operator-authorized snapshot committed and pushed on all 15 active
+project main/master branches. GCC merged the three newer remote
+optimization commits with local canonical names (afefe202); seven
+source files verified rename-only against the original local base,
+fold-const pointer correction identical to remote. Fresh isolated
+all-gcc build PASS with standard host flags; cc1 SHA256
+ffabdfa9496161e5864abb1cbaed52cbca0ba68514a51bf1a3063e1b2a5fd97c.
+Initial host build used incorrect flags and failed; no live install or
+fresh full guest regression. Evidence HOME/tmp/gcc-merge-check.fkE5YvM3.
+
+Fresh static audits: inventory PASS 2739 sources, 146 companions,
+1428 special registrations; raw p10run PASS 85/85; fixture integrity
+PASS 1660 scripts and 375 quoted includes. Script ownership still FAIL
+107 scripts/214 diagnostics. Boundary FAIL reduced 55 -> 34: corrected
+16 relocated paths in mirrored original-hash ledgers, exact inverse
+RUN ABI rename yields original DAS fixture hash, registered four
+already-qualified native DLINK files. Canonical boundary and phase
+ownership scripts/registry IDs. Fixed phase harness copying retired
+files; baseline plus six rejection controls PASS. Remaining 34 native
+KCC scripts require individual ownership/retirement review. No new
+verification scheme or gate relaxation. Evidence HOME/tmp/
+consolidation-audit.87XxZBxf. Concurrent OVLPACK work left untouched.
+
 ## 2026-12-14 - Native overlay symbol export and identity arithmetic
 
 Native DAIMOS userland DLINK -E FILE implemented for nonzero
