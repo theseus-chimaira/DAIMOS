@@ -25,7 +25,7 @@
         .globl  fs_move_words
         .globl  fs_zero_words
         .globl  mm_alloc_aligned
-        .globl  mm_arena_fits_v1260
+        .globl  mm_arena_fits
         .globl  mm_free
         .globl  fs_provider_reg_call
         .globl  mm_extents
@@ -34,7 +34,7 @@
         .globl  mm_extent_count
         .globl  mm_arena_count
         .globl  proc_swap_detach
-        .globl  proc_storage_mode_v20261210_18
+        .globl  proc_storage_mode
         .globl  proc_swap_reclaim
         .globl  vfs_read_words
         .globl  proc_runq_add
@@ -46,7 +46,7 @@
         .globl  proc_slot_ptr
         .globl  proc_record_kernel_sp
         .globl  mach_kernel_sp
-        .globl  mach_stack_state_v1
+        .globl  mach_stack_state
         .globl  kret_zero
 
 /**
@@ -74,33 +74,33 @@ vm_user_words:
 vm_user_mapping_hold:
         push    17,0
         movei   0,02
-        jrst    vm_mapping_change_v20261210_18
+        jrst    vm_mapping_change
 vm_user_mapping_release:
         push    17,0
         movni   0,02
-vm_mapping_change_v20261210_18:
+vm_mapping_change:
         push    17,5
         move    5,proc_current_ptr
         hlrz    5,(5)
-        jumpe   5,vm_mapping_done_v20261210_18
-        jumpl   0,vm_mapping_clear_v20261210_18
+        jumpe   5,vm_mapping_done
+        jumpl   0,vm_mapping_clear
         iorm    0,024(5)                ; preserve all other control bits
-        jrst    vm_mapping_done_v20261210_18
-vm_mapping_clear_v20261210_18:
+        jrst    vm_mapping_done
+vm_mapping_clear:
         movn    0,0
         andcam  0,024(5)
-vm_mapping_done_v20261210_18:
+vm_mapping_done:
         pop     17,5
         pop     17,0
         popj    17,
 
 ; MEMFS provider queries share the exact operation/provider pair.
-vm_xip_owns_v20261210_18:
+vm_xip_owns:
         movei   6,031                  ; XIP_OWNS_BASE
-        jrst    vm_xip_call_v20261210_18
-vm_xip_release_v20261210_18:
+        jrst    vm_xip_call
+vm_xip_release:
         movei   6,026                  ; XIP_RELEASE
-vm_xip_call_v20261210_18:
+vm_xip_call:
         movei   7,4                    ; MEMFS provider
         jrst    fs_provider_reg_call
 
@@ -161,7 +161,7 @@ vm_brk_set:
         ; Reject every mutating BRK before a same-size publication or MM
         ; resize; a zero-argument break query above remains read-only.
         move    1,14                   ; physical VM base
-        pushj   17,vm_xip_owns_v20261210_18
+        pushj   17,vm_xip_owns
         jumpg   1,vm_brk_fail
         tlne    10,0777777              ; break must be an 18-bit address
         jrst    vm_brk_fail
@@ -193,8 +193,8 @@ vm_brk_resize:
         ; either path swaps a victim. No process, MM or APR state changes.
         move    1,15
         movei   2,02000
-        pushj   17,mm_arena_fits_v1260
-        jumpe   1,vm_brk_impossible_v1260
+        pushj   17,mm_arena_fits
+        jumpe   1,vm_brk_impossible
         ; Inhibit scheduler PI6 while the current mapping transaction
         ; is represented inconsistently by the descriptor table and APR.
         ; Leave disk PI3/PI5 live across potentially long copy/zero loops.
@@ -304,7 +304,7 @@ vm_brk_have_prev:
         move    2,5
         move    3,13
         pushj   17,fs_move_words
-        pushj   17,vm_brk_zero_tail_v20261210_18
+        pushj   17,vm_brk_zero_tail
         jrst    vm_brk_rebase_extent
 
 vm_brk_shrink:
@@ -341,7 +341,7 @@ vm_brk_fallback:
         ; Preserve it for the BRK caller; do not re-enter MM or swap
         ; unrelated owners after compaction could not prove ownership.
         camge   1,[-3]
-        jrst    vm_brk_reclaim_refused_v1696
+        jrst    vm_brk_reclaim_refused
         setom   (17)                    ; do not repeat reclaim indefinitely
         coni    0004,1
         movem   1,-003(17)
@@ -365,7 +365,7 @@ vm_brk_full_alloc:
         move    4,proc_current_slot
         pushj   17,mm_alloc_aligned
         sub     17,kconst_2_2
-        jumpn   1,vm_brk_alloc_fail_v999
+        jumpn   1,vm_brk_alloc_fail
 
         ; Re-enter a critical section for copy, old-descriptor removal and APR
         ; publication.  The current process itself is excluded from swap/move.
@@ -376,7 +376,7 @@ vm_brk_full_alloc:
         move    2,(17)
         move    3,13
         pushj   17,fs_copy_words
-        pushj   17,vm_brk_zero_tail_v20261210_18
+        pushj   17,vm_brk_zero_tail
         move    1,14
         movei   2,1
         move    3,proc_current_slot
@@ -389,15 +389,15 @@ vm_brk_full_alloc:
         ; If the second free also refuses, returning would orphan a process
         ; extent with no published VM owner.  Treat that as an MM invariant
         ; failure, as in swap rollback, rather than leaking it silently.
-vm_brk_rollback_new_v1074:
+vm_brk_rollback_new:
         movem   1,-004(17)
         move    1,(17)
         movei   2,1
         move    3,proc_current_slot
         pushj   17,mm_free
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         move    2,-004(17)             ; original old-extent refusal
-        jrst    vm_brk_fail_cause_pi_v999
+        jrst    vm_brk_fail_cause_pi
 
 vm_brk_commit:
         ; Publish logical allocation and exact break before loading APR.  PI6 is
@@ -420,25 +420,25 @@ vm_brk_commit:
 
 vm_brk_fail_pi:
         movni   2,4                    ; invalid mapping/extent state
-        jrst    vm_brk_fail_cause_pi_v999
-vm_brk_reclaim_refused_v1696:
+        jrst    vm_brk_fail_cause_pi
+vm_brk_reclaim_refused:
         move    2,1                     ; original hard MM refusal
-vm_brk_fail_cause_pi_v999:
+vm_brk_fail_cause_pi:
         move    1,-003(17)
         trne    1,000002
         cono    0004,002002
-        jrst    vm_brk_fail_return_v999
-vm_brk_alloc_fail_v999:
+        jrst    vm_brk_fail_return
+vm_brk_alloc_fail:
         move    2,1                     ; exact allocator failure cause
-        jrst    vm_brk_fail_return_v999
+        jrst    vm_brk_fail_return
 vm_brk_fail:
         movni   2,4                    ; local validation failure
-        jrst    vm_brk_fail_return_v999
-vm_brk_impossible_v1260:
+        jrst    vm_brk_fail_return
+vm_brk_impossible:
         ; Proper physical NOMEM cause (not validation -4), for the
         ; original requester-only OOM policy at syscall dispatch.
         seto    2,
-vm_brk_fail_return_v999:
+vm_brk_fail_return:
         seto    1,
 vm_brk_return:
         movei   0,10
@@ -462,7 +462,7 @@ vm_brk_return_commit:
         popj    17,
 
 ; AC13=old length, AC15=new length; caller's top local is new base.
-vm_brk_zero_tail_v20261210_18:
+vm_brk_zero_tail:
         move    1,-1(17)
         add     1,13
         move    2,15
@@ -531,10 +531,10 @@ vm_space_destroy:
         ; PDP-6 raw suffix before retiring the storage mode. Never treat
         ; its resident executable record as a disk swap allocation.
         move    1,(17)                 ; slot
-        pushj   17,proc_storage_mode_v20261210_18
+        pushj   17,proc_storage_mode
         jumpl   1,vm_space_destroy_fail
         jumpe   1,vm_space_destroy_mode_ok
-vm_space_destroy_check_absent_v1609:
+vm_space_destroy_check_absent:
         move    2,-1(17)              ; DISK cannot have a resident VM base
         hrrz    3,1(2)
         jumpn   3,vm_space_destroy_fail
@@ -558,32 +558,32 @@ vm_space_destroy_mode_ok:
         ; extent and prevented a legitimate later retry.  The read-only
         ; query selects this case before either ownership operation.
         move    1,3
-        pushj   17,vm_xip_owns_v20261210_18
+        pushj   17,vm_xip_owns
         caie    1,1
-        jrst    vm_space_destroy_release_normal_v1471
+        jrst    vm_space_destroy_release_normal
         move    1,-1(17)               ; slot saved below physical base
         pushj   17,proc_swap_detach
-        jumpn   1,vm_space_destroy_xip_detach_fail_v1471
+        jumpn   1,vm_space_destroy_xip_detach_fail
         move    1,(17)                 ; XIP base: still pinned
-        pushj   17,vm_xip_release_v20261210_18
+        pushj   17,vm_xip_release
         caie    1,1
-        jrst    vm_space_destroy_xip_detach_fail_v1471
+        jrst    vm_space_destroy_xip_detach_fail
         pop     17,3
-        jrst    vm_space_destroy_publish_v1471
-vm_space_destroy_xip_detach_fail_v1471:
+        jrst    vm_space_destroy_publish
+vm_space_destroy_xip_detach_fail:
         ; A refused unpin still retains the VM's MEMFS reference.  Its
         ; now-empty resident backing record is harmless for write-free XIP
         ; and the next retry can detach idempotently before releasing it.
         pop     17,3
         jrst    vm_space_destroy_fail
-vm_space_destroy_release_normal_v1471:
+vm_space_destroy_release_normal:
         move    1,(17)                 ; saved base, query clobbered AC3
-        pushj   17,vm_xip_release_v20261210_18
+        pushj   17,vm_xip_release
         pop     17,3
         caie    1,1
-        jrst    vm_space_destroy_xip_other_v1094
+        jrst    vm_space_destroy_xip_other
         jrst    vm_space_destroy_detach
-vm_space_destroy_xip_other_v1094:
+vm_space_destroy_xip_other:
         ; MEMFS returns 0 for a non-XIP base, or the absent-provider
         ; trampoline returns -1. Both may be MM_TYPE_PROCESS. Any other
         ; negative status is an OWNED XIP release failure and must keep
@@ -612,7 +612,7 @@ vm_space_destroy_detach:
         move    1,(17)
         pushj   17,proc_swap_detach
         jumpn   1,vm_space_destroy_fail  ; keep unreleased backing retryable
-vm_space_destroy_publish_v1471:
+vm_space_destroy_publish:
         move    2,-1(17)
         setom   1(2)                   ; VM_SPACE_NONE
         setz    1,
@@ -675,10 +675,10 @@ vm_space_startup:
         move    12,4                   ; startup result
         move    13,3                   ; argc,,envc before provider call
         hrrz    1,1(11)
-        pushj   17,vm_xip_owns_v20261210_18
+        pushj   17,vm_xip_owns
         caie    1,1
-        jrst    vm_startup_normal_v1469
-        jumpn   13,vm_startup_xip_bad_v1469 ; argc or envc nonzero
+        jrst    vm_startup_normal
+        jumpn   13,vm_startup_xip_bad ; argc or envc nonzero
         setzm   (12)                   ; argc=0
         setzm   1(12)                  ; argv=0
         setzm   2(12)                  ; envp=0
@@ -686,18 +686,18 @@ vm_space_startup:
         subi    1,02000                ; logical stack base, no memory write
         movem   1,3(12)
         setz    1,
-        jrst    vm_startup_return_v1469
-vm_startup_xip_bad_v1469:
+        jrst    vm_startup_return
+vm_startup_xip_bad:
         seto    1,                     ; caller destroys staged pinned VM
-        jrst    vm_startup_return_v1469
-vm_startup_normal_v1469:
+        jrst    vm_startup_return
+vm_startup_normal:
         move    3,13                  ; argc,,envc metadata
         hlrz    5,3                    ; argc
         hrrz    6,3                    ; envc
         hlrz    13,1(11)                ; logical user words
         hlrz    7,10
         lsh     7,1
-        jumpe   7,vm_startup_xip_bad_v1469
+        jumpe   7,vm_startup_xip_bad
         sub     13,7                   ; startup-area logical base
         hrrz    10,10                  ; unpack source record pointer
 
@@ -761,8 +761,8 @@ vm_startup_finish:
         movem   1,3(12)                ; initial user stack
         setz    1,
 
-vm_startup_return_v1469:
-        jrst    kret_restore7_v20261211_31
+vm_startup_return:
+        jrst    kret_restore7
 
 /**
  * @brief Move one inactive process extent and publish the new PDP-6 base.
@@ -804,17 +804,17 @@ vm_extent_move:
         ; never copy from or publish a stale base supplied by MM.
         hrrz    1,1(14)
         camn    1,11
-        jrst    vm_extent_move_base_ok_v1687
+        jrst    vm_extent_move_base_ok
         jrst    vm_extent_move_busy
-vm_extent_move_base_ok_v1687:
+vm_extent_move_base_ok:
         ; The MM descriptor's length is also untrusted. The resident VM
         ; word count is the independent witness; never copy across an
         ; extent boundary or publish a partial process image.
         hlrz    1,1(14)
         camn    1,12
-        jrst    vm_extent_move_length_ok_v1693
+        jrst    vm_extent_move_length_ok
         jrst    vm_extent_move_busy
-vm_extent_move_length_ok_v1693:
+vm_extent_move_length_ok:
         camn    13,11
         jrst    vm_extent_move_busy
         move    1,13
@@ -890,7 +890,7 @@ vm_extent_move_mark:
         tlz     3,01000                ; clear only PROC_STOP_MM
         movem   3,024(2)
         tlne    3,01400                ; another stop reason remains
-        jrst    vm_extent_move_unmask_pi5_v1745
+        jrst    vm_extent_move_unmask_pi5
         move    1,2(14)
         tlz     1,0700000
         move    2,15
@@ -899,12 +899,12 @@ vm_extent_move_mark:
         ; the process stopped.  Honor that wake rather than restoring the
         ; stale pre-copy SLEEP state and leaving the process stranded.
         caie    2,3
-        jrst    vm_extent_move_state_ready_v1745
+        jrst    vm_extent_move_state_ready
         move    3,1
         tlne    3,060000
-        jrst    vm_extent_move_state_ready_v1745
+        jrst    vm_extent_move_state_ready
         movei   2,2
-vm_extent_move_state_ready_v1745:
+vm_extent_move_state_ready:
         lsh     2,041
         ior     1,2
         movem   1,2(14)
@@ -912,10 +912,10 @@ vm_extent_move_state_ready_v1745:
         hlrz    2,1
         andi    2,0700000
         caie    2,0200000
-        jrst    vm_extent_move_unmask_pi5_v1745
+        jrst    vm_extent_move_unmask_pi5
         move    1,10
         pushj   17,proc_runq_add
-vm_extent_move_unmask_pi5_v1745:
+vm_extent_move_unmask_pi5:
         trne    16,000004
         cono    0004,02004
         pop     17,16
@@ -926,7 +926,7 @@ vm_extent_move_ok:
 vm_extent_move_busy:
         movni   1,5
 vm_extent_move_restore:
-        jrst    kret_restore6_v20261211_34
+        jrst    kret_restore6
 
 /**
  * @brief Enter the first user process after KINIT; does not normally return.
@@ -963,7 +963,7 @@ vm_enter_initial_user_start:
 
         move 7,2
         setzi 16,0
-        aos mach_stack_state_v1       ; before publishing logical AC17
+        aos mach_stack_state       ; before publishing logical AC17
         move 17,3
         move 1,4
         move 2,5
@@ -971,7 +971,7 @@ vm_enter_initial_user_start:
         jrst 1,(7)
 
         /* PDP-6 private low core; KINIT clears it before resident I/O.
-         * On KA10 the shadow is defined in arch/ka10_lowcore_v1968.s
+         * On KA10 the shadow is defined in arch/ka10_lowcore.s
          * to align the DF10 pair while preserving the trap at 060. */
         .globl vm_pdp6_apr
         .ifndef DAIMOS_KA10
@@ -984,7 +984,7 @@ vm_enter_initial_user_start:
  * Preserve startup ACs, activate the new APR mapping, reset the stable private
  * kernel stack, and enter with the same argc/argv/envp ABI as initial RUN.
  */
-        .globl proc_deferred_term_check_v926
+        .globl proc_deferred_term_check
         .globl proc_exec_enter
 proc_exec_enter:
         move 7,1                    ; new entry
@@ -1002,11 +1002,11 @@ proc_exec_enter:
         ; default fatal, tested before a single replacement instruction.
         movsi 1,0340000
         andcam 1,066(5)
-        pushj 17,proc_deferred_term_check_v926
+        pushj 17,proc_deferred_term_check
         setz 0,
         move 1,010
         move 2,011
         move 3,012
-        aos mach_stack_state_v1       ; empty kernel stack, then user AC17
+        aos mach_stack_state       ; empty kernel stack, then user AC17
         move 17,6
         jrst 1,(7)

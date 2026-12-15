@@ -5,7 +5,7 @@
 static int
 dsh_operator(int ch)
 {
-        return dsh_charclass_v234(ch)&15;
+        return dsh_charclass(ch)&15;
 }
 
 static int
@@ -84,7 +84,7 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
 /* Return the exact record extent, zero at physical line end, or error.
  * Only one caller-owned packed token is live. */
 int
-dsh_lex_next_v216(const struct dsh_line *line,unsigned int *position,
+dsh_lex_next(const struct dsh_line *line,unsigned int *position,
     kword_t *payload)
 {
         unsigned int pos=*position;

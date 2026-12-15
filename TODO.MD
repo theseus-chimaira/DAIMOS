@@ -42,7 +42,7 @@ and release gates are in TODO_USERSPACE.MD; KCORE feature tasks in
 kcore-todo.md; test inventory in daimos-testkit/TODO.MD.
 No workaround for actual compiler/kernel bugs. Default-OFF RAW PURE
 remains opt-in pending release gates; mutable-memory compression is retired; K05-K09 and the basic
-K17 milestone are closed in their scoped contracts. Grouped D6 codec,
+K17 milestone are closed in their scoped contracts. Canonical D6 block codec,
 privileged MEMFS XIP, P0-B/P1-C/P1-D accepted; do not reimplement.
 V326 default compiler selection accepted, full regression still open.
 Current qualified toolchain identities are in PROJECT-STATE.MD.

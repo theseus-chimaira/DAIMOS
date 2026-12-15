@@ -4,9 +4,10 @@ Updated: 2026-12-08 V104. Open implementation work only.
 
 K01-K04 closed v1718/v1730/v1803/v1801, K05-K09 closed through
 v1959 and the scoped basic KA10 K17 milestone closed v1974.
-The staged K10-K14 contracts are accepted. Their completion
-evidence remains in PROJECT-STATE.MD, KCORE.MD and the respective
-design reports; no completed checklist is repeated here.
+The staged K10-K14 contracts were accepted historically. The
+mutable-memory compression portions were subsequently retired; they
+are not current requirements. Completion evidence remains in
+PROJECT-STATE.MD, KCORE.MD and the respective design reports.
 RAW PURE remains OFF by default. Mutable-memory compression is removed. Outstanding release and
 broader profile tests are owned by TODO.MD. Feature-specific tests
 belong in daimos-testkit. No physical hardware test requirement.

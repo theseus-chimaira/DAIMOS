@@ -6,7 +6,7 @@
 ; AC1..AC7 scratch, AC10..AC15 callee-preserved.
         .text
         .globl dsh_var_set
-        .globl dsh_var_view_v209
+        .globl dsh_var_view
         .globl dsh_var_unset
         .globl dsh_heap_alloc
         .globl dsh_heap_free
@@ -63,16 +63,16 @@ dv_copy_in:
 
 ; Common slot search: state AC10, name AC11. AC5 returns matching
 ; slot or first free slot, or zero when full. AC14/15 are scratch.
-        .ifdef DSH_SPARSE_V384
+        .ifdef DSH_SPARSE
 ; AC3 nonzero admits a new chunk, only for assignment and LOCAL.
 ; Chunks never move or disappear while LOCAL frames borrow slots.
-dv_find_v208:
+dv_find:
         push    17,12
         push    17,13
         move    13,3
         setz    12,
         setz    15,
-dvf_chunk_v383:
+dvf_chunk:
         move    1,12
         lsh     1,-1
         add     1,10
@@ -80,94 +80,94 @@ dvf_chunk_v383:
         trnn    12,1
          hlrz   5,5
         andi    5,0777777
-        jumpe   5,dvf_missing_v383
+        jumpe   5,dvf_missing
         movei   14,020(5)
-dvf_loop_v383:
+dvf_sparse_loop:
         skipn   0(5)
-         jrst   dvf_free_v383
+         jrst   dvf_sparse_free
         pushj   17,dv_nameeq
-        jumpn   1,dvf_done_v383
-dvf_next_v383:
+        jumpn   1,dvf_sparse_done
+dvf_sparse_next:
         addi    5,1
         camge   5,14
-         jrst   dvf_loop_v383
+         jrst   dvf_sparse_loop
         addi    12,1
         caige   12,4
-         jrst   dvf_chunk_v383
-dvf_first_v383:
+         jrst   dvf_chunk
+dvf_first:
         move    5,15
-dvf_done_v383:
+dvf_sparse_done:
         pop     17,13
         pop     17,12
         popj    17,
-dvf_free_v383:
+dvf_sparse_free:
         skipn   15
          move   15,5
-        jrst    dvf_next_v383
-dvf_missing_v383:
-        jumpn   15,dvf_first_v383
-        jumpe   13,dvf_first_v383
+        jrst    dvf_sparse_next
+dvf_missing:
+        jumpn   15,dvf_first
+        jumpe   13,dvf_first
         movei   1,020
         pushj   17,dsh_heap_alloc
         move    5,1
-        jumpe   5,dvf_done_v383
+        jumpe   5,dvf_sparse_done
         ; Allocator payload is not necessarily zero. Publish only after
         ; initializing all descriptors in the newly owned extent.
         move    2,5
         movei   3,020(5)
-dvf_clear_v383:
+dvf_clear:
         setzm   0(2)
         addi    2,1
         camge   2,3
-         jrst   dvf_clear_v383
+         jrst   dvf_clear
         move    1,12
         lsh     1,-1
         add     1,10
         trne    12,1
-         jrst   dvf_right_v384
+         jrst   dvf_right
         hrlm    5,0(1)
-        jrst    dvf_done_v383
-dvf_right_v384:
+        jrst    dvf_sparse_done
+dvf_right:
         hrrm    5,0(1)
-        jrst    dvf_done_v383
+        jrst    dvf_sparse_done
         .else
-dv_find_v208:
+dv_find:
         move    5,10
         movei   14,0100(10)
         setz    15,
-dvf_loop_v208:
+dvf_flat_loop:
         skipn   0(5)
-         jrst   dvf_free_v208
+         jrst   dvf_flat_free
         pushj   17,dv_nameeq
-        jumpn   1,dvf_done_v208
-dvf_next_v208:
+        jumpn   1,dvf_flat_done
+dvf_flat_next:
         addi    5,1
         camge   5,14
-         jrst   dvf_loop_v208
+         jrst   dvf_flat_loop
         move    5,15
-dvf_done_v208:
+dvf_flat_done:
         popj    17,
-dvf_free_v208:
+dvf_flat_free:
         skipn   15
          move   15,5
-        jrst    dvf_next_v208
+        jrst    dvf_flat_next
 
         .endif
 
-; struct dsh_var *dsh_var_slot_v208(state,name)
+; struct dsh_var *dsh_var_slot(state,name)
 ; Requires a validated nonempty name. Hidden locals count as occupied.
-        .globl dsh_var_slot_v208
-dsh_var_slot_v208:
+        .globl dsh_var_slot
+dsh_var_slot:
         push    17,10
         push    17,11
         push    17,14
         push    17,15
         move    10,1
         move    11,2
-        .ifdef DSH_SPARSE_V384
+        .ifdef DSH_SPARSE
         movei   3,1
         .endif
-        pushj   17,dv_find_v208
+        pushj   17,dv_find
         move    1,5
         pop     17,15
         pop     17,14
@@ -176,9 +176,9 @@ dsh_var_slot_v208:
         popj    17,
 
 ; int dsh_var_set(state,name,value,exported)
-        .globl dsh_var_set_counted_v213
+        .globl dsh_var_set_counted
 ; Both entry types have the same native length+packed-payload layout.
-dsh_var_set_counted_v213:
+dsh_var_set_counted:
 dsh_var_set:
         push    17,10
         push    17,11
@@ -205,23 +205,23 @@ dsh_var_set:
         caile   1,0100
          jrst   dvs_fail
         ; Preserve the public export convention for any positive value.
-        jumple 13,dvs_find_v208
+        jumple 13,dvs_find
         movei   13,1
-dvs_find_v208:
-        .ifdef DSH_SPARSE_V384
+dvs_find:
+        .ifdef DSH_SPARSE
         movei   3,1
         .endif
-        pushj   17,dv_find_v208
+        pushj   17,dv_find
         jumpe   5,dvs_fail
         move    14,5
         jrst    dvs_store
 
-; int dsh_var_shadow_v208(slot,name,value)
+; int dsh_var_shadow(slot,name,value)
 ; Caller has validated lengths, chosen slot and retained its old
 ; descriptor. Same allocator and packed copy; old payload stays owned
 ; by the LOCAL frame. Failure leaves the descriptor unchanged.
-        .globl dsh_var_shadow_v208
-dsh_var_shadow_v208:
+        .globl dsh_var_shadow
+dsh_var_shadow:
         push    17,10
         push    17,11
         push    17,12
@@ -251,10 +251,10 @@ dvs_store:
         hrrz    2,0(5)
         move    1,0(5)
         caie    13,2
-         jrst   dvs_ordinary_v208
+         jrst   dvs_ordinary
         setz    2,
         move    1,[0040000000000]
-dvs_ordinary_v208:
+dvs_ordinary:
         push    17,2
         tlz     1,0537777               ; retain export and local flags
         hrri    1,0
@@ -296,9 +296,9 @@ dvs_ordinary_v208:
         pop     17,10
         popj    17,
 
-; const kword_t *dsh_var_view_v209(state,name,lenp)
+; const kword_t *dsh_var_view(state,name,lenp)
 ; Borrow only the used packed value words. The caller owns lenp.
-dsh_var_view_v209:
+dsh_var_view:
         push    17,10
         push    17,11
         push    17,12
@@ -307,16 +307,16 @@ dsh_var_view_v209:
         move    10,1
         move    11,2
         move    12,3
-        .ifdef DSH_SPARSE_V384
+        .ifdef DSH_SPARSE
         setz    3,
         .endif
-        pushj   17,dv_find_v208
-        jumpe   5,dvg_absent_v209
+        pushj   17,dv_find
+        jumpe   5,dvg_absent
         skipn   0(5)
-         jrst   dvg_absent_v209
+         jrst   dvg_absent
         hlrz    1,0(5)
         trne    1,0100000
-         jrst   dvg_absent_v209
+         jrst   dvg_absent
         move    6,1
         andi    6,0177
         lsh     1,-7
@@ -325,11 +325,11 @@ dsh_var_view_v209:
         pushj   17,dv_words
         hrrz    1,0(5)
         add     1,6
-        jrst    dvg_done_v209
-dvg_absent_v209:
+        jrst    dvg_done
+dvg_absent:
         setzm   0(12)
         setz    1,
-dvg_done_v209:
+dvg_done:
         pop     17,15
         pop     17,14
         pop     17,12
@@ -345,26 +345,26 @@ dsh_var_unset:
         push    17,15
         move    10,1
         move    11,2
-        .ifdef DSH_SPARSE_V384
+        .ifdef DSH_SPARSE
         setz    3,
         .endif
-        pushj   17,dv_find_v208
-        jumpe   5,dvu_absent_v208
+        pushj   17,dv_find
+        jumpe   5,dvu_absent
         skipn   0(5)
-         jrst   dvu_absent_v208
+         jrst   dvu_absent
  dvu_found:
         move    1,0(5)
         tlne    1,040000                 ; local slot/name stay reserved
-         jrst   dvu_local_v134
+         jrst   dvu_local
         hrrz    1,1
         setzm   0(5)                    ; clear ownership and metadata
         pushj   17,dsh_heap_free
         jrst    dvu_done
- dvu_local_v134:
+ dvu_local:
         tlz     1,0200000                ; hidden local never exported
         tlo     1,0100000
         movem   1,0(5)
-dvu_absent_v208:
+dvu_absent:
  dvu_done:
         pop     17,15
         setz    1,

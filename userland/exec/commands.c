@@ -9,6 +9,8 @@ static int cmd_mounts(int argc, kword_t **argv, struct u_io *io);
 #endif
 #include "text.h"
 #include "dtfs_media.h"
+#include "dtfs_intent.h"
+#include "volume_id.h"
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MKFS_DTFS
 /* Map a literal physical drive path to its unit; formatting is restricted
@@ -55,11 +57,11 @@ cmd_echo(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CAT
-#include "cat_stream-v20261212-1.h"
-#include "s6-getflags-v20261212-3.h"
+#include "cat_stream.h"
+#include "s6-getflags.h"
 
 static int
-cat_err_v1(struct u_io *io, const char *name, kword_t *path)
+cat_err(struct u_io *io, const char *name, kword_t *path)
 {
         int sink;
         /* Only diagnostics need the ordinary short-record sink. CAT's
@@ -76,7 +78,7 @@ static int
 cmd_cat(int argc, kword_t **argv, struct u_io *io)
 {
         struct u_text_reader r;
-        struct u_cat_state_v1 state;
+        struct u_cat_state state;
         /* Alphabet order matches the U_CAT_* bit definitions. */
         static const kword_t options = PDP10_SIX6('B','E','N','S','6','R');
         kword_t *path;
@@ -84,43 +86,43 @@ cmd_cat(int argc, kword_t **argv, struct u_io *io)
 
         state.number = 0UL;
         state.blank = 0;
-        i = u_s6_getflags_v1(argc, argv, options, &state.flags);
+        i = u_s6_getflags(argc, argv, options, &state.flags);
         if (i < 0)
-                return cat_err_v1(io, "CAT: INVALID OPTION", 0);
+                return cat_err(io, "CAT: INVALID OPTION", 0);
         tty = dsys_isatty(io->out_fd) >= 0;
         text = tty || (state.flags & (U_CAT_TEXT | U_CAT_FORMAT)) != 0U;
         if (text && (state.flags & U_CAT_RAW))
-                return cat_err_v1(io, "CAT: RAW MODE CONFLICT", 0);
+                return cat_err(io, "CAT: RAW MODE CONFLICT", 0);
 
         /* No operands means one borrowed stdin. A literal '-' also
          * borrows stdin; never close it between operands. */
         rc = 0;
         do {
                 path = i < argc ? argv[i] : 0;
-                own = path != 0 && !U_S6_IS_DASH_V1(path);
+                own = path != 0 && !U_S6_IS_DASH(path);
                 fd = own ? dsys_open(path, SYS_O_RDONLY) : io->in_fd;
                 if (fd < 0) {
-                        rc = cat_err_v1(io, "CAT: OPEN FAILED", path);
+                        rc = cat_err(io, "CAT: OPEN FAILED", path);
                         ++i;
                         continue;
                 }
                 if (!text)
-                        next = u_copy_words_v1(fd, io->out_fd, r.words,
+                        next = u_copy_words(fd, io->out_fd, r.words,
                             U_TEXT_READ_WORDS);
                 else {
-                        U_TEXT_READER_INIT_V1(&r, fd);
+                        U_TEXT_READER_INIT(&r, fd);
                         do {
                                 next = (state.flags & U_CAT_FORMAT) ?
-                                    u_cat_format_v1(&r, io->out_fd, tty, &state) :
-                                    u_cat_plain_v1(&r, io->out_fd, tty);
+                                    u_cat_format(&r, io->out_fd, tty, &state) :
+                                    u_cat_plain(&r, io->out_fd, tty);
                         } while (next == 1);
                 }
                 if (own && dsys_close(fd) != 0)
-                        rc = cat_err_v1(io, "CAT: CLOSE FAILED", path);
+                        rc = cat_err(io, "CAT: CLOSE FAILED", path);
                 if (next == U_CAT_WRITE_ERROR)
-                        return cat_err_v1(io, "CAT: OUTPUT FAILED", 0);
+                        return cat_err(io, "CAT: OUTPUT FAILED", 0);
                 if (next != U_TEXT_EOF) {
-                        rc = cat_err_v1(io, "CAT: INPUT FAILED", path);
+                        rc = cat_err(io, "CAT: INPUT FAILED", path);
                         /* A partial S6REC output cannot safely be followed
                          * by another header. Raw I/O may continue. */
                         if (text)
@@ -925,12 +927,6 @@ cmd_dtfs_options(const kword_t *arg, unsigned int *flagsp,
                 } else if (cmd_opt_name(arg, start, i - start, "NATIVE")) {
                         if (type != SYS_DTFS_TYPE_AUTO) return -1;
                         type = SYS_DTFS_TYPE_NATIVE;
-                } else if (cmd_opt_name(arg, start, i - start, "TENEX")) {
-                        if (type != SYS_DTFS_TYPE_AUTO) return -1;
-                        type = SYS_DTFS_TYPE_TENEX;
-                } else if (cmd_opt_name(arg, start, i - start, "ITS")) {
-                        if (type != SYS_DTFS_TYPE_AUTO) return -1;
-                        type = SYS_DTFS_TYPE_ITS;
                 } else {
                         return -1;
                 }
@@ -947,71 +943,65 @@ static int
 cmd_mkfs_dtfs(int argc, kword_t **argv, struct u_io *io)
 {
         kword_t dir[DTFS_BLOCK_WORDS];
-        unsigned int flags;
-        unsigned int i;
-        unsigned int block;
-        unsigned int type;
+        unsigned int i, site, ch, n;
+        unsigned long slot, id;
         int unit;
 
         unit = argc == 4 ? cmd_dtfs_device_unit(argv[3]) : -1;
-
-        if (argc != 4 || !u_s6_eq(argv[1], "-O") ||
-            cmd_dtfs_options(argv[2], &flags, &type) != 0 ||
-            (type != SYS_DTFS_TYPE_NATIVE && type != SYS_DTFS_TYPE_TENEX &&
-            type != SYS_DTFS_TYPE_ITS) || flags != SYS_MOUNT_RDONLY ||
-            unit < 0)
+        if (argc != 4 || !u_s6_eq(argv[1], "-S") || unit < 0)
                 return cmd_err(io, "MKFS.DTFS", 0);
+        n = (unsigned int)argv[2][0];
+        if (n == 0U)
+                return cmd_err(io, "MKFS.DTFS", 0);
+        site = 0U;
+        for (i = 0U; i < n; ++i) {
+                ch = cmd_arg_char(argv[2], i);
+                if (ch < '0' || ch > '9')
+                        return cmd_err(io, "MKFS.DTFS", 0);
+                site = site * 10U + ch - '0';
+                if (site > 63U)
+                        return cmd_err(io, "MKFS.DTFS", 0);
+        }
+        if (volume_id_clock(dsys_gettime(), &slot) != 0 ||
+            volume_id_generate(slot, site, &id) != 0)
+                return cmd_err(io, "MKFS.DTFS", 0);
+        /* Invalidate the previous record first. Publish CLEAN last,
+         * only after the new directory has been written successfully.
+         * All three writes reuse the same block workspace.
+         */
         for (i = 0U; i != DTFS_BLOCK_WORDS; ++i)
                 dir[i] = 0UL;
-        block = DTFS_DIR_BLOCK;
-        if (type == SYS_DTFS_TYPE_NATIVE) {
-                /* V1520: formatting a previously stamped DECtape must not
-                 * accidentally inherit its OLD 72-bit volume identity.
-                 * Target MKFS has no trusted random source to issue a new
-                 * identity, so explicitly revert to the legacy all-zero
-                 * reserved block before writing the new directory.  This
-                 * uses the SAME workspace; no second 128-word buffer.
-                 * A read/modify/write or identity-preserving format would
-                 * silently make two different filesystems look identical.
-                 */
-                if (dsys_dtc_write_block((unsigned int)unit,
-                    DTFS_ID_BLOCK_V1520, dir) != 0)
-                        return cmd_err(io, "MKFS.DTFS", argv[3]);
-                dir[0] = (kword_t)DTFS_OWNER_RESERVED << 31U;
-                dir[14] = (kword_t)DTFS_OWNER_RESERVED << 21U;
-                dir[82] = ((kword_t)DTFS_OWNER_NATIVE_TAG << 11U) |
-                    ((kword_t)DTFS_OWNER_NATIVE_TAG << 6U) |
-                    ((kword_t)DTFS_OWNER_NATIVE_TAG << 1U);
-                dir[DTFS_MAGIC_WORD] = DTFS_NATIVE_MAGIC;
-        } else if (type == SYS_DTFS_TYPE_TENEX) {
-                dir[0] = ((kword_t)DTFS_TENEX_RESERVED << 31U) |
-                    ((kword_t)DTFS_TENEX_RESERVED << 26U);
-                dir[14] = (kword_t)DTFS_TENEX_RESERVED << 26U;
-                dir[82] = ((kword_t)DTFS_TENEX_INVALID << 16U) |
-                    ((kword_t)DTFS_TENEX_INVALID << 11U) |
-                    ((kword_t)DTFS_TENEX_INVALID << 6U) |
-                    ((kword_t)DTFS_TENEX_INVALID << 1U);
-        } else {
-                dir[DTFS_ITS_MAP_FIRST] = DTFS_ITS_MAP_RESERVED;
-                dir[DTFS_ITS_MAP_DIR] = DTFS_ITS_MAP_DIRWORD;
-                dir[DTFS_ITS_MAP_LAST] = DTFS_ITS_MAP_END;
-                block = DTFS_ITS_DIR_BLOCK;
-        }
-        return dsys_dtc_write_block((unsigned int)unit, block, dir) == 0 ? 0 :
+        if (dsys_dtc_write_block((unsigned int)unit, DTFS_ID_BLOCK, dir) != 0)
+                return cmd_err(io, "MKFS.DTFS", argv[3]);
+        dir[0] = (kword_t)DTFS_OWNER_RESERVED << 31U;
+        dir[14] = (kword_t)DTFS_OWNER_RESERVED << 21U;
+        dir[82] = ((kword_t)DTFS_OWNER_NATIVE_TAG << 11U) |
+            ((kword_t)DTFS_OWNER_NATIVE_TAG << 6U) |
+            ((kword_t)DTFS_OWNER_NATIVE_TAG << 1U);
+        dir[DTFS_MAGIC_WORD] = DTFS_NATIVE_MAGIC;
+        if (dsys_dtc_write_block((unsigned int)unit, DTFS_DIR_BLOCK, dir) != 0)
+                return cmd_err(io, "MKFS.DTFS", argv[3]);
+        dir[14] = dir[82] = dir[DTFS_MAGIC_WORD] = 0UL;
+        dir[DTFS_ID_MAGIC_WORD] = DTFS_INTENT_MAGIC;
+        dir[DTFS_ID_WORD] = id;
+        dir[DTFS_ID_CHECK_WORD] = DTFS_ID_CHECK(id);
+        dir[DTFS_INTENT_STATE_WORD] = 0UL;
+        dir[DTFS_INTENT_SEAL_WORD] = DTFS_INTENT_SEAL(id, 0UL);
+        return dsys_dtc_write_block((unsigned int)unit, DTFS_ID_BLOCK, dir) == 0 ? 0 :
             cmd_err(io, "MKFS.DTFS", argv[3]);
 }
+
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FSCK_DTFS || \
     DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT_DTFS || \
     DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT
 static int
-cmd_dtfs_probe(kword_t *device, int deep, struct u_io *io)
+cmd_dtfs_probe(kword_t *device, struct u_io *io)
 {
-        kword_t block[SYS_RUN_V2_FIXED_WORDS + 4U * U_PATH_WORDS + 3U];
+        kword_t block[SYS_RUN_FIXED_WORDS + 3U * U_PATH_WORDS + 3U];
         kword_t path[U_PATH_WORDS];
-        kword_t deep_arg[U_PATH_WORDS];
-        struct sys_run_v2 *run;
+        struct sys_run *run;
         kword_t status;
         unsigned int words;
         unsigned int total;
@@ -1019,10 +1009,9 @@ cmd_dtfs_probe(kword_t *device, int deep, struct u_io *io)
         unsigned int value;
         int pid;
 
-        if (u_s6_pack(path, U_PATH_WORDS, "/SYSTEM/EXEC/DTFSPROBE") != 0 ||
-            (deep && u_s6_pack(deep_arg, U_PATH_WORDS, "DEEP") != 0))
+        if (u_s6_pack(path, U_PATH_WORDS, "/SYSTEM/EXEC/DTFSPROBE") != 0)
                 return -1;
-        total = SYS_RUN_V2_FIXED_WORDS;
+        total = SYS_RUN_FIXED_WORDS;
         words = cmd_record_words(path);
         for (i = 0U; i < words; ++i)
                 block[total++] = path[i];
@@ -1031,29 +1020,23 @@ cmd_dtfs_probe(kword_t *device, int deep, struct u_io *io)
         words = cmd_record_words(device);
         for (i = 0U; i < words; ++i)
                 block[total++] = device[i];
-        if (deep) {
-                words = cmd_record_words(deep_arg);
-                for (i = 0U; i < words; ++i)
-                        block[total++] = deep_arg[i];
-        }
         block[total++] = SYS_RUN_FD_MAP(0U, (unsigned int)io->in_fd);
         block[total++] = SYS_RUN_FD_MAP(1U, (unsigned int)io->out_fd);
         block[total++] = SYS_RUN_FD_MAP(2U, (unsigned int)io->err_fd);
 
-        run = (struct sys_run_v2 *)block;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, total);
+        run = (struct sys_run *)block;
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION, total);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->pgrp = 0UL;
         run->fdmap_count = 3UL;
-        run->argc = deep ? 3UL : 2UL;
+        run->argc = 2UL;
         run->envc = 0UL;
         pid = dsys_run(run);
         if (pid < 0 || dsys_wait((unsigned int)pid, &status, 0U) != pid ||
             SYS_WAIT_STATUS_KIND(status) != SYS_WAIT_EXITED)
                 return -1;
         value = SYS_WAIT_STATUS_VALUE(status);
-        if (value != SYS_DTFS_TYPE_NATIVE && value != SYS_DTFS_TYPE_TENEX &&
-            value != SYS_DTFS_TYPE_ITS)
+        if (value != SYS_DTFS_TYPE_NATIVE)
                 return -1;
         return (int)value;
 }
@@ -1080,21 +1063,13 @@ cmd_fsck_dtfs(int argc, kword_t **argv, struct u_io *io)
         }
         if (flags != SYS_MOUNT_RDONLY)
                 return cmd_err(io, "FSCK.DTFS", 0);
-        found = cmd_dtfs_probe(device, 1, io);
+        found = cmd_dtfs_probe(device, io);
         if (found < 0 || (type != SYS_DTFS_TYPE_AUTO &&
             found != (int)type))
                 return cmd_err(io, "FSCK.DTFS", device);
         if (u_puts(io->out_fd, "FSCK.DTFS ") != 0)
                 return 1;
-        if (found == (int)SYS_DTFS_TYPE_NATIVE) {
-                if (u_puts(io->out_fd, "NATIVE OK") != 0) return 1;
-        } else if (found == (int)SYS_DTFS_TYPE_TENEX) {
-                if (u_puts(io->out_fd, "TENEX OK") != 0) return 1;
-        } else if (found == (int)SYS_DTFS_TYPE_ITS) {
-                if (u_puts(io->out_fd, "ITS OK") != 0) return 1;
-        } else {
-                return cmd_err(io, "FSCK.DTFS", device);
-        }
+        if (u_puts(io->out_fd, "NATIVE OK") != 0) return 1;
         if (u_crlf(io->out_fd) != 0)
                 return 1;
         return 0;
@@ -1124,7 +1099,7 @@ cmd_mount_dtfs(int argc, kword_t **argv, struct u_io *io)
         } else {
                 return cmd_err(io, "MOUNT.DTFS", 0);
         }
-        found = cmd_dtfs_probe(device, 0, io);
+        found = cmd_dtfs_probe(device, io);
         if (found < 0 || (type != SYS_DTFS_TYPE_AUTO &&
             found != (int)type))
                 return cmd_err(io, "MOUNT.DTFS", device);

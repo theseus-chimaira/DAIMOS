@@ -1,5 +1,33 @@
 # DAIMOS USERSPACE TODO - release 0.9 (2026-12-12, V15)
 
+## Default DSH admission resolved (2026-12-14)
+
+The GCC standard-101 build now passes the unchanged 16K initial VM and
+036000 image gates at 16304 words (80 words below the VM limit).
+Previous 16744 words; isolated strip-only 16573. Reuse the existing
+native71 frame passes on the explicit standard C domain, excluding
+dsh_exec with its inline DPB assembly. Retain the ordinary non-PURE
+link, two-word folding floor, runtime archives, full packed reader,
+editor/completion, 904-word heap reserve and 1024-word stack reserve.
+Canonical frame helper names encode the saved-register count. Minimal
+11596-word image remains byte-identical; KCC link recipe unchanged.
+Current source-built host tools reproduce both GCC images byte-identically.
+
+Existing frame ABI suites 20/20 PASS, host parser/executor/profile,
+grammar, packed RUN/EXEC, completion/editor and manual checks PASS.
+Fresh 96K PDP-6 standard guest: DCS0 ROOT login, ECHO, external TRUE,
+orderly HALT and CLEAN media PASS. The earlier WCNSLS image build
+blocker is resolved; after private host-tool and native KCC bootstrap
+installation, the test boots and reaches its original OPEN assertion,
+which fails for /DEV/WCNSLS (<O). Track the device failure separately,
+not as a DSH admission failure.
+
+Optional standard-111 (history enabled) remains above the VM limit:
+17506 words, excess 1122. Full pressure, timing and interactive guest
+acceptance, KCC standard and the 12KW memory goal remain open. Do not
+increase the limits or disable features to qualify these profiles.
+Evidence HOME/tmp/dsh-standard-fit.wdbvgq.
+
 Single owner of open userspace implementation, optimization and acceptance
 work. This roadmap supersedes the former userspace P5/P7 scheduling in
 TODO.MD. Kernel, filesystem-provider and hardware work
@@ -1063,12 +1091,12 @@ No new kernel APIs solely to imitate Unix.
   old12387 user instruction samples (-71.2 percent); -6 GCC14243.
   Speed proxy excludes kernel/device time. Per-utility review complete
   on this fixture; full release integration and installation remain open.
-  Evidence pdp10-doc/USER/CAT-NATIVE-STREAM-20261212-V2.MD.
+  Evidence pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#cat-stream-implementation-and-qualification.
   V20261212-3 compact stream library supersedes V2 sizes: GCC image982
   BSS24 VM2048; KCC1319/24/3072. Native26/26 each, profile19/19 CLEAN;
   host26 command/edge cases and112 packed alignment cases. GCC user
   samples raw/6/NE3557/11566/132191; KCC3829/14900/165499.
-  Evidence pdp10-doc/USER/COMPACT-STREAM-UTILITIES-20261212-V3.MD.
+  Evidence pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#compact-shared-stream-implementation.
 - [x] **CMP** - V20261212-2 native raw word comparison, -L/-S, independent
   short reads, borrowed stdin, two optional full-word decimal skips, exit
   status 0/1/2. Host36/36, native GCC/KCC19/19 each, matched 96KW guest
@@ -1078,11 +1106,11 @@ No new kernel APIs solely to imitate Unix.
   KCC4096; stack149/154, heap growth0. Equal 1320-word comparison GCC
   17478 vs old15364 user instruction samples; V1 20365, V2 reduces
   overhead. Per-utility review complete; release integration/installation
-  separate. Evidence pdp10-doc/USER/CMP-NATIVE-WORDS-20261212-V2.MD.
+  separate. Evidence pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#cmp-word-comparison-and-qualification.
   V20261212-3 compact stream library supersedes V2 sizes: GCC image974
   BSS25 VM2048; KCC1298/24/3072. Host38/38, native44/44 CLEAN, equal
   1320-word user samples13757/17308. No heap growth. Evidence
-  pdp10-doc/USER/COMPACT-STREAM-UTILITIES-20261212-V3.MD.
+  pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#compact-shared-stream-implementation.
 - [ ] **HEAD** - existing; audit current contract and evidence before changing.
 - [ ] **GREP** - existing; audit current contract and evidence before changing.
 - [ ] **WC** - existing; audit current contract and evidence before changing.

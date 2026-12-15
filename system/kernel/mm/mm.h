@@ -48,8 +48,9 @@
  * The no-reclaim allocator accepts this fourth defined MM type
  * (v1659 fix). Reserved type values 5..7 remain invalid.
  * v1609 accepts exact terminal cleanup of a PACKED_PROCESS owner.
- * v1611 adds creation/restore in an opt-in experimental MRES only,
- * not in the default KCORE or accepted physical boot profile.
+ * RAW PURE creation/restore is an opt-in MRES with scoped native
+ * and guest acceptance; the default remains OFF. Mutable-memory
+ * compression is retired. See current TODO.MD for release gates.
  * In particular, mm_compact() must not treat it as a movable VM extent:
  * relocation of packed data requires updating the owner's packed descriptor.
  */

@@ -54,7 +54,7 @@
         .globl pdp10_pi_level7_dispatch_jump
         .globl pdp10_pi_sp_save
         .globl mach_kernel_sp
-        .globl mach_stack_state_v1
+        .globl mach_stack_state
 
 /** @brief PI level 1 entry; saves AC1..AC3/AC17 and dispatches its span. */
 pdp10_pi_level1:
@@ -63,13 +63,13 @@ pdp10_pi_level1:
         movem 2,000021
         movem 3,000043
         movem 17,pdp10_pi_sp_save+0
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_1_v1
+        jrst pi_stack_ready_1
         move 17,mach_kernel_sp
         movei 1,03
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_1_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_1:
         move 1,pdp10_pi_level1
         movei 3,pdp10_pi_return_level1
 pdp10_pi_level1_dispatch_jump:
@@ -81,13 +81,13 @@ pdp10_pi_level2:
         movem 2,000023
         movem 3,000045
         movem 17,pdp10_pi_sp_save+2
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_2_v1
+        jrst pi_stack_ready_2
         move 17,mach_kernel_sp
         movei 1,05
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_2_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_2:
         move 1,pdp10_pi_level2
         movei 3,pdp10_pi_return_level2
 pdp10_pi_level2_dispatch_jump:
@@ -99,13 +99,13 @@ pdp10_pi_level3:
         movem 2,000025
         movem 3,000036
         movem 17,pdp10_pi_sp_save+4
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_3_v1
+        jrst pi_stack_ready_3
         move 17,mach_kernel_sp
         movei 1,011
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_3_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_3:
         move 1,pdp10_pi_level3
         movei 3,pdp10_pi_return_level3
 pdp10_pi_level3_dispatch_jump:
@@ -117,13 +117,13 @@ pdp10_pi_level4:
         movem 2,000027
         movem 3,000051
         movem 17,pdp10_pi_sp_save+6
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_4_v1
+        jrst pi_stack_ready_4
         move 17,mach_kernel_sp
         movei 1,021
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_4_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_4:
         move 1,pdp10_pi_level4
         movei 3,pdp10_pi_return_level4
 pdp10_pi_level4_dispatch_jump:
@@ -135,13 +135,13 @@ pdp10_pi_level5:
         movem 2,000031
         movem 3,000053
         movem 17,pdp10_pi_sp_save+010
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_5_v1
+        jrst pi_stack_ready_5
         move 17,mach_kernel_sp
         movei 1,041
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_5_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_5:
         move 1,pdp10_pi_level5
         movei 3,pdp10_pi_return_level5
 pdp10_pi_level5_dispatch_jump:
@@ -153,13 +153,13 @@ pdp10_pi_level6:
         movem 2,000033
         movem 3,000055
         movem 17,pdp10_pi_sp_save+012
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_6_v1
+        jrst pi_stack_ready_6
         move 17,mach_kernel_sp
         movei 1,0101
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_6_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_6:
         move 1,pdp10_pi_level6
         movei 3,pdp10_pi_return_level6
 pdp10_pi_level6_dispatch_jump:
@@ -171,13 +171,13 @@ pdp10_pi_level7:
         movem 2,000035
         movem 3,000057
         movem 17,pdp10_pi_sp_save+014
-        move 1,mach_stack_state_v1
+        move 1,mach_stack_state
         trnn 1,1
-        jrst pi_stack_ready_7_v1
+        jrst pi_stack_ready_7
         move 17,mach_kernel_sp
         movei 1,0201
-        xorm 1,mach_stack_state_v1
-pi_stack_ready_7_v1:
+        xorm 1,mach_stack_state
+pi_stack_ready_7:
         move 1,pdp10_pi_level7
         movei 3,pdp10_pi_return_level7
 pdp10_pi_level7_dispatch_jump:
@@ -198,9 +198,9 @@ pdp10_pi_return_common:
         ; between these instructions selects the empty private stack.
         move 1,2
         lsh 1,-1
-        move 1,pi_stack_return_masks_v1(1)
-        tdne 1,mach_stack_state_v1
-        xorm 1,mach_stack_state_v1
+        move 1,pi_stack_return_masks(1)
+        tdne 1,mach_stack_state
+        xorm 1,mach_stack_state
         move 17,pdp10_pi_sp_save(2)
         move 1,000020(2)
         move 2,000021(2)
@@ -230,7 +230,7 @@ pdp10_pi_return_level7:
         jrst 012,@pdp10_pi_level7
 
 ; Mask bit zero and the saved ownership bit for the matching PI level.
-pi_stack_return_masks_v1:
+pi_stack_return_masks:
         .word 03
         .word 05
         .word 011
@@ -242,7 +242,7 @@ pi_stack_return_masks_v1:
         .bss
 ; Bit 0: AC17 is logical, or at the empty physical stack transition.
 ; Bits 1..7: saved logical ownership for active PI levels 1..7.
-mach_stack_state_v1:
+mach_stack_state:
         .block 1
 /** AC17 save slots at even offsets; odd offsets are safely reusable globals. */
 pdp10_pi_sp_save:

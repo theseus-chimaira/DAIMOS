@@ -131,7 +131,7 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
                 uarea[PROC_BRK_OFFSET] |= (kword_t)load & 0777777000000UL;
                 /* Same staged identity as RUN, with root credentials. */
                 uarea[PROC_CRED_OFFSET] =
-                    ((p->sched & (PROC_SWAP_STAGE_ID_MASK_V1924 & ~1UL)) << 26U) |
+                    ((p->sched & (PROC_SWAP_STAGE_ID_MASK & ~1UL)) << 26U) |
                     ((p->sched & 1UL) << 27U);
                 p->sched &= ~PROC_SCHED_RH_MASK;
                 PROC_SET_STATE(p, PROC_SRUN);

@@ -1,6 +1,6 @@
 #include "utility.h"
 #include "text.h"
-#include "../libhelp/sixmd-v1.h"
+#include "../libhelp/sixmd.h"
 
 #define UTIL_LINE_CHARS 256U
 #define UTIL_SORT_LINES 32U
@@ -361,7 +361,7 @@ util_cmd_which(int argc, kword_t **argv, struct u_io *io)
 
 #if UTIL_GROUP == 2
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CMP
-#include "cmp-v20261212-1.h"
+#include "cmp.h"
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD
@@ -1105,7 +1105,7 @@ util_not_available(struct u_io *io, const char *what)
 static int
 util_render_manual(const kword_t *topic, struct u_io *io)
 {
-        if (sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic,
+        if (sixmd_render_topic("/SYSTEM/MANUAL/PAGES", topic,
             io->out_fd, 0) == 0)
                 return 0;
         (void)util_not_available(io, "MANUAL");
@@ -1119,7 +1119,7 @@ util_render_help(const kword_t *topic, struct u_io *io)
 {
         int rc;
 
-        rc = sixmd_render_topic_v1("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 1);
+        rc = sixmd_render_topic("/SYSTEM/MANUAL/PAGES", topic, io->out_fd, 1);
         if (rc == 0)
                 return 0;
         if (rc == 2) {
@@ -1558,7 +1558,7 @@ UTILITY_PROGRAM_ENTRY(DAIMOS_UTILITY_TOKEN)(int argc, kword_t **argv,
         return util_cmd_cal(argc, argv, io);
 #elif DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CMP
         (void)envp;
-        return u_cmp_v1(argc, argv, io);
+        return u_cmp(argc, argv, io);
 #elif DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD
         (void)envp;
         return util_cmd_head(argc, argv, io);

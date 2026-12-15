@@ -2,11 +2,11 @@
 #include "dsh_init.h"
 
 /* Plain counted SIXBIT literals; equality ignores unused tail bits. */
-static const kword_t dsh_const_v255_0[]={02UL,0154300000000UL};
-static const kword_t dsh_const_v255_1[]={07UL,0155162156626UL,0220000000000UL};
-static const kword_t dsh_const_v255_2[]={02UL,0155400000000UL};
-static const kword_t dsh_const_v255_3[]={05UL,0156021242000UL};
-static const kword_t dsh_const_v255_4[]={02UL,0156300000000UL};
+static const kword_t dsh_start_command[]={02UL,0154300000000UL};
+static const kword_t dsh_start_ir_worker[]={07UL,0155162156626UL,0220000000000UL};
+static const kword_t dsh_start_login[]={02UL,0155400000000UL};
+static const kword_t dsh_start_pipeline[]={05UL,0156021242000UL};
+static const kword_t dsh_start_script[]={02UL,0156300000000UL};
 
 static int
 dsh_split_env(const kword_t *record,struct dsh_s6 *name,
@@ -15,9 +15,9 @@ dsh_split_env(const kword_t *record,struct dsh_s6 *name,
         unsigned int len=(unsigned int)(record[0]&0777777UL);
         int eq;
         if(len>SYS_RUN_ARG_MAX_CHARS) return -1;
-        eq=dsh_find_equal_v232(record+1U,len);
+        eq=dsh_find_equal(record+1U,len);
         if(eq<0) return -1;
-        return dsh_split_assignment_v232(record+1U,len,(unsigned int)eq,
+        return dsh_split_assignment(record+1U,len,(unsigned int)eq,
             name,value);
 }
 
@@ -32,7 +32,7 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         /* A fresh native state has no live allocations. Clear it directly
          * rather than materializing an aggregate on the user stack. */
         __builtin_memset(st, 0, sizeof(*st));
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
         if (argc > 0 && argv != 0 && argv[0] != 0 &&
             argv[0][0] <= DSH_S6_MAX_CHARS)
                 st->identity = argv[0];
@@ -95,14 +95,14 @@ dsh_validate_counted_args(kword_t **argv, unsigned int first,
 /* The overlay needs two externally callable phases. Monolithic minimal
  * startup executes both exactly once in the same resident function. */
 #if DSH_MINIMAL_PROFILE && defined(__GNUC__) && !defined(DSH_OVERLAY_INIT_ONLY)
-#define DSH_START_PHASE_V303 static inline __attribute__((always_inline))
+#define DSH_START_PHASE static inline __attribute__((always_inline))
 #else
-#define DSH_START_PHASE_V303
+#define DSH_START_PHASE
 #endif
 
 /* The mode is known before importing any environment variables. This
  * provides a safe boundary for an optional fixed-address BRK window. */
-DSH_START_PHASE_V303 int
+DSH_START_PHASE int
 dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
     int argc, kword_t **argv)
 {
@@ -114,20 +114,20 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
         if (argc > 1) {
                 if (argv == 0 || dsh_s6_from_counted(&path, argv[1]) != 0)
                         return DSH_ERROR;
-                if (dsh_s6_equal_record(&path,dsh_const_v255_3)) {
+                if (dsh_s6_equal_record(&path,dsh_start_pipeline)) {
                         if (argc<3 || argc>(int)SYS_RUN_ARG_MAX) return DSH_ERROR;
                         plan->mode=DSH_START_PIPE140;
                         return DSH_OK;
-                } else if (dsh_s6_equal_record(&path,dsh_const_v255_1)) {
+                } else if (dsh_s6_equal_record(&path,dsh_start_ir_worker)) {
                         if (argc != 2) return DSH_ERROR;
                         plan->mode=DSH_START_IR62;
                         return DSH_OK;
-                } else if (dsh_s6_equal_record(&path,dsh_const_v255_2)) {
+                } else if (dsh_s6_equal_record(&path,dsh_start_login)) {
                         if (argc != 2)
                                 return DSH_ERROR;
                         plan->login = 1;
-                } else if ((capture=dsh_s6_equal_record(&path,dsh_const_v255_4)) ||
-                    dsh_s6_equal_record(&path,dsh_const_v255_0)) {
+                } else if ((capture=dsh_s6_equal_record(&path,dsh_start_script)) ||
+                    dsh_s6_equal_record(&path,dsh_start_command)) {
                         plan->mode = capture ? DSH_START_CAPTURE : DSH_START_COMMAND;
                         if (argc < 3 || dsh_line_from_counted(line, argv[2]) != 0 ||
                             dsh_validate_counted_args(argv, 3U,
@@ -147,7 +147,7 @@ dsh_start_classify(struct dsh_line *line, struct dsh_start_plan *plan,
 /* Requires a successfully classified plan and the same EXEC arguments.
  * No terminal mode change here: the resident continuation enters RAW
  * only after all mandatory overlay loads and close have succeeded. */
-DSH_START_PHASE_V303 void
+DSH_START_PHASE void
 dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
     int argc, kword_t **argv, kword_t **envp)
 {
@@ -161,7 +161,7 @@ dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
         }
         first = 3U;
         if (plan->mode == DSH_START_FILE) {
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
                 /* The classifier already admitted this path. */
                 st->identity = argv[1];
 #else

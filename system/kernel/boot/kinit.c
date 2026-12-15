@@ -10,7 +10,7 @@
 #include "mm.h"
 #include "mm_internal.h"
 #include "proc.h"
-#include "vfs_mount_slab_v4.h"
+#include "vfs_mount_slab.h"
 #include "root_select.h"
 #include "vfs.h"
 #if defined(DAIMOS_KA10) && !KINIT_FULL && D6FS_FS_ENABLED
@@ -450,7 +450,7 @@ kinit_enter(void)
         unsigned int memory_kwords;
         kword_t kernel_stack_base;
         kword_t reclaim_end;
-        struct vfs_mount_slab_v4 vfs_slab;
+        struct vfs_mount_slab vfs_slab;
         unsigned int mount_capacity;
         kword_t minit_table[040];
         unsigned int table_words;
@@ -547,9 +547,9 @@ kinit_enter(void)
          * for all configured transports, less the members consumed by its
          * root set, plus optional MEMFS. Do not treat absent media as absent
          * removable transports or invent a fallback capacity on error. */
-        mount_capacity = root_select_mount_capacity_v22();
+        mount_capacity = root_select_mount_capacity();
         if (mount_capacity == 0U ||
-            vfs_mount_slab_v4_prepare(mount_capacity, &vfs_slab) != 0)
+            vfs_mount_slab_prepare(mount_capacity, &vfs_slab) != 0)
                 kinit_halt();
         /* MINIT already stores the initial D6FS reader in the active-reader
          * word. Transfer that pointer into the slab before selecting it;

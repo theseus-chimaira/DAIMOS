@@ -11,13 +11,13 @@
         .globl  tsfs_parent
         .globl  tsfs_parent_name
         .globl  tsfs_read_words
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
 
 tsfs_mres_dispatch:
         cain    6,022                    ; FS_MRES_OP_MOUNT_UNIT
         jrst    tsfs_mount_set
-        cain    6,030                    ; private PURE_MEDIA_V1928
-        jrst    tsfs_pure_media_v1928
+        cain    6,030                    ; private TSFS_PURE_MEDIA
+        jrst    tsfs_pure_media
         cain    6,025                    ; FS_MRES_OP_SPACE
         jrst    tsfs_space
         move    7,[tsfs_mres_vector]
@@ -70,9 +70,9 @@ tsfs_mres_vector:
 ; Boot-only TSFS has exactly one admitted set. Keep its complete identity
 ; once in this optional MRES rather than expanding every VFS mount slot.
         .bss
-tsfs_identity_v1928: .block 5
+tsfs_identity: .block 5
         .text
-        .globl tsfs_pure_media_v1928
+        .globl tsfs_pure_media
         .globl dtfs_dtc_read_jump
         .globl bcache_invalidate_all
         .globl dtfs_cache_mount
@@ -82,7 +82,7 @@ tsfs_identity_v1928: .block 5
 ; hard refusal even if the other copy agrees. One unreadable or unsealed
 ; copy is tolerated; sealed malformed headers are refused conservatively.
 ; Serialized provider lease protects the shared workspace and root state.
-tsfs_pure_media_v1928:
+tsfs_pure_media:
         move    2,vfs_namespace_root
         jumpe   2,kret_neg1
         ldb     3,[POINT 6,2,5]
@@ -113,47 +113,47 @@ tsfs_pure_media_v1928:
         move    011,010
         lsh     011,-030
         andi    011,0377               ; exact physical member mask
-        jumpe   011,tsfs_media_refuse_v1928
+        jumpe   011,tsfs_media_refuse
         and     010,[077777777]         ; low 24-bit logical map
         move    3,011
         setz    012,
-tsfs_media_count_v1928:
+tsfs_media_count:
         move    4,3
         subi    4,1
         and     3,4
         aoj     012,
-        jumpn   3,tsfs_media_count_v1928
+        jumpn   3,tsfs_media_count
         lsh     012,022                ; expected count,,ordinal
-tsfs_media_next_v1928:
+tsfs_media_next:
         move    014,010
         andi    014,7
         movei   4,1
         lsh     4,0(014)
         tdnn    4,011                  ; duplicate or omitted map member
-        jrst    tsfs_media_refuse_v1928
+        jrst    tsfs_media_refuse
         andcam  4,011
         move    1,014
         movei   2,1
-        pushj   17,tsfs_media_copy_v1928
-        jumpg   1,tsfs_media_refuse_v1928
+        pushj   17,tsfs_media_copy
+        jumpg   1,tsfs_media_refuse
         move    015,1                  ; 0 exact, -1 unreadable/bad seal
         move    1,014
         movei   2,2
-        pushj   17,tsfs_media_copy_v1928
-        jumpg   1,tsfs_media_refuse_v1928
+        pushj   17,tsfs_media_copy
+        jumpg   1,tsfs_media_refuse
         and     1,015
-        jumpn   1,tsfs_media_refuse_v1928 ; neither copy agrees
+        jumpn   1,tsfs_media_refuse ; neither copy agrees
         lsh     010,-3
         aoj     012,
-        jumpn   011,tsfs_media_next_v1928
-        jumpn   010,tsfs_media_refuse_v1928 ; nonzero trailing selectors
+        jumpn   011,tsfs_media_next
+        jumpn   010,tsfs_media_refuse ; nonzero trailing selectors
         movsi   4,040000
         andcam  4,(013)
         setz    1,
-        jrst    tsfs_media_return_v1928
-tsfs_media_refuse_v1928:
+        jrst    tsfs_media_return
+tsfs_media_refuse:
         seto    1,
-tsfs_media_return_v1928:
+tsfs_media_return:
         pop     17,015
         pop     17,014
         pop     17,013
@@ -165,7 +165,7 @@ tsfs_media_return_v1928:
 ; AC1 physical unit, AC2 descriptor block; AC12 expected member word.
 ; Clear shared transfer scratch before bypassing BCACHE, so false success
 ; cannot reuse a valid old descriptor. Verify full 128-word checksum.
-tsfs_media_copy_v1928:
+tsfs_media_copy:
         setzm   fs_block_workspace
         move    4,[fs_block_workspace,,fs_block_workspace+1]
         blt     4,fs_block_workspace+0177
@@ -174,102 +174,102 @@ tsfs_media_copy_v1928:
         jumpn   1,kret_neg1
         setz    4,
         setz    5,
-tsfs_media_sum_v1928:
+tsfs_media_sum:
         rot     4,1
         caie    5,013                  ; descriptor checksum word excluded
         xor     4,fs_block_workspace(5)
         addi    4,1
         aoj     5,
         caige   5,0200
-        jrst    tsfs_media_sum_v1928
+        jrst    tsfs_media_sum
         came    4,fs_block_workspace+013
         jrst    kret_neg1
         ; A sealed contradictory header is not an unreadable copy.
         move    4,fs_block_workspace
         came    4,[0646346630000]
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+1
         came    4,[1,,1]
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         skipe   fs_block_workspace+2
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+3
-        came    4,tsfs_identity_v1928
-        jrst    tsfs_media_conflict_v1928
+        came    4,tsfs_identity
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+4
-        came    4,tsfs_identity_v1928+1
-        jrst    tsfs_media_conflict_v1928
+        came    4,tsfs_identity+1
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+5
-        came    4,tsfs_identity_v1928+2
-        jrst    tsfs_media_conflict_v1928
+        came    4,tsfs_identity+2
+        jrst    tsfs_media_conflict
         came    012,fs_block_workspace+6
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+7
         caie    4,01102
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+010
-        came    4,tsfs_identity_v1928+3
-        jrst    tsfs_media_conflict_v1928
+        came    4,tsfs_identity+3
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+011
         caie    4,1
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         move    4,fs_block_workspace+012
-        came    4,tsfs_identity_v1928+4
-        jrst    tsfs_media_conflict_v1928
+        came    4,tsfs_identity+4
+        jrst    tsfs_media_conflict
         movei   5,014
-tsfs_media_tail_v1928:
+tsfs_media_tail:
         skipe   fs_block_workspace(5)
-        jrst    tsfs_media_conflict_v1928
+        jrst    tsfs_media_conflict
         aoj     5,
         caige   5,0200
-        jrst    tsfs_media_tail_v1928
+        jrst    tsfs_media_tail
         jrst    kret_zero
-tsfs_media_conflict_v1928:
+tsfs_media_conflict:
         movei   1,1
         popj    17,
 
-; int tsfs_root_owns_dtc_unit_v1516(unsigned int physical_unit)
+; int tsfs_root_owns_dtc_unit(unsigned int physical_unit)
 ; AC1=0..7. Return +1 only if that physical DECtape belongs to the
 ; currently selected TSFS namespace ROOT, 0 if not TSFS/not a member,
 ; -1 if unit or selected TSFS root state is invalid.  This does not by
 ; itself confirm media loss and MUST NOT be called for a transient I/O
 ; timeout to trigger a kernel HALT.  No new resident DATA words; this
 ; optional tape MRES does contain the membership code itself.
-        .globl  tsfs_root_owns_dtc_unit_v1516
+        .globl  tsfs_root_owns_dtc_unit
         .globl  vfs_namespace_root
         .globl  vfs_mount_limit
-tsfs_root_owns_dtc_unit_v1516:
-        jumpl   1,tsfs_root_dtc_bad_v1516
+tsfs_root_owns_dtc_unit:
+        jumpl   1,tsfs_root_dtc_bad
         caile   1,7
-        jrst    tsfs_root_dtc_bad_v1516
+        jrst    tsfs_root_dtc_bad
         move    2,vfs_namespace_root
         lsh     2,-036                ; provider in top six bits
         caie    2,7                   ; TSFS_PROVIDER
-        jrst    tsfs_root_dtc_no_v1516
+        jrst    tsfs_root_dtc_no
         hlrz    2,vfs_namespace_root
         lsh     2,-6
         andi    2,077                 ; public mount ID
-        jumpe   2,tsfs_root_dtc_bad_v1516
+        jumpe   2,tsfs_root_dtc_bad
         camle   2,vfs_mount_limit
-        jrst    tsfs_root_dtc_bad_v1516
+        jrst    tsfs_root_dtc_bad
         move    3,tsfs_file_shape_base
-        jumpe   3,tsfs_root_dtc_bad_v1516
+        jumpe   3,tsfs_root_dtc_bad
         subi    2,1
         add     3,2
         move    3,(3)
         lsh     3,-030                ; physical root-member mask
         andi    3,0377
-        jumpe   3,tsfs_root_dtc_bad_v1516
+        jumpe   3,tsfs_root_dtc_bad
         movei   2,1
         lsh     2,0(1)
         and     3,2
-        jumpe   3,tsfs_root_dtc_no_v1516
+        jumpe   3,tsfs_root_dtc_no
         movei   1,1
         popj    17,
-tsfs_root_dtc_no_v1516:
+tsfs_root_dtc_no:
         setz    1,
         popj    17,
-tsfs_root_dtc_bad_v1516:
+tsfs_root_dtc_bad:
         seto    1,
         popj    17,
 
@@ -286,14 +286,14 @@ tsfs_root_dtc_bad_v1516:
 ; No independent root-member map, error counter, or permanent data word.
 ; There is deliberately no automatic driver caller until the source of
 ; the physical confirmation is proven. This is not P0-A completion.
-        .globl  tsfs_confirmed_root_member_loss_v1537
-        .globl  kcore_critical_device_lost_v1515
-tsfs_confirmed_root_member_loss_v1537:
-        pushj   17,tsfs_root_owns_dtc_unit_v1516
+        .globl  tsfs_confirmed_root_member_loss
+        .globl  kcore_critical_device_lost
+tsfs_confirmed_root_member_loss:
+        pushj   17,tsfs_root_owns_dtc_unit
         caie    1,1
         popj    17,
         movei   1,1                     ; confirmed boot-root loss
-        jrst    kcore_critical_device_lost_v1515
+        jrst    kcore_critical_device_lost
         .globl  bcache_reclaim
         .globl  tsfs_file_record
         .globl  tsfs_node_record
@@ -340,7 +340,7 @@ tsfs_table_record:
         push    17,6
         pushj   17,dtfs_dtc_read
         pop     17,6
-        jumpn   1,tsfs_table_record_io_error_v1538
+        jumpn   1,tsfs_table_record_io_error
 
         move    1,010
         hrrz    7,6
@@ -354,12 +354,12 @@ tsfs_table_record:
 tsfs_table_record_bad:
         hrroi   1,1
         jrst    tsfs_table_record_done
-tsfs_table_record_io_error_v1538:
+tsfs_table_record_io_error:
         ; Only an actual negative DTC request, not an invalid record
         ; index, is an I/O failure. The requesting mount owns the error.
         movei   1,7                     ; TSFS provider
         move    2,011
-        pushj   17,kcore_root_fs_io_failure_v1538
+        pushj   17,kcore_root_fs_io_failure
 tsfs_table_record_done:
         pop     17,011
         pop     17,010
@@ -601,7 +601,7 @@ tsfs_readdir_pop:
 ; before return.
         .globl  mm_alloc
         .globl  mm_free
-        .globl  d6codec_decode_buffer_v1458
+        .globl  d6codec_decode_buffer
         .equ    TSFS_EXT_STORED,0
         .equ    TSFS_EXT_BLOCK,1
         .equ    TSFS_RESTART_WORDS,0400
@@ -679,7 +679,7 @@ tsfs_read_stored:
         hrrz    2,7
         movei   3,fs_block_workspace
         pushj   17,dtfs_dtc_read
-        jumpn   1,tsfs_read_words_io_error_v1538
+        jumpn   1,tsfs_read_words_io_error
         move    5,011
         andi    5,0177
         movei   6,0200
@@ -711,7 +711,7 @@ tsfs_read_block:
         hrrz    2,7
         movei   3,fs_block_workspace
         pushj   17,dtfs_dtc_read
-        jumpn   1,tsfs_read_words_io_error_v1538
+        jumpn   1,tsfs_read_words_io_error
         move    6,fs_block_workspace
         jumpe   6,tsfs_read_words_fail
         caile   6,TSFS_RESTART_WORDS
@@ -737,7 +737,7 @@ tsfs_read_block:
         move    3,fs_block_workspace+1
         move    4,(17)
         hrl     4,fs_block_workspace
-        pushj   17,d6codec_decode_buffer_v1458
+        pushj   17,d6codec_decode_buffer
         jumpn   1,tsfs_read_block_free
         move    5,011
         andi    5,0377
@@ -759,7 +759,7 @@ tsfs_read_block:
         pushj   17,mm_free
         ; Decoder scratch is owned only by the local stack word.  If
         ; MM refuses to free it, returning would orphan physical RAM.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         sub     17,kconst_1_1
         jumpn   1,tsfs_read_words_fail
         jumpn   012,tsfs_read_restart
@@ -772,19 +772,19 @@ tsfs_read_block_free:
         pushj   17,mm_free
         ; Same failure on the decode-error path: no persistent owner
         ; exists after dropping the scratch address from the stack.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 tsfs_read_block_drop:
         sub     17,kconst_1_1
         jrst    tsfs_read_words_fail
 
-tsfs_read_words_io_error_v1538:
+tsfs_read_words_io_error:
         ; AC13 still holds the requesting TSFS vnode across the hardware
         ; callback. The error belongs to this mount, not every DTC unit.
         movei   1,7                     ; TSFS provider
         hlrz    2,013
         lsh     2,-6
         andi    2,077                  ; public mount ID
-        pushj   17,kcore_root_fs_io_failure_v1538
+        pushj   17,kcore_root_fs_io_failure
         jrst    tsfs_read_words_fail
 
 tsfs_read_words_done:
@@ -883,8 +883,8 @@ tsfs_mount_do:
         movem   5,(3)
         movei   4,3(010)
         hrl     4,4
-        hrri    4,tsfs_identity_v1928
-        blt     4,tsfs_identity_v1928+4
+        hrri    4,tsfs_identity
+        blt     4,tsfs_identity+4
         pushj   17,bcache_reclaim       ; accepted removable-media handoff
         move    5,(17)
         movem   5,(012)

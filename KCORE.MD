@@ -136,21 +136,24 @@ restore/EXEC/all12 WAIT/final HALT. Matched12 children, free
 1789->1332, largest aligned512 unchanged. No production growth.
 FREE/SOURCE physical faults, dirty DROP/source loss and broader
 K16 remain open.
-RAW PURE/mode3 remain OFF by default. Dated statements
-below distinguishing an unmerged PURE branch from main
-are historical, not current ancestry. See
+At these historical milestones, RAW PURE and mode3 were default-OFF.
+Current RAW PURE remains opt-in; mode3 is retired. Statements below
+distinguishing an unmerged PURE branch from main are historical, not
+current ancestry. See
 `design/daimos-branch-consolidation-v1809.md` and
 `archived historical report (V1808)`.
 
 # DAIMOS KCORE - architecture, accepted boundaries and RAM state (v1676)
 
-Updated 2026-11-19. This is the **current KCORE engineering reference**;
-it is not the active task list and not a chronological experiment diary.
-The authoritative open backlog is `TODO.MD`, KCORE sections P1/P3 and
-relevant P0/P4. The comprehensive, source-linked results are in
-`PROJECT-STATE.MD`, `SIZEOPT.MD`, the versioned `design/` reports and
-`pdp10-doc/KERNEL/`. This document records only stable design boundaries,
-accepted release contracts, validated measurements and their limits.
+Historical engineering consolidation, 2026-11-19, with later dated
+updates. Stable architectural constraints remain applicable where not
+superseded by current source, the production scope above and
+`pdp10-doc/STATUS/SCOPE.MD`. The authoritative open backlog is
+`TODO.MD` and `kcore-todo.md`; `PROJECT-STATE.MD` records current
+source-qualified results. Earlier implementation statements and
+measurements below are historical, not a second current specification.
+In particular, K01-K09 and basic K17 closed in scoped contracts, the
+PURE branch was integrated, and mutable-memory compression was retired.
 
 ## Historical record and scope of this cleanup
 
@@ -243,7 +246,7 @@ two distinct development states (now historical):
   Source reference: `system/kernel/proc/`, `system/kernel/mm/`,
   `system/kernel/core/`, and `system/kernel/ipc/`.
 
-## Accepted mainline feature boundaries
+## Historical mainline feature boundaries at the v1676 consolidation
 
 | Gate | Accepted contract | Detailed evidence |
 | --- | --- | --- |
@@ -260,16 +263,16 @@ but are not authorization to recreate superseded design layers.
 
 The production codec is the canonical v1421/v1464 D6 block
 format. D6LZ36 was removed from the active Stage-1, runtime and host
-producer paths; `system/kernel/core/D6CODEC-INTEGRATION-TODO-v054.md`
+producer paths; `pdp10-doc/KERNEL/D6CODEC-PRODUCTION.MD#residual-production-qualification`
 records residual source-matched qualification, not a cutover plan. Do not
 reintroduce dual-format runtime fallback. Restricted privileged MEMFS
 XIP is production-integrated within the v1469-v1485 accepted supported
 profiles; this does not assert that arbitrary or writable DXR2 user
 images can execute zero-copy.
 
-## PDP-6 PURE development branch: what is actually proven
+## Historical PDP-6 PURE branch evidence (before integration)
 
-On the unmerged branch, RAW PURE is an opt-in **swapless** process-storage
+On the then-unmerged branch, RAW PURE was an opt-in **swapless** process-storage
 mechanism. A sleeping/stopped noncurrent process can relinquish its
 immutable PURE text prefix while an exact uncompressed mutable suffix
 remains a physically owned PACKED_PROCESS MM extent. A later scheduler
@@ -331,7 +334,7 @@ committed memory consumers. Full detail and binary identities:
 `archived historical report (V1674)` on the PURE branch,
 and `daimos-testkit/tests/validation/pure-runtime-highwater-v1674/`.
 
-### Feature exclusions that remain in the TODO
+### Historical feature exclusions at this milestone (not current TODOs)
 
 - PI6/scheduler physical fault pressure during simultaneous RAW owners,
   including uncertain MM/source errors, safe TRANSITION/pin recovery,
@@ -353,8 +356,8 @@ and `daimos-testkit/tests/validation/pure-runtime-highwater-v1674/`.
   their individual release/test contracts. Do not derive a broad
   minimum from an isolated native fixture or larger-memory boot.
 - **32K kernel-only correctness tests are mandatory.** Full 32K
-  ROOT/LOGIN/DSH boot and an 8K-address permanent KCORE shrink are
-  deferred, not required for the current functional feature freeze.
+  ROOT/LOGIN/DSH boot is deferred. The former 8K/9K fixed KCORE shrink
+  targets are retired, not deferred requirements.
 - Measure permanent KCORE, installed MRES, KINIT transient image,
   original MM owner extents, APR alignment/rounding, process u-area,
   startup stack, and largest physical free extent separately. A smaller
@@ -391,7 +394,7 @@ is **post-1.0** and cannot compromise installed mandatory services.
   `TODO_USERSPACE.MD` for userspace and shell tasks.
 - **Detailed implementation state:** root `PROJECT-STATE.MD`, which
   records versions, acceptance provenance and late regressions.
-- **Current mainline/PURE branch reconciliation:**
+- **Historical pre-integration mainline/PURE branch evidence:**
   `archived historical report (V1674)`, interpreted with the
   *newer* v1674 physical result in the PURE branch. Older text in this
   audit predates v1673/v1674 acceptance and is not a current gate.

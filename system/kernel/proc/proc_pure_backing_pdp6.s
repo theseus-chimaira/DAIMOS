@@ -78,49 +78,49 @@ proc_swap_unpack_backing_bad:
         setz    5,
         popj    17,
 
-; PURE disk reload is implemented in proc_swap_reload_v20261210_3.s.
+; PURE disk reload is implemented in proc_swap_reload.s.
 
 ; Transient executable backing reservation. AC1 canonical vnode,
 ; AC2 address of two words on the live private kernel stack: next, vnode.
 ; The physical provider lease is held by the gateway; MEMFS is non-sleeping.
 ; No process switch occurs between validation and list publication.
-        .globl proc_exec_reserve_v1933
-        .globl proc_exec_release_v1933
-        .globl vfs_dtfs_owner_admit_v1562
-        .globl proc_swap_storage_invariant_v30
-proc_exec_reserve_v1933:
-        jumpe   2,proc_exec_reserve_bad_v1933
+        .globl proc_exec_reserve
+        .globl proc_exec_release
+        .globl vfs_dtfs_owner_admit
+        .globl proc_swap_storage_invariant
+proc_exec_reserve:
+        jumpe   2,proc_exec_reserve_bad
         skipn   1(2)
-        jrst    proc_exec_reserve_new_v1933
-        jrst    proc_exec_reserve_bad_v1933
-proc_exec_reserve_new_v1933:
+        jrst    proc_exec_reserve_new
+        jrst    proc_exec_reserve_bad
+proc_exec_reserve_new:
         ldb     3,[POINT 6,1,5]
         cail    3,4
         caile   3,7
-        jrst    proc_exec_reserve_bad_v1933
+        jrst    proc_exec_reserve_bad
         ldb     4,[POINT 6,1,11]
-        sojl    4,proc_exec_reserve_bad_v1933
+        sojl    4,proc_exec_reserve_bad
         caml    4,vfs_mount_limit
-        jrst    proc_exec_reserve_bad_v1933
+        jrst    proc_exec_reserve_bad
         skipn   5,vfs_mount_root_base
-        jrst    proc_exec_reserve_bad_v1933
+        jrst    proc_exec_reserve_bad
         add     5,4
         move    3,(5)
         xor     3,1
         tdne    3,[0777700000000]
-        jrst    proc_exec_reserve_bad_v1933
+        jrst    proc_exec_reserve_bad
         push    17,1
-        pushj   17,vfs_dtfs_owner_admit_v1562
+        pushj   17,vfs_dtfs_owner_admit
         move    3,1
         pop     17,1
-        jumpn   3,proc_exec_reserve_bad_v1933
-        move    3,proc_exec_resv_head_v1933
+        jumpn   3,proc_exec_reserve_bad
+        move    3,proc_exec_resv_head
         movem   3,(2)
         movem   1,1(2)
-        movem   2,proc_exec_resv_head_v1933
+        movem   2,proc_exec_resv_head
         setz    1,
         popj    17,
-proc_exec_reserve_bad_v1933:
+proc_exec_reserve_bad:
         seto    1,
         popj    17,
 
@@ -128,38 +128,38 @@ proc_exec_reserve_bad_v1933:
 ; AC1 packed backing, AC2 stable u-area, AC3 empty two-word stack record.
 ; The caller still publishes this exact dependency in the process table;
 ; no provider wait or new file admission is needed. Non-PURE needs no hold.
-        .globl proc_exec_hold_v1934
-proc_exec_hold_v1934:
+        .globl proc_exec_hold
+proc_exec_hold:
         tlnn    1,0777760               ; packed text length (14 bits)
         jrst    kret_zero
         push    17,3
         pushj   17,proc_swap_unpack_backing
         pop     17,2
-        jumpe   1,proc_exec_reserve_bad_v1933
-        jrst    proc_exec_reserve_v1933
+        jumpe   1,proc_exec_reserve_bad
+        jrst    proc_exec_reserve
 
 ; AC1 = u-area base. Refuse release while any reservation record
 ; intersects the extent. Scan addresses before dereferencing the next
 ; link; even a malformed boundary record must not permit stack reuse.
 ; AC2..5 preserved for finalization callers. No scheduling or I/O.
-        .globl proc_exec_stack_busy_v1937
-proc_exec_stack_busy_v1937:
+        .globl proc_exec_stack_busy
+proc_exec_stack_busy:
         jumpe   1,kret_zero
         move    7,1
         addi    7,0510                ; PROC_UAREA_WORDS, exclusive end
-        move    6,proc_exec_resv_head_v1933
-proc_exec_stack_scan_v1937:
+        move    6,proc_exec_resv_head
+proc_exec_stack_scan:
         jumpe   6,kret_zero
         caml    6,7
-        jrst    proc_exec_stack_next_v1937
+        jrst    proc_exec_stack_next
         addi    6,1                   ; two-word record overlaps base?
         caml    6,1
-        jrst    proc_exec_stack_found_v1937
+        jrst    proc_exec_stack_found
         subi    6,1
-proc_exec_stack_next_v1937:
+proc_exec_stack_next:
         move    6,(6)
-        jrst    proc_exec_stack_scan_v1937
-proc_exec_stack_found_v1937:
+        jrst    proc_exec_stack_scan
+proc_exec_stack_found:
         movni   1,5
         popj    17,
 
@@ -167,26 +167,26 @@ proc_exec_stack_found_v1937:
 ; A zero vnode means the reservation was never admitted (or released).
 ; An absent published record is an invariant failure, never a dangling
 ; pointer to stack storage that has been returned to its caller.
-proc_exec_release_v1933:
+proc_exec_release:
         skipn   1(1)
         popj    17,
-        movei   2,proc_exec_resv_head_v1933
-proc_exec_release_scan_v1933:
+        movei   2,proc_exec_resv_head
+proc_exec_release_scan:
         skipn   3,(2)
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         camn    3,1
-        jrst    proc_exec_release_found_v1933
+        jrst    proc_exec_release_found
         move    2,3
-        jrst    proc_exec_release_scan_v1933
-proc_exec_release_found_v1933:
+        jrst    proc_exec_release_scan
+proc_exec_release_found:
         move    3,(1)
         movem   3,(2)
         setzm   1(1)
         popj    17,
 
         .bss
-        .globl proc_exec_resv_head_v1933
-proc_exec_resv_head_v1933: .block 1
+        .globl proc_exec_resv_head
+proc_exec_resv_head: .block 1
         .text
 
 /* Provider-independent backing immutability guards. */
@@ -199,19 +199,19 @@ proc_exec_resv_head_v1933: .block 1
 proc_swap_backing_busy:
         ; Stack-owned in-flight loads are authoritative before the
         ; permanent record exists. Compare provider, mount and index.
-        move    2,proc_exec_resv_head_v1933
-proc_exec_node_scan_v1933:
-        jumpe   2,proc_swap_backing_scan_v1933
+        move    2,proc_exec_resv_head
+proc_exec_node_scan:
+        jumpe   2,proc_swap_backing_scan
         move    3,1(2)
         xor     3,1
         tdnn    3,[0777700777777]
-        jrst    proc_exec_resv_busy_v1933
+        jrst    proc_exec_resv_busy
         move    2,(2)
-        jrst    proc_exec_node_scan_v1933
-proc_exec_resv_busy_v1933:
+        jrst    proc_exec_node_scan
+proc_exec_resv_busy:
         movei   1,1
         popj    17,
-proc_swap_backing_scan_v1933:
+proc_swap_backing_scan:
         push    17,4
         push    17,5
         push    17,7
@@ -220,7 +220,7 @@ proc_swap_backing_scan_v1933:
         subi    2,1
         ldb     5,[POINT 1,2,31]       ; expected fifth slot bit
         dpb     2,[POINT 4,4,17]
-        jrst    proc_owner_scan_v20261210_11
+        jrst    proc_owner_scan
 
 /* Return nonzero while any staged, resident or swapped PURE image owns MOUNT id.
  * The resident backing record is in proc_swap_records; swap-out moves it
@@ -229,18 +229,18 @@ proc_swap_backing_scan_v1933:
  */
         .globl  proc_swap_mount_busy
 proc_swap_mount_busy:
-        move    2,proc_exec_resv_head_v1933
-proc_exec_mount_scan_v1933:
-        jumpe   2,proc_swap_mount_scan_v1933
+        move    2,proc_exec_resv_head
+proc_exec_mount_scan:
+        jumpe   2,proc_swap_mount_scan
         ldb     3,[POINT 6,1(2),11]
         camn    3,1
-        jrst    proc_exec_mount_busy_v1933
+        jrst    proc_exec_mount_busy
         move    2,(2)
-        jrst    proc_exec_mount_scan_v1933
-proc_exec_mount_busy_v1933:
+        jrst    proc_exec_mount_scan
+proc_exec_mount_busy:
         movei   1,1
         popj    17,
-proc_swap_mount_scan_v1933:
+proc_swap_mount_scan:
         push    17,4
         push    17,5
         push    17,7
@@ -252,67 +252,67 @@ proc_swap_mount_scan_v1933:
 ; slot bit or -1. AC7 is the slot index. Preserve AC0/4..7, including
 ; AC6 (live provider operation). No callee-saved ACs needed.
 ; SIDL missing record table retains its historical fail-closed rule.
-proc_owner_scan_v20261210_11:
+proc_owner_scan:
         movei   7,1
-proc_owner_loop_v20261210_11:
+proc_owner_loop:
         caml    7,proc_high_slot
-        jrst    proc_owner_not_busy_v20261210_11
+        jrst    proc_owner_not_busy
         move    2,7
         imuli   2,3
         add     2,proc_table
         ; SIDL precedes UAREA classification even if a u-area exists.
         ldb     1,[POINT 3,2(2),2]
         caie    1,1                    ; PROC_SIDL
-        jrst    proc_owner_stable_v20261210_11
+        jrst    proc_owner_stable
         ldb     3,[POINT 1,2(2),35]     ; staged fifth bit
-        jumpl   5,proc_owner_staged_v20261210_11
+        jumpl   5,proc_owner_staged
         came    3,5
-        jrst    proc_owner_next_v20261210_11
-proc_owner_staged_v20261210_11:
+        jrst    proc_owner_next
+proc_owner_staged:
         skipn   1,proc_swap_records
-        jrst    proc_owner_busy_v20261210_11
-        jrst    proc_owner_record_table_v20261210_11
-proc_owner_stable_v20261210_11:
+        jrst    proc_owner_busy
+        jrst    proc_owner_record_table
+proc_owner_stable:
         move    1,(2)
         trnn    1,0400000              ; PROC_F_UAREA
-        jrst    proc_owner_next_v20261210_11
+        jrst    proc_owner_next
         hlrz    1,1
-        jumpe   1,proc_owner_next_v20261210_11
+        jumpe   1,proc_owner_next
         ldb     3,[POINT 1,066(1),8]    ; credential fifth bit
-        jumpl   5,proc_owner_select_v20261210_11
+        jumpl   5,proc_owner_select
         came    3,5
-        jrst    proc_owner_next_v20261210_11
-proc_owner_select_v20261210_11:
+        jrst    proc_owner_next
+proc_owner_select:
         hrrz    2,1(2)
-        jumpe   2,proc_owner_saved_v20261210_11
+        jumpe   2,proc_owner_saved
         move    1,proc_swap_records
-proc_owner_record_table_v20261210_11:
+proc_owner_record_table:
         add     1,7
         move    1,(1)                  ; resident or staged backing
-        jrst    proc_owner_record_v20261210_11
-proc_owner_saved_v20261210_11:
+        jrst    proc_owner_record
+proc_owner_saved:
         move    1,PROC_SWAP_BACKING_OFFSET(1)
-proc_owner_record_v20261210_11:
+proc_owner_record:
         ldb     2,[POINT 14,1,13]
-        jumpe   2,proc_owner_next_v20261210_11
-        jumpl   5,proc_owner_compare_mount_v20261210_11
+        jumpe   2,proc_owner_next
+        jumpl   5,proc_owner_compare_mount
         and     1,[017,,0777777]
-        jrst    proc_owner_compare_v20261210_11
-proc_owner_compare_mount_v20261210_11:
+        jrst    proc_owner_compare
+proc_owner_compare_mount:
         ldb     1,[POINT 4,1,17]
         dpb     3,[POINT 1,1,31]
         addi    1,1
-proc_owner_compare_v20261210_11:
+proc_owner_compare:
         camn    1,4
-        jrst    proc_owner_busy_v20261210_11
-proc_owner_next_v20261210_11:
-        aoja    7,proc_owner_loop_v20261210_11
-proc_owner_busy_v20261210_11:
+        jrst    proc_owner_busy
+proc_owner_next:
+        aoja    7,proc_owner_loop
+proc_owner_busy:
         movei   1,1
-        jrst    proc_owner_return_v20261210_11
-proc_owner_not_busy_v20261210_11:
+        jrst    proc_owner_return
+proc_owner_not_busy:
         setz    1,
-proc_owner_return_v20261210_11:
+proc_owner_return:
         pop     17,7
         pop     17,5
         pop     17,4

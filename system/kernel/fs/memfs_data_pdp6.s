@@ -27,7 +27,7 @@
         .globl  memfs_xip_is_pinned
         .globl  memfs_xip_any_pinned
         .globl  memfs_xip_admit
-        .globl  memfs_xip_safe_admit_v1468
+        .globl  memfs_xip_safe_admit
 
         .globl  mm_alloc
         .globl  mm_alloc_aligned
@@ -35,10 +35,10 @@
         .globl  backstore_blocks
         .globl  backstore_alloc
         .globl  backstore_free
-        .globl  backstore_verify_allocated_v795
+        .globl  backstore_verify_allocated
         .globl  backstore_read
         .globl  backstore_write
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
         .globl  fs_copy_words
         .globl  fs_zero_words
         .globl  memfs_mres_fs
@@ -300,7 +300,7 @@ memfs_data_free_found:
         move    2,3
         and     2,5
         came    2,5
-        jrst    memfs_data_free_fail_v1401
+        jrst    memfs_data_free_fail
         andcm   3,5                    ; bitmap &= ~released mask
         jumpe   3,memfs_data_free_release
         hlrz    5,(4)
@@ -321,11 +321,11 @@ memfs_data_free_release:
         movei   3,MEMFS_MM_OWNER
         pushj   17,mm_free
         pop     17,4
-        jumpn   1,memfs_data_free_fail_v1401
+        jumpn   1,memfs_data_free_fail
         setzm   (4)                     ; release committed
         setz    1,
         popj    17,
-memfs_data_free_fail_v1401:
+memfs_data_free_fail:
         seto    1,
         popj    17,
 
@@ -338,21 +338,21 @@ memfs_data_dirty:
 memfs_backing_drop:
         movei   3,memfs_mres_fs
         skipn   4,MEMFS_NODES(3)
-        jrst    memfs_backing_drop_ok_v1399
+        jrst    memfs_backing_drop_ok
         add     4,1
         skipn   2,0700(4)
-        jrst    memfs_backing_drop_ok_v1399
+        jrst    memfs_backing_drop_ok
         push    17,4                   ; allocator may clobber AC4
         hlrz    1,2
         hrrz    2,2
         pushj   17,backstore_free
         pop     17,4
-        jumpn   1,memfs_backing_drop_fail_v1399
+        jumpn   1,memfs_backing_drop_fail
         setzm   0700(4)
-memfs_backing_drop_ok_v1399:
+memfs_backing_drop_ok:
         setz    1,
         popj    17,
-memfs_backing_drop_fail_v1399:
+memfs_backing_drop_fail:
         seto    1,
         popj    17,
 
@@ -574,7 +574,7 @@ memfs_xip_admit_bad:
         pushj   17,memfs_xip_unpin
         ; The provisional pin has no published VM owner.  A refused MM
         ; unpin cannot be treated as a recoverable image-format failure.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 memfs_xip_admit_unreserved:
         seto    1,
 memfs_xip_admit_return:
@@ -601,7 +601,7 @@ memfs_xip_admit_done:
 ; stack until the complete policy passes.  A rejected image publishes
 ; neither result nor an MM pin; refused cleanup is an ownership invariant.
 ; AC1=fs, AC2=vnode, AC3=basep, AC4=entryp; return 0 or -1.
-memfs_xip_safe_admit_v1468:
+memfs_xip_safe_admit:
         add     17,[011,,011]          ; seven saved ACs, two scratch words
         movei   0,-010(17)
         hrli    0,010
@@ -610,16 +610,16 @@ memfs_xip_safe_admit_v1468:
         move    011,2
         move    012,3
         move    013,4
-        jumpe   012,memfs_xip_safe_no_pin_v1468
-        jumpe   013,memfs_xip_safe_no_pin_v1468
+        jumpe   012,memfs_xip_safe_no_pin
+        jumpe   013,memfs_xip_safe_no_pin
         movei   3,-1(17)              ; stage base, not caller output
         movei   4,(17)                ; stage entry, not caller output
         pushj   17,memfs_xip_admit
-        jumpn   1,memfs_xip_safe_return_v1468
+        jumpn   1,memfs_xip_safe_return
         move    014,-1(17)             ; pinned MEMFS MM base
         move    015,(17)               ; validated raw entry
         caie    015,020
-        jrst    memfs_xip_safe_bad_v1468
+        jrst    memfs_xip_safe_bad
         ; The node's logical word length must be an APR multiple larger
         ; than 02000.  The previous pin verified its physical data extent.
         hrrz    4,011                  ; node slot, already validated
@@ -627,47 +627,47 @@ memfs_xip_safe_admit_v1468:
         add     4,MEMFS_NODES(010)
         hrrz    016,MEMFS_NODE_DATA(4)
         caige   016,04000
-        jrst    memfs_xip_safe_bad_v1468
+        jrst    memfs_xip_safe_bad
         trne    016,01777
-        jrst    memfs_xip_safe_bad_v1468
+        jrst    memfs_xip_safe_bad
         ; Compare all instruction-control bits, ignoring only the 18-bit
         ; immediate operand.  No indirection, index or address-based STORE.
         hlrz    4,020(014)
         caie    4,0201100             ; opcode MOVEI=0201, destination AC2
-        jrst    memfs_xip_safe_bad_v1468
+        jrst    memfs_xip_safe_bad
         move    4,021(014)
         came    4,[040000000000]      ; exact monitor UUO 040 / EXIT
-        jrst    memfs_xip_safe_bad_v1468
+        jrst    memfs_xip_safe_bad
         movei   015,2                 ; scan after the two-word header
-memfs_xip_safe_scan_v1468:
+memfs_xip_safe_scan:
         caml    015,016
-        jrst    memfs_xip_safe_ok_v1468
+        jrst    memfs_xip_safe_ok
         cain    015,020
-        jrst    memfs_xip_safe_next_v1468
+        jrst    memfs_xip_safe_next
         cain    015,021
-        jrst    memfs_xip_safe_next_v1468
+        jrst    memfs_xip_safe_next
         move    4,014
         add     4,015
         skipn   (4)
-        jrst    memfs_xip_safe_next_v1468
-        jrst    memfs_xip_safe_bad_v1468
-memfs_xip_safe_next_v1468:
-        aoja    015,memfs_xip_safe_scan_v1468
-memfs_xip_safe_ok_v1468:
+        jrst    memfs_xip_safe_next
+        jrst    memfs_xip_safe_bad
+memfs_xip_safe_next:
+        aoja    015,memfs_xip_safe_scan
+memfs_xip_safe_ok:
         move    4,-1(17)
         movem   4,(012)
         move    4,(17)
         movem   4,(013)
         setz    1,
-        jrst    memfs_xip_safe_return_v1468
-memfs_xip_safe_bad_v1468:
+        jrst    memfs_xip_safe_return
+memfs_xip_safe_bad:
         move    1,010
         move    2,011
         pushj   17,memfs_xip_unpin
-        jumpn   1,proc_swap_storage_invariant_v30
-memfs_xip_safe_no_pin_v1468:
+        jumpn   1,proc_swap_storage_invariant
+memfs_xip_safe_no_pin:
         seto    1,
-memfs_xip_safe_return_v1468:
+memfs_xip_safe_return:
         movei   0,010
         hrli    0,-010(17)
         blt     0,016
@@ -829,7 +829,7 @@ memfs_data_ensure:
         move    1,010
         move    2,013
         pushj   17,memfs_data_free
-        jumpn   1,memfs_data_destroy_invariant_v1400
+        jumpn   1,memfs_data_destroy_invariant
         jrst    memfs_data_ensure_fail
 memfs_data_ensure_publish:
         hrlz    1,010
@@ -1004,7 +1004,7 @@ memfs_resize_spill_bad_new:
         move    1,016
         move    2,012
         pushj   17,memfs_data_free
-        jumpn   1,memfs_data_destroy_invariant_v1400
+        jumpn   1,memfs_data_destroy_invariant
         jrst    memfs_resize_fail
 memfs_resize_spill_next:
         addi    4,1
@@ -1031,13 +1031,13 @@ memfs_resize_drop_backing:
         ; A new extent is merely a candidate and can still be discarded.
         move    1,011
         pushj   17,memfs_backing_drop
-        jumpn   1,memfs_resize_drop_failed_v1399
-        jumpe   015,memfs_resize_commit_new_v1399
+        jumpn   1,memfs_resize_drop_failed
+        jumpe   015,memfs_resize_commit_new
         move    1,015
         move    2,014
         pushj   17,memfs_data_free
-        jumpn   1,memfs_resize_drop_failed_v1399
-memfs_resize_commit_new_v1399:
+        jumpn   1,memfs_resize_drop_failed
+memfs_resize_commit_new:
         hrlz    1,016
         ior     1,012
         movem   1,MEMFS_NODE_DATA(013)
@@ -1046,11 +1046,11 @@ memfs_resize_commit_new_v1399:
         addm    1,MEMFS_USED_WORDS(010)
         setz    1,
         jrst    memfs_resize_return
-memfs_resize_drop_failed_v1399:
+memfs_resize_drop_failed:
         move    1,016                   ; discard uncommitted destination
         move    2,012
         pushj   17,memfs_data_free
-        jumpn   1,memfs_data_destroy_invariant_v1400
+        jumpn   1,memfs_data_destroy_invariant
         jrst    memfs_resize_fail
 memfs_resize_fail:
         seto    1,
@@ -1123,7 +1123,7 @@ memfs_evict_back_loop:
         ; This is a newly allocated span with no published vnode owner.
         ; If its cleanup release fails after a write error, returning to
         ; eviction would leak the only reference to allocated disk blocks.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 memfs_evict_back_fail:
         sub     17,[1,,1]
         jrst    memfs_evict_zero
@@ -1205,27 +1205,27 @@ memfs_data_destroy:
         skipn   MEMFS_NODES(010)
         jrst    memfs_data_destroy_chunks
         setz    011,
-memfs_data_destroy_verify_v1400:
+memfs_data_destroy_verify:
         caile   011,077
-        jrst    memfs_data_destroy_begin_release_v1400
+        jrst    memfs_data_destroy_begin_release
         move    1,MEMFS_NODES(010)
         add     1,011
         skipn   2,0700(1)
-        jrst    memfs_data_destroy_verify_next_v1400
+        jrst    memfs_data_destroy_verify_next
         hlrz    1,2
         hrrz    2,2
-        pushj   17,backstore_verify_allocated_v795
-        jumpn   1,memfs_data_destroy_fail_v1400
-memfs_data_destroy_verify_next_v1400:
-        aoja    011,memfs_data_destroy_verify_v1400
-memfs_data_destroy_begin_release_v1400:
+        pushj   17,backstore_verify_allocated
+        jumpn   1,memfs_data_destroy_fail
+memfs_data_destroy_verify_next:
+        aoja    011,memfs_data_destroy_verify
+memfs_data_destroy_begin_release:
         setz    011,
 memfs_data_destroy_backing:
         caile   011,077
         jrst    memfs_data_destroy_chunks
         move    1,011
         pushj   17,memfs_backing_drop
-        jumpn   1,memfs_data_destroy_invariant_v1400
+        jumpn   1,memfs_data_destroy_invariant
         aoja    011,memfs_data_destroy_backing
 
 memfs_data_destroy_chunks:
@@ -1238,7 +1238,7 @@ memfs_data_destroy_chunk_loop:
         movei   2,MM_TYPE_KERNEL_DYNAMIC
         movei   3,MEMFS_MM_OWNER
         pushj   17,mm_free
-        jumpn   1,memfs_data_destroy_invariant_v1400
+        jumpn   1,memfs_data_destroy_invariant
 memfs_data_destroy_chunk_next:
         addi    010,1
         sojg    011,memfs_data_destroy_chunk_loop
@@ -1246,17 +1246,17 @@ memfs_data_destroy_chunk_next:
         setz    2,
         pushj   17,memfs_data_init
         setz    1,
-        jrst    memfs_data_destroy_return_v1400
-memfs_data_destroy_fail_v1400:
+        jrst    memfs_data_destroy_return
+memfs_data_destroy_fail:
         seto    1,                      ; preflight refusal, no ownership lost
-memfs_data_destroy_return_v1400:
+memfs_data_destroy_return:
         pop     17,011
         pop     17,010
         popj    17,
-memfs_data_destroy_invariant_v1400:
+memfs_data_destroy_invariant:
         ; Some earlier owners may already have been freed. Never return
         ; a partially destroyed filesystem to a runnable VFS mount.
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
 
         .bss
 ; Four packed state,,base chunk descriptors plus singleton allocator state.

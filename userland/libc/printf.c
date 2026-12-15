@@ -16,7 +16,7 @@
 #include "dsys.h"
 #include <stdarg.h>
 
-extern int __daimos_fround0_v33(double, unsigned long *, int *);
+extern int __daimos_fround0(double, unsigned long *, int *);
 
 struct format_sink {
         char *buffer;           /* NULL: WRITECHAR; otherwise append chars */
@@ -242,7 +242,7 @@ format_render(char *format, va_list args, struct format_sink *sink)
                         fixed_value = va_arg(args, double);
                         if (precision != 0)
                                 return -1;
-                        if (__daimos_fround0_v33(fixed_value, &magnitude,
+                        if (__daimos_fround0(fixed_value, &magnitude,
                             &negative) != 0)
                                 return -1;
                         if (format_number(magnitude, negative, 10, 0,

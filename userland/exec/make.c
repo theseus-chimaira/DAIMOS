@@ -1481,7 +1481,7 @@ make_run_recipe(const char *command)
         kword_t arg0[U_ARG_WORDS];
         kword_t arg1[U_ARG_WORDS];
         kword_t arg2[U_ARG_WORDS];
-        struct sys_run_v2 *run;
+        struct sys_run *run;
         kword_t status;
         unsigned int used;
         unsigned int envc;
@@ -1492,7 +1492,7 @@ make_run_recipe(const char *command)
             u_s6_pack(arg1, U_ARG_WORDS, "-C") != 0 ||
             u_s6_pack(arg2, U_ARG_WORDS, command) != 0)
                 return 126;
-        used = SYS_RUN_V2_FIXED_WORDS;
+        used = SYS_RUN_FIXED_WORDS;
         if (make_run_append(&used, path) != 0 ||
             make_run_append(&used, arg0) != 0 ||
             make_run_append(&used, arg1) != 0 ||
@@ -1505,8 +1505,8 @@ make_run_recipe(const char *command)
         make_run[used++] = SYS_RUN_FD_MAP(0U, 0U);
         make_run[used++] = SYS_RUN_FD_MAP(1U, 1U);
         make_run[used++] = SYS_RUN_FD_MAP(2U, 2U);
-        run = (struct sys_run_v2 *)make_run;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, used);
+        run = (struct sys_run *)make_run;
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION, used);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->pgrp = 0UL;
         run->fdmap_count = 3UL;
@@ -1575,7 +1575,7 @@ make_run_direct(char *command)
 {
         kword_t path[U_PATH_WORDS];
         kword_t item[U_ARG_WORDS];
-        struct sys_run_v2 *run;
+        struct sys_run *run;
         kword_t status;
         char *p;
         char *token;
@@ -1586,7 +1586,7 @@ make_run_direct(char *command)
 
         p = command;
         argc = 0U;
-        used = SYS_RUN_V2_FIXED_WORDS;
+        used = SYS_RUN_FIXED_WORDS;
         while (*p != 0) {
                 while (*p == ' ')
                         ++p;
@@ -1622,8 +1622,8 @@ make_run_direct(char *command)
         make_run[used++] = SYS_RUN_FD_MAP(0U, 0U);
         make_run[used++] = SYS_RUN_FD_MAP(1U, 1U);
         make_run[used++] = SYS_RUN_FD_MAP(2U, 2U);
-        run = (struct sys_run_v2 *)make_run;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, used);
+        run = (struct sys_run *)make_run;
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION, used);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->pgrp = 0UL;
         run->fdmap_count = 3UL;

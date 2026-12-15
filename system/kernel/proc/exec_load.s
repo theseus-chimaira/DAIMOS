@@ -50,15 +50,15 @@
         .globl  vm_space_load_file
         .globl  vm_space_destroy
         .globl  proc_swap_attach
-        .globl  d6codec_decode_vfs_v1458
+        .globl  d6codec_decode_vfs
         .globl  proc_rt_owner
         .globl  proc_current_ptr
-        .globl  fs_namespace_epoch_v1936
+        .globl  fs_namespace_epoch
         .globl  fs_provider_reg_call
-        .globl  proc_exec_release_v1933
+        .globl  proc_exec_release
 
         .equ    EXEC_DXR_MAGIC,0447062      ; SIXBIT /DXR/
-        .equ    EXEC_XIP_MAGIC_LH_V1469,054506
+        .equ    EXEC_XIP_MAGIC_LH,054506
         .equ    EXEC_DXR_MAX_IMAGE_WORDS,0300000
         .equ    EXEC_SCHED_SIDL_LH,0100024  ; SIDL + default nice bias
 
@@ -125,11 +125,11 @@ exec_load_process:
         ; A pathname walk may sleep between any two components or
         ; symlink reads. Keep its original namespace revision in the
         ; not-yet-used STAT scratch word until reservation admission.
-        move    0,fs_namespace_epoch_v1936
+        move    0,fs_namespace_epoch
         came    0,[-1]
-        jrst    exec_load_lookup_v1936
+        jrst    exec_load_lookup
         jrst    exec_load_fail_result
-exec_load_lookup_v1936:
+exec_load_lookup:
         movem   0,-011(17)
         move    1,12
         movei   2,-012(17)              ; vnode
@@ -149,7 +149,7 @@ exec_load_lookup_v1936:
         ; The lease drained preceding physical mutations and the
         ; reservation now excludes subsequent backing mutations.
         ; Reject stale/ABA pathname resolution before touching data.
-        move    0,fs_namespace_epoch_v1936
+        move    0,fs_namespace_epoch
         came    0,-011(17)
         jrst    exec_load_fail
 
@@ -179,7 +179,7 @@ exec_load_read_header:
         jrst    exec_load_fail
         hlrz    0,-002(17)
         caie    0,EXEC_DXR_MAGIC
-        jrst    exec_load_xip_header_v1469
+        jrst    exec_load_xip_header
 
         hrrz    14,-002(17)             ; entry
         hlrz    13,-001(17)             ; uncompressed image words
@@ -243,8 +243,8 @@ exec_load_header_shape:
 ; the DXR relocator/decoder.  Publish the pinned base as the staged VM
 ; before any fallible backing attach so the ordinary vm_space_destroy
 ; rollback releases precisely the MEMFS owner's pin, never mm_free(PROCESS).
-exec_load_xip_header_v1469:
-        caie    0,EXEC_XIP_MAGIC_LH_V1469
+exec_load_xip_header:
+        caie    0,EXEC_XIP_MAGIC_LH
         jrst    exec_load_fail
         ldb     1,[POINT 6,12,5]       ; vnode provider field
         caie    1,4                    ; MEMFS only
@@ -263,7 +263,7 @@ exec_load_xip_header_v1469:
         movem   1,1(10)                ; publish rollback owner immediately
         setz    14,                    ; certified entry = origin + 0
         setzm   -007(17)               ; certified XIP has no startup span
-        pushj   17,exec_load_publish_v1935
+        pushj   17,exec_load_publish
         move    1,11
         move    2,12
         setz    3,                     ; no omitted PURE disk-swap prefix
@@ -293,7 +293,7 @@ exec_load_create_vm:
         move    1,12
         movei   2,3
         move    3,-004(17)
-        pushj   17,d6codec_decode_vfs_v1458
+        pushj   17,d6codec_decode_vfs
         jumpn   1,exec_load_vm_fail
         jrst    exec_load_image_ok
 
@@ -308,7 +308,7 @@ exec_load_plain_image:
         jumpn   1,exec_load_vm_fail
 
 exec_load_image_ok:
-        pushj   17,exec_load_publish_v1935
+        pushj   17,exec_load_publish
         movei   4,1                    ; canonical DXR has TEXT metadata
         trnn    15,0200000              ; non-pure images never keep backing
         setz    4,
@@ -317,7 +317,7 @@ exec_load_image_ok:
 ; RUN and staged EXEC need entry/SIDL metadata in their detached
 ; descriptors. Destructive EXEC already owns a stable live u-area
 ; and scheduler state. Never overwrite either, even on attach failure.
-exec_load_publish_v1935:
+exec_load_publish:
         camn    10,proc_current_ptr
         popj    17,
         move    0,0(10)
@@ -367,9 +367,9 @@ exec_load_return:
         ; All success/failure paths retire only their own reservation.
         push    17,1
         movei   1,-015(17)
-        pushj   17,proc_exec_release_v1933
+        pushj   17,proc_exec_release
         pop     17,1
         movei   2,020(14)              ; entry on success, including live EXEC
         ; Restore the contiguous callee-saved range with one BLT.
         sub     17,[015,,015]          ; drop locals above AC10..16
-        jrst    kret_restore7_v20261211_31
+        jrst    kret_restore7

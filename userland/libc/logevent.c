@@ -1,7 +1,7 @@
 #include "logevent.h"
 #include "logstore.h"
 
-#ifndef ULOG_STACK_RECORD_V20261211_3
+#ifndef ULOG_STACK_RECORD
 static kword_t ulog_record[BLOCKSET_BLOCK_WORDS];
 #endif
 
@@ -9,7 +9,7 @@ int
 ulog_event(unsigned int severity, unsigned int source,
     kword_t code, kword_t value)
 {
-#ifdef ULOG_STACK_RECORD_V20261211_3
+#ifdef ULOG_STACK_RECORD
         kword_t ulog_record[BLOCKSET_BLOCK_WORDS];
 #endif
         unsigned int i;

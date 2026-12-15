@@ -29,8 +29,8 @@
 #define DSH_LINE_MAX_WORDS     30U
 #define DSH_RUN_LOCAL_WORDS    40U
 #define DSH_MAX_ARGS           SYS_RUN_ARG_MAX
-#define DSH_ARGV_ARENA_V316_WORDS 1U
-void dsh_argv_extra_init_v316(kword_t *);
+#define DSH_ARGV_ARENA_WORDS 1U
+void dsh_argv_extra_init(kword_t *);
 #define DSH_MAX_VARS           64U
 #define DSH_MAX_ALIASES         8U
 #define DSH_MAX_JOBS            2U
@@ -129,10 +129,10 @@ typedef char dsh_var_native_word_check[
  * most eight stages. The job status/state/TTY metadata uses 14 bits.
  * These are existing bounds, not smaller resource limits. */
 #if DSH_MINIMAL_PROFILE && defined(__PDP10__) && !defined(__COMPILER_KCC__)
-#define DSH_PACKED_STATE_V371 1
+#define DSH_PACKED_STATE 1
 #endif
 struct dsh_job_progress {
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
         unsigned int pgrp : 8;
         unsigned int last_pid : 8;
         unsigned int remaining : 4;
@@ -151,7 +151,7 @@ struct dsh_job {
 };
 
 struct dsh_state {
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
         /* Four stable 16-slot chunks. Even chunk pointers occupy the
          * left halfword; odd chunk pointers occupy the right halfword.
          * Empty slots are searched in their original numeric order. */
@@ -162,7 +162,7 @@ struct dsh_state {
         /* Null slots consume no heap; slot numbers remain stable. */
         kword_t *aliases[DSH_MAX_ALIASES];
         struct dsh_job *jobs[DSH_MAX_JOBS];
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
         /* Borrow the admitted counted startup record, or the worker's
          * own decoded snapshot. Both owners outlive shell evaluation. */
         const kword_t *identity;
@@ -171,7 +171,7 @@ struct dsh_state {
 #endif
         /* Borrowed plain counted records, owned by startup or evaluator. */
         kword_t **counted_args;
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
         unsigned int status;
         /* One 36-bit word: existing RUN argc <=24, pgrp <=255,
          * four booleans, two exit codes, call depth 0..3,
@@ -185,7 +185,7 @@ struct dsh_state {
         unsigned int return_requested : 1;
         unsigned int return_status : 8;
         unsigned int call_depth : 2;
-        unsigned int job_recent_v219 : 1;
+        unsigned int job_recent : 1;
 #else
         unsigned int argc;
         unsigned int status;
@@ -197,14 +197,14 @@ struct dsh_state {
         unsigned int return_requested;
         unsigned int return_status;
         unsigned int call_depth;
-        unsigned int job_recent_v219;
+        unsigned int job_recent;
 #endif
-        struct dsh_job job_storage_v220[DSH_MAX_JOBS];
+        struct dsh_job job_storage[DSH_MAX_JOBS];
 };
 
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
 static inline const struct dsh_var *
-dsh_var_at_v383(const struct dsh_state *st, unsigned int i)
+dsh_var_at(const struct dsh_state *st, unsigned int i)
 {
         kword_t pair = st->vars[i >> 5U];
         unsigned int addr = (unsigned int)((i & 16U ? pair : pair >> 18U) & 0777777UL);
@@ -212,7 +212,7 @@ dsh_var_at_v383(const struct dsh_state *st, unsigned int i)
         return chunk ? chunk + (i & 15U) : 0;
 }
 #else
-#define dsh_var_at_v383(st,i) (&(st)->vars[i])
+#define dsh_var_at(st,i) (&(st)->vars[i])
 #endif
 
 struct dsh_script {
@@ -225,7 +225,7 @@ void dsh_s6_clear(struct dsh_s6 *s);
 /* Script feed owns packed tokens before evaluation. Completion uses
  * only local scratch and never enters the executor while editing. */
 /* No scratch member is live across a recursive descent. */
-struct dsh_glob_scratch_v233 {
+struct dsh_glob_scratch {
         struct dsh_s6 name;
         union {
                 struct vfs_dirent ent;
@@ -234,16 +234,16 @@ struct dsh_glob_scratch_v233 {
         kword_t record[U_PATH_WORDS];
 };
 
-union dsh_transient_v43 {
+union dsh_transient {
         struct dsh_line line;
         kword_t run[DSH_RUN_LOCAL_WORDS];
-        struct dsh_glob_scratch_v233 glob;
+        struct dsh_glob_scratch glob;
 };
-extern union dsh_transient_v43 dsh_transient_v43;
-#define dsh_input_line (dsh_transient_v43.line)
+extern union dsh_transient dsh_transient;
+#define dsh_input_line (dsh_transient.line)
 
 struct u_text_reader;
-int dsh_read_line_fd_v329(int fd);
+int dsh_read_line_fd(int fd);
 void dsh_line_clear(struct dsh_line *line);
 int dsh_s6_append(struct dsh_s6 *s, int ch);
 /* Append significant characters from a disjoint source to a cleared/
@@ -269,18 +269,18 @@ void dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
 /* Native counted-record entry. Both lengths must be plain and bounded;
  * the payloads remain borrowed only through synchronous store. */
 /* Raw SIXBIT ranges are borrowed only during these calls. */
-int dsh_copy_range_v200(struct dsh_s6 *,const kword_t *,unsigned int,unsigned int);
-int dsh_find_equal_v232(const kword_t *,unsigned int);
-int dsh_split_assignment_v232(const kword_t *,unsigned int,unsigned int,
+int dsh_copy_range(struct dsh_s6 *,const kword_t *,unsigned int,unsigned int);
+int dsh_find_equal(const kword_t *,unsigned int);
+int dsh_split_assignment(const kword_t *,unsigned int,unsigned int,
     struct dsh_s6 *,struct dsh_s6 *);
-int dsh_var_set_counted_v213(struct dsh_state *,const kword_t *,
+int dsh_var_set_counted(struct dsh_state *,const kword_t *,
     const kword_t *,int);
 int dsh_var_set(struct dsh_state *st, const struct dsh_s6 *name,
     const struct dsh_s6 *value, int exported);
 /* LOCAL uses the same lookup and replacement primitive as assignment.
  * The caller validates the operands and retains the old descriptor. */
-struct dsh_var *dsh_var_slot_v208(struct dsh_state *,const struct dsh_s6 *);
-int dsh_var_shadow_v208(struct dsh_var *,const struct dsh_s6 *,
+struct dsh_var *dsh_var_slot(struct dsh_state *,const struct dsh_s6 *);
+int dsh_var_shadow(struct dsh_var *,const struct dsh_s6 *,
     const struct dsh_s6 *);
 int dsh_var_unset(struct dsh_state *st, const struct dsh_s6 *name);
 /* Shell assignment, including special-variable cursor reset. */
@@ -289,9 +289,9 @@ int dsh_assign_var(struct dsh_state *st, const struct dsh_s6 *name,
 /* Borrow a visible value until its binding is changed. Empty values
  * return a nonnull pointer with length zero; a missing/hidden value
  * returns NULL. The view has no counted header or unused padding. */
-const kword_t *dsh_var_view_v209(const struct dsh_state *,
+const kword_t *dsh_var_view(const struct dsh_state *,
     const struct dsh_s6 *, unsigned int *);
-int dsh_s6_append_words_v209(struct dsh_s6 *, unsigned int,
+int dsh_s6_append_words(struct dsh_s6 *, unsigned int,
     const kword_t *);
 int dsh_expand_record(struct dsh_state *st, const kword_t *record,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask);
@@ -302,12 +302,12 @@ int dsh_expand_prompt(struct dsh_state *st,
 #endif
 #if DSH_ENABLE_COMPLETION
 int dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match);
-int dsh_candidate_v193(const struct dsh_s6 *word,const struct dsh_s6 *candidate,
+int dsh_candidate(const struct dsh_s6 *word,const struct dsh_s6 *candidate,
     struct dsh_s6 *match,unsigned int start,int found,int directory);
-int dsh_complete_command_v193(const struct dsh_s6 *word,struct dsh_s6 *match);
-int dsh_complete_path_v193(unsigned int kind,const struct dsh_s6 *word,
+int dsh_complete_command(const struct dsh_s6 *word,struct dsh_s6 *match);
+int dsh_complete_path(unsigned int kind,const struct dsh_s6 *word,
     struct dsh_s6 *match);
-int dsh_complete_line_v193(const struct dsh_line *line,struct dsh_s6 *word,
+int dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
     struct dsh_s6 *match);
 #endif
 /* Shared private FILE ownership, including optional interactive clients. */
@@ -324,20 +324,20 @@ int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);
 void dsh_script_init(struct dsh_script *script);
 void dsh_script_workspace_set(struct dsh_script *script);
 /* Private reader state. Mode 0 stdin/file, 1 tty, 2 single line. */
-struct dsh_pull_v217 {
+struct dsh_pull {
         struct dsh_state *st;
         struct dsh_script *script;
         int fd;
         const struct dsh_line *line;
         int mode,read_rc;
 };
-int dsh_pull_line_v217(struct dsh_pull_v217 *);
-int dsh_script_pull_fd_v329(struct dsh_state *,struct dsh_script *,
+int dsh_pull_line(struct dsh_pull *);
+int dsh_script_pull_fd(struct dsh_state *,struct dsh_script *,
     const struct dsh_line *,int,int,int *,int *);
 
-int dsh_charclass_v234(int ch);
-int dsh_name_char_v269(int ch,int first);
-void dsh_diag_line_v235(const char *);
+int dsh_charclass(int ch);
+int dsh_name_char(int ch,int first);
+void dsh_diag_line(const char *);
 #endif
 
-#include "dsh_bounded_s6_v334.h"
+#include "dsh_bounded_s6.h"

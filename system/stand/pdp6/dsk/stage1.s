@@ -89,7 +89,7 @@ stage1_magic_ok:
         hlrz 011,buffer+000002
         movem 011,compressed_words
         hrrz 010,buffer+000002
-        jumpe 010,stage1_legacy_base_v20261210_5
+        jumpe 010,stage1_legacy_base
         caie 010,016000
         jrst fail_khead
         jumpn 011,fail_khead
@@ -97,10 +97,10 @@ stage1_magic_ok:
         add 05,010
         caile 05,077400
         jrst fail_khead
-        jrst stage1_base_ready_v20261210_5
-stage1_legacy_base_v20261210_5:
+        jrst stage1_base_ready
+stage1_legacy_base:
         movei 010,030000
-stage1_base_ready_v20261210_5:
+stage1_base_ready:
         move 05,010
         add 05,03
         movem 05,kinit_stack_base
@@ -420,10 +420,10 @@ fail_decompress:
         jrst stage1_fail_b1
 
 stage1_handoff:
-        movei 01,d6b_image_start_v1458
+        movei 01,d6b_image_start
         hrl 01,01
-        hrri 01,d6b_low_base_v1458
-        blt 01,d6b_low_base_v1458+(d6b_image_end_v1458-d6b_image_start_v1458)-1
+        hrri 01,d6b_low_base
+        blt 01,d6b_low_base+(d6b_image_end-d6b_image_start)-1
 
         ; Expand the opaque boot image into its normal KINIT load address.
         movei 012,030000
@@ -433,7 +433,7 @@ stage1_handoff:
         move 04,compressed_words
         move 014,012                  ; output base for match validation
         setz 011,                      ; force first control-word load
-        pushj 017,d6b_low_base_v1458      ; execute installed low-core core
+        pushj 017,d6b_low_base      ; execute installed low-core core
         jumpn 00,fail_decompress
         jumpn 04,fail_decompress        ; exact compressed payload required
 
@@ -446,7 +446,7 @@ stage1_enter_kinit:
 
 daimon_magic: .word 0444151555756
         .include "../common/stage1-error.inc"
-        .include "../common/block_decompressor_v1458.inc"
+        .include "../common/block_decompressor.inc"
         .bss
 any_read_ok: .block 01
 current_unit: .block 01

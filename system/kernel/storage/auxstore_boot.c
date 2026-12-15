@@ -49,7 +49,7 @@ auxstore_overlap(kword_t a, kword_t an, kword_t b, kword_t bn)
  * avoid full-width unsigned comparison code on PDP-6 and KA10. Empty
  * legacy regions retain their unused start address. */
 static int
-auxstore_range_valid_v20261210_1(int start, int count, int limit)
+auxstore_range_valid(int start, int count, int limit)
 {
         return count == 0 || (start > 0 && start < limit &&
             count <= limit - start);
@@ -92,13 +92,13 @@ auxstore_try(unsigned int kind, unsigned int unit)
         /* Version 1 media may encode a zero-length region with its unused
          * would-be start position. Keep reading old descriptors: no consumer
          * may use that address when the corresponding block count is zero. */
-        if (!auxstore_range_valid_v20261210_1(s, sn, limit) ||
-            !auxstore_range_valid_v20261210_1(l, ln, limit) ||
-            !auxstore_range_valid_v20261210_1(c, cn, limit) ||
+        if (!auxstore_range_valid(s, sn, limit) ||
+            !auxstore_range_valid(l, ln, limit) ||
+            !auxstore_range_valid(c, cn, limit) ||
             auxstore_overlap(s, sn, l, ln) ||
             auxstore_overlap(s, sn, c, cn) ||
             auxstore_overlap(l, ln, c, cn) ||
-            (!auxstore_range_valid_v20261210_1(d, dn, limit) ||
+            (!auxstore_range_valid(d, dn, limit) ||
             (dn != 0UL && (super_a >= dn || super_b >= dn ||
                 super_a == super_b))) ||
             (dn == 0UL && (d != 0UL || super_a != 0UL || super_b != 0UL)) ||

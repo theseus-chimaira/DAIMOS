@@ -41,8 +41,8 @@ extern kword_t fs_block_workspace[D6FS_BLOCK_WORDS];
 #define D6FS_STATE_CLEAN          0U
 #define D6FS_STATE_DIRTY          1U
 
-/* SIXBIT /D6FSV2/. */
-#define D6FS_MAGIC                044066263662UL
+/* SIXBIT /D6FS/. */
+#define D6FS_MAGIC                0442646630000UL
 #define D6FS_FORMAT_VERSION       2U
 
 /* Runtime secondary-mount handoff.  A transient scanner performs full media
@@ -54,7 +54,7 @@ extern kword_t fs_block_workspace[D6FS_BLOCK_WORDS];
 #define D6FS_MOUNT_WORDS          016U
 #define D6FS_MOUNT_MARKER         013U
 #define D6FS_MOUNT_BACKING_BLOCKS 015U
-#define D6FS_MOUNT_MAGIC          044066263602UL
+#define D6FS_MOUNT_MAGIC          0442646630002UL
 
 /* FCB word numbers, octal as in the format document. */
 #define D6FS_FCB_META             000U

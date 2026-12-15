@@ -60,12 +60,12 @@ extern kword_t proc_tty_line_base_get(unsigned int tty);
 extern void proc_tty_line_base_set(unsigned int tty, kword_t base);
 
 /** Best-effort canonical-input reset for callers with no error channel.
- * Checked session and finalizer paths use proc_tty_line_try_reset_v897().
+ * Checked session and finalizer paths use proc_tty_line_try_reset().
  */
 void
 proc_tty_line_reset(unsigned int tty)
 {
-        (void)proc_tty_line_try_reset_v897(tty);
+        (void)proc_tty_line_try_reset(tty);
 }
 
 /**
@@ -82,7 +82,7 @@ proc_tty_line_reset(unsigned int tty)
  * No new memory is allocated; a later detach/attach may retry safely.
  */
 int
-proc_tty_line_try_reset_v897(unsigned int tty)
+proc_tty_line_try_reset(unsigned int tty)
 {
         kword_t base;
         int rc;
@@ -110,7 +110,7 @@ proc_tty_mode_set(unsigned int tty, unsigned int mode)
                 return -1;
         if (PROC_TTY_MODE(tty) == mode)
                 return (int)mode;
-        if (proc_tty_line_try_reset_v897(tty) != 0)
+        if (proc_tty_line_try_reset(tty) != 0)
                 return -1;
         record = proc_tty_records[tty];
         record &= ~(((kword_t)PROC_TTY_MODE_MASK << PROC_TTY_MODE_SHIFT) |
@@ -173,7 +173,7 @@ proc_exit_finish(int status)
         slot = (unsigned int)proc_current_slot;
         proc_current_slot = 0UL;
         proc_current_ptr = 0;
-        if (proc_finish_slot_owner_v932(slot, (unsigned int)status) != 0) {
+        if (proc_finish_slot_owner(slot, (unsigned int)status) != 0) {
                 p = &proc_table[slot];
                 if (PROC_TRANSITION(p) && PROC_HAS_UAREA(p) &&
                     (PROC_FINALIZE_WORD(p) & PROC_FINALIZE_MARK) != 0UL &&

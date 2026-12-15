@@ -27,7 +27,7 @@
         .globl drm236_write_block
         .globl backstore_enabled
         .globl backstore_blocks_used
-        .globl kcore_critical_device_lost_v1515
+        .globl kcore_critical_device_lost
 
 ; Legacy configuration entry: AC3 nonzero requests VOLUME (BLOCKSET)
 ; mapping; AC3 zero selects a direct DEVICE range. Preserve its ABI.
@@ -52,16 +52,16 @@ device_range_configure:
         ; Disk-SWAP is optional. Preserve zero-length transfer success
         ; even when it is absent; refuse every actual transfer unbound.
         .globl  backstore_read
-        .globl  backstore_read_jump_v20261210_8
+        .globl  backstore_read_jump
 backstore_read:
-backstore_read_jump_v20261210_8:
-        jrst    backstore_absent_v20261210_8
+backstore_read_jump:
+        jrst    backstore_absent
         .globl  backstore_write
-        .globl  backstore_write_jump_v20261210_8
+        .globl  backstore_write_jump
 backstore_write:
-backstore_write_jump_v20261210_8:
-        jrst    backstore_absent_v20261210_8
-backstore_absent_v20261210_8:
+backstore_write_jump:
+        jrst    backstore_absent
+backstore_absent:
         jumpe   2,kret_zero
         jrst    kret_neg1
 
@@ -89,8 +89,8 @@ fs_provider_reg_call:
         jrst    fs_mres_no_service
         jumpn   7,fs_provider_serialized ; index zero: MEMFS never sleeps
         cain    6,032                   ; private executable reservation
-        jrst    proc_exec_reserve_v1933
-        jrst    fs_provider_epoch_dispatch_v1936
+        jrst    proc_exec_reserve
+        jrst    fs_provider_epoch_dispatch
 
 ; DTFS, TSFS and D6FS share fs_block_workspace and provider state across calls.
 ; A physical disk request may sleep, so another process can otherwise enter
@@ -112,19 +112,19 @@ fs_provider_lock_retry:
         ; An already established fatal-close owner bypasses pending bits:
         ; it must still enter a free provider to finish its own closure.
         skipn   1,file_table
-        jrst    fs_provider_lock_probe_v1090
+        jrst    fs_provider_lock_probe
         move    2,1                   ; stable FILE table base
         move    1,-2(1)               ; packed FDCTL, before FILE table
         trne    1,04                  ; already in owner-side FILE teardown
-        jrst    fs_provider_lock_probe_v1090
+        jrst    fs_provider_lock_probe
         ldb     2,[POINT 3,040(2),3]  ; caught events do not forbid free lease
         lsh     2,023
         andcam  2,1                   ; exclude caught bits, keep PIPE
         tlne    1,016                 ; uncaught pending INT/TERM/HUP
-        jrst    fs_provider_lock_refuse_v917
+        jrst    fs_provider_lock_refuse
         trne    1,01                  ; pending PIPE
-        jrst    fs_provider_lock_refuse_v917
-fs_provider_lock_probe_v1090:
+        jrst    fs_provider_lock_refuse
+fs_provider_lock_probe:
         ; RH nonzero denotes FREE. While held, store owner_slot+1 in LH
         ; and zero RH. OOM can identify the owner without another word.
         hrrz    0,fs_provider_ready
@@ -134,24 +134,24 @@ fs_provider_lock_probe_v1090:
         hrlzm   0,fs_provider_ready
         ; Waiters sleep on a separate zero-valued event, not on the
         ; owner-encoded lock word (which is nonzero even while held).
-        setzm   fs_provider_wait_event_v917
+        setzm   fs_provider_wait_event
         ; VFS checked before the lease wait. A foreign RUN/EXEC or
         ; REMOUNT can have published new state while this request slept.
         ; Keep the original request frame until the final check.
         move    6,-1(17)
         cain    6,032
-        jrst    fs_provider_reserve_v1933
+        jrst    fs_provider_reserve
         caie    6,013                  ; TRUNCATE
         cain    6,016                  ; WRITE_WORDS
-        jrst    fs_provider_write_v1932
-fs_provider_dispatch_v1932:
+        jrst    fs_provider_write
+fs_provider_dispatch:
         movei   0,1
         hrli    0,-6(17)
         blt     0,7
         sub     17,kconst_7_7
         ; The missing-service trampoline already returns -1 normally.
         ; Invoke it under the same lease and use the common unlock path.
-        pushj   17,fs_provider_epoch_dispatch_v1936
+        pushj   17,fs_provider_epoch_dispatch
         jrst    fs_provider_unlock
 
 ; Namespace revision for optimistic executable path validation.
@@ -159,44 +159,44 @@ fs_provider_dispatch_v1932:
 ; or partially completed write. Physical completion is recorded before
 ; unlocking; MEMFS does not sleep. AC1..7 remain the original request.
 ; Saturate on wrap: a saturated revision cannot admit another walk.
-        .globl fs_namespace_epoch_v1936
-fs_provider_epoch_dispatch_v1936:
+        .globl fs_namespace_epoch
+fs_provider_epoch_dispatch:
         cail    6,6
         caile   6,014                  ; CREATE..CHMOD
-        jrst    fs_provider_epoch_other_v1936
-        jrst    fs_provider_epoch_write_v1936
-fs_provider_epoch_other_v1936:
+        jrst    fs_provider_epoch_other
+        jrst    fs_provider_epoch_write
+fs_provider_epoch_other:
         cain    6,016                  ; WRITE_WORDS (also symlink data)
-        jrst    fs_provider_epoch_write_v1936
+        jrst    fs_provider_epoch_write
         cail    6,020
         caile   6,024                  ; PREPARE..REMOUNT/private usage
         jrst    @fs_memfs_service_jump(7)
-fs_provider_epoch_write_v1936:
-        aosn    fs_namespace_epoch_v1936
-        setom   fs_namespace_epoch_v1936
+fs_provider_epoch_write:
+        aosn    fs_namespace_epoch
+        setom   fs_namespace_epoch
         pushj   17,@fs_memfs_service_jump(7)
-        aosn    fs_namespace_epoch_v1936
-        setom   fs_namespace_epoch_v1936
+        aosn    fs_namespace_epoch
+        setom   fs_namespace_epoch
         popj    17,
 
-        .globl  proc_exec_reserve_v1933
-fs_provider_reserve_v1933:
+        .globl  proc_exec_reserve
+fs_provider_reserve:
         move    1,-6(17)
         move    2,-5(17)
-        pushj   17,proc_exec_reserve_v1933
+        pushj   17,proc_exec_reserve
         sub     17,kconst_7_7
         jrst    fs_provider_unlock
 
         .globl  vfs_readonly
         .globl  proc_swap_backing_busy
-fs_provider_write_v1932:
+fs_provider_write:
         move    1,-6(17)
         pushj   17,vfs_readonly
-        jumpn   1,fs_provider_write_refuse_v1932
+        jumpn   1,fs_provider_write_refuse
         move    1,-6(17)
         pushj   17,proc_swap_backing_busy
-        jumpe   1,fs_provider_dispatch_v1932
-fs_provider_write_refuse_v1932:
+        jumpe   1,fs_provider_dispatch
+fs_provider_write_refuse:
         sub     17,kconst_7_7
         seto    1,
         jrst    fs_provider_unlock
@@ -206,14 +206,14 @@ fs_provider_lock_wait:
         ; Slot 0 has no sleeping process context. Never enter the boot
         ; wait-spin when another process owns the provider lease.
         skipn   proc_current_slot
-        jrst    fs_provider_lock_refuse_v917
+        jrst    fs_provider_lock_refuse
         ; A recursive call by the owner cannot make progress by sleeping:
         ; this very stack must release the lease. Fail without unlocking.
         hlrz    0,fs_provider_ready
         subi    0,1                   ; decode owner_slot+1
         camn    0,proc_current_slot
-        jrst    fs_provider_lock_refuse_v917
-fs_provider_lock_foreign_v1078:
+        jrst    fs_provider_lock_refuse
+fs_provider_lock_foreign:
         ; Fatal FILE close is already on the owner's private retry path.
         ; Do not sleep indefinitely behind a foreign serialized provider:
         ; return BUSY before dispatch, leaving its lease untouched. The
@@ -222,14 +222,14 @@ fs_provider_lock_foreign_v1078:
         ; AC0 is not an index register on PDP-6. Use saved AC1 for the
         ; u-area-relative load; the request frame restores AC1 on return.
         skipn   1,file_table
-        jrst    fs_provider_lock_sleep_v915
+        jrst    fs_provider_lock_sleep
         move    1,-2(1)               ; u-area FDCTL before FILE table
         tlne    1,016                 ; caught or fatal: do not block
-        jrst    fs_provider_lock_refuse_v917
+        jrst    fs_provider_lock_refuse
         trnn    1,04                  ; skip wait when fatal-close is set
-        jrst    fs_provider_lock_sleep_v915
-        jrst    fs_provider_lock_refuse_v917
-fs_provider_lock_refuse_v917:
+        jrst    fs_provider_lock_sleep
+        jrst    fs_provider_lock_refuse
+fs_provider_lock_refuse:
         ; Restore the same request ACs as successful dispatch before
         ; discarding the frame. AC1 is then replaced by the -5 result.
         movei   0,1
@@ -237,8 +237,8 @@ fs_provider_lock_refuse_v917:
         blt     0,7
         sub     17,kconst_7_7
         jrst    kret_neg5           ; busy lease owned by this caller
-fs_provider_lock_sleep_v915:
-        movei   1,fs_provider_wait_event_v917
+fs_provider_lock_sleep:
+        movei   1,fs_provider_wait_event
         pushj   17,proc_wait_event
         ; If interrupted while undispatched, return BUSY even if the
         ; foreign lease became free before we resumed. Do not lose the
@@ -247,16 +247,16 @@ fs_provider_lock_sleep_v915:
         jrst    fs_provider_lock_retry
         move    1,-2(1)
         tlne    1,016
-        jrst    fs_provider_lock_refuse_v917
+        jrst    fs_provider_lock_refuse
         trne    1,1
-        jrst    fs_provider_lock_refuse_v917
+        jrst    fs_provider_lock_refuse
         jrst    fs_provider_lock_retry
 
 fs_provider_unlock:
         push    17,1
         setom   fs_provider_ready
-        setom   fs_provider_wait_event_v917
-        movei   1,fs_provider_wait_event_v917
+        setom   fs_provider_wait_event
+        movei   1,fs_provider_wait_event
         pushj   17,proc_wakeup_event
         pop     17,1
         popj    17,
@@ -270,7 +270,7 @@ fs_tsfs_service_jump:
         jrst    fs_mres_no_service
 
         .bss
-fs_namespace_epoch_v1936: .block 1
+fs_namespace_epoch: .block 1
         .text
 
 ; KCORE memory-pressure bridge for reclaimable filesystem memory.
@@ -427,8 +427,8 @@ fs_provider_ready:
 ; Real proc_wait_event examines the entire event word. Owner metadata
 ; lives in the lock word, so this independent word stays zero while
 ; locked and becomes nonzero on unlock. A waiter cannot poll forever.
-        .globl  fs_provider_wait_event_v917
-fs_provider_wait_event_v917:
+        .globl  fs_provider_wait_event
+fs_provider_wait_event:
         .word   1
 
         .bss
@@ -436,7 +436,7 @@ fs_provider_wait_event_v917:
 ; Active D6FS dispatch pointer only.  Reader state itself is dynamic/mount-owned.
 d6fs_active_reader:  .block 1
         .globl  d6fs_reader_slots_base
-        .globl  vfs_mount_aux_base_v1560
+        .globl  vfs_mount_aux_base
         .globl  dtfs_media_base
         .globl  tsfs_file_shape_base
         .globl  tsfs_extent_media_base
@@ -452,7 +452,7 @@ d6fs_active_reader:  .block 1
 ; Unmount/discard must refuse an outstanding DTFS scratch owner; it must
 ; never be overwritten by another provider or lost on slot retirement.
 d6fs_reader_slots_base:
-vfs_mount_aux_base_v1560:
+vfs_mount_aux_base:
         .word   0
 ; All three mount-indexed tape tables are initially inaccessible. MINIT
 ; prepares only the shared directory cache, not mount metadata. KINIT

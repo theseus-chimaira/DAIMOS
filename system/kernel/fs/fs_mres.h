@@ -38,25 +38,25 @@
 /* Strict, root-owned, write-free raw XIP image certification.  AC1=vnode,
  * AC2=basep, AC3=entryp; returned pin is owned by VM only on success.
  * Unlike the format-only probe above, this checks every image word. */
-#define FS_MRES_OP_XIP_SAFE_ADMIT_V1468 24U
+#define FS_MRES_OP_XIP_SAFE_ADMIT 24U
 /* Private read-only query for VM startup/BRK: AC1=physical base;
  * 1 for a pinned MEMFS XIP extent, 0 otherwise. */
-#define FS_MRES_OP_XIP_OWNS_BASE_V1469 25U
+#define FS_MRES_OP_XIP_OWNS_BASE 25U
 /* DTFS-private operation 22: exclusive provider-lease drain and clean
  * cache invalidation before root discards a poisoned noncritical mount.
  * NO physical tape read/write, media replacement check or poison reset.
  * A subsequent independent mount checks the actual physical reel.
  * Numbering intentionally overlaps MEMFS XIP release in another MRES. */
-#define FS_DTFS_DISCARD_DRAIN_V1575 22U
+#define FS_DTFS_DISCARD_DRAIN 22U
 /* Fresh physical identity proof for stamped DTFS PURE reconstruction. */
-#define FS_DTFS_PURE_MEDIA_V1925 24U
+#define FS_DTFS_PURE_MEDIA 24U
 /* Same private operation on D6FS, using the mounted volume UUID. */
-#define FS_D6FS_PURE_MEDIA_V1927 24U
-#define FS_TSFS_PURE_MEDIA_V1928 24U
+#define FS_D6FS_PURE_MEDIA 24U
+#define FS_TSFS_PURE_MEDIA 24U
 /* Gateway-only transient executable reservation; never a provider op. */
-#define FS_EXEC_RESERVE_V1933 26U
+#define FS_EXEC_RESERVE 26U
 /* D6FS-only administrative retirement under VFS barrier and lease. */
-#define FS_D6FS_DISCARD_V1939 27U
+#define FS_D6FS_DISCARD 27U
 
 struct fs_mres_request {
         kword_t op;

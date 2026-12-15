@@ -27,12 +27,12 @@
         .globl dsk_current_cyl
         .globl dsk_read_sector
         .globl dsk_write_sector
-        .globl dsk_boot_timeout_v1954
+        .globl dsk_boot_timeout
         .globl dsk_start_active
         .globl dsk_active_request
-        .globl dsk_address_wait_v1959
-        .globl dsk_address_adt_datao_v1959
-        .globl dsk_address_idle_v1959
+        .globl dsk_address_wait
+        .globl dsk_address_adt_datao
+        .globl dsk_address_idle
 
         .equ DSK_TIMEOUT_TICKS,0454     ; 300 ticks at 60 Hz
         .equ DSK_TIMEOUT_NEG_RH,0777324
@@ -149,7 +149,7 @@ dsk_fail_runtime:
         hrrz 1,dsk_active_request
         setzm storage_state
         setzm dsk_active_request
-dsk_fail_descriptor_v1958:
+dsk_fail_descriptor:
         aos mfsdev_storage_errors+2   ; DSK0
         setom 2(1)
         addi 1,2
@@ -171,18 +171,18 @@ dsk_watchdog_tick:
         coni 0004,2
         cono 0004,000400
         skipn dsk_active_request
-        jrst dsk_watchdog_restore_v1958
+        jrst dsk_watchdog_restore
         movsi 1,-1
         addm 1,dsk_active_request
         hlrz 1,dsk_active_request
-        jumpn 1,dsk_watchdog_restore_v1958
+        jumpn 1,dsk_watchdog_restore
 dsk_watchdog_timeout:
         ; END/CLR request real controller termination, not a fake IDS.
         ; Stop DCT before releasing the stack-resident descriptor.
         cono 0270,030200
         cono 0200,0
         pushj 017,dsk_fail_runtime
-dsk_watchdog_restore_v1958:
+dsk_watchdog_restore:
         trne 2,000200
         cono 0004,000200
         popj 017,
@@ -345,8 +345,8 @@ dsk_start_active:
         move 4,1
         hlrz 1,(4)
         hrrz 2,(4)
-        pushj 017,dsk_address_wait_v1959
-        jrst dsk_address_fail_v1959
+        pushj 017,dsk_address_wait
+        jrst dsk_address_fail
         move 5,1
         lsh 5,-020
         move 6,1
@@ -368,14 +368,14 @@ dsk_start_go:
         movem 3,storage_state
         cono 0270,000125
         jrst kret_zero
-dsk_address_fail_v1959:
+dsk_address_fail:
         move 1,4
-        jrst dsk_fail_descriptor_v1958
+        jrst dsk_fail_descriptor
 
 dsk_boot_request:
         skipe storage_state
         jrst kret_busy
-        pushj 017,dsk_address_wait_v1959
+        pushj 017,dsk_address_wait
         jrst kret_neg5
         ; Separate transfer deadline: address admission may have
         ; consumed part of its own bounded wait.
@@ -394,17 +394,17 @@ dsk_boot_start:
         cono 0270,000125
 dsk_wait:
         move 1,storage_state
-        jumpge 1,dsk_boot_result_v1954
+        jumpge 1,dsk_boot_result
         skipn storage_count
-        jrst dsk_boot_timeout_v1954
+        jrst dsk_boot_timeout
         jrst dsk_wait
-dsk_boot_timeout_v1954:
+dsk_boot_timeout:
         ; Claim the outstanding request atomically against PI3/PI5.
         ; A completion that won the race remains authoritative.
         coni 0004,4
         cono 0004,000400
         move 1,storage_state
-        jumpge 1,dsk_boot_timeout_restore_v1954
+        jumpge 1,dsk_boot_timeout_restore
         ; END/CLR terminate the command according to the controller
         ; protocol; they do not manufacture an idle state. Disable
         ; controller and DCT interrupts before releasing ownership.
@@ -413,10 +413,10 @@ dsk_boot_timeout_v1954:
         movei 1,7
         movem 1,storage_state
         aos mfsdev_storage_errors+2
-dsk_boot_timeout_restore_v1954:
+dsk_boot_timeout_restore:
         trne 4,000200
         cono 0004,000200
-dsk_boot_result_v1954:
+dsk_boot_result:
         setzm storage_count
         caie 1,7
         jrst dsk_wait_done
@@ -441,33 +441,33 @@ dsk_wait_done:
  * issuing DATAO while the new address is being selected.
  * The line clock bounds the whole admission, including retries.
  */
-dsk_address_wait_v1959:
+dsk_address_wait:
         hrroi 5,DSK_TIMEOUT_NEG_RH
         movem 5,storage_count
-dsk_address_poll_v1959:
+dsk_address_poll:
         coni 0270,5
         trne 5,DSK_IDS
-        jrst dsk_address_idle_v1959
+        jrst dsk_address_idle
         trnn 5,DSK_ADT
-        jrst dsk_address_retry_v1959
-dsk_address_adt_datao_v1959:
+        jrst dsk_address_retry
+dsk_address_adt_datao:
         datao 0270,1
-dsk_address_confirm_v1959:
+dsk_address_confirm:
         coni 0270,5
         trne 5,DSK_SNA
-        jrst dsk_address_ready_v1959
+        jrst dsk_address_ready
         trne 5,DSK_DFR
-        jrst dsk_address_retry_v1959
+        jrst dsk_address_retry
         skipn storage_count
         popj 017,
-        jrst dsk_address_confirm_v1959
-dsk_address_retry_v1959:
+        jrst dsk_address_confirm
+dsk_address_retry:
         skipn storage_count
         popj 017,
-        jrst dsk_address_poll_v1959
-dsk_address_idle_v1959:
+        jrst dsk_address_poll
+dsk_address_idle:
         datao 0270,1
-dsk_address_ready_v1959:
+dsk_address_ready:
         setzm storage_count
         aos (017)
         popj 017,

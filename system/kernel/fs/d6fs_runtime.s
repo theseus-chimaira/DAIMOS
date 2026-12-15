@@ -187,7 +187,7 @@ d6fs_reader_get_block:
         move    2,011
         movei   3,fs_block_workspace     ; shared transfer block
         pushj   17,fs_backing_read
-        jumpn   1,d6fs_get_block_io_error_v1538
+        jumpn   1,d6fs_get_block_io_error
         move    1,012
         movei   2,fs_block_workspace
         pushj   17,bcache_store          ; miss becomes a clean cache entry
@@ -196,17 +196,17 @@ d6fs_reader_get_block:
 d6fs_get_block_cache_hit:
         movei   1,fs_block_workspace
         jrst    d6fs_get_block_read_done
-d6fs_get_block_io_error_v1538:
+d6fs_get_block_io_error:
         ; AC10 is the reader that actually issued the failed block read.
         ; Its low six state bits hold the public VFS mount ID. A secondary
         ; D6FS must remain recoverable even when a D6FS root is mounted.
         move    1,010
         movei   2,1                     ; READ_SUSPECT
-        pushj   17,d6fs_note_failure_v1929
+        pushj   17,d6fs_note_failure
         movei   1,6                     ; D6FS provider
         move    2,1(010)
         andi    2,077
-        pushj   17,kcore_root_fs_io_failure_v1538
+        pushj   17,kcore_root_fs_io_failure
         ; Only non-root / unpublished-root errors can return here.
 d6fs_get_block_read_fail:
         setz    1,
@@ -651,46 +651,46 @@ d6fs_mres_reg_dispatch:
         pop     17,2
         move    7,(7)
         cain    6,033                   ; explicit administrative discard
-        jrst    d6fs_discard_v1939
+        jrst    d6fs_discard
         trne    7,0020000               ; exclusive VFS retirement
-        jrst    d6fs_dispatch_unmount_v1931
+        jrst    d6fs_dispatch_unmount
         cain    6,020                   ; PREPARE needs held barrier
         jrst    kret_neg1
         cain    6,030
-        jrst    d6fs_pure_media_v1927
+        jrst    d6fs_pure_media
         cain    6,026
         jrst    d6fs_provider_recovery_read
         cain    6,024                   ; REMOUNT needs selected header
-        jrst    d6fs_dispatch_proof_v1931
-        jumpe   7,d6fs_dispatch_ready_v1930
+        jrst    d6fs_dispatch_proof
+        jumpe   7,d6fs_dispatch_ready
         caie    7,1                     ; only READ_SUSPECT is recoverable
         jrst    kret_neg1
-        jrst    d6fs_dispatch_proof_v1931
-d6fs_dispatch_unmount_v1931:
+        jrst    d6fs_dispatch_proof
+d6fs_dispatch_unmount:
         caie    6,020
         jrst    kret_neg1
         ; Even a healthy mount needs a fresh identity proof before
         ; CLEAN or retirement. The proof preserves the held barrier.
-d6fs_dispatch_proof_v1931:
+d6fs_dispatch_proof:
         ; Preserve the complete request across the sleeping raw proof.
         add     17,[6,,6]
         movei   7,-5(17)
         hrli    7,1
         blt     7,(17)
-        pushj   17,d6fs_pure_media_v1927
-        jumpn   1,d6fs_dispatch_fail_v1930
+        pushj   17,d6fs_pure_media
+        jumpn   1,d6fs_dispatch_fail
         movei   7,1
         hrli    7,-5(17)
         blt     7,6
         sub     17,[6,,6]
-d6fs_dispatch_ready_v1930:
+d6fs_dispatch_ready:
         cain    6,024                    ; FS_MRES_OP_D6FS_REMOUNT (20)
         jrst    d6fs_provider_toggle_state
         cain    6,025                    ; FS_MRES_OP_SPACE (21)
         jrst    d6fs_provider_space
         move    7,[d6fs_mres_vector]
         jrst    fs_mres_vector_dispatch
-d6fs_dispatch_fail_v1930:
+d6fs_dispatch_fail:
         sub     17,[6,,6]
         jrst    kret_neg1
 
@@ -700,33 +700,33 @@ d6fs_dispatch_fail_v1930:
 ; overwritten workspace and the failed source's private cache tag only;
 ; an independent mounted filesystem remains a valid clean cache hit.
 ; No I/O or allocation.
-        .globl d6fs_note_failure_v1929
+        .globl d6fs_note_failure
         .globl bcache_state
-d6fs_note_failure_v1929:
+d6fs_note_failure:
         pushj   17,bcache_workspace_invalidate
         ldb     3,[POINT 6,1(1),35]
         hrrz    4,bcache_state
-        jumpe   4,d6fs_note_slot_v1929
+        jumpe   4,d6fs_note_slot
         move    5,(4)
         lsh     5,-030
         move    6,3
         iori    6,01000                  ; BCACHE_SOURCE_D6FS | mount ID
         camn    5,6
         setom   (4)
-d6fs_note_slot_v1929:
-        sojl    3,d6fs_note_done_v1929
+d6fs_note_slot:
+        sojl    3,d6fs_note_done
         caml    3,vfs_mount_limit
-        jrst    d6fs_note_done_v1929
+        jrst    d6fs_note_done
         skipn   4,d6fs_reader_slots_base
-        jrst    d6fs_note_done_v1929
+        jrst    d6fs_note_done
         add     4,3
         came    1,(4)
-        jrst    d6fs_note_done_v1929
+        jrst    d6fs_note_done
         skipn   4,dtfs_media_base
-        jrst    d6fs_note_done_v1929
+        jrst    d6fs_note_done
         add     4,3
         iorm    2,(4)
-d6fs_note_done_v1929:
+d6fs_note_done:
         popj    17,
 
 ; AC1=reader; physically read the selected A/B superblock, never BCACHE.
@@ -734,12 +734,12 @@ d6fs_note_done_v1929:
 ; reader's admitted geometry, sequence and writable state. A RO recovery
 ; root may be DIRTY; an unpublished secondary must be CLEAN. This is an
 ; identity proof, not a second full structural filesystem scan.
-        .globl  d6fs_media_header_v1927
+        .globl  d6fs_media_header
         .globl  bcache_invalidate_all
         .globl  dtfs_media_base
         .globl  tsfs_file_shape_base
         .globl  tsfs_extent_media_base
-d6fs_media_header_v1927:
+d6fs_media_header:
         push    17,010
         move    010,1
         pushj   17,bcache_invalidate_all
@@ -755,58 +755,58 @@ d6fs_media_header_v1927:
         movei   1,013(010)
         movei   3,fs_block_workspace
         pushj   17,fs_backing_read
-        jumpn   1,d6fs_media_bad_v1927
+        jumpn   1,d6fs_media_bad
         move    2,fs_block_workspace
-        came    2,[044066263602]        ; D6FSV2 magic/version
-        jrst    d6fs_media_bad_v1927
+        came    2,[0442646630002]        ; D6FS magic/version
+        jrst    d6fs_media_bad
         move    2,fs_block_workspace+1
         came    2,2(010)                ; exact selected generation
-        jrst    d6fs_media_bad_v1927
+        jrst    d6fs_media_bad
         move    2,fs_block_workspace+2
         move    3,1(010)
         trne    3,0100                  ; mounted writable -> DIRTY
-        jrst    d6fs_media_dirty_v1927
-        jumpe   2,d6fs_media_geom_v1927
+        jrst    d6fs_media_dirty
+        jumpe   2,d6fs_media_geom
         andi    3,077
         caie    3,1                     ; only RO recovery root can be DIRTY
-        jrst    d6fs_media_bad_v1927
-d6fs_media_dirty_v1927:
+        jrst    d6fs_media_bad
+d6fs_media_dirty:
         caie    2,1
-        jrst    d6fs_media_bad_v1927
-d6fs_media_geom_v1927:
+        jrst    d6fs_media_bad
+d6fs_media_geom:
         ; Reader words 3..010 correspond exactly to SB words 7..014.
         movei   4,3(010)
         movei   5,fs_block_workspace+7
         movei   6,6
-d6fs_media_geom_loop_v1927:
+d6fs_media_geom_loop:
         move    2,(4)
         came    2,(5)
-        jrst    d6fs_media_bad_v1927
+        jrst    d6fs_media_bad
         aoj     4,
         aoj     5,
-        sojg    6,d6fs_media_geom_loop_v1927
+        sojg    6,d6fs_media_geom_loop
         move    2,1(010)
         lsh     2,-014
         came    2,fs_block_workspace+015
-        jrst    d6fs_media_bad_v1927
+        jrst    d6fs_media_bad
         move    2,fs_block_workspace+016
         caie    2,1
-        jrst    d6fs_media_bad_v1927
+        jrst    d6fs_media_bad
         move    2,fs_block_workspace+3
         move    3,fs_block_workspace+4
         setz    1,
-        jrst    d6fs_media_done_v1927
-d6fs_media_bad_v1927:
+        jrst    d6fs_media_done
+d6fs_media_bad:
         seto    1,
-d6fs_media_done_v1927:
+d6fs_media_done:
         pop     17,010
         popj    17,
 
 ; Serialized private PURE operation. Keep the mounted UUID immutable;
 ; a refused physical proof marks this mount unavailable for later DROP.
 ; A successful retry clears only this mount's identity-proof failure.
-        .globl  d6fs_pure_media_v1927
-d6fs_pure_media_v1927:
+        .globl  d6fs_pure_media
+d6fs_pure_media:
         ldb     2,[POINT 6,1,11]
         move    1,d6fs_active_reader
         jumpe   1,kret_neg1
@@ -831,8 +831,8 @@ d6fs_pure_media_v1927:
         ; Keep write uncertainty sticky for this mount lifetime.
         trz     6,0020000               ; internal PREPARE proof only
         caile   6,1
-        jrst    d6fs_pure_media_bad_v1927
-        jumpl   6,d6fs_pure_media_bad_v1927
+        jrst    d6fs_pure_media_bad
+        jumpl   6,d6fs_pure_media_bad
         movei   6,1
         iorm    6,(4)                   ; read proof unavailable until success
         move    4,tsfs_file_shape_base
@@ -841,25 +841,25 @@ d6fs_pure_media_v1927:
         add     5,011
         move    6,(4)
         ior     6,(5)
-        jumpe   6,d6fs_pure_media_bad_v1927 ; all-zero UUID is not identity
-        pushj   17,d6fs_media_header_v1927
-        jumpn   1,d6fs_pure_media_done_v1927
+        jumpe   6,d6fs_pure_media_bad ; all-zero UUID is not identity
+        pushj   17,d6fs_media_header
+        jumpn   1,d6fs_pure_media_done
         move    4,tsfs_file_shape_base
         add     4,011
         came    2,(4)
-        jrst    d6fs_pure_media_bad_v1927
+        jrst    d6fs_pure_media_bad
         move    4,tsfs_extent_media_base
         add     4,011
         came    3,(4)
-        jrst    d6fs_pure_media_bad_v1927
+        jrst    d6fs_pure_media_bad
         move    4,dtfs_media_base
         add     4,011
         movei   6,1
         andcam  6,(4)
-        jrst    d6fs_pure_media_done_v1927
-d6fs_pure_media_bad_v1927:
+        jrst    d6fs_pure_media_done
+d6fs_pure_media_bad:
         seto    1,
-d6fs_pure_media_done_v1927:
+d6fs_pure_media_done:
         pop     17,011
         popj    17,
 
@@ -944,7 +944,7 @@ d6fs_provider_space_fail:
         .globl  vfs_mount_prevalidated
         .globl  mm_alloc
         .globl  mm_free
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
 ; Provider-private runtime mount entry.
 ; AC1=validated 14-word handoff, AC2=target vnode, AC3=flags.
 ; Secondary mounts are read-only until the later remount/recovery phase defines
@@ -954,7 +954,7 @@ d6fs_mount_validated:
         caie    3,1                      ; VFS_MOUNT_RDONLY
         jrst    kret_neg1
         move    5,013(1)                 ; versioned handoff marker
-        came    5,[044066263602]
+        came    5,[0442646630002]
         jrst    kret_neg1
 
         ; The transient scanner owns full filesystem validation.  Resident
@@ -993,7 +993,7 @@ d6fs_mount_validated:
         skipn   tsfs_extent_media_base
         jrst    d6fs_mount_free
         move    1,5
-        pushj   17,d6fs_media_header_v1927
+        pushj   17,d6fs_media_header
         jumpn   1,d6fs_mount_free
         ; vfs_mount_prevalidated does not sleep or touch the workspace.
         move    5,(17)
@@ -1041,7 +1041,7 @@ d6fs_mount_free:
         pushj   17,mm_free
         ; Unpublished reader has no durable mount owner on rollback.
         ; Never discard its stack-local address after a refused free.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         seto    1,
         jrst    d6fs_mount_done
 
@@ -1234,20 +1234,20 @@ d6fs_reader_commit_cache:
         move    2,011
         movei   3,fs_block_workspace
         pushj   17,fs_backing_write
-        jumpn   1,d6fs_reader_commit_io_error_v1538
+        jumpn   1,d6fs_reader_commit_io_error
         move    1,012
         movei   2,fs_block_workspace
         pushj   17,bcache_store          ; refresh only after write-through
         setz    1,
         jrst    d6fs_reader_commit_done
-d6fs_reader_commit_io_error_v1538:
+d6fs_reader_commit_io_error:
         move    1,010
         movei   2,2                     ; WRITE_UNCERTAIN
-        pushj   17,d6fs_note_failure_v1929
+        pushj   17,d6fs_note_failure
         movei   1,6                     ; D6FS provider
         move    2,1(010)                ; actual writing reader's mount ID
         andi    2,077
-        pushj   17,kcore_root_fs_io_failure_v1538
+        pushj   17,kcore_root_fs_io_failure
 d6fs_reader_commit_fail_saved:
         seto    1,
 d6fs_reader_commit_done:
@@ -1518,7 +1518,7 @@ d6fs_provider_toggle_state:
         movei   1,013(5)
         movei   3,fs_block_workspace
         pushj   17,fs_backing_write
-        jumpn   1,d6fs_toggle_fail_v1931
+        jumpn   1,d6fs_toggle_fail
         move    5,d6fs_active_reader
         aos     2(5)
         movei   4,0300                   ; WRITABLE | COPY
@@ -1528,30 +1528,30 @@ d6fs_provider_toggle_state:
         lsh     6,-1(4)
         xorm    6,vfs_mount_policy       ; toggle RO bit after publication
         jrst    kret_zero
-d6fs_toggle_fail_v1931:
+d6fs_toggle_fail:
         move    1,d6fs_active_reader
         movei   2,2                     ; incomplete superblock write
-        pushj   17,d6fs_note_failure_v1929
+        pushj   17,d6fs_note_failure
         movei   1,6
         move    2,d6fs_active_reader
         ldb     2,[POINT 6,1(2),35]
-        pushj   17,kcore_root_fs_io_failure_v1538
+        pushj   17,kcore_root_fs_io_failure
         jrst    kret_neg1
 
 ; int d6fs_provider_prepare_unmount(vnode_t root)
         .globl  d6fs_provider_prepare_unmount
-        .globl vfs_unmount_owner_check_v1523
-        .globl vfs_dtfs_poisoned_slot_v1531
+        .globl vfs_unmount_owner_check
+        .globl vfs_dtfs_poisoned_slot
 ; Called with the physical lease and VFS barrier. No media proof or
 ; publication is permitted for an explicitly abandoned poisoned disk.
 ; Revalidate the exact published root and reader's public mount ID.
-d6fs_discard_v1939:
+d6fs_discard:
         trnn    7,0020000
         jrst    kret_neg1
         push    17,1
         ldb     1,[POINT 6,1,11]
         subi    1,1
-        pushj   17,vfs_dtfs_poisoned_slot_v1531
+        pushj   17,vfs_dtfs_poisoned_slot
         pop     17,2
         jumpn   1,kret_neg1
         caie    7,6
@@ -1580,7 +1580,7 @@ d6fs_provider_unmount_done:
         ldb     1,[POINT 6,1(5),35]
         ; CLEAN and the lease wait may have slept. Check all owners
         ; after the last possible yield and before deleting the reader.
-        pushj   17,vfs_unmount_owner_check_v1523
+        pushj   17,vfs_unmount_owner_check
         jumpn   1,kret_neg1
         move    5,d6fs_active_reader
         ldb     4,[POINT 6,1(5),35]      ; mount id
@@ -1769,18 +1769,18 @@ d6fs_provider_write_words:
         movem   3,-2(17)                 ; buf
         hlrz    5,4
         movem   5,-037(17)               ; record mode, zero for ordinary write
-        jumpe   5,d6fs_record_count_v172
+        jumpe   5,d6fs_record_count
         caie    5,2
         jrst    d6fs_provider_write_words_fail
         camn    2,[-1]                  ; only provider-resolved EOF
-        jrst    d6fs_record_flagged_v172
+        jrst    d6fs_record_flagged
         jrst    d6fs_provider_write_words_fail
-d6fs_record_flagged_v172:
+d6fs_record_flagged:
         hrrz    4,4
         jumpe   4,d6fs_provider_write_words_fail
         caile   4,037
         jrst    d6fs_provider_write_words_fail
-d6fs_record_count_v172:
+d6fs_record_count:
         movem   4,-1(17)                 ; nwords
         movei   2,-036(17)
         movei   3,-016(17)
@@ -1846,7 +1846,7 @@ clkbind_dfr1:
         hrrz    2,-4(17)
         movei   3,-036(17)
         pushj   17,d6fs_reader_put_fcb
-        jumpn   1,d6fs_record_publish_failed_v172
+        jumpn   1,d6fs_record_publish_failed
         move    1,(17)
         jrst    d6fs_provider_write_words_done
 d6fs_provider_write_words_store_fail:
@@ -1861,7 +1861,7 @@ d6fs_provider_write_words_abort_stage:
         ; If rollback itself fails, d6fsck must recover leaked blocks.
         ; Do not claim a successful write or publish the extended FCB.
         jrst    d6fs_provider_write_words_fail
-d6fs_record_publish_failed_v172:
+d6fs_record_publish_failed:
         skipn   -037(17)
         jrst    d6fs_provider_write_words_fail
         movni   1,2                     ; publication may have reached media
@@ -1967,7 +1967,7 @@ d6fs_provider_parent_name_done:
 
         .text
         .globl  file_check_root
-        .globl  native_sys_map_span_v20261210_7
+        .globl  native_sys_map_span
         .globl  native_sys_lookup_user_path
         .globl  vm_user_mapping_release
         .globl  fs_provider_reg_call
@@ -1978,8 +1978,8 @@ d6fs_provider_parent_name_done:
 ; BLOCKSET mapper. This is intentionally read-only: metadata repair needs
 ; a separate exclusive, checked transition and cannot use this syscall.
 ; AC2=logical block, AC3=user destination (128 words).
-        .globl  d6fs_sys_rawread_v20261210_16
-d6fs_sys_rawread_v20261210_16:
+        .globl  d6fs_sys_rawread
+d6fs_sys_rawread:
         pushj   17,file_check_root      ; raw metadata is privileged
         jumpn   1,kret_neg1
         move    5,vfs_namespace_root
@@ -1994,7 +1994,7 @@ d6fs_sys_rawread_v20261210_16:
         jumpe   1,native_sys_d6fs_read_unmapped ; reject mounted RW data
         move    1,(17)                  ; user buffer
         movei   5,0200
-        pushj   17,native_sys_map_span_v20261210_7
+        pushj   17,native_sys_map_span
         jumpe   1,native_sys_d6fs_read_unmapped
         move    3,1                     ; mapped user destination
         move    2,-1(17)                ; logical D6FS block
@@ -2012,28 +2012,28 @@ native_sys_d6fs_read_unmapped:
 ; D6FS-only userspace mount handoff. AC2=user handoff, AC3=target
 ; pathname, AC4=flags. Validate the target before taking the provider
 ; lease. The fixed span helper owns mapping failure/release semantics.
-        .globl  d6fs_sys_mount_v20261210_16
-d6fs_sys_mount_v20261210_16:
+        .globl  d6fs_sys_mount
+d6fs_sys_mount:
         pushj   17,file_check_root      ; preserves AC2..4
         jumpn   1,kret_neg1
         push    17,2                    ; user handoff
         push    17,4                    ; flags
         move    1,3
         pushj   17,native_sys_lookup_user_path
-        jumpe   1,d6fs_sys_mount_path_bad_v20261210_16
+        jumpe   1,d6fs_sys_mount_path_bad
         push    17,1                    ; exact target vnode
         add     17,kconst_7_7            ; seven-word stat
         movei   2,-6(17)
         pushj   17,vfs_stat
         move    0,-6(17)
         sub     17,kconst_7_7
-        jumpn   1,d6fs_sys_mount_bad_v20261210_16
+        jumpn   1,d6fs_sys_mount_bad
         caie    0,1                    ; VFS_TYPE_DIR
-        jrst    d6fs_sys_mount_bad_v20261210_16
+        jrst    d6fs_sys_mount_bad
         move    1,-2(17)
         movei   5,016                  ; D6FS_MOUNT_WORDS
-        pushj   17,native_sys_map_span_v20261210_7
-        jumpe   1,d6fs_sys_mount_bad_v20261210_16
+        pushj   17,native_sys_map_span
+        jumpe   1,d6fs_sys_mount_bad
         move    2,(17)
         move    3,-1(17)
         movei   7,6                    ; D6FS_PROVIDER
@@ -2045,8 +2045,8 @@ d6fs_sys_mount_v20261210_16:
         pushj   17,vm_user_mapping_release
         sub     17,kconst_3_3
         popj    17,
-d6fs_sys_mount_bad_v20261210_16:
+d6fs_sys_mount_bad:
         pop     17,0
-d6fs_sys_mount_path_bad_v20261210_16:
+d6fs_sys_mount_path_bad:
         sub     17,kconst_2_2
         jrst    kret_neg1

@@ -849,7 +849,7 @@ mfsproc_state_swapped:
 ; counted SIXBIT vector entry.  This keeps record boundaries explicit and
 ; removes the old character-at-offset renderer.
         .globl  mfsproc_read_words
-        .globl  mfsproc_swapped_read_words_v63
+        .globl  mfsproc_swapped_read_words
         .globl  proc_scope_id
         .globl  kfmt_u18_sixbit
 
@@ -1109,7 +1109,7 @@ mfsproc_read_words:
         move    2,010                ; S6REC serialized word offset
         move    3,011                ; destination
         move    4,012                ; destination capacity
-        pushj   17,mfsproc_swapped_read_words_v63
+        pushj   17,mfsproc_swapped_read_words
         jrst    mfsproc_read_words_done
 mfsproc_read_words_resident:
         move    3,010
@@ -1418,11 +1418,11 @@ mfsdom_read_words_done:
         .text
         .globl  vfs_namespace_root
         .globl  vfs_sixbit_name_chars
-        .globl  mfs_parent_mres_v20261210_16
-        .globl  mfs_parent_name_mres_v20261210_16
+        .globl  mfs_parent_mres
+        .globl  mfs_parent_name_mres
 ; The synthetic device/process parent operations belong to MonitorFS.
 ; AC1=node, AC2=parentp. Only provider 2 or 3 reaches this leaf.
-mfs_parent_mres_v20261210_16:
+mfs_parent_mres:
         ldb     7,[POINT 6,1,5]
         cain    7,2
         jrst    mfs_parent_device
@@ -1457,10 +1457,10 @@ mfs_parent_store:
         jrst    kret_zero
 
 ; AC1=node, AC2=parentp, AC3=namep.  Only directories need a component name.
-mfs_parent_name_mres_v20261210_16:
+mfs_parent_name_mres:
         push    17,1
         push    17,3
-        pushj   17,mfs_parent_mres_v20261210_16
+        pushj   17,mfs_parent_mres
         jumpn   1,monitorfs_parent_name_fail
         move    6,-1(17)               ; original node
         move    7,(17)                  ; namep
@@ -1536,12 +1536,12 @@ monitorfs_parent_name_fail:
 
         .text
         .globl  vfs_readdir_raw
-        .globl  mfs_lookup_overlay_mres_v20261210_16
-        .globl  mfs_readdir_overlay_mres_v20261210_16
+        .globl  mfs_lookup_overlay_mres
+        .globl  mfs_readdir_overlay_mres
 ; Synthetic namespace overlays. Lookup preserves AC2/3 on a miss so
 ; VFS can fall back to the mounted provider. Readdir is selected only
 ; for the namespace root or /MONITOR, never for ordinary directories.
-mfs_lookup_overlay_mres_v20261210_16:
+mfs_lookup_overlay_mres:
         camn    1,vfs_namespace_root
         jrst    vfs_lookup_root_names
         move    4,monitorfs_names+7    ; /MONITOR vnode
@@ -1574,7 +1574,7 @@ vfs_lookup_root_store:
         movem   4,(3)
         jrst    kret_zero
 
-mfs_readdir_overlay_mres_v20261210_16:
+mfs_readdir_overlay_mres:
         came    1,monitorfs_names+7    ; /MONITOR
         jrst    vfs_readdir_general
         cail    2,3

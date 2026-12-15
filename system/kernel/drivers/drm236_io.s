@@ -21,7 +21,7 @@
         .globl  drm236_pi_handler
         .globl  drm236_read_block_service
         .globl  drm236_write_block_service
-        .globl  drm236_watchdog_tick_v1079
+        .globl  drm236_watchdog_tick
         .globl  drm236_active_request
         .globl  drm236_pending_request
         .globl  mfsdev_drm_reads
@@ -47,7 +47,7 @@
         .set    DRM_PI_LEVEL,4
         .set    DRM_POLL_LIMIT,0777777
         .set    DRM_POLL_PASSES,010
-        .set    DRM_WATCHDOG_TICKS_V1079,0454 ; 300 ticks = 5 seconds at 60 Hz
+        .set    DRM_WATCHDOG_TICKS,0454 ; 300 ticks = 5 seconds at 60 Hz
 
 /**
  * @brief Read one raw Type 236 address/block through boot or runtime service.
@@ -95,7 +95,7 @@ drm236_runtime_queue:
         jrst    drm236_runtime_wait
         setzm   drm236_pending_request
 drm236_runtime_claim:
-        hrli    1,DRM_WATCHDOG_TICKS_V1079
+        hrli    1,DRM_WATCHDOG_TICKS
         movem   1,drm236_active_request
         hrrz    1,1
         pushj   017,drm236_start_active
@@ -205,13 +205,13 @@ drm236_pi_error:
         seto    2,
 
 drm236_pi_finish:
-        pushj   017,drm236_finish_active_v1079
+        pushj   017,drm236_finish_active
         jrst    pdp10_pi_dispatch_done
 
 ; Shared PI4 and watchdog completion. The controller must be quiesced
 ; *before* entering here from a timeout. A descriptor is never detached
 ; until its event has been published and the owner woken.
-drm236_finish_active_v1079:
+drm236_finish_active:
         ; This leaf is also called from the PI6 watchdog. Preserve all
         ; caller-owned registers that a promoted DMA start can destroy.
         ; In particular AC3 is the PI4 common-return stub, not scratch.
@@ -220,7 +220,7 @@ drm236_finish_active_v1079:
         push    017,5
         push    017,6
         hrrz    1,drm236_active_request
-        jumpe   1,drm236_finish_return_v1079
+        jumpe   1,drm236_finish_return
         movem   2,2(1)
         ; Account once at drum completion, not at the earlier DP interrupt
         ; and not when promoting a pending request.  Only AC1/AC2 are scratch.
@@ -240,13 +240,13 @@ drm236_pi_count_done:
         addi    1,2
         pushj   017,proc_wakeup_event
         skipn   1,drm236_pending_request
-        jrst    drm236_finish_return_v1079
+        jrst    drm236_finish_return
         setzm   drm236_pending_request
-        hrli    1,DRM_WATCHDOG_TICKS_V1079
+        hrli    1,DRM_WATCHDOG_TICKS
         movem   1,drm236_active_request
         hrrz    1,1
         pushj   017,drm236_start_active
-drm236_finish_return_v1079:
+drm236_finish_return:
         pop     017,6
         pop     017,5
         pop     017,4
@@ -265,18 +265,18 @@ drm236_finish_return_v1079:
  * provider locks is performed: the sleeping I/O call actually returns an
  * error through its normal completion path.
  */
-drm236_watchdog_tick_v1079:
+drm236_watchdog_tick:
         skipn   drm236_active_request
         popj    017,
         movsi   1,-1
         addm    1,drm236_active_request
         hlrz    1,drm236_active_request
-        jumpn   1,drm236_watchdog_return_v1079
+        jumpn   1,drm236_watchdog_return
         cono    0010,0
         cono    0400,DRM_DR_CLEAR_DESELECT
         seto    2,
-        pushj   017,drm236_finish_active_v1079
-drm236_watchdog_return_v1079:
+        pushj   017,drm236_finish_active
+drm236_watchdog_return:
         popj    017,
 
 /**

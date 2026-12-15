@@ -10,7 +10,7 @@ u_text_open_fd(struct u_text_reader *r, int fd)
 {
         if (r == 0 || fd < 0)
                 return -1;
-        U_TEXT_READER_INIT_V1(r, fd);
+        U_TEXT_READER_INIT(r, fd);
         return 0;
 }
 
@@ -107,7 +107,7 @@ u_text_getline(struct u_text_reader *r, char *buf, unsigned int size)
 
 #endif
 
-#ifndef U_LIBC_CONFIG_V20261211_1
+#ifndef U_LIBC_CONFIG
 /* Read exactly one bounded record. A private buffered reader may read
  * ahead; a shared descriptor must not consume any later record. The
  * header, overflow drain and padding rules are common to both paths. */
@@ -246,7 +246,7 @@ u_text_fields(char *line, char **field, unsigned int max_fields)
         }
 }
 
-#ifndef U_LIBC_FIELDS_ONLY_V20261211_1
+#ifndef U_LIBC_FIELDS_ONLY
 int
 u_text_key(char *line, char **key, char **value, unsigned int max_values)
 {

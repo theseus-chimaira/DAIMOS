@@ -118,7 +118,7 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
         kword_t unit_blocks;
 
         if (block == 0 || layout == 0 ||
-            block[BLOCKSET_LAYOUT_MAGIC_WORD] != BLOCKSET_LAYOUT_MAGIC_D6FSR2)
+            block[BLOCKSET_LAYOUT_MAGIC_WORD] != BLOCKSET_LAYOUT_MAGIC)
                 return -1;
         unit_blocks = blockset_boot_unit_limit();
         range = block[BLOCKSET_LAYOUT_RANGE_WORD];
@@ -132,8 +132,7 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
         layout->logstore_blocks = block[BLOCKSET_LAYOUT_LOGSTORE_BLOCKS];
         layout->badmap_start = block[BLOCKSET_LAYOUT_BADMAP_START];
         layout->badmap_blocks = block[BLOCKSET_LAYOUT_BADMAP_BLOCKS];
-        if (block[BLOCKSET_LAYOUT_FLAGS_WORD] != 0UL &&
-            block[BLOCKSET_LAYOUT_FLAGS_WORD] !=
+        if (block[BLOCKSET_LAYOUT_FLAGS_WORD] !=
             BLOCKSET_LAYOUT_F_EXPLICIT)
                 return -1;
         if (layout->usable_blocks == 0UL ||
@@ -146,19 +145,13 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
             layout->super_a > BLOCKSET_BOOT_HALF_MASK ||
             layout->super_b > BLOCKSET_BOOT_HALF_MASK)
                 return -1;
-        if (block[BLOCKSET_LAYOUT_FLAGS_WORD] ==
-            BLOCKSET_LAYOUT_F_EXPLICIT ||
-            layout->bootstream_blocks != 0UL || layout->logstore_start != 0UL ||
-            layout->logstore_blocks != 0UL || layout->badmap_start != 0UL ||
-            layout->badmap_blocks != 0UL) {
-                if (layout->logstore_start != layout->bootstream_blocks ||
-                    layout->badmap_start != layout->logstore_start +
-                    layout->logstore_blocks ||
-                    layout->super_a != layout->badmap_start +
-                    layout->badmap_blocks ||
-                    layout->super_b != layout->super_a + 1UL)
-                        return -1;
-        }
+        if (layout->logstore_start != layout->bootstream_blocks ||
+            layout->badmap_start != layout->logstore_start +
+            layout->logstore_blocks ||
+            layout->super_a != layout->badmap_start +
+            layout->badmap_blocks ||
+            layout->super_b != layout->super_a + 1UL)
+                return -1;
         return 0;
 }
 
@@ -265,7 +258,6 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
         kword_t first_logstore_blocks;
         kword_t first_badmap_start;
         kword_t first_badmap_blocks;
-        kword_t first_layout_flags;
         kword_t half;
         kword_t locator;
         int rc;
@@ -287,7 +279,6 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
         first_logstore_blocks = 0UL;
         first_badmap_start = 0UL;
         first_badmap_blocks = 0UL;
-        first_layout_flags = 0UL;
         for (index = 0U; index < BLOCKSET_BOOT_MEMBERS; ++index) {
                 half = blockset_boot_half(index);
                 if (half == BLOCKSET_BOOT_UNUSED_HALF)
@@ -298,12 +289,11 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
                 if (blockset_boot_phys_read(unit, locator, descriptor) != 0)
                         return -1;
                 if (descriptor[BLOCKSET_LAYOUT_MAGIC_WORD] !=
-                    BLOCKSET_LAYOUT_MAGIC_D6FSR2)
+                    BLOCKSET_LAYOUT_MAGIC)
                         return members == 0U ? 1 : -1;
                 if (blockset_boot_layout_decode(descriptor, &layout) != 0)
                         return -1;
                 if (members == 0U) {
-                        first_layout_flags = descriptor[BLOCKSET_LAYOUT_FLAGS_WORD];
                         first_super_a = layout.super_a;
                         first_super_b = layout.super_b;
                         first_swap_tail = layout.swap_tail_blocks;
@@ -312,8 +302,7 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
                         first_logstore_blocks = layout.logstore_blocks;
                         first_badmap_start = layout.badmap_start;
                         first_badmap_blocks = layout.badmap_blocks;
-                } else if (descriptor[BLOCKSET_LAYOUT_FLAGS_WORD] !=
-                    first_layout_flags || layout.super_a != first_super_a ||
+                } else if (layout.super_a != first_super_a ||
                     layout.super_b != first_super_b ||
                     layout.swap_tail_blocks != first_swap_tail ||
                     layout.bootstream_blocks != first_bootstream ||
@@ -451,11 +440,11 @@ blockset_boot_badmap_count(void)
 
         if (blockset_boot_badmap_blocks != 1UL ||
             blockset_boot_read(blockset_boot_badmap_start,
-            kinit_block_scratch_v20261210_1) != 0 ||
-            kinit_block_scratch_v20261210_1[0] != BADMAP_MAGIC)
+            kinit_block_scratch) != 0 ||
+            kinit_block_scratch[0] != BADMAP_MAGIC)
                 return 0U;
         capacity = BLOCKSET_BLOCK_WORDS - BADMAP_HEADER_WORDS;
-        count = kinit_block_scratch_v20261210_1[2];
+        count = kinit_block_scratch[2];
         if (count > capacity || count > 0777777UL)
                 return 0U;
         return (unsigned int)count;
@@ -464,7 +453,7 @@ blockset_boot_badmap_count(void)
 kword_t *
 blockset_boot_badmap_staged(void)
 {
-        return kinit_block_scratch_v20261210_1 + BADMAP_HEADER_WORDS;
+        return kinit_block_scratch + BADMAP_HEADER_WORDS;
 }
 
 int
@@ -486,7 +475,7 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                 unsigned int limit;
 
                 if (blockset_boot_read(blockset_boot_badmap_start + b,
-                    kinit_block_scratch_v20261210_1) != 0)
+                    kinit_block_scratch) != 0)
                         return -1;
                 first = b == 0U ? BADMAP_HEADER_WORDS : 0U;
                 limit = BLOCKSET_BLOCK_WORDS;
@@ -497,7 +486,7 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                         unsigned int sm;
                         unsigned int rm;
 
-                        word = kinit_block_scratch_v20261210_1[i];
+                        word = kinit_block_scratch[i];
                         source = (word >> 18) & 0777777UL;
                         replacement = word & 0777777UL;
                         sm = (unsigned int)((source >> BADMAP_LOC_MEMBER_SHIFT) &

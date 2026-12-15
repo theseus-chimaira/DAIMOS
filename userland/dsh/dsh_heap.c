@@ -20,41 +20,41 @@ static struct dsh_heap_block *dsh_heap_free_list;
  * DSH exclusively owns BRK, so the first allocation observes its floor.
  * Reuse this gap as the lower extent without reserving any BSS words. */
 #if DSH_MINIMAL_PROFILE
-extern kword_t dsh_heap_padding_v378[];
+extern kword_t dsh_heap_padding[];
 #else
-#define DSH_RESERVE_V276_WORDS 904U
-static kword_t dsh_heap_reserve_v276[DSH_RESERVE_V276_WORDS];
+#define DSH_RESERVE_WORDS 904U
+static kword_t dsh_heap_reserve[DSH_RESERVE_WORDS];
 #endif
-static unsigned int dsh_heap_initialized_v306;
+static unsigned int dsh_heap_initialized;
 
 static void
-dsh_heap_init_v305(void)
+dsh_heap_init(void)
 {
         struct dsh_heap_block *block;
-        if(!dsh_heap_initialized_v306) {
+        if(!dsh_heap_initialized) {
 #if DSH_MINIMAL_PROFILE
                 kword_t floor = dsys_brk(0UL);
-                kword_t start = (kword_t)(unsigned long)dsh_heap_padding_v378;
+                kword_t start = (kword_t)(unsigned long)dsh_heap_padding;
                 if (floor != (kword_t)-1L && floor >= 02000UL &&
                     floor - 02000UL >= start + 2UL) {
-                        block = (struct dsh_heap_block *)dsh_heap_padding_v378;
+                        block = (struct dsh_heap_block *)dsh_heap_padding;
                         block->words = (int)(floor - 02000UL - start);
                         block->next = 0;
                         dsh_heap_free_list = block;
                 }
 #else
-                block=(struct dsh_heap_block *)dsh_heap_reserve_v276;
-                block->words=DSH_RESERVE_V276_WORDS;
+                block=(struct dsh_heap_block *)dsh_heap_reserve;
+                block->words=DSH_RESERVE_WORDS;
                 block->next=0;
                 dsh_heap_free_list=block;
 #endif
-                dsh_heap_initialized_v306=1U;
+                dsh_heap_initialized=1U;
         }
 }
 
 /* Both callers already queried the current break. */
 static int
-dsh_heap_extend_v339(kword_t at,int words)
+dsh_heap_extend(kword_t at,int words)
 {
         if (at == (kword_t)-1L || words > 0777777 - (int)at)
                 return 0;
@@ -75,7 +75,7 @@ dsh_heap_alloc(unsigned int words)
         kword_t at;
         if(words==0U || words>0777777U-2U) return 0;
         need=words+1U;
-        dsh_heap_init_v305();
+        dsh_heap_init();
 #if DSH_ENABLE_HISTORY
 retry:
 #endif
@@ -110,7 +110,7 @@ retry:
                 }
         }
 #endif
-        if (!dsh_heap_extend_v339(at,need))
+        if (!dsh_heap_extend(at,need))
                 return 0;
         block = (struct dsh_heap_block *)(unsigned long)at;
         block->words = need;
@@ -177,7 +177,7 @@ retry:
                 }
 #endif
                 if (at != (kword_t)(unsigned long)((kword_t *)block + span) ||
-                    !dsh_heap_extend_v339(at,extra))
+                    !dsh_heap_extend(at,extra))
                         return 0;
                 span = need;
         }

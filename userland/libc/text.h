@@ -17,7 +17,7 @@ struct u_text_reader {
 
 /* Initialize a reader for a descriptor already checked by the caller.
  * Keep the tiny initialization available without pulling in text.c. */
-#define U_TEXT_READER_INIT_V1(r, descriptor) do { \
+#define U_TEXT_READER_INIT(r, descriptor) do { \
         (r)->fd = (descriptor); \
         (r)->pos = 0U; \
         (r)->used = 0U; \

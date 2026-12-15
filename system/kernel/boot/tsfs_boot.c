@@ -75,9 +75,9 @@ struct table_info {
 };
 
 /* Reclaimable KINIT scratch/state. */
-static kword_t tsfs_handoff[TSFS_BOOT_HANDOFF_V1928];
+static kword_t tsfs_handoff[TSFS_BOOT_HANDOFF];
 static int tsfs_selected;
-static unsigned int tsfs_selected_units_v22;
+static unsigned int tsfs_selected_units;
 
 static kword_t
 rol36(kword_t v)
@@ -166,7 +166,7 @@ read_block(unsigned int unit, unsigned int block)
         if (service == 0U)
                 return -1;
         return (int)kinit_call_storage_io(service, unit, (kword_t)block,
-            kinit_block_scratch_v20261210_1);
+            kinit_block_scratch);
 }
 
 static int
@@ -178,9 +178,9 @@ read_member(unsigned int unit, struct member_info *m)
         int vb;
 
         va = read_block(unit, DESC_PRIMARY) == 0 &&
-            decode_member(kinit_block_scratch_v20261210_1, &a) == 0;
+            decode_member(kinit_block_scratch, &a) == 0;
         vb = read_block(unit, DESC_BACKUP) == 0 &&
-            decode_member(kinit_block_scratch_v20261210_1, &b) == 0;
+            decode_member(kinit_block_scratch, &b) == 0;
         if (!va && !vb)
                 return -1;
         if (va && vb && !same_member(&a, &b))
@@ -257,7 +257,7 @@ table_checksum_ok(const struct scan_info *scan, const struct table_info *t)
         for (i = 0U; i < t->blocks; ++i) {
                 if (read_block(unit, t->block + i) != 0)
                         return 0;
-                sum = checksum_update(sum, kinit_block_scratch_v20261210_1, 0200U, 0200U);
+                sum = checksum_update(sum, kinit_block_scratch, 0200U, 0200U);
         }
         return sum == t->checksum;
 }
@@ -277,20 +277,20 @@ scan_metadata(const struct scan_info *scan, struct table_info *file,
         file->present = 0U;
         extent->present = 0U;
         unit = scan->unit[scan->seed.tdir_member];
-        if (unit > 7U || read_block(unit, scan->seed.tdir_block) != 0 || kinit_block_scratch_v20261210_1[TD_MAGIC] != TSDIR_MAGIC ||
-            kinit_block_scratch_v20261210_1[TD_VERSION] != TSFS_VERSION ||
-            kinit_block_scratch_v20261210_1[TD_FLAGS] != 0UL || kinit_block_scratch_v20261210_1[TD_PATH_WORDS] != 0UL ||
-            kinit_block_scratch_v20261210_1[TD_CHECKSUM] != scan->seed.tdir_checksum ||
-            tsfs_checksum(kinit_block_scratch_v20261210_1, TD_CHECKSUM) != scan->seed.tdir_checksum)
+        if (unit > 7U || read_block(unit, scan->seed.tdir_block) != 0 || kinit_block_scratch[TD_MAGIC] != TSDIR_MAGIC ||
+            kinit_block_scratch[TD_VERSION] != TSFS_VERSION ||
+            kinit_block_scratch[TD_FLAGS] != 0UL || kinit_block_scratch[TD_PATH_WORDS] != 0UL ||
+            kinit_block_scratch[TD_CHECKSUM] != scan->seed.tdir_checksum ||
+            tsfs_checksum(kinit_block_scratch, TD_CHECKSUM) != scan->seed.tdir_checksum)
                 return -1;
-        file_count = (unsigned int)kinit_block_scratch_v20261210_1[TD_FILE_COUNT];
-        extent_count = (unsigned int)kinit_block_scratch_v20261210_1[TD_EXTENT_COUNT];
+        file_count = (unsigned int)kinit_block_scratch[TD_FILE_COUNT];
+        extent_count = (unsigned int)kinit_block_scratch[TD_EXTENT_COUNT];
         file_seen = 0U;
         extent_seen = 0U;
         for (i = 0U; i < (0200U - TD_FIRST_ENTRY) / TD_ENTRY_WORDS; ++i) {
                 unsigned int id;
 
-                e = kinit_block_scratch_v20261210_1 + TD_FIRST_ENTRY + i * TD_ENTRY_WORDS;
+                e = kinit_block_scratch + TD_FIRST_ENTRY + i * TD_ENTRY_WORDS;
                 id = (unsigned int)((e[TE_ID_FLAGS] >> 18) & HALF18);
                 if (id == 0U)
                         break;
@@ -384,7 +384,7 @@ tsfs_boot_select(unsigned int ordinal)
         unsigned int unit;
 
         tsfs_selected = 0;
-        tsfs_selected_units_v22 = 0U;
+        tsfs_selected_units = 0U;
         found = 0U;
         for (unit = 0U; unit < 8U; ++unit) {
                 if (read_member(unit, &seed) != 0 || seed.member != 0U)
@@ -395,7 +395,7 @@ tsfs_boot_select(unsigned int ordinal)
                         continue;
                 /* The validated runtime handoff now carries this same
                  * mask; do not scan and allocate another local copy. */
-                tsfs_selected_units_v22 =
+                tsfs_selected_units =
                     (unsigned int)((tsfs_handoff[1] >> 24) & 0377U);
                 tsfs_selected = 1;
                 return 0;
@@ -404,9 +404,9 @@ tsfs_boot_select(unsigned int ordinal)
 }
 
 unsigned int
-tsfs_boot_unit_mask_v22(void)
+tsfs_boot_unit_mask(void)
 {
-        return tsfs_selected ? tsfs_selected_units_v22 : 0U;
+        return tsfs_selected ? tsfs_selected_units : 0U;
 }
 
 int

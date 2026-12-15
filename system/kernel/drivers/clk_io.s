@@ -29,8 +29,8 @@
         .globl pdp10_pi_level6
         .globl pdp10_pi_sp_save
         .globl mach_kernel_sp
-        .globl mach_stack_state_v1
-        .globl proc_fatal_close_current_v879
+        .globl mach_stack_state
+        .globl proc_fatal_close_current
 
         .equ APR_ST_CLOCK,0001000
         .ifdef DAIMOS_KA10
@@ -130,7 +130,7 @@ clk_pi_fault:
         move 1,mach_kernel_sp
         movem 1,pdp10_pi_sp_save+012
         movei 1,0100                    ; PI6 now returns to a physical stack
-        andcam 1,mach_stack_state_v1
+        andcam 1,mach_stack_state
 
         /* Preserve elapsed time if the APR clock flag arrived simultaneously. */
         coni 0000,1
@@ -141,7 +141,7 @@ clk_pi_fault:
 /* PI6 has been dismissed and AC17 is the process-private executive stack. */
 clk_pi_user_fault_exit:
         movei 1,SYS_WAIT_EVENT_TERM
-        jrst proc_fatal_close_current_v879
+        jrst proc_fatal_close_current
 
 /* Executive APR faults indicate a kernel defect or failed hardware state. */
 clk_pi_kernel_fault:

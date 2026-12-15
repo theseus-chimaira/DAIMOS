@@ -15,7 +15,7 @@
 #include "kinit.h"
 #include "d6fs_boot.h"
 #include "tsfs_boot.h"
-#include "vfs_mount_capacity_v1.h"
+#include "vfs_mount_capacity.h"
 #include "dsk270.h"
 #include "module.h"
 #if KINIT_FULL
@@ -97,7 +97,7 @@ root_select_class(void)
  * 0777777 when absent. Do not use the logical member mask as a unit mask:
  * members may have been assembled from nonconsecutive physical drives. */
 static unsigned int
-root_select_d6fs_units_v22(void)
+root_select_d6fs_units(void)
 {
         unsigned int mask;
         unsigned int i;
@@ -120,9 +120,9 @@ root_select_d6fs_units_v22(void)
 }
 
 unsigned int
-root_select_mount_capacity_v22(void)
+root_select_mount_capacity(void)
 {
-        struct vfs_mount_inventory_v1 inv;
+        struct vfs_mount_inventory inv;
 
         /* MINIT publishes device services only after successful controller
          * probes. Count supported positions (even when media is empty) on
@@ -160,17 +160,17 @@ root_select_mount_capacity_v22(void)
         inv.root_tape_members = 0U;
 
         if (root_class_selected == KINIT_ROOT_DSK)
-                inv.root_disk_members = root_select_d6fs_units_v22();
+                inv.root_disk_members = root_select_d6fs_units();
 #if D6FS_FS_ENABLED && KINIT_FULL
         else if (root_class_selected == KINIT_ROOT_DRM)
-                inv.root_drum_members = root_select_d6fs_units_v22();
+                inv.root_drum_members = root_select_d6fs_units();
 #endif
 #if KINIT_TAPE_BOOT
         else if (root_class_selected == KINIT_ROOT_DTC)
-                inv.root_tape_members = tsfs_boot_unit_mask_v22();
+                inv.root_tape_members = tsfs_boot_unit_mask();
 #endif
         /* The planner validates one selected root, capacity and every unit
          * mask before MM allocation. Zero is a hard boot configuration error,
          * never a request to silently allocate four fallback slots. */
-        return vfs_mount_capacity_v1(&inv);
+        return vfs_mount_capacity(&inv);
 }

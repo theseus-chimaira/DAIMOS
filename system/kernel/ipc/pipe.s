@@ -23,7 +23,7 @@
         .globl  file_new_fd
         .globl  mm_alloc
         .globl  mm_free
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
         .globl  proc_wait_event
         .globl  proc_wait_event_intr
         .globl  proc_wakeup_event
@@ -160,7 +160,7 @@ pipe_create_free:
         ; The PIPE object was never published to a live descriptor.
         ; Refusing this release leaves only the transient AC10 pointer;
         ; returning would discard the last record of MM ownership.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 pipe_create_fail:
         seto    1,
 pipe_create_done:
@@ -277,11 +277,11 @@ pipe_fifo_mount_free:
 pipe_read_words:
         hrrz    4,4                    ; read count has no modifier
         setz    0,
-        jrst    pipe_words_enter_v20261210_22
+        jrst    pipe_words_enter
         .globl  pipe_write_words
 pipe_write_words:
         movei   0,1                    ; preserve write LH modifier
-pipe_words_enter_v20261210_22:
+pipe_words_enter:
         push    17,010
         push    17,011
         push    17,012
@@ -322,7 +322,7 @@ pipe_read_words_loop:
         hrl     4,5
         movem   4,2(010)
         movei   1,5(010)
-        jrst    pipe_words_signal_v20261210_22
+        jrst    pipe_words_signal
 
 ; int pipe_write_words(vnode, ignored_offset, buf, nwords)
 ; VFS register ABI: AC1=node, AC3=source, AC4=request.
@@ -355,7 +355,7 @@ pipe_write_words_loop:
         hrl     5,4
         movem   5,2(010)
         movei   1,4(010)
-pipe_words_signal_v20261210_22:
+pipe_words_signal:
         pushj   17,pipe_signal_event
         move    1,012
         jrst    pipe_write_words_done
@@ -438,12 +438,12 @@ pipe_close_store:
         ; case FILE retains the descriptor for retry, so the original
         ; reader/writer counts MUST remain unchanged. There can be no
         ; legitimate pipe waiters after the last reference closes.
-        jumpn   011,pipe_close_publish_v870
+        jumpn   011,pipe_close_publish
         skipn   1(010)                  ; anonymous pipe: no FIFO list
-        jrst    pipe_close_free_v870
+        jrst    pipe_close_free
         move    1,010
         pushj   17,pipe_fifo_unlink_object
-pipe_close_free_v870:
+pipe_close_free:
         move    1,010
         movei   2,3
         movei   3,5
@@ -460,7 +460,7 @@ pipe_close_free_v870:
         movem   3,(010)
         movem   010,pipe_fifo_head
         jrst    pipe_close_done
-pipe_close_publish_v870:
+pipe_close_publish:
         movem   011,3(010)
         hlrz    3,011
         jumpn   3,pipe_close_writers

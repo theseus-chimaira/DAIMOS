@@ -70,6 +70,9 @@ int nd_write_at(int fd, kword_t word, const kword_t *src,
 
 int nd_read_name(int fd, unsigned int len, char *name);
 int nd_write_name(int fd, const char *name);
+/* Emit one canonical DOBJ definition or import, preserving ASCII case. */
+int nd_write_symbol(int fd, unsigned int kind, unsigned int sec,
+    kword_t value, const char *name);
 int nd_obj_parse(int fd, kword_t base, struct nd_obj *obj);
 int nd_obj_symbol(int fd, const struct nd_obj *obj, unsigned int index,
     struct nd_symbol *sym);

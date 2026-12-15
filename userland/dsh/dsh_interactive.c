@@ -202,18 +202,18 @@ dsh_history_path_init(struct dsh_state *st)
         dsh_s6_clear(&dsh_history_path);
         if (dsh_s6_literal(&name, "HISTFILE") != 0)
                 return;
-        value = dsh_var_view_v209(st, &name, &len);
+        value = dsh_var_view(st, &name, &len);
         if (value != 0) {
                 if (len != 0U &&
-                    dsh_s6_append_words_v209(&dsh_history_path,len,value) == 0)
+                    dsh_s6_append_words(&dsh_history_path,len,value) == 0)
                         dsh_history_persistent = DSH_HISTORY_CHECK;
                 return;
         }
         if (dsh_s6_literal(&name, "HOME") != 0)
                 return;
-        value = dsh_var_view_v209(st, &name, &len);
+        value = dsh_var_view(st, &name, &len);
         if (value == 0 || len == 0U ||
-            dsh_s6_append_words_v209(&dsh_history_path,len,value) != 0)
+            dsh_s6_append_words(&dsh_history_path,len,value) != 0)
                 return;
         suffix = "/.DSH_HISTORY";
         /* HOME=/ is the normal ROOT login; avoid constructing //... . */
@@ -268,7 +268,7 @@ dsh_history_cached(unsigned int index, struct dsh_line *line)
 /* Read the valid prefix with the existing bounded reader. For append
  * validation, offsets is null and no ring storage is required. */
 static unsigned int
-dsh_history_scan_v185(struct u_text_reader *reader,kword_t *words,kword_t *offsets)
+dsh_history_scan(struct u_text_reader *reader,kword_t *words,kword_t *offsets)
 {
         kword_t offset=0UL;
         unsigned int count=0U;
@@ -283,7 +283,7 @@ dsh_history_scan_v185(struct u_text_reader *reader,kword_t *words,kword_t *offse
                         dsh_history_persistent=DSH_HISTORY_PREFIX;
                 else if(dsh_history_persistent==DSH_HISTORY_READY)
                         dsh_history_persistent=DSH_HISTORY_BLOCKED;
-                dsh_diag_line_v235("DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
+                dsh_diag_line("DSH: HISTFILE DAMAGED; VALID PREFIX LOADED");
         }
         return count;
 }
@@ -312,7 +312,7 @@ dsh_history_disk(int index,int step,const struct dsh_line *pattern,
                 return 0;
         }
         (void)u_text_open_fd(&reader,fd);
-        count=dsh_history_scan_v185(&reader,line->words,offsets);
+        count=dsh_history_scan(&reader,line->words,offsets);
         while(index>=(int)dsh_history_count && index<(int)DSH_HISTORY_MAX) {
                 age=(unsigned int)index;
                 /* A damaged file found before our first write has no
@@ -441,10 +441,10 @@ dsh_history_add(void)
         if (dsh_history_persistent == DSH_HISTORY_CHECK) {
                 if (dsys_seek(fd,0UL,SYS_SEEK_SET)!=0UL) {
                         dsh_history_persistent=DSH_HISTORY_BLOCKED;
-                        dsh_diag_line_v235("DSH: HISTFILE CHECK FAILED");
+                        dsh_diag_line("DSH: HISTFILE CHECK FAILED");
                 } else {
                         (void)u_text_open_fd(&reader,fd);
-                        (void)dsh_history_scan_v185(&reader,rec+1U,0);
+                        (void)dsh_history_scan(&reader,rec+1U,0);
                         if (dsh_history_persistent==DSH_HISTORY_CHECK)
                                 dsh_history_persistent=DSH_HISTORY_READY;
                 }
@@ -468,7 +468,7 @@ dsh_history_add(void)
                         dsh_history_persistent = DSH_HISTORY_BLOCKED;
                         (void)u_puts(2,"DSH: HISTFILE OUTCOME UNKNOWN; WRITES DISABLED");
                 } else
-                        dsh_diag_line_v235("DSH: HISTFILE WRITE FAILED");
+                        dsh_diag_line("DSH: HISTFILE WRITE FAILED");
         }
 }
 #endif
@@ -495,13 +495,13 @@ dsh_complete_tab(struct dsh_state *st, struct edcore_line *line,int list_ambiguo
 
         cursor = line->cursor;
         if (cursor != dsh_input_line.len ||
-            !dsh_complete_line_v193(&dsh_input_line,&word,&match))
+            !dsh_complete_line(&dsh_input_line,&word,&match))
                 return 0;
         if (match.len == word.len) {
                 if (!list_ambiguous)
                         return 2;
                 if (u_crlf(1) != 0 ||
-                    !dsh_complete_line_v193(&dsh_input_line,&word,0))
+                    !dsh_complete_line(&dsh_input_line,&word,0))
                         return 0;
                 dsh_put_prompt(st, dsh_prompt_more);
                 for (i = 0U; i < dsh_input_line.len; ++i)
@@ -682,7 +682,7 @@ dsh_getline_tty(struct dsh_state *st)
                         if (!dsh_prompt_more) {
                                 int expanded=dsh_history_expand(&dsh_input_line);
                                 if (expanded<0) {
-                                        dsh_diag_line_v235("DSH: HISTORY NOT FOUND");
+                                        dsh_diag_line("DSH: HISTORY NOT FOUND");
                                         return 1;
                                 }
                                 if (expanded) {
@@ -814,9 +814,9 @@ dsh_put_prompt(struct dsh_state *st, unsigned int more)
 #endif
 #if !DSH_MINIMAL_PROFILE
         if (dsh_s6_literal(&name, more ? "PS2" : "PS1") == 0) {
-                value = dsh_var_view_v209(st, &name, &len);
+                value = dsh_var_view(st, &name, &len);
                 dsh_s6_clear(&pattern);
-                if (value != 0 && !dsh_s6_append_words_v209(&pattern,len,value) &&
+                if (value != 0 && !dsh_s6_append_words(&pattern,len,value) &&
                     dsh_expand_prompt(st, &pattern, &name) == 0) {
                         (void)dsh_s6_put(1, &name);
                         return;
@@ -863,11 +863,11 @@ dsh_login_profiles(struct dsh_state *st)
                 profile_status = dsh_login_profile(st, &path);
         if (dsh_s6_literal(&home_name, "HOME") != 0)
                 goto done;
-        home = dsh_var_view_v209(st, &home_name, &len);
+        home = dsh_var_view(st, &home_name, &len);
         if (home == 0 || len == 0U)
                 goto done;
         dsh_s6_clear(&path);
-        if (dsh_s6_append_words_v209(&path,len,home) != 0)
+        if (dsh_s6_append_words(&path,len,home) != 0)
                 goto done;
         suffix = "/.DSH.PROFILE";
         for (i = 0U; suffix[i] != 0; ++i)

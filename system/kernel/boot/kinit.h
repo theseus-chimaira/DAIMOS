@@ -20,7 +20,7 @@ typedef unsigned long kword_t;
  * badmap_post_minits, which replaces its transient pointer before root
  * mounting. Never retain a pointer after KINIT. Resident DMA scratch
  * remains separate. */
-extern kword_t kinit_block_scratch_v20261210_1[0200];
+extern kword_t kinit_block_scratch[0200];
 
 /**
  * @brief Core-layout constants used while KINIT constructs the permanent kernel.

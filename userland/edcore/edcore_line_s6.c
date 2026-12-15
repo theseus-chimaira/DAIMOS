@@ -11,4 +11,4 @@
 #define REPLACE edcore_s6_replace
 #define UNDO_SAVE edcore_s6_undo_save
 #define UNDO_RESTORE edcore_s6_undo_restore
-#include "edcore_line_v171.inc"
+#include "edcore_line.inc"

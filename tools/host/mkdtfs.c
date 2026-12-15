@@ -3,9 +3,11 @@
  * Keep existing media immutable during image rebuilds.  The native directory
  * uses the exact format written by the PDP-6 MKFS.DTFS command.
  */
+#define _POSIX_C_SOURCE 200809L
 #include "tsfs-format.h"
-#include "../../system/kernel/fs/dtfs_identity_v1520.h"
-#include "../../system/kernel/fs/dtfs_intent_v1550.h"
+#include "../../userland/libc/volume_id.h"
+#include "../../system/kernel/fs/dtfs_identity.h"
+#include "../../system/kernel/fs/dtfs_intent.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -14,61 +16,45 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <time.h>
 
 #define DTFS_DIRECTORY_BLOCK 0144U
 #define DTFS_DIRECTORY_MAGIC_WORD 0177U
-#define DTFS_NATIVE_MAGIC UINT64_C(0446446632021)
+#define DTFS_NATIVE_MAGIC UINT64_C(0446446630000)
 #define DTFS_OWNER_RESERVED 036U
 #define DTFS_OWNER_NATIVE_TAG 035U
 
-/* Fail closed if the OS cannot supply the full 72-bit new-volume token.
- * Neither a deterministic clock nor a truncated rand() sequence can
- * safely distinguish independently formatted removable media. */
+/* Policy supplies a unique site and permits at most one issue per slot. */
 static int
-new_volume_id(uint64_t words[DTFS_ID_USED_WORDS_V1520])
+new_volume_id(const char *arg, uint64_t words[DTFS_INTENT_USED_WORDS])
 {
-    unsigned char random_bytes[9];
-    size_t count;
-    ssize_t n;
-    int random_fd;
-    unsigned int i;
-    uint64_t high;
-    uint64_t low;
+    unsigned int site = 0;
+    unsigned long slot, id;
+    time_t now;
+    struct tm utc;
 
-    random_fd = open("/dev/urandom", O_RDONLY);
-    if (random_fd < 0)
+    if (!*arg)
         return -1;
-    count = 0;
-    while (count < sizeof(random_bytes)) {
-        n = read(random_fd, random_bytes + count,
-            sizeof(random_bytes) - count);
-        if (n < 0 && errno == EINTR)
-            continue;
-        if (n <= 0) {
-            close(random_fd);
+    for (; *arg; ++arg) {
+        if (*arg < '0' || *arg > '9')
             return -1;
-        }
-        count += (size_t)n;
+        site = site * 10U + (unsigned int)(*arg - '0');
+        if (site > 63U)
+            return -1;
     }
-    if (close(random_fd) != 0)
+    now = time((time_t *)0);
+    if (now == (time_t)-1 || !gmtime_r(&now, &utc) ||
+        volume_id_time((unsigned int)(utc.tm_year + 1900),
+            (unsigned int)(utc.tm_mon + 1), (unsigned int)utc.tm_mday,
+            (unsigned int)utc.tm_hour, (unsigned int)utc.tm_min,
+            (unsigned int)utc.tm_sec, &slot) != 0 ||
+        volume_id_generate(slot, site, &id) != 0)
         return -1;
-
-    high = 0;
-    for (i = 0U; i < 4U; ++i)
-        high = (high << 8) | random_bytes[i];
-    high = (high << 4) | (random_bytes[4] >> 4);
-    low = random_bytes[4] & 15U;
-    for (i = 5U; i < 9U; ++i)
-        low = (low << 8) | random_bytes[i];
-    /* Treat even extraordinarily unlikely all-zero output as failure. */
-    if (high == 0 || low == 0)
-        return -1;
-    words[DTFS_ID_MAGIC_WORD_V1520] = DTFS_ID_MAGIC_V1520;
-    words[DTFS_ID_HIGH_WORD_V1520] = high;
-    words[DTFS_ID_LOW_WORD_V1520] = low;
-    words[DTFS_ID_CHECK_WORD_V1520] =
-        (~(DTFS_ID_MAGIC_V1520 ^ high ^ low)) &
-        DTFS_ID_WORD_MASK_V1520;
+    words[DTFS_ID_MAGIC_WORD] = DTFS_INTENT_MAGIC;
+    words[DTFS_ID_WORD] = id;
+    words[DTFS_ID_CHECK_WORD] = DTFS_ID_CHECK(id);
+    words[DTFS_INTENT_STATE_WORD] = 0;
+    words[DTFS_INTENT_SEAL_WORD] = DTFS_INTENT_SEAL(id, 0UL);
     return 0;
 }
 
@@ -101,39 +87,16 @@ main(int argc, char **argv)
     unsigned int i;
     uint64_t word;
     const char *path;
-    uint64_t volume_id[DTFS_INTENT_USED_WORDS_V1550];
-    int durable_v1550;
-    unsigned int used_identity_words;
-
-    durable_v1550 = (argc == 4 &&
-        strcmp(argv[1], "--durable-v1550") == 0);
-    if ((!durable_v1550 && argc != 3) ||
-        strcmp(argv[durable_v1550 ? 2 : 1], "-o") != 0) {
-        fprintf(stderr, "usage: mkdtfs [--durable-v1550] -o new-native-dtfs-image\n");
+    uint64_t volume_id[DTFS_INTENT_USED_WORDS];
+    if (argc != 5 || strcmp(argv[1], "-s") != 0 ||
+        strcmp(argv[3], "-o") != 0) {
+        fprintf(stderr, "usage: mkdtfs -s site -o new-native-dtfs-image\n");
         return 2;
     }
-    path = argv[durable_v1550 ? 3 : 2];
-    if (new_volume_id(volume_id) != 0) {
-        fprintf(stderr, "mkdtfs: 72-bit volume identity unavailable\n");
+    path = argv[4];
+    if (new_volume_id(argv[2], volume_id) != 0) {
+        fprintf(stderr, "mkdtfs: invalid site or UTC time\n");
         return 1;
-    }
-    used_identity_words = DTFS_ID_USED_WORDS_V1520;
-    if (durable_v1550) {
-        /* Explicit experimental image: current mounted provider must not
-         * be assumed to understand or protect this new record. */
-        volume_id[DTFS_ID_MAGIC_WORD_V1520] = DTFS_INTENT_MAGIC_V1550;
-        volume_id[DTFS_ID_CHECK_WORD_V1520] =
-            (~(volume_id[DTFS_ID_MAGIC_WORD_V1520] ^
-                volume_id[DTFS_ID_HIGH_WORD_V1520] ^
-                volume_id[DTFS_ID_LOW_WORD_V1520])) &
-                DTFS_ID_WORD_MASK_V1520;
-        volume_id[DTFS_INTENT_STATE_WORD_V1550] = 0;
-        volume_id[DTFS_INTENT_SEAL_WORD_V1550] =
-            (~(volume_id[DTFS_ID_MAGIC_WORD_V1520] ^
-                volume_id[DTFS_ID_HIGH_WORD_V1520] ^
-                volume_id[DTFS_ID_LOW_WORD_V1520] ^
-                DTFS_INTENT_SALT_V1550)) & DTFS_ID_WORD_MASK_V1520;
-        used_identity_words = DTFS_INTENT_USED_WORDS_V1550;
     }
     fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0) {
@@ -144,7 +107,7 @@ main(int argc, char **argv)
         unsigned int position = i - DTFS_DIRECTORY_BLOCK * TSFS_BLOCK_WORDS;
 
         word = 0;
-        if (i < used_identity_words)
+        if (i < DTFS_INTENT_USED_WORDS)
             word = volume_id[i];
         else if (i == DTFS_DIRECTORY_BLOCK * TSFS_BLOCK_WORDS)
             word = (uint64_t)DTFS_OWNER_RESERVED << 31;

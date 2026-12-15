@@ -10,11 +10,11 @@ PDP10_GCC ?= $(PDP10_PREFIX)/bin/pdp10-dec-none-gcc
 COMPILER ?= $(if $(filter ka10,$(DAIMOS_MACHINE)),kcc,gcc)
 WALL_CLOCK_HZ ?= 60
 override MONITORFS_MRES_ENABLED := 1
-MONITORFS_MODE_STAMP = ${BUILD}/.monitorfs-v18-mode-${MONITORFS_MRES_ENABLED}
+MONITORFS_MODE_STAMP = ${BUILD}/.monitorfs-mode-${MONITORFS_MRES_ENABLED}
 
 ${MONITORFS_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.monitorfs-v18-mode-0 ${BUILD}/.monitorfs-v18-mode-1
+	@rm -f ${BUILD}/.monitorfs-mode-0 ${BUILD}/.monitorfs-mode-1
 	@touch $@
 CC = ${COMPILER}
 KCCFLAGS ?= -Pgnu99 -O -x=pdp6 -m=gas
@@ -28,37 +28,37 @@ PDP10_CC1_DEP != "$(PDP10_GCC)" -print-prog-name=cc1
 PDP10_CC_DEP += $(PDP10_CC1_DEP)
 endif
 # Switching compiler must invalidate generated code, regardless of mtime.
-COMPILER_STAMP = $(BUILD)/.compiler-v326-$(notdir $(CC))
+COMPILER_STAMP = $(BUILD)/.compiler-$(notdir $(CC))
 $(COMPILER_STAMP):
 	@mkdir -p "$(BUILD)"
-	@rm -f "$(BUILD)"/.compiler-v326-*
+	@rm -f "$(BUILD)"/.compiler-*
 	@touch "$@"
 MKBOOTBANNER ?= mkbootbanner
 MKBOOTBANNER_DEP != command -v "${MKBOOTBANNER}" 2>/dev/null || echo "${MKBOOTBANNER}"
 KINIT_DEBUG ?= 0
 KINIT_STACK_RESERVE_WORDS ?= 0400
 KINIT_STACK_WATERMARK ?= 0
-KINIT_STACK_MODE_STAMP = ${BUILD}/.kinit-stack-v655-${KINIT_STACK_RESERVE_WORDS}-${KINIT_STACK_WATERMARK}
+KINIT_STACK_MODE_STAMP = ${BUILD}/.kinit-stack-${KINIT_STACK_RESERVE_WORDS}-${KINIT_STACK_WATERMARK}
 
 ${KINIT_STACK_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.kinit-stack-v655-*
+	@rm -f ${BUILD}/.kinit-stack-*
 	@touch $@
 KINIT_BADMAP ?= 1
 KINIT_FULL ?= 1
 KINIT_DRM_ENABLED ?= $(KINIT_FULL)
 KINIT_TAPE_BOOT ?= $(KINIT_FULL)
-KINIT_TAPE_MODE_STAMP = ${BUILD}/.kinit-tape-v20-mode-${KINIT_TAPE_BOOT}
+KINIT_TAPE_MODE_STAMP = ${BUILD}/.kinit-tape-mode-${KINIT_TAPE_BOOT}
 
 ${KINIT_TAPE_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.kinit-tape-v20-mode-0 ${BUILD}/.kinit-tape-v20-mode-1
+	@rm -f ${BUILD}/.kinit-tape-mode-0 ${BUILD}/.kinit-tape-mode-1
 	@touch $@
 D6FS_FS_ENABLED ?= 1
 BLOCKSET_FS_ENABLED ?= 1
 PROC_BOOT_USERS ?= 1
 PROC_STACK_WATERMARK ?= 0
-PROC_STACK_MODE_STAMP = ${BUILD}/.proc-stack-v1999-${PROC_STACK_WATERMARK}
+PROC_STACK_MODE_STAMP = ${BUILD}/.proc-stack-${PROC_STACK_WATERMARK}
 ifneq ($(PROC_STACK_WATERMARK),0)
 ifneq ($(PROC_STACK_WATERMARK),1)
 $(error PROC_STACK_WATERMARK must be 0 or 1)
@@ -66,36 +66,36 @@ endif
 endif
 ${PROC_STACK_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.proc-stack-v1999-*
+	@rm -f ${BUILD}/.proc-stack-*
 	@touch $@
 PROC_SWAP_VERIFY_PURE ?= 0
 DAIMOS_PURE_MRES_ENABLED ?= 0
 ifneq ($(filter $(DAIMOS_PURE_MRES_ENABLED),0 1),$(DAIMOS_PURE_MRES_ENABLED))
 $(error DAIMOS_PURE_MRES_ENABLED must be 0 or 1)
 endif
-DAIMOS_SWAPLESS_ONLY_V1668 ?= 0
-ifneq ($(filter $(DAIMOS_SWAPLESS_ONLY_V1668),0 1),$(DAIMOS_SWAPLESS_ONLY_V1668))
-$(error DAIMOS_SWAPLESS_ONLY_V1668 must be 0 or 1)
+DAIMOS_SWAPLESS_ONLY ?= 0
+ifneq ($(filter $(DAIMOS_SWAPLESS_ONLY),0 1),$(DAIMOS_SWAPLESS_ONLY))
+$(error DAIMOS_SWAPLESS_ONLY must be 0 or 1)
 endif
-DAIMOS_PURE_ZERO_TAIL_V20261211_7 ?= 0
-ifneq ($(filter $(DAIMOS_PURE_ZERO_TAIL_V20261211_7),0 1),$(DAIMOS_PURE_ZERO_TAIL_V20261211_7))
-$(error DAIMOS_PURE_ZERO_TAIL_V20261211_7 must be 0 or 1)
+DAIMOS_PURE_ZERO_TAIL ?= 0
+ifneq ($(filter $(DAIMOS_PURE_ZERO_TAIL),0 1),$(DAIMOS_PURE_ZERO_TAIL))
+$(error DAIMOS_PURE_ZERO_TAIL must be 0 or 1)
 endif
-ifeq ($(DAIMOS_PURE_ZERO_TAIL_V20261211_7),1)
+ifeq ($(DAIMOS_PURE_ZERO_TAIL),1)
 ifneq ($(DAIMOS_PURE_MRES_ENABLED),1)
 $(error zero-tail candidate requires PURE MRES)
 endif
-PURE_ZERO_FLAGS_V7 = -DDAIMOS_PURE_ZERO_TAIL_V20261211_5=1
+PURE_ZERO_FLAGS = -DDAIMOS_PURE_ZERO_TAIL=1
 endif
-KINIT_PURE_MODE_STAMP = ${BUILD}/.pure-raw-mode-v20261210-9-${DAIMOS_PURE_MRES_ENABLED}-${DAIMOS_SWAPLESS_ONLY_V1668}-${DAIMOS_PURE_ZERO_TAIL_V20261211_7}
+KINIT_PURE_MODE_STAMP = ${BUILD}/.pure-raw-mode-${DAIMOS_PURE_MRES_ENABLED}-${DAIMOS_SWAPLESS_ONLY}-${DAIMOS_PURE_ZERO_TAIL}
 ${KINIT_PURE_MODE_STAMP}:
 	@mkdir -p ${BUILD}
-	@rm -f ${BUILD}/.pure-raw-mode-v20261210-9-*
+	@rm -f ${BUILD}/.pure-raw-mode-*
 	@touch $@
 VM_BACKEND ?= pdp6
 # Source selection is a compile/link-time choice, never runtime dispatch.
 # KA10 shares the aligned contiguous VM representation.
-include arch/pdp6_source_map_v1605.mk
+include arch/pdp6_source_map.mk
 MACHINE_STAMP = ${BUILD}/.machine-${DAIMOS_MACHINE}
 ifneq ($(filter-out ${MACHINE_STAMP},$(wildcard ${BUILD}/.machine-*)),)
 $(error BUILD belongs to another machine; use a separate directory)
@@ -177,9 +177,9 @@ KERNEL_HEADERS = boot/kinit.h \
 	storage/storage.h
 
 KINIT_SRCS = boot/kinit.c \
-        boot/vfs_mount_slab_v4.c \
-        boot/vfs_mount_capacity_v1.c \
-        fs/vfs_mount_layout_v3.c \
+        boot/vfs_mount_slab.c \
+        boot/vfs_mount_capacity.c \
+        fs/vfs_mount_layout.c \
 	boot/kinit_diag.c \
 	modules/module_minit.c \
 	boot/kinit_boot.c \
@@ -195,9 +195,9 @@ KINIT_SRCS = boot/kinit.c \
 	proc/proc_swap_boot.c
 
 KINIT_C_ASM = $(BUILD)/kinit.s \
-        $(BUILD)/vfs_mount_slab_v4.s \
-        $(BUILD)/vfs_mount_capacity_v1.s \
-        $(BUILD)/vfs_mount_layout_v3.s \
+        $(BUILD)/vfs_mount_slab.s \
+        $(BUILD)/vfs_mount_capacity.s \
+        $(BUILD)/vfs_mount_layout.s \
 	$(BUILD)/kinit_diag.s \
 	$(BUILD)/module_minit.s \
 	$(BUILD)/kinit_boot.s \
@@ -264,9 +264,9 @@ KCORE_FIXED_SRCS = core/ret.s \
 	storage/storage_router.s \
 	core/kcore_end.s
 
-KCORE_FIXED_ASM = $(BUILD)/d6block_fixed_v1458.s \
+KCORE_FIXED_ASM = $(BUILD)/d6block_fixed.s \
 	$(BUILD)/exec.s \
-	$(BUILD)/d6block_v1458.s \
+	$(BUILD)/d6block.s \
 	$(BUILD)/mm.s \
 	$(BUILD)/proc.s \
 	$(BUILD)/backstore.s \
@@ -297,7 +297,7 @@ KCORE_FIXED_ASM = $(BUILD)/d6block_fixed_v1458.s \
 	$(BUILD)/bcache_pdp6.s \
 	$(BUILD)/storage_router.s \
 	$(BUILD)/kcore_end.s
-KCORE_FIXED_ASM += $(BUILD)/proc_swap_entry_v481.s
+KCORE_FIXED_ASM += $(BUILD)/proc_swap_entry.s
 
 MRES_C_SRCS = fs/tsfs.c
 
@@ -318,12 +318,12 @@ MRES_FIXED_SRCS = fs/d6fs_validate.s \
 	storage/badmap_dispatch.s \
 	storage/fs_backing.s \
 	storage/logstore_runtime.s \
-	storage/logstore_syscall_v20261210_7.s \
+	storage/logstore_syscall.s \
 	drivers/dcs_io.s \
 	drivers/ge_io.s \
 	drivers/dpy_io.s \
 	drivers/tty_io.s \
-	drivers/tty_canon_v20261210_6.s \
+	drivers/tty_canon.s \
 	fs/dtfs_runtime.s \
 	fs/tsfs_runtime.s \
 	fs/memfs_runtime.s \
@@ -332,9 +332,9 @@ MRES_FIXED_SRCS = fs/d6fs_validate.s \
 	drivers/ocnsls_io.s \
 	drivers/dsk_io.s \
 	drivers/drm236_io.s \
-	drivers/rm10_io_v1970.s \
+	drivers/rm10_io.s \
 	drivers/tape_io.s \
-	drivers/tape_syscall_v20261210_7.s \
+	drivers/tape_syscall.s \
 	drivers/slv_io.s
 
 MRES_ASM = $(BUILD)/dtfs.s \
@@ -355,12 +355,12 @@ MRES_ASM = $(BUILD)/dtfs.s \
 	$(BUILD)/badmap_dispatch.s \
 	$(BUILD)/fs_backing.s \
 	$(BUILD)/logstore_runtime.s \
-	$(BUILD)/logstore_syscall_v20261210_7.s \
+	$(BUILD)/logstore_syscall.s \
 	$(BUILD)/dcs_io.s \
 	$(BUILD)/ge_io.s \
 	$(BUILD)/dpy_io.s \
 	$(BUILD)/tty_io.s \
-	$(BUILD)/tty_canon_v20261210_6.s \
+	$(BUILD)/tty_canon.s \
 	$(BUILD)/dtfs_runtime.s \
 	$(BUILD)/tsfs_runtime.s \
 	$(BUILD)/memfs_runtime.s \
@@ -370,31 +370,31 @@ MRES_ASM = $(BUILD)/dtfs.s \
 	$(BUILD)/dsk_io.s \
 	$(BUILD)/drm236_io.s \
 	$(BUILD)/tape_io.s \
-	$(BUILD)/tape_syscall_v20261210_7.s \
+	$(BUILD)/tape_syscall.s \
 	$(BUILD)/slv_io.s
 
 .PHONY: kinit kcore clean
 
 kinit: ${MACHINE_STAMP} ${KINIT_ASM}
 
-kcore: ${MACHINE_STAMP} ${KCORE_FIXED_ASM} ${MRES_ASM} ${BUILD}/proc_swap_mres_v481.s
-kcore: ${BUILD}/backstore_entry_v484.s ${BUILD}/backstore_mres_v484.s
-${BUILD}/backstore_entry_v484.s: storage/backstore_entry_v484.s
+kcore: ${MACHINE_STAMP} ${KCORE_FIXED_ASM} ${MRES_ASM} ${BUILD}/proc_swap_mres.s
+kcore: ${BUILD}/backstore_entry.s ${BUILD}/backstore_mres.s
+${BUILD}/backstore_entry.s: storage/backstore_entry.s
 	@mkdir -p ${BUILD}
 	cp $< $@
-${BUILD}/backstore_mres_v484.s: storage/backstore.s Makefile
+${BUILD}/backstore_mres.s: storage/backstore.s Makefile
 	@mkdir -p ${BUILD}
 	# Export the existing read-only bitmap verifier through SWAP.
 	sed '/^[[:space:]]*\.bss[[:space:]]*$$/,$$d' $< | \
-	  sed -e 's/\<backstore_bitmap_words\>/backstore_mres_bitmap_words_v484/g' \
-	      -e 's/\<backstore_init\>/backstore_mres_init_v484/g' \
-	      -e 's/\<backstore_alloc\>/backstore_mres_alloc_v484/g' \
-	      -e 's/\<backstore_free\>/backstore_mres_free_v484/g' \
-	      -e 's/\<backstore_verify_allocated_v795\>/backstore_mres_verify_allocated_v880/g' > $@
+	  sed -e 's/\<backstore_bitmap_words\>/backstore_mres_bitmap_words/g' \
+	      -e 's/\<backstore_init\>/backstore_mres_init/g' \
+	      -e 's/\<backstore_alloc\>/backstore_mres_alloc/g' \
+	      -e 's/\<backstore_free\>/backstore_mres_free/g' \
+	      -e 's/\<backstore_verify_allocated\>/backstore_mres_verify_allocated/g' > $@
 
 ${KINIT_C_ASM} ${KINIT_LATE_C_ASM}: ${KINIT_SRCS} ${KINIT_LATE_SRCS} ${KERNEL_HEADERS} ${VERSION_FILE} ${MONITORFS_MODE_STAMP} ${KINIT_TAPE_MODE_STAMP} ${KINIT_STACK_MODE_STAMP} ${KINIT_PURE_MODE_STAMP} ${PROC_STACK_MODE_STAMP}
 	@mkdir -p ${BUILD}
-	@base=`basename "$@" .s`; src=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base.c"; then src="$$d/$$base.c"; break; fi; done; test -n "$$src"; debug=; if test "${KINIT_DEBUG}" = 1; then debug=-DKINIT_DEBUG; fi; ${PDP10_CC} ${PDP10_CFLAGS} ${DAIMOS_CPU_CFLAGS} -DDAIMON_VERSION_TEXT='"V${DAIMON_VERSION}  "' -DKINIT_STACK_RESERVE_WORDS=${KINIT_STACK_RESERVE_WORDS} -DKINIT_STACK_WATERMARK=${KINIT_STACK_WATERMARK} -DKINIT_BADMAP=${KINIT_BADMAP} -DKINIT_FULL=${KINIT_FULL} -DKINIT_DRM_ENABLED=${KINIT_DRM_ENABLED} -DKINIT_TAPE_BOOT=${KINIT_TAPE_BOOT} -DMONITORFS_MRES_ENABLED=${MONITORFS_MRES_ENABLED} -DD6FS_FS_ENABLED=${D6FS_FS_ENABLED} -DDAIMOS_PURE_MRES_ENABLED=${DAIMOS_PURE_MRES_ENABLED} -DDAIMOS_SWAPLESS_ONLY_V1668=${DAIMOS_SWAPLESS_ONLY_V1668} -DBLOCKSET_FS_ENABLED=${BLOCKSET_FS_ENABLED} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} -DPROC_STACK_WATERMARK=${PROC_STACK_WATERMARK} $$debug ${INCLUDES} -S "$$src" -o "$@"
+	@base=`basename "$@" .s`; src=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base.c"; then src="$$d/$$base.c"; break; fi; done; test -n "$$src"; debug=; if test "${KINIT_DEBUG}" = 1; then debug=-DKINIT_DEBUG; fi; ${PDP10_CC} ${PDP10_CFLAGS} ${DAIMOS_CPU_CFLAGS} -DDAIMON_VERSION_TEXT='"V${DAIMON_VERSION}  "' -DKINIT_STACK_RESERVE_WORDS=${KINIT_STACK_RESERVE_WORDS} -DKINIT_STACK_WATERMARK=${KINIT_STACK_WATERMARK} -DKINIT_BADMAP=${KINIT_BADMAP} -DKINIT_FULL=${KINIT_FULL} -DKINIT_DRM_ENABLED=${KINIT_DRM_ENABLED} -DKINIT_TAPE_BOOT=${KINIT_TAPE_BOOT} -DMONITORFS_MRES_ENABLED=${MONITORFS_MRES_ENABLED} -DD6FS_FS_ENABLED=${D6FS_FS_ENABLED} -DDAIMOS_PURE_MRES_ENABLED=${DAIMOS_PURE_MRES_ENABLED} -DDAIMOS_SWAPLESS_ONLY=${DAIMOS_SWAPLESS_ONLY} -DBLOCKSET_FS_ENABLED=${BLOCKSET_FS_ENABLED} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} -DPROC_STACK_WATERMARK=${PROC_STACK_WATERMARK} $$debug ${INCLUDES} -S "$$src" -o "$@"
 
 ${BUILD}/bootbanner_generated.s: ${VERSION_FILE} ${MKBOOTBANNER_DEP}
 	@mkdir -p ${BUILD}
@@ -404,11 +404,11 @@ ${MRES_WALL_CLOCK_ASM}: ${MRES_WALL_CLOCK_C} ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	@base=`basename "$@" .s`; src=; extra=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base.c"; then src="$$d/$$base.c"; break; fi; done; test -n "$$src"; if test "$$base" = wall_clock; then extra="-DWALL_CLOCK_HZ=${WALL_CLOCK_HZ} -Dwall_clock_set=softclock_mres_set"; fi; ${PDP10_CC} ${PDP10_CFLAGS} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} $$extra ${INCLUDES} -S "$$src" -o "$@"
 
-${BUILD}/file.s: fs/file_walk_v20261210_1.s ${KERNEL_HEADERS}
+${BUILD}/file.s: fs/file_walk.s ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	cp $< $@
 
-${BUILD}/proc.s: proc/proc_resident_v20261210_1.s ${KERNEL_HEADERS}
+${BUILD}/proc.s: proc/proc_resident.s ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	cp $< $@
 
@@ -417,10 +417,10 @@ ${BUILD}/mm.s: ${DAIMOS_VM_CONTIG_MM_SOURCE} ${KERNEL_HEADERS}
 	cp ${DAIMOS_VM_CONTIG_MM_SOURCE} $@
 
 
-${BUILD}/d6block_fixed_v1458.s: ../stand/pdp6/common/block_decompressor_v1458.inc arch/pdp6_source_map_v1605.mk arch/ka10_lowcore_v1968.s
+${BUILD}/d6block_fixed.s: ../stand/pdp6/common/block_decompressor.inc arch/pdp6_source_map.mk arch/ka10_lowcore.s
 	@mkdir -p ${BUILD}
 ifeq ($(DAIMOS_MACHINE),ka10)
-	cat $< arch/ka10_lowcore_v1968.s > $@
+	cat $< arch/ka10_lowcore.s > $@
 else
 	cp $< $@
 endif
@@ -429,9 +429,9 @@ ${BUILD}/exec.s: ${DAIMOS_CPU_EXEC_LOW_SOURCE} proc/exec_load.s ${KERNEL_HEADERS
 	@mkdir -p ${BUILD}
 	cat ${DAIMOS_CPU_EXEC_LOW_SOURCE} proc/exec_load.s > $@
 
-${BUILD}/d6block_v1458.s: core/d6block_vfs_fixed_v1458.s
+${BUILD}/d6block.s: core/d6block_vfs_fixed.s
 	@mkdir -p ${BUILD}
-	cp core/d6block_vfs_fixed_v1458.s $@
+	cp core/d6block_vfs_fixed.s $@
 
 ${BUILD}/module_runtime.s: modules/module_runtime.c ${DAIMOS_CPU_MODULE_RUNTIME_SOURCE} ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
@@ -443,59 +443,59 @@ ${BUILD}/vm_backend.s: ${KERNEL_HEADERS} $(if $(filter pdp6,${VM_BACKEND}),,${VM
 	@mkdir -p ${BUILD}
 	@if test "${VM_BACKEND}" = pdp6; then printf ' .text\n' > $@; else ${PDP10_CC} ${PDP10_CFLAGS} -DPROC_BOOT_USERS=${PROC_BOOT_USERS} ${INCLUDES} -S ${VM_BACKEND_C} -o $@; fi
 
-${BUILD}/proc_swap.s: proc/proc_swap_resident_v20261210_1.s ${DAIMOS_VM_SWAP_SOURCE} ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s proc/proc_storage_map_v28.h ${KERNEL_HEADERS}
+${BUILD}/proc_swap.s: proc/proc_swap_resident.s ${DAIMOS_VM_SWAP_SOURCE} ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime.s proc/proc_storage_map.h ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	{ cat $<; printf '%s\n' '.equ PROC_SWAP_TEXT_SHIFT,026' \
 	  '.equ PROC_SWAP_TEXT_MASK,037777' '.equ PROC_SWAP_MOUNT_SHIFT,022' \
 	  '.equ PROC_SWAP_BACKING_OFFSET,0506' '.equ EXEC_DXR_F_COMPRESSED,0100000' \
 	  '.equ EXEC_USER_ORIGIN,020'; \
-	  cat ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime_v30.s; } > $@
+	  cat ${DAIMOS_VM_BACKING_SOURCE} proc/proc_storage_runtime.s; } > $@
 
-${BUILD}/proc_swap_mres_v481.s: ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim_v20261210_2.s proc/proc_storage_exchange_v20261210_2.s proc/proc_swap_reload_v20261210_3.s
+${BUILD}/proc_swap_mres.s: ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim.s proc/proc_storage_exchange.s proc/proc_swap_reload.s
 	@mkdir -p ${BUILD}
 	{ printf '.equ PROC_SWAP_VERIFY_PURE,%s\n' '${PROC_SWAP_VERIFY_PURE}'; \
-	  cat ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim_v20261210_2.s proc/proc_storage_exchange_v20261210_2.s proc/proc_swap_reload_v20261210_3.s; } > $@
-MRES_ASM += $(BUILD)/proc_swap_mres_v481.s
+	  cat ${DAIMOS_VM_SWAP_SOURCE} proc/proc_swap_victim.s proc/proc_storage_exchange.s proc/proc_swap_reload.s; } > $@
+MRES_ASM += $(BUILD)/proc_swap_mres.s
 
 # v1612: PURE MRES is a *separate* compile-time PDP-6 service.
 # Its source transactions do not add a single fixed KCORE word.
 ifeq ($(DAIMOS_PURE_MRES_ENABLED),1)
-MRES_ASM += $(BUILD)/proc_pure_service_v1612.s \
-    $(BUILD)/proc_pure_drop_v1611.s \
-    $(BUILD)/proc_pure_prefix_v1611.s \
-    $(BUILD)/proc_pure_full_v1611.s
+MRES_ASM += $(BUILD)/proc_pure_service.s \
+    $(BUILD)/proc_pure_drop.s \
+    $(BUILD)/proc_pure_prefix.s \
+    $(BUILD)/proc_pure_full.s
 # The kcore target's prerequisites were expanded before these late rules.
 # Explicitly include every new generated source in that target.
-kcore: $(BUILD)/proc_pure_service_v1612.s \
-    $(BUILD)/proc_pure_drop_v1611.s \
-    $(BUILD)/proc_pure_prefix_v1611.s \
-    $(BUILD)/proc_pure_full_v1611.s
+kcore: $(BUILD)/proc_pure_service.s \
+    $(BUILD)/proc_pure_drop.s \
+    $(BUILD)/proc_pure_prefix.s \
+    $(BUILD)/proc_pure_full.s
 endif
 
-$(BUILD)/proc_pure_service_v1612.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_service.s: $(DAIMOS_VM_PURE_SERVICE_SOURCE) $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) $(PURE_ZERO_FLAGS_V7) $(INCLUDES) -S $< -o $@
+	$(PDP10_CC) $(PDP10_CFLAGS) $(PURE_ZERO_FLAGS) $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_drop_v1611.s: proc/proc_pure_ram_v1381.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_drop.s: proc/proc_pure_ram.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PURE_RAM_V1381=1 \
-	    -DDAIMOS_PURE_DROP_ONLY_V1611=1 $(PURE_ZERO_FLAGS_V7) $(INCLUDES) -S $< -o $@
+	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PURE_RAM=1 \
+	    -DDAIMOS_PURE_DROP_ONLY=1 $(PURE_ZERO_FLAGS) $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_prefix_v1611.s: proc/proc_pure_restore_v1384.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_prefix.s: proc/proc_pure_restore.c $(KERNEL_HEADERS) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PREFIX_V1384=1 \
+	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_SWAPLESS_PREFIX=1 \
 	    $(INCLUDES) -S $< -o $@
 
-$(BUILD)/proc_pure_full_v1611.s: proc/proc_pure_ram_restore_v1391.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
+$(BUILD)/proc_pure_full.s: proc/proc_pure_ram_restore.c $(KERNEL_HEADERS) $(KINIT_PURE_MODE_STAMP) $(PDP10_CC_DEP) $(COMPILER_STAMP)
 	@mkdir -p $(BUILD)
-	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_FULL_V1391=1 $(PURE_ZERO_FLAGS_V7) \
+	$(PDP10_CC) $(PDP10_CFLAGS) -DDAIMOS_PURE_FULL=1 $(PURE_ZERO_FLAGS) \
 	    $(INCLUDES) -S $< -o $@
 
-${BUILD}/proc_swap_entry_v481.s: proc/proc_swap_entry_v481.s
+${BUILD}/proc_swap_entry.s: proc/proc_swap_entry.s
 	@mkdir -p ${BUILD}
 	cp $< $@
 
-${BUILD}/vm_backend_pdp6.s: ${VM_BACKEND_FIXED} arch/pdp6_source_map_v1605.mk $(KINIT_PURE_MODE_STAMP)
+${BUILD}/vm_backend_pdp6.s: ${VM_BACKEND_FIXED} arch/pdp6_source_map.mk $(KINIT_PURE_MODE_STAMP)
 	@mkdir -p ${BUILD}
 	{ printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; cat ${VM_BACKEND_FIXED}; } > $@
 
@@ -514,23 +514,21 @@ ${BUILD}/d6fs_provider.s: fs/d6fs_provider_namespace_pdp6.s fs/d6fs_provider_mut
 	@mkdir -p ${BUILD}
 	cat fs/d6fs_provider_namespace_pdp6.s fs/d6fs_provider_mutation.s > $@
 
-# PDP-6 production builds use native DTFS only.  TENEX/ITS compatibility is
-# disabled to keep the resident DECtape filesystem compact.  The target keeps
-# the hand-maintained assembly resize implementation independently.
+# Native DTFS combines C and hand-maintained assembly.
 ${BUILD}/dtfs.s: Makefile fs/dtfs.c fs/dtfs_chain_walk.s fs/dtfs_resize.s ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
-	${PDP10_CC} ${PDP10_CFLAGS} -DDTFS_ENABLE_TENEX=0 -DDTFS_ENABLE_ITS=0 ${INCLUDES} -S fs/dtfs.c -o $@.c
-	@cat $@.c fs/dtfs_chain_walk.s > $@; { echo ".set DTFS_ENABLE_TENEX,0"; echo ".set DTFS_ENABLE_ITS,0"; cat fs/dtfs_resize.s; } >> $@; rm -f $@.c
+	${PDP10_CC} ${PDP10_CFLAGS} ${INCLUDES} -S fs/dtfs.c -o $@.c
+	@cat $@.c fs/dtfs_chain_walk.s fs/dtfs_resize.s > $@; rm -f $@.c
 
 ${BUILD}/tsfs.s: fs/tsfs.c ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
 	${PDP10_CC} ${PDP10_CFLAGS} ${INCLUDES} -S fs/tsfs.c -o $@
 
-${BUILD}/kinit_io_pdp6.s: ${DAIMOS_CPU_KINIT_IO_SOURCE} ${KINIT_STACK_MODE_STAMP} arch/pdp6_source_map_v1605.mk
+${BUILD}/kinit_io_pdp6.s: ${DAIMOS_CPU_KINIT_IO_SOURCE} ${KINIT_STACK_MODE_STAMP} arch/pdp6_source_map.mk
 	@mkdir -p ${BUILD}
 	{ printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; echo ".set KINIT_STACK_WATERMARK,${KINIT_STACK_WATERMARK}"; echo ".set KINIT_STACK_RESERVE_WORDS,${KINIT_STACK_RESERVE_WORDS}"; cat ${DAIMOS_CPU_KINIT_IO_SOURCE}; } > $@
 
-${BUILD}/proc_pdp6.s: ${DAIMOS_CPU_PROCESS_SOURCE} arch/pdp6_source_map_v1605.mk ${PROC_STACK_MODE_STAMP}
+${BUILD}/proc_pdp6.s: ${DAIMOS_CPU_PROCESS_SOURCE} arch/pdp6_source_map.mk ${PROC_STACK_MODE_STAMP}
 	@mkdir -p ${BUILD}
 	{ printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; echo ".set PROC_STACK_WATERMARK,${PROC_STACK_WATERMARK}"; echo ".set KINIT_STACK_WATERMARK,${KINIT_STACK_WATERMARK}"; cat ${DAIMOS_CPU_PROCESS_SOURCE}; } > $@
 
@@ -538,12 +536,12 @@ ${BUILD}/proc_run.s: proc/proc_run.s ${PROC_STACK_MODE_STAMP}
 	@mkdir -p ${BUILD}
 	{ echo ".set PROC_STACK_WATERMARK,${PROC_STACK_WATERMARK}"; cat proc/proc_run.s; } > $@
 
-${BUILD}/dtfs_runtime.s: Makefile fs/dtfs_runtime.s fs/dtfs_intent_validate_v1550.s fs/dtfs_v2_mount_exclusive_v1557.s fs/dtfs_intent_mount_gate_v1561.s fs/dtfs_intent_first_write_v1553.s fs/dtfs_intent_owned_arm_v1552.s fs/dtfs_intent_arm_v1551.s fs/dtfs_intent_verify_v1554.s fs/dtfs_intent_clean_v1566.s fs/dtfs_intent_mount_seal_v1566.s
+${BUILD}/dtfs_runtime.s: Makefile fs/dtfs_runtime.s fs/dtfs_intent_validate.s fs/dtfs_durable_mount_exclusive.s fs/dtfs_intent_mount_gate.s fs/dtfs_intent_first_write.s fs/dtfs_intent_owned_arm.s fs/dtfs_intent_arm.s fs/dtfs_intent_verify.s fs/dtfs_intent_clean.s fs/dtfs_intent_mount_seal.s
 	@mkdir -p ${BUILD}
-	@{ echo ".set DTFS_ENABLE_TENEX,0"; echo ".set DTFS_ENABLE_ITS,0"; echo ".set DTFS_ENABLE_FOREIGN,0"; cat fs/dtfs_runtime.s fs/dtfs_intent_validate_v1550.s fs/dtfs_v2_mount_exclusive_v1557.s fs/dtfs_intent_mount_gate_v1561.s fs/dtfs_intent_first_write_v1553.s fs/dtfs_intent_owned_arm_v1552.s fs/dtfs_intent_arm_v1551.s fs/dtfs_intent_verify_v1554.s fs/dtfs_intent_clean_v1566.s fs/dtfs_intent_mount_seal_v1566.s; } > $@
+	@{ cat fs/dtfs_runtime.s fs/dtfs_intent_validate.s fs/dtfs_durable_mount_exclusive.s fs/dtfs_intent_mount_gate.s fs/dtfs_intent_first_write.s fs/dtfs_intent_owned_arm.s fs/dtfs_intent_arm.s fs/dtfs_intent_verify.s fs/dtfs_intent_clean.s fs/dtfs_intent_mount_seal.s; } > $@
 
 COPY_ASM_SRCS = core/ret.s \
-	fs/monitorfs_dispatch_v14.s \
+	fs/monitorfs_dispatch.s \
 	drivers/dsk270.s \
 	drivers/drm236.s \
 	${DAIMOS_CPU_KFMT_SOURCE} \
@@ -574,21 +572,21 @@ COPY_ASM_SRCS = core/ret.s \
 	storage/badmap_dispatch.s \
 	storage/fs_backing.s \
 	storage/logstore_runtime.s \
-	storage/logstore_syscall_v20261210_7.s \
+	storage/logstore_syscall.s \
 	drivers/dcs_io.s \
 	drivers/ge_io.s \
 	drivers/dpy_io.s \
 	drivers/tty_io.s \
-	drivers/tty_canon_v20261210_6.s \
+	drivers/tty_canon.s \
 	fs/memfs_runtime.s \
 	fs/d6fs_runtime.s \
 	drivers/wcnsls_io.s \
 	drivers/ocnsls_io.s \
 	drivers/dsk_io.s \
 	drivers/drm236_io.s \
-	drivers/rm10_io_v1970.s \
+	drivers/rm10_io.s \
 	drivers/tape_io.s \
-	drivers/tape_syscall_v20261210_7.s \
+	drivers/tape_syscall.s \
 	drivers/slv_io.s \
 	modules/module_io.s \
 	boot/kinit_late_begin_pdp6.s \
@@ -626,12 +624,12 @@ COPY_ASM_TARGETS = $(BUILD)/ret.s \
 	$(BUILD)/badmap_dispatch.s \
 	$(BUILD)/fs_backing.s \
 	$(BUILD)/logstore_runtime.s \
-	$(BUILD)/logstore_syscall_v20261210_7.s \
+	$(BUILD)/logstore_syscall.s \
 	$(BUILD)/dcs_io.s \
 	$(BUILD)/ge_io.s \
 	$(BUILD)/dpy_io.s \
 	$(BUILD)/tty_io.s \
-	$(BUILD)/tty_canon_v20261210_6.s \
+	$(BUILD)/tty_canon.s \
 	$(BUILD)/memfs_runtime.s \
 	$(BUILD)/d6fs_runtime.s \
 	$(BUILD)/wcnsls_io.s \
@@ -639,19 +637,19 @@ COPY_ASM_TARGETS = $(BUILD)/ret.s \
 	$(BUILD)/dsk_io.s \
 	$(BUILD)/drm236_io.s \
 	$(BUILD)/tape_io.s \
-	$(BUILD)/tape_syscall_v20261210_7.s \
+	$(BUILD)/tape_syscall.s \
 	$(BUILD)/slv_io.s \
 	$(BUILD)/module_io.s \
 	$(BUILD)/kinit_late_begin_pdp6.s \
 	$(BUILD)/kinit_late_end.s
 
-${COPY_ASM_TARGETS}: ${COPY_ASM_SRCS} arch/pdp6_source_map_v1605.mk
+${COPY_ASM_TARGETS}: ${COPY_ASM_SRCS} arch/pdp6_source_map.mk
 	@mkdir -p ${BUILD}
-	@base=`basename "$@"`; src=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base"; then src="$$d/$$base"; break; fi; done; test -n "$$src"; if test "$$base" = monitorfs_runtime.s && test "${MONITORFS_MRES_ENABLED}" = 1; then src=fs/monitorfs_dispatch_v14.s; fi; if test "$$base" = drm236_io.s && test "${DAIMOS_MACHINE}" = ka10; then src=drivers/rm10_io_v1970.s; fi; case "$$base" in mach_user_pdp6.s|clk_io.s|module_io.s|dcs_io.s) { printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; cat "$$src"; } > "$@" ;; *) cp "$$src" "$@" ;; esac
+	@base=`basename "$@"`; src=; for d in boot core drivers fs ipc mm modules proc storage; do if test -f "$$d/$$base"; then src="$$d/$$base"; break; fi; done; test -n "$$src"; if test "$$base" = monitorfs_runtime.s && test "${MONITORFS_MRES_ENABLED}" = 1; then src=fs/monitorfs_dispatch.s; fi; if test "$$base" = drm236_io.s && test "${DAIMOS_MACHINE}" = ka10; then src=drivers/rm10_io.s; fi; case "$$base" in mach_user_pdp6.s|clk_io.s|module_io.s|dcs_io.s) { printf '%s\n' '${DAIMOS_CPU_ASM_PREFIX}'; cat "$$src"; } > "$@" ;; *) cp "$$src" "$@" ;; esac
 
-${BUILD}/monitorfs_runtime.s: ${MONITORFS_MODE_STAMP} fs/monitorfs_dispatch_v14.s ${KERNEL_HEADERS}
+${BUILD}/monitorfs_runtime.s: ${MONITORFS_MODE_STAMP} fs/monitorfs_dispatch.s ${KERNEL_HEADERS}
 	@mkdir -p ${BUILD}
-	cp fs/monitorfs_dispatch_v14.s '$@'
+	cp fs/monitorfs_dispatch.s '$@'
 
 clean:
 	rm -rf ${BUILD}

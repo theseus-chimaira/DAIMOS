@@ -11,57 +11,57 @@
  * the disk exchange and image transfer assume one APR-aligned 18-bit
  * physical process extent. A KI10 paging backend needs page-map-aware
  * preservation without changing this PDP-6 fast path. The build selects
- * this source from arch/pdp6_source_map_v1605.mk; do not add a runtime
+ * this source from arch/pdp6_source_map.mk; do not add a runtime
  * swap-function table merely to support another processor.
  */
 
         .text
-        .globl  proc_swap_mres_service_v481
-        .globl  proc_swap_mres_reclaim_v481
-        .globl  proc_swap_mres_terminal_v1666
+        .globl  proc_swap_mres_service
+        .globl  proc_swap_mres_reclaim
+        .globl  proc_swap_mres_terminal
         .globl  proc_swap_out
-        .globl  proc_swap_exchange_sector_v771
-        .globl  proc_swap_exchange_overlap_v772
-        .globl  proc_swap_exchange_tails_v773
-        .globl  proc_swap_exchange_transfer_v774
-        .globl  proc_swap_exchange_checked_v783
-        .globl  proc_swap_exchange_stage_v784
-        .globl  proc_swap_exchange_pure_v785
-        .globl  proc_swap_exchange_records_v786
-        .globl  proc_swap_exchange_account_v787
-        .globl  proc_swap_exchange_publish_v788
-        .globl  proc_swap_exchange_commit_v789
-        .globl  proc_swap_exchange_run_v790
-        .globl  proc_swap_exchange_pair_v826
-        .globl  proc_swap_exchange_lock_v829
-        .globl  proc_swap_exchange_abort_v830
-        .globl  proc_swap_exchange_build_v831
-        .globl  proc_swap_exchange_execute_v832
+        .globl  proc_swap_exchange_sector
+        .globl  proc_swap_exchange_overlap
+        .globl  proc_swap_exchange_tails
+        .globl  proc_swap_exchange_transfer
+        .globl  proc_swap_exchange_checked
+        .globl  proc_swap_exchange_stage
+        .globl  proc_swap_exchange_pure
+        .globl  proc_swap_exchange_records
+        .globl  proc_swap_exchange_account
+        .globl  proc_swap_exchange_publish
+        .globl  proc_swap_exchange_commit
+        .globl  proc_swap_exchange_run
+        .globl  proc_swap_exchange_pair
+        .globl  proc_swap_exchange_lock
+        .globl  proc_swap_exchange_abort
+        .globl  proc_swap_exchange_build
+        .globl  proc_swap_exchange_execute
         ; v840: exported diagnostic branch labels, no additional code/data.
         .globl  proc_swap_service_pressure
         .globl  proc_swap_service_pop_clear
         .globl  proc_swap_service_failed
-        .globl  proc_swap_service_cooldown_v833
-        .globl  proc_swap_service_candidate_v834
+        .globl  proc_swap_service_cooldown
+        .globl  proc_swap_service_candidate
         ; v842: observe normal restore and allocator return without code.
-        .globl  proc_swap_service_restore_done_v842
+        .globl  proc_swap_service_restore_done
         .globl  proc_swap_in_restore
         .globl  proc_swap_in_pressure
         .globl  proc_swap_in_fail
         .globl  proc_current_slot
-        .globl  proc_swap_exchange_preflight_v791
-        .globl  proc_swap_exchange_live_v794
-        .globl  proc_swap_exchange_backing_v797
-        .globl  backstore_verify_allocated_v795
-        .globl  proc_storage_exchange_modes_v778
-        .globl  proc_swap_exchange_mm_v779
-        .globl  proc_swap_exchange_prepare_ram_v780
-        .globl  proc_swap_exchange_prepare_v781
-        .globl  proc_swap_exchange_cancel_v782
+        .globl  proc_swap_exchange_preflight
+        .globl  proc_swap_exchange_live
+        .globl  proc_swap_exchange_backing
+        .globl  backstore_verify_allocated
+        .globl  proc_storage_exchange_modes
+        .globl  proc_swap_exchange_mm
+        .globl  proc_swap_exchange_prepare_ram
+        .globl  proc_swap_exchange_prepare
+        .globl  proc_swap_exchange_cancel
         .globl  backstore_extend
         .globl  mm_process_shrink_pinned
         .globl  mm_process_transfer_pinned
-        .globl  mm_process_verify_pinned_v792
+        .globl  mm_process_verify_pinned
         .globl  mm_process_shrink_pinned
         .globl  mm_process_grow_pinned
         .globl  proc_swap_in
@@ -88,17 +88,17 @@
         .globl  backstore_blocks
         .globl  proc_swap_blocks_used
         .globl  vfs_read_words
-        .globl  d6codec_decode_vfs_v1458
+        .globl  d6codec_decode_vfs
         .globl  fs_zero_words
-        .globl  proc_storage_expect_v30
-        .globl  proc_storage_publish_v30
+        .globl  proc_storage_expect
+        .globl  proc_storage_publish
 
 ; Disk-only terminal owner retirement. No PACKED_PROCESS handling
 ; and no special PURE record interpretation resides in this MRES.
 ; AC1=slot, AC2=proc descriptor, AC3=disk first-block/count word.
 ; Return 0 on exact release plus mode1->0, -1 with ownership intact.
 ; The old post-free mode-publication invariant remains fatal.
-proc_swap_mres_terminal_v1666:
+proc_swap_mres_terminal:
         add     17,[010,,010]
         movei   0,-7(17)
         hrli    0,010
@@ -106,37 +106,37 @@ proc_swap_mres_terminal_v1666:
         move    010,1
         move    011,2
         move    012,3
-        jumpe   010,swap_term_bad_v1666
-        jumpe   011,swap_term_bad_v1666
-        jumpe   012,swap_term_bad_v1666
+        jumpe   010,swap_term_bad
+        jumpe   011,swap_term_bad
+        jumpe   012,swap_term_bad
         move    1,010
         movei   2,1                    ; exact DISK mode
-        pushj   17,proc_storage_expect_v30
-        jumpn   1,swap_term_bad_v1666
+        pushj   17,proc_storage_expect
+        jumpn   1,swap_term_bad
         hrrz    4,1(011)              ; absent VM APR required
-        jumpn   4,swap_term_bad_v1666
+        jumpn   4,swap_term_bad
         hlrz    014,012               ; first physical disk block
         hrrz    015,012               ; exact block count
-        jumpe   015,swap_term_bad_v1666
+        jumpe   015,swap_term_bad
         move    4,proc_swap_blocks_used
         camge   4,015
-        jrst    swap_term_bad_v1666
+        jrst    swap_term_bad
         move    1,014
         move    2,015
         pushj   17,backstore_free
-        jumpn   1,swap_term_bad_v1666
+        jumpn   1,swap_term_bad
         movn    4,015
         addm    4,proc_swap_blocks_used
         move    1,010
         movei   2,1
         setz    3,
-        pushj   17,proc_storage_publish_v30
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_storage_publish
+        jumpn   1,proc_swap_storage_invariant
         setz    1,
-        jrst    swap_term_return_v1666
-swap_term_bad_v1666:
+        jrst    swap_term_return
+swap_term_bad:
         seto    1,
-swap_term_return_v1666:
+swap_term_return:
         movei   0,010
         hrli    0,-7(17)
         blt     0,016
@@ -171,28 +171,28 @@ swap_term_return_v1666:
         .equ    PROC_SWAP_TEXT_SHIFT,026
         .equ    PROC_SWAP_MOUNT_SHIFT,022
 
-; int proc_swap_exchange_pair_v826(a_slot,b_slot)
+; int proc_swap_exchange_pair(a_slot,b_slot)
 ; Side-effect-free initial admission for equal-sized raw-image pairs.
 ; The caller must still lock both processes, pin A, and revalidate all
 ; live state before constructing/committing a transaction. No scheduling
 ; action is taken here. A larger or PURE image is deliberately deferred.
 ; AC1=resident candidate, AC2=swapped target. Return 0 or -1.
-proc_swap_exchange_pair_v826:
-        jumpe   1,proc_swap_pair_bad_v826
-        jumpe   2,proc_swap_pair_bad_v826
+proc_swap_exchange_pair:
+        jumpe   1,proc_swap_pair_bad
+        jumpe   2,proc_swap_pair_bad
         camn    1,2
-        jrst    proc_swap_pair_bad_v826
+        jrst    proc_swap_pair_bad
         caml    1,proc_high_slot
-        jrst    proc_swap_pair_bad_v826
+        jrst    proc_swap_pair_bad
         caml    2,proc_high_slot
-        jrst    proc_swap_pair_bad_v826
+        jrst    proc_swap_pair_bad
         push    17,010
         push    17,011
         move    010,1
         move    011,2
         ; Never displace the process currently executing on the CPU.
         camn    010,proc_current_slot
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         lsh     1,1
         add     1,010
         add     1,proc_table
@@ -206,30 +206,30 @@ proc_swap_exchange_pair_v826:
         lsh     4,-041
         caie    4,2                    ; RUN
         cain    4,3                    ; SLEEP
-        jrst    proc_swap_pair_a_state_v827
+        jrst    proc_swap_pair_a_state
         caie    4,6                    ; STOP
-        jrst    proc_swap_pair_fail_v826
-proc_swap_pair_a_state_v827:
+        jrst    proc_swap_pair_fail
+proc_swap_pair_a_state:
         move    4,2(3)
         lsh     4,-041
         caie    4,2                    ; incoming must be RUN
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         move    4,(1)
         trne    4,PROC_TRANSITION_RH
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         trnn    4,PROC_UAREA_RH
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         hlrz    7,(1)
         move    5,PROC_FDCTL_OFFSET(7)
         trne    5,PROC_USER_MAP_BIT+PROC_FATAL_CLOSE_BIT
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         move    4,(3)
         trne    4,PROC_TRANSITION_RH
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         trnn    4,PROC_UAREA_RH
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         hrrz    4,1(1)
-        jumpe   4,proc_swap_pair_fail_v826
+        jumpe   4,proc_swap_pair_fail
         push    17,1
         push    17,3
         move    1,4
@@ -237,67 +237,67 @@ proc_swap_pair_a_state_v827:
         move    5,1
         pop     17,3
         pop     17,1
-        jumpn   5,proc_swap_pair_fail_v826
+        jumpn   5,proc_swap_pair_fail
         hrrz    4,1(3)
-        jumpn   4,proc_swap_pair_fail_v826
+        jumpn   4,proc_swap_pair_fail
         hlrz    4,1(1)
-        jumpe   4,proc_swap_pair_fail_v826
+        jumpe   4,proc_swap_pair_fail
         trne    4,01777
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         hlrz    5,1(3)
         came    4,5
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         ; Only raw images: each saved disk record must span all words.
         move    6,4
         lsh     6,-7
         move    7,proc_swap_records
         add     7,010
         skipn   1,(7)
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         push    17,3
         pushj   17,proc_swap_skip_words
         pop     17,3
-        jumpn   1,proc_swap_pair_fail_v826
+        jumpn   1,proc_swap_pair_fail
         hlrz    7,(3)
-        jumpe   7,proc_swap_pair_fail_v826
+        jumpe   7,proc_swap_pair_fail
         skipn   1,PROC_SWAP_BACKING_OFFSET(7)
-        jrst    proc_swap_pair_fail_v826
+        jrst    proc_swap_pair_fail
         pushj   17,proc_swap_skip_words
-        jumpn   1,proc_swap_pair_fail_v826
+        jumpn   1,proc_swap_pair_fail
         move    7,proc_swap_records
         add     7,011
         hrrz    5,(7)
         came    5,6
-        jrst    proc_swap_pair_fail_v826
-        .globl  proc_swap_pair_admitted_v857
-proc_swap_pair_admitted_v857:
+        jrst    proc_swap_pair_fail
+        .globl  proc_swap_pair_admitted
+proc_swap_pair_admitted:
         setz    1,
-        jrst    proc_swap_pair_done_v826
-proc_swap_pair_fail_v826:
+        jrst    proc_swap_pair_done
+proc_swap_pair_fail:
         seto    1,
-        .globl  proc_swap_pair_done_v826   ; v857 admission trace
-proc_swap_pair_done_v826:
+        .globl  proc_swap_pair_done   ; v857 admission trace
+proc_swap_pair_done:
         pop     17,011
         pop     17,010
         popj    17,
-proc_swap_pair_bad_v826:
+proc_swap_pair_bad:
         seto    1,
         popj    17,
 
-; int proc_swap_exchange_lock_v829(a_slot,b_slot)
+; int proc_swap_exchange_lock(a_slot,b_slot)
 ; Slot-0-only preparation, under scheduler exclusion. On success both
 ; TRANSITION flags and exactly one A extent pin belong to the caller.
 ; AC2 returns the shared physical base. On failure no lock/pin remains.
 ; This helper does NOT submit the destructive v790 transaction.
-proc_swap_exchange_lock_v829:
+proc_swap_exchange_lock:
         push    17,010
         push    17,011
         push    17,012
         push    17,013
         move    010,1
         move    011,2
-        pushj   17,proc_swap_exchange_pair_v826
-        jumpn   1,proc_swap_lock_fail_v829
+        pushj   17,proc_swap_exchange_pair
+        jumpn   1,proc_swap_lock_fail
         move    012,010
         lsh     012,1
         add     012,010
@@ -312,16 +312,16 @@ proc_swap_exchange_lock_v829:
         hrrz    1,1(012)
         push    17,1                  ; preserve base across MM call
         pushj   17,mm_pin
-        jumpn   1,proc_swap_lock_rollback_v829
+        jumpn   1,proc_swap_lock_rollback
         move    1,(17)
         move    2,010
         hlrz    3,1(012)
-        pushj   17,mm_process_verify_pinned_v792
-        jumpe   1,proc_swap_lock_ok_v829
+        pushj   17,mm_process_verify_pinned
+        jumpe   1,proc_swap_lock_ok
         move    1,(17)
         pushj   17,mm_unpin
-        jumpn   1,proc_swap_storage_invariant_v30
-proc_swap_lock_rollback_v829:
+        jumpn   1,proc_swap_storage_invariant
+proc_swap_lock_rollback:
         move    1,(012)
         andcmi  1,PROC_TRANSITION_RH
         movem   1,(012)
@@ -329,39 +329,39 @@ proc_swap_lock_rollback_v829:
         andcmi  1,PROC_TRANSITION_RH
         movem   1,(013)
         sub     17,[1,,1]
-        jrst    proc_swap_lock_fail_v829
-proc_swap_lock_ok_v829:
+        jrst    proc_swap_lock_fail
+proc_swap_lock_ok:
         pop     17,2                  ; return pinned base
         setz    1,
-        jrst    proc_swap_lock_done_v829
-proc_swap_lock_fail_v829:
+        jrst    proc_swap_lock_done
+proc_swap_lock_fail:
         seto    1,
-proc_swap_lock_done_v829:
+proc_swap_lock_done:
         pop     17,013
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; void proc_swap_exchange_abort_v830(a_slot,b_slot,base)
+; void proc_swap_exchange_abort(a_slot,b_slot,base)
 ; Release an acquired v829 pair before ANY destructive transfer.
 ; The caller must hold both transitions and the unique A MM pin.
 ; Unexpected ownership errors are fatal, not a reason to unlock.
-proc_swap_exchange_abort_v830:
+proc_swap_exchange_abort:
         push    17,010
         push    17,011
         push    17,012
         move    010,1
         move    011,2
         move    012,3
-        jumpe   010,proc_swap_storage_invariant_v30
-        jumpe   011,proc_swap_storage_invariant_v30
+        jumpe   010,proc_swap_storage_invariant
+        jumpe   011,proc_swap_storage_invariant
         camn    010,011
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         caml    010,proc_high_slot
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         caml    011,proc_high_slot
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         move    4,010
         lsh     4,1
         add     4,010
@@ -372,23 +372,23 @@ proc_swap_exchange_abort_v830:
         add     5,proc_table
         move    6,(4)
         trnn    6,PROC_TRANSITION_RH
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         move    6,(5)
         trnn    6,PROC_TRANSITION_RH
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         hrrz    6,1(4)
         came    6,012
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         hrrz    6,1(5)
-        jumpn   6,proc_swap_storage_invariant_v30
+        jumpn   6,proc_swap_storage_invariant
         move    1,012
         move    2,010
         hlrz    3,1(4)
-        pushj   17,mm_process_verify_pinned_v792
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,mm_process_verify_pinned
+        jumpn   1,proc_swap_storage_invariant
         move    1,012
         pushj   17,mm_unpin
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         move    4,010
         lsh     4,1
         add     4,010
@@ -406,13 +406,13 @@ proc_swap_exchange_abort_v830:
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_build_v831(a_slot,b_slot,base,graph)
+; int proc_swap_exchange_build(a_slot,b_slot,base,graph)
 ; Construct the raw, equal-size v790 graph in 52 caller-owned words.
 ; Must follow successful v829 locking, before any destructive transfer.
 ; Graph layout: run[2], stage[2], commit[6], prepare[9], transfer[7],
 ; MM[5], PURE[4], records[8], account[4], publish[5].
 ; The v790 preflight/live checks remain authoritative.
-proc_swap_exchange_build_v831:
+proc_swap_exchange_build:
         push    17,010
         push    17,011
         push    17,012
@@ -421,7 +421,7 @@ proc_swap_exchange_build_v831:
         move    011,2
         move    012,3
         move    013,4
-        jumpe   013,proc_swap_build_fail_v831
+        jumpe   013,proc_swap_build_fail
         ; Resolve current entries and incoming record.
         move    5,010
         lsh     5,1
@@ -435,16 +435,16 @@ proc_swap_exchange_build_v831:
         add     7,011
         hlrz    1,(7)                 ; incoming first sector
         hrrz    2,(7)                 ; incoming sector count
-        jumpe   2,proc_swap_build_fail_v831
+        jumpe   2,proc_swap_build_fail
         ; Build only the exact equal-size, zero-PURE subset.
         hlrz    3,1(5)
         hlrz    4,1(6)
         came    3,4
-        jrst    proc_swap_build_fail_v831
+        jrst    proc_swap_build_fail
         move    4,3
         lsh     4,-7
         came    2,4
-        jrst    proc_swap_build_fail_v831
+        jrst    proc_swap_build_fail
         ; Pointer graph. Constants are offsets from the caller base.
         move    4,013
         addi    4,2
@@ -523,22 +523,22 @@ proc_swap_exchange_build_v831:
         movem   011,062(013)
         movem   012,063(013)
         setz    1,
-        jrst    proc_swap_build_done_v831
-proc_swap_build_fail_v831:
+        jrst    proc_swap_build_done
+proc_swap_build_fail:
         seto    1,
-proc_swap_build_done_v831:
+proc_swap_build_done:
         pop     17,013
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_execute_v832(a_slot,b_slot,graph)
+; int proc_swap_exchange_execute(a_slot,b_slot,graph)
 ; Caller provides 064 octal (52 decimal) writable words for the graph.
 ; Slot-0 serialized context only. No permanent allocation or scheduler
 ; dispatch. A failed v790 leaves both locks and the sole pin intact and
 ; is followed by v830 abort; a successful v790 publishes and unlocks.
-proc_swap_exchange_execute_v832:
+proc_swap_exchange_execute:
         push    17,010
         push    17,011
         push    17,012
@@ -546,37 +546,37 @@ proc_swap_exchange_execute_v832:
         move    010,1
         move    011,2
         move    012,3
-        jumpe   012,proc_swap_execute_fail_v832
+        jumpe   012,proc_swap_execute_fail
         move    1,010
         move    2,011
-        pushj   17,proc_swap_exchange_lock_v829
-        jumpn   1,proc_swap_execute_fail_v832
+        pushj   17,proc_swap_exchange_lock
+        jumpn   1,proc_swap_execute_fail
         move    013,2                   ; locked resident base
         move    1,010
         move    2,011
         move    3,013
         move    4,012
-        pushj   17,proc_swap_exchange_build_v831
-        jumpn   1,proc_swap_execute_abort_v832
+        pushj   17,proc_swap_exchange_build
+        jumpn   1,proc_swap_execute_abort
         move    1,012
-        pushj   17,proc_swap_exchange_run_v790
-        jumpe   1,proc_swap_execute_done_v832
-proc_swap_execute_abort_v832:
+        pushj   17,proc_swap_exchange_run
+        jumpe   1,proc_swap_execute_done
+proc_swap_execute_abort:
         move    1,010
         move    2,011
         move    3,013
-        pushj   17,proc_swap_exchange_abort_v830
-        jumpn   1,proc_swap_storage_invariant_v30
-proc_swap_execute_fail_v832:
+        pushj   17,proc_swap_exchange_abort
+        jumpn   1,proc_swap_storage_invariant
+proc_swap_execute_fail:
         seto    1,
-proc_swap_execute_done_v832:
+proc_swap_execute_done:
         pop     17,013
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_sector_v771(disk_block, a_ram, b_ram)
+; int proc_swap_exchange_sector(disk_block, a_ram, b_ram)
 ; Exchange one writable sector: B disk -> scratch, A RAM -> disk,
 ; scratch -> B RAM. Caller excludes both processes and establishes the
 ; multi-sector dependency order. This leaf MUST NOT be used directly
@@ -588,7 +588,7 @@ proc_swap_execute_done_v832:
 ; might not yet have resumed to consume its block. Reusing the filesystem
 ; workspace here would destroy valid, unconsumed data. Keep an independent
 ; swap-owned sector buffer: slot-0 exchange transactions are serialized.
-proc_swap_exchange_sector_v771:
+proc_swap_exchange_sector:
         push    17,010
         push    17,011
         push    17,012
@@ -597,24 +597,24 @@ proc_swap_exchange_sector_v771:
         move    012,3                  ; destination B RAM sector
         move    1,010
         movei   2,1
-        movei   3,proc_swap_sector_buffer_v1237
+        movei   3,proc_swap_sector_buffer
         pushj   17,backstore_read
-        jumpn   1,proc_swap_exchange_sector_fail_v771
+        jumpn   1,proc_swap_exchange_sector_fail
         move    1,010
         movei   2,1
         move    3,011
         pushj   17,backstore_write
-        jumpn   1,proc_swap_exchange_sector_fail_v771
-        movei   1,proc_swap_sector_buffer_v1237
-        hrli    1,proc_swap_sector_buffer_v1237
+        jumpn   1,proc_swap_exchange_sector_fail
+        movei   1,proc_swap_sector_buffer
+        hrli    1,proc_swap_sector_buffer
         move    2,012
         hrr     1,2
         blt     1,0177(2)             ; copy exactly 0200 words
         setz    1,
-        jrst    proc_swap_exchange_sector_done_v771
-proc_swap_exchange_sector_fail_v771:
+        jrst    proc_swap_exchange_sector_done
+proc_swap_exchange_sector_fail:
         seto    1,
-proc_swap_exchange_sector_done_v771:
+proc_swap_exchange_sector_done:
         pop     17,012
         pop     17,011
         pop     17,010
@@ -624,18 +624,18 @@ proc_swap_exchange_sector_done_v771:
 ; Slot-0 swap I/O cannot borrow the filesystem DMA workspace: a provider
 ; may have finished its disk read but not yet resumed to consume its data.
 ; This allocation-free scratch belongs to the removable swap MRES.
-proc_swap_sector_buffer_v1237:
+proc_swap_sector_buffer:
         .block  0200
         .text
 
-; int proc_swap_exchange_overlap_v772(const kword_t *request)
+; int proc_swap_exchange_overlap(const kword_t *request)
 ; A six-word request: disk first, A writable first, B writable first,
 ; overlap block count, A writable sector offset, B writable sector offset.
 ; Offsets are in sectors from the common resident-image physical base.
 ; Caller has already saved A's disk-only tail and reserved disk growth,
 ; and will restore B's disk-only tail after this helper completes.
 ; No process records or MM ownership are published here.
-proc_swap_exchange_overlap_v772:
+proc_swap_exchange_overlap:
         push    17,010
         push    17,011
         push    17,012
@@ -643,16 +643,16 @@ proc_swap_exchange_overlap_v772:
         push    17,014
         move    010,1
         move    011,3(010)           ; number of common sectors
-        jumpe   011,proc_swap_overlap_ok_v772
+        jumpe   011,proc_swap_overlap_ok
         move    012,4(010)
         move    013,5(010)
         setz    014,                ; ascending index by default
         camg    013,012
-        jrst    proc_swap_overlap_loop_v772
+        jrst    proc_swap_overlap_loop
         ; Later B destination needs descending copy to preserve unread A.
         move    014,011
         subi    014,1
-proc_swap_overlap_reverse_v772:
+proc_swap_overlap_reverse:
         move    1,(010)
         add     1,014
         move    2,1(010)
@@ -663,11 +663,11 @@ proc_swap_overlap_reverse_v772:
         move    4,014
         lsh     4,7
         add     3,4
-        pushj   17,proc_swap_exchange_sector_v771
-        jumpn   1,proc_swap_overlap_fail_v772
-        sojge   014,proc_swap_overlap_reverse_v772
-        jrst    proc_swap_overlap_ok_v772
-proc_swap_overlap_loop_v772:
+        pushj   17,proc_swap_exchange_sector
+        jumpn   1,proc_swap_overlap_fail
+        sojge   014,proc_swap_overlap_reverse
+        jrst    proc_swap_overlap_ok
+proc_swap_overlap_loop:
         move    1,(010)
         add     1,014
         move    2,1(010)
@@ -678,17 +678,17 @@ proc_swap_overlap_loop_v772:
         move    4,014
         lsh     4,7
         add     3,4
-        pushj   17,proc_swap_exchange_sector_v771
-        jumpn   1,proc_swap_overlap_fail_v772
+        pushj   17,proc_swap_exchange_sector
+        jumpn   1,proc_swap_overlap_fail
         aoj     014,
         camge   014,011
-        jrst    proc_swap_overlap_loop_v772
-proc_swap_overlap_ok_v772:
+        jrst    proc_swap_overlap_loop
+proc_swap_overlap_ok:
         setz    1,
-        jrst    proc_swap_overlap_done_v772
-proc_swap_overlap_fail_v772:
+        jrst    proc_swap_overlap_done
+proc_swap_overlap_fail:
         seto    1,
-proc_swap_overlap_done_v772:
+proc_swap_overlap_done:
         pop     17,014
         pop     17,013
         pop     17,012
@@ -696,13 +696,13 @@ proc_swap_overlap_done_v772:
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_tails_v773(request, phase)
+; int proc_swap_exchange_tails(request, phase)
 ; request: disk first, A writable RAM start, B writable RAM start,
 ;          A saved block count, B saved block count.
 ; phase=0: save A-only disk tail BEFORE overlap, phase=1: read B-only
 ; tail AFTER overlap. Caller must have reserved disk extension already.
 ; No scratch allocation and no process-state publication.
-proc_swap_exchange_tails_v773:
+proc_swap_exchange_tails:
         push    17,010
         push    17,011
         push    17,012
@@ -711,12 +711,12 @@ proc_swap_exchange_tails_v773:
         move    011,2
         move    012,3(010)          ; SA
         move    013,4(010)          ; SB
-        jumpn   011,proc_swap_tail_in_v773
+        jumpn   011,proc_swap_tail_in
         ; Save only indices [SB, SA) to the reserved disk extension.
         camg    012,013
-        jrst    proc_swap_tail_ok_v773
+        jrst    proc_swap_tail_ok
         move    011,013
-proc_swap_tail_out_loop_v773:
+proc_swap_tail_out_loop:
         move    1,(010)
         add     1,011
         movei   2,1
@@ -724,17 +724,17 @@ proc_swap_tail_out_loop_v773:
         lsh     3,7
         add     3,1(010)
         pushj   17,backstore_write
-        jumpn   1,proc_swap_tail_fail_v773
+        jumpn   1,proc_swap_tail_fail
         aoj     011,
         camge   011,012
-        jrst    proc_swap_tail_out_loop_v773
-        jrst    proc_swap_tail_ok_v773
-proc_swap_tail_in_v773:
+        jrst    proc_swap_tail_out_loop
+        jrst    proc_swap_tail_ok
+proc_swap_tail_in:
         ; Read indices [SA, SB) after all A sectors are preserved.
         camg    013,012
-        jrst    proc_swap_tail_ok_v773
+        jrst    proc_swap_tail_ok
         move    011,012
-proc_swap_tail_in_loop_v773:
+proc_swap_tail_in_loop:
         move    1,(010)
         add     1,011
         movei   2,1
@@ -742,30 +742,30 @@ proc_swap_tail_in_loop_v773:
         lsh     3,7
         add     3,2(010)
         pushj   17,backstore_read
-        jumpn   1,proc_swap_tail_fail_v773
+        jumpn   1,proc_swap_tail_fail
         aoj     011,
         camge   011,013
-        jrst    proc_swap_tail_in_loop_v773
-proc_swap_tail_ok_v773:
+        jrst    proc_swap_tail_in_loop
+proc_swap_tail_ok:
         setz    1,
-        jrst    proc_swap_tail_done_v773
-proc_swap_tail_fail_v773:
+        jrst    proc_swap_tail_done
+proc_swap_tail_fail:
         seto    1,
-proc_swap_tail_done_v773:
+proc_swap_tail_done:
         pop     17,013
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_transfer_v774(request)
+; int proc_swap_exchange_transfer(request)
 ; Seven words: disk first, A writable RAM, B writable RAM,
 ; SA blocks, SB blocks, A RAM sector offset, B RAM sector offset.
 ; Caller has already reserved any contiguous disk extension and RAM
 ; growth, pinned both processes and excluded scheduling/compaction.
 ; Transfer is forward-only: failure after writes is NOT rollback-safe.
 ; Caller must halt on failure rather than resume either process.
-proc_swap_exchange_transfer_v774:
+proc_swap_exchange_transfer:
         push    17,010
         push    17,011
         push    17,012
@@ -773,13 +773,13 @@ proc_swap_exchange_transfer_v774:
         move    1,3(010)
         move    2,4(010)
         camg    1,2
-        jrst    proc_swap_transfer_overlap_v774
+        jrst    proc_swap_transfer_overlap
         ; Outgoing A-only sectors must be saved first.
         move    1,010
         setz    2,
-        pushj   17,proc_swap_exchange_tails_v773
-        jumpn   1,proc_swap_transfer_fail_v774
-proc_swap_transfer_overlap_v774:
+        pushj   17,proc_swap_exchange_tails
+        jumpn   1,proc_swap_transfer_fail
+proc_swap_transfer_overlap:
         ; Build the six-word overlap request on the stack.
         move    011,3(010)
         move    012,4(010)
@@ -792,175 +792,175 @@ proc_swap_transfer_overlap_v774:
         push    17,5(010)
         push    17,6(010)
         movei   1,-5(17)
-        pushj   17,proc_swap_exchange_overlap_v772
+        pushj   17,proc_swap_exchange_overlap
         sub     17,[6,,6]
-        jumpn   1,proc_swap_transfer_fail_v774
+        jumpn   1,proc_swap_transfer_fail
         move    1,3(010)
         move    2,4(010)
         camge   1,2
-        jrst    proc_swap_transfer_in_v774
+        jrst    proc_swap_transfer_in
         setz    1,
-        jrst    proc_swap_transfer_done_v774
-proc_swap_transfer_in_v774:
+        jrst    proc_swap_transfer_done
+proc_swap_transfer_in:
         move    1,010
         movei   2,1
-        pushj   17,proc_swap_exchange_tails_v773
-        jumpn   1,proc_swap_transfer_fail_v774
+        pushj   17,proc_swap_exchange_tails
+        jumpn   1,proc_swap_transfer_fail
         setz    1,
-        jrst    proc_swap_transfer_done_v774
-proc_swap_transfer_fail_v774:
+        jrst    proc_swap_transfer_done
+proc_swap_transfer_fail:
         seto    1,
-proc_swap_transfer_done_v774:
+proc_swap_transfer_done:
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_checked_v783(request)
+; int proc_swap_exchange_checked(request)
 ; Check sector counts and both RAM spans before destructive transfer.
 ; Caller must already have reserved disk/RAM and locked both slots.
 ; Invalid input returns -1 without I/O. Any failure after entering
 ; the transfer halts: the original B swap image may be overwritten.
-proc_swap_exchange_checked_v783:
+proc_swap_exchange_checked:
         move    2,3(1)                 ; A sectors
         move    3,4(1)                 ; B sectors
-        jumple  2,proc_swap_checked_bad_v783
-        jumple  3,proc_swap_checked_bad_v783
+        jumple  2,proc_swap_checked_bad
+        jumple  3,proc_swap_checked_bad
         skipge  (1)                   ; disk first must be nonnegative
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         skipge  5(1)                  ; A offset in sectors
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         skipge  6(1)                  ; B offset in sectors
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         move    4,1(1)
         trne    4,0177                ; sector-aligned A start
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         move    4,2(1)
         trne    4,0177                ; sector-aligned B start
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         ; Reject physical end addresses outside the PDP-6 18-bit range.
         move    4,2
         lsh     4,7
         add     4,1(1)
         camle   4,[01000000]
-        jrst    proc_swap_checked_bad_v783
+        jrst    proc_swap_checked_bad
         move    4,3
         lsh     4,7
         add     4,2(1)
         camle   4,[01000000]
-        jrst    proc_swap_checked_bad_v783
-        pushj   17,proc_swap_exchange_transfer_v774
-        jumpn   1,proc_swap_storage_invariant_v30
+        jrst    proc_swap_checked_bad
+        pushj   17,proc_swap_exchange_transfer
+        jumpn   1,proc_swap_storage_invariant
         popj    17,
-proc_swap_checked_bad_v783:
+proc_swap_checked_bad:
         seto    1,
         popj    17,
 
-; int proc_swap_exchange_stage_v784(const kword_t *pair)
+; int proc_swap_exchange_stage(const kword_t *pair)
 ; pair[0] -> nine-word v781 reservation, pair[1] -> seven-word v783
 ; transfer. Validate matching disk spans and resident writable offsets
 ; before preparation; the caller still validates ownership, pins, PURE,
 ; and exclusion. No state is published here. An I/O failure in v783
 ; halts; only a rejected, untouched request can be canceled.
-proc_swap_exchange_stage_v784:
+proc_swap_exchange_stage:
         push    17,010
         push    17,011
         move    010,(1)
         move    011,1(1)
-        jumpe   010,proc_swap_stage_bad_v784
-        jumpe   011,proc_swap_stage_bad_v784
+        jumpe   010,proc_swap_stage_bad
+        jumpe   011,proc_swap_stage_bad
         move    1,5(010)
         came    1,(011)                ; same disk start
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         move    1,6(010)
         came    1,4(011)               ; B blocks
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         move    1,7(010)
         came    1,3(011)               ; A blocks
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         ; Both writable starts must lie inside the reserved RAM span.
         move    1,1(011)
         caml    1,(010)
-        jrst    proc_swap_stage_a_offset_v784
-        jrst    proc_swap_stage_bad_v784
-proc_swap_stage_a_offset_v784:
+        jrst    proc_swap_stage_a_offset
+        jrst    proc_swap_stage_bad
+proc_swap_stage_a_offset:
         move    2,1
         sub     2,(010)
         ; Do not truncate a misaligned byte/word displacement into a
         ; seemingly valid sector index before resource preparation.
         trne    2,0177
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         lsh     2,-7
         came    2,5(011)
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         ; A writable span must fit inside A's original complete image.
         move    3,3(011)              ; A saved sectors
         add     3,5(011)              ; A offset in sectors
         lsh     3,7
         camle   3,3(010)              ; A complete words
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         move    1,2(011)
         caml    1,(010)
-        jrst    proc_swap_stage_b_offset_v784
-        jrst    proc_swap_stage_bad_v784
-proc_swap_stage_b_offset_v784:
+        jrst    proc_swap_stage_b_offset
+        jrst    proc_swap_stage_bad
+proc_swap_stage_b_offset:
         move    2,1
         sub     2,(010)
         trne    2,0177
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         lsh     2,-7
         came    2,6(011)
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         ; Likewise B's restored writable span must fit its image.
         move    3,4(011)              ; B saved sectors
         add     3,6(011)              ; B offset in sectors
         lsh     3,7
         camle   3,4(010)              ; B complete words
-        jrst    proc_swap_stage_bad_v784
+        jrst    proc_swap_stage_bad
         move    1,010
-        pushj   17,proc_swap_exchange_prepare_v781
-        jumpn   1,proc_swap_stage_bad_v784
+        pushj   17,proc_swap_exchange_prepare
+        jumpn   1,proc_swap_stage_bad
         move    1,011
-        pushj   17,proc_swap_exchange_checked_v783
-        jumpe   1,proc_swap_stage_ok_v784
+        pushj   17,proc_swap_exchange_checked
+        jumpe   1,proc_swap_stage_ok
         move    1,010
-        pushj   17,proc_swap_exchange_cancel_v782
-        jumpn   1,proc_swap_storage_invariant_v30
-proc_swap_stage_bad_v784:
+        pushj   17,proc_swap_exchange_cancel
+        jumpn   1,proc_swap_storage_invariant
+proc_swap_stage_bad:
         seto    1,
-        jrst    proc_swap_stage_done_v784
-proc_swap_stage_ok_v784:
+        jrst    proc_swap_stage_done
+proc_swap_stage_ok:
         setz    1,
-proc_swap_stage_done_v784:
+proc_swap_stage_done:
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_pure_v785(const kword_t *request)
+; int proc_swap_exchange_pure(const kword_t *request)
 ; Four words: incoming executable backing, shared RAM base, stable
 ; incoming u-area, PURE prefix words. Called ONLY after transfer and
 ; while both process transitions exclude scheduling. On reload failure
 ; the original incoming swap image is no longer recoverable: halt.
-proc_swap_exchange_pure_v785:
+proc_swap_exchange_pure:
         push    17,010
         move    010,1
         move    2,3(010)
-        jumpe   2,proc_swap_pure_ok_v785
+        jumpe   2,proc_swap_pure_ok
         trne    2,0177
-        jrst    proc_swap_storage_invariant_v30
+        jrst    proc_swap_storage_invariant
         move    1,1(010)
         pushj   17,fs_zero_words
         move    1,(010)
         move    2,1(010)
         move    3,2(010)
         pushj   17,proc_swap_reload_pure
-        jumpn   1,proc_swap_storage_invariant_v30
-proc_swap_pure_ok_v785:
+        jumpn   1,proc_swap_storage_invariant
+proc_swap_pure_ok:
         setz    1,
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_records_v786(const kword_t *request)
+; int proc_swap_exchange_records(const kword_t *request)
 ; Eight words: A table entry, B table entry, A swap-record pointer,
 ; B swap-record pointer, shared RAM base, B first disk block,
 ; A saved block count, B executable backing state.
@@ -968,53 +968,53 @@ proc_swap_pure_ok_v785:
 ; PURE reload and MM ownership commit are complete. Does not change
 ; packed storage modes: caller publishes both through v778 afterward.
 ; No callbacks in this leaf: a record update cannot fail partway.
-proc_swap_exchange_records_v786:
+proc_swap_exchange_records:
         push    17,010
         move    010,1
         move    2,(010)                ; outgoing A process entry
         move    3,1(010)               ; incoming B process entry
         move    4,2(010)               ; outgoing A swap record
         move    5,3(010)               ; incoming B swap record
-        jumpe   2,proc_swap_records_bad_v786
-        jumpe   3,proc_swap_records_bad_v786
-        jumpe   4,proc_swap_records_bad_v786
-        jumpe   5,proc_swap_records_bad_v786
+        jumpe   2,proc_swap_records_bad
+        jumpe   3,proc_swap_records_bad
+        jumpe   4,proc_swap_records_bad
+        jumpe   5,proc_swap_records_bad
         move    6,5(010)              ; disk first
         move    7,6(010)              ; outgoing saved sector count
-        jumple  7,proc_swap_records_bad_v786
+        jumple  7,proc_swap_records_bad
         trne    6,0777777000000      ; disk first must fit 18 bits
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         hrlz    6,6                   ; packed A record (first,,blocks)
         hrr     6,7
         hrrz    7,4(010)              ; resident RAM base
-        jumpe   7,proc_swap_records_bad_v786
+        jumpe   7,proc_swap_records_bad
         ; Check all input before changing any process metadata.
         hrrz    1,1(2)                ; A must be resident
-        jumpe   1,proc_swap_records_bad_v786
+        jumpe   1,proc_swap_records_bad
         hrrz    1,1(3)                ; B must be on disk
-        jumpn   1,proc_swap_records_bad_v786
+        jumpn   1,proc_swap_records_bad
         ; The outgoing executable backing must survive in A's stable u-area
         ; while A is nonresident. The earlier exchange path only changed the
         ; two swap records; the next ordinary swap-in then saw a zero saved
         ; backing and could never restore this runnable process.
         move    1,(2)
         trnn    1,PROC_UAREA_RH
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         hlrz    1,1
-        jumpe   1,proc_swap_records_bad_v786
+        jumpe   1,proc_swap_records_bad
         skipe   PROC_SWAP_BACKING_OFFSET(1)
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         skipn   (4)                    ; original A executable backing
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         move    1,(3)
         trnn    1,PROC_UAREA_RH
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         hlrz    1,1
-        jumpe   1,proc_swap_records_bad_v786
+        jumpe   1,proc_swap_records_bad
         move    1,PROC_SWAP_BACKING_OFFSET(1)
-        jumpe   1,proc_swap_records_bad_v786
+        jumpe   1,proc_swap_records_bad
         came    1,7(010)              ; B's validated original backing
-        jrst    proc_swap_records_bad_v786
+        jrst    proc_swap_records_bad
         ; All state has passed validation. Write both stable saved backing
         ; slots as part of the same TRANSITION-held record publication.
         move    7,(4)                  ; A old executable backing
@@ -1031,28 +1031,28 @@ proc_swap_exchange_records_v786:
         setz    1,
         pop     17,010
         popj    17,
-proc_swap_records_bad_v786:
+proc_swap_records_bad:
         seto    1,
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_account_v787(request)
+; int proc_swap_exchange_account(request)
 ; Four words: disk first, old incoming B block count, new outgoing A
 ; block count, reservation flag from v781. Run only after record/MM
 ; commit with both process transitions held. Disk extension from v781
 ; already belongs to A; release B's excess only when B > A.
 ; Adjust the process-only accounting delta (A-B) exactly once.
-proc_swap_exchange_account_v787:
+proc_swap_exchange_account:
         push    17,010
         push    17,011
         move    010,1
         move    011,1(010)
         move    2,2(010)
-        jumple  011,proc_swap_account_fail_v787
-        jumple  2,proc_swap_account_fail_v787
+        jumple  011,proc_swap_account_fail
+        jumple  2,proc_swap_account_fail
         move    3,2
         sub     3,011
-        jumpge  3,proc_swap_account_add_v787
+        jumpge  3,proc_swap_account_add
         ; B has more saved blocks: trailing disk blocks are now free.
         move    1,(010)
         add     1,2
@@ -1062,50 +1062,50 @@ proc_swap_exchange_account_v787:
         ; The pair's process and MM records have already changed owners.
         ; A refused tail release cannot be rolled back into B's old run;
         ; never publish an apparently completed exchange with leaked disk.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         pop     17,3
-proc_swap_account_add_v787:
+proc_swap_account_add:
         addm    3,proc_swap_blocks_used
         setzm   3(010)
         setz    1,
         pop     17,011
         pop     17,010
         popj    17,
-proc_swap_account_fail_v787:
+proc_swap_account_fail:
         seto    1,
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_publish_v788(request)
+; int proc_swap_exchange_publish(request)
 ; Five words: A entry, B entry, A slot, B slot, shared RAM base.
 ; Final commit after data transfer, PURE restore, MM ownership,
 ; records, and accounting. The caller holds both transition flags
 ; and precisely one physical MM pin. Release the pin first, then
 ; publish both storage modes, then clear both transition flags.
 ; Failure during finalization is not rollback-safe: halt.
-proc_swap_exchange_publish_v788:
+proc_swap_exchange_publish:
         push    17,010
         move    010,1
         skipn   (010)
-        jrst    proc_swap_publish_bad_v788
+        jrst    proc_swap_publish_bad
         skipn   1(010)
-        jrst    proc_swap_publish_bad_v788
+        jrst    proc_swap_publish_bad
         move    1,(010)
         move    2,(1)
         trnn    2,PROC_TRANSITION_RH
-        jrst    proc_swap_publish_bad_v788
+        jrst    proc_swap_publish_bad
         move    1,1(010)
         move    2,(1)
         trnn    2,PROC_TRANSITION_RH
-        jrst    proc_swap_publish_bad_v788
+        jrst    proc_swap_publish_bad
         move    1,4(010)
         pushj   17,mm_unpin
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         move    1,2(010)
         move    2,3(010)
-        pushj   17,proc_storage_exchange_modes_v778
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_storage_exchange_modes
+        jumpn   1,proc_swap_storage_invariant
         ; The incoming owner's old failed-restore epoch cannot outlive
         ; a successful exchanged restore. B remains transition-locked.
         move    1,1(010)
@@ -1123,7 +1123,7 @@ proc_swap_exchange_publish_v788:
         setz    1,
         pop     17,010
         popj    17,
-proc_swap_publish_bad_v788:
+proc_swap_publish_bad:
         seto    1,
         pop     17,010
         popj    17,
@@ -1133,55 +1133,55 @@ proc_swap_publish_bad_v788:
 ; publication request, and an optional result word (not used).
 ; Caller must have completed v784 and excluded both processes.
 ; Failure after destructive transfer is fatal; no rollback is possible.
-proc_swap_exchange_commit_v789:
+proc_swap_exchange_commit:
         push    17,010
         move    010,1
         move    1,1(010)
-        pushj   17,proc_swap_exchange_pure_v785
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_pure
+        jumpn   1,proc_swap_storage_invariant
         move    1,(010)
-        pushj   17,proc_swap_exchange_mm_v779
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_mm
+        jumpn   1,proc_swap_storage_invariant
         move    1,2(010)
-        pushj   17,proc_swap_exchange_records_v786
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_records
+        jumpn   1,proc_swap_storage_invariant
         move    1,3(010)
-        pushj   17,proc_swap_exchange_account_v787
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_account
+        jumpn   1,proc_swap_storage_invariant
         move    1,4(010)
-        pushj   17,proc_swap_exchange_publish_v788
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_publish
+        jumpn   1,proc_swap_storage_invariant
         setz    1,
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_run_v790(const kword_t *request)
+; int proc_swap_exchange_run(const kword_t *request)
 ; Two words: v784 stage-pair pointer and v789 commit pointer.
 ; Caller holds both TRANSITION locks and the sole A RAM pin. All
 ; transaction requests must be prevalidated against live ownership.
 ; A failed stage returns -1 only before destructive transfer; v783
 ; halts on transfer failure. Commit failures also halt, never unwind.
-proc_swap_exchange_run_v790:
+proc_swap_exchange_run:
         push    17,010
         move    010,1
         move    1,010
-        pushj   17,proc_swap_exchange_preflight_v791
-        jumpn   1,proc_swap_run_fail_v790
+        pushj   17,proc_swap_exchange_preflight
+        jumpn   1,proc_swap_run_fail
         ; Validate request graph before v794 dereferences nested records.
         move    1,010
-        pushj   17,proc_swap_exchange_live_v794
-        jumpn   1,proc_swap_run_fail_v790
+        pushj   17,proc_swap_exchange_live
+        jumpn   1,proc_swap_run_fail
         move    1,(010)
-        pushj   17,proc_swap_exchange_stage_v784
-        jumpn   1,proc_swap_run_fail_v790
+        pushj   17,proc_swap_exchange_stage
+        jumpn   1,proc_swap_run_fail
         move    1,1(010)
-        pushj   17,proc_swap_exchange_commit_v789
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_swap_exchange_commit
+        jumpn   1,proc_swap_storage_invariant
         setz    1,
-        jrst    proc_swap_run_done_v790
-proc_swap_run_fail_v790:
+        jrst    proc_swap_run_done
+proc_swap_run_fail:
         seto    1,
-proc_swap_run_done_v790:
+proc_swap_run_done:
         pop     17,010
         popj    17,
 
@@ -1189,243 +1189,243 @@ proc_swap_run_done_v790:
 ; Input: v790 two-pointer request. Both TRANSITION bits must be set.
 ; A is resident, B is swapped, and the B disk record must match the
 ; preparation request. AC10..AC12 preserved across subroutine calls.
-proc_swap_exchange_live_v794:
+proc_swap_exchange_live:
         push    17,010
         push    17,011
         push    17,012
         move    010,(1)              ; stage pair
         move    011,1(1)             ; commit array
-        jumpe   010,proc_swap_live_bad_v794
-        jumpe   011,proc_swap_live_bad_v794
+        jumpe   010,proc_swap_live_bad
+        jumpe   011,proc_swap_live_bad
         skipn   012,2(011)           ; record request
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         skipn   010,(010)           ; preparation request
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         move    4,(012)             ; A entry
         move    5,1(012)            ; B entry
-        jumpe   4,proc_swap_live_bad_v794
-        jumpe   5,proc_swap_live_bad_v794
+        jumpe   4,proc_swap_live_bad
+        jumpe   5,proc_swap_live_bad
         move    6,(4)
         trnn    6,PROC_TRANSITION_RH
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         move    6,(5)
         trnn    6,PROC_TRANSITION_RH
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         hrrz    6,1(4)
         came    6,(010)              ; A resident base
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         hrrz    6,1(5)
-        jumpn   6,proc_swap_live_bad_v794
+        jumpn   6,proc_swap_live_bad
         hlrz    6,1(4)
         came    6,3(010)             ; outgoing RAM words
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         hlrz    6,1(5)
         came    6,4(010)             ; incoming RAM words
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         move    6,3(012)             ; B record address
-        jumpe   6,proc_swap_live_bad_v794
+        jumpe   6,proc_swap_live_bad
         hlrz    7,(6)                ; incoming first disk block
         came    7,5(010)
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         hrrz    7,(6)                ; incoming disk blocks
         came    7,6(010)
-        jrst    proc_swap_live_bad_v794
+        jrst    proc_swap_live_bad
         ; v796: check the actual allocation bitmap before any disk write.
         move    1,5(010)
         move    2,6(010)
-        pushj   17,backstore_verify_allocated_v795
-        jumpn   1,proc_swap_live_bad_v794
+        pushj   17,backstore_verify_allocated
+        jumpn   1,proc_swap_live_bad
         move    1,1(010)             ; A slot, RESIDENT
         setz    2,
-        pushj   17,proc_storage_expect_v30
-        jumpn   1,proc_swap_live_bad_v794
+        pushj   17,proc_storage_expect
+        jumpn   1,proc_swap_live_bad
         move    1,2(010)             ; B slot, DISK
         movei   2,1
-        pushj   17,proc_storage_expect_v30
-        jumpn   1,proc_swap_live_bad_v794
+        pushj   17,proc_storage_expect
+        jumpn   1,proc_swap_live_bad
         move    1,010
         move    2,011
         move    3,012
-        pushj   17,proc_swap_exchange_backing_v797
-        jumpn   1,proc_swap_live_bad_v794
+        pushj   17,proc_swap_exchange_backing
+        jumpn   1,proc_swap_live_bad
         setz    1,
-        jrst    proc_swap_live_done_v794
-proc_swap_live_bad_v794:
+        jrst    proc_swap_live_done
+proc_swap_live_bad:
         seto    1,
-proc_swap_live_done_v794:
+proc_swap_live_done:
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_backing_v797(prepare,commit,records)
+; int proc_swap_exchange_backing(prepare,commit,records)
 ; Require B's stable u-area backing to agree with the PURE request,
 ; and the complete saved-state sector count to match the same PURE
 ; truncation rule used by proc_swap_in. No storage is modified.
-proc_swap_exchange_backing_v797:
+proc_swap_exchange_backing:
         push    17,010
         push    17,011
         push    17,012
         move    010,1                ; nine-word preparation
         move    011,2                ; commit pointer array
         move    012,3                ; paired records
-        jumpe   010,proc_swap_backing_bad_v797
-        jumpe   011,proc_swap_backing_bad_v797
-        jumpe   012,proc_swap_backing_bad_v797
+        jumpe   010,proc_swap_backing_bad
+        jumpe   011,proc_swap_backing_bad
+        jumpe   012,proc_swap_backing_bad
         skipn   7,1(011)             ; PURE request
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         skipn   5,1(012)             ; B process entry
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    6,(5)
         trnn    6,PROC_UAREA_RH
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         hlrz    6,6                 ; stable B u-area
-        jumpe   6,proc_swap_backing_bad_v797
+        jumpe   6,proc_swap_backing_bad
         move    4,PROC_SWAP_BACKING_OFFSET(6)
-        jumpe   4,proc_swap_backing_bad_v797
+        jumpe   4,proc_swap_backing_bad
         came    4,(7)               ; same executable backing
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    4,2(7)              ; PURE owner u-area
         came    4,6
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    4,1(7)              ; target RAM base
         came    4,(010)
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    1,(7)
         pushj   17,proc_swap_skip_words
         move    7,1(011)
         came    1,3(7)              ; exact reconstructible prefix
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    2,4(010)            ; complete B extent
         sub     2,1
-        jumple  2,proc_swap_backing_bad_v797
+        jumple  2,proc_swap_backing_bad
         trne    2,0177
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         lsh     2,-7
         came    2,6(010)            ; saved B blocks
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         ; Before destructive sector transfer, require an intact resident
         ; A backing and an empty saved-backing slot. v786 will move this
         ; backing to A's u-area when the exchange makes A disk-resident.
         skipn   5,(012)              ; A process entry
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         move    6,(5)
         trnn    6,PROC_UAREA_RH
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         hlrz    6,6
-        jumpe   6,proc_swap_backing_bad_v797
+        jumpe   6,proc_swap_backing_bad
         skipe   PROC_SWAP_BACKING_OFFSET(6)
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         skipn   5,2(012)             ; A resident swap record address
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         skipn   (5)                  ; original A executable backing
-        jrst    proc_swap_backing_bad_v797
+        jrst    proc_swap_backing_bad
         setz    1,
-        jrst    proc_swap_backing_done_v797
-proc_swap_backing_bad_v797:
+        jrst    proc_swap_backing_done
+proc_swap_backing_bad:
         seto    1,
-proc_swap_backing_done_v797:
+proc_swap_backing_done:
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_preflight_v791(request)
+; int proc_swap_exchange_preflight(request)
 ; Verify independent stage/commit requests describe the same exchange.
 ; The caller still establishes MM ownership, pin and process locks.
 ; All checks precede preparation, disk writes and record changes.
-proc_swap_exchange_preflight_v791:
+proc_swap_exchange_preflight:
         push    17,010
         move    010,1
         skipn   1,(010)             ; stage pair
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   2,1(010)            ; commit pointer array
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   3,(1)               ; nine-word prepare request
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   4,1(1)              ; seven-word transfer request
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         ; v793: fail before reservation on impossible process identities
         ; or non-sector-sized process images. The stage helper validates
         ; writable offsets but must not be the first size gate.
         move    6,1(3)
-        jumpe   6,proc_swap_preflight_bad_v791
+        jumpe   6,proc_swap_preflight_bad
         move    7,2(3)
-        jumpe   7,proc_swap_preflight_bad_v791
+        jumpe   7,proc_swap_preflight_bad
         camn    6,7
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         move    6,3(3)
-        jumple  6,proc_swap_preflight_bad_v791
+        jumple  6,proc_swap_preflight_bad
         trne    6,0177
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         move    7,4(3)
-        jumple  7,proc_swap_preflight_bad_v791
+        jumple  7,proc_swap_preflight_bad
         trne    7,0177
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipg   6,6(3)              ; B has a nonempty disk record
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipg   7,7(3)              ; A has writable blocks
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   5,(2)               ; five-word MM request
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         came    3,5                 ; MM request aliases prepare header
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   6,1(2)              ; four-word PURE request
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   7,2(2)              ; eight-word record request
-        jrst    proc_swap_preflight_bad_v791
+        jrst    proc_swap_preflight_bad
         skipn   010,3(2)            ; four-word accounting request
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    1,5(3)              ; disk first
         came    1,5(7)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         came    1,(010)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    1,6(3)              ; B saved blocks
         came    1,1(010)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    1,7(3)              ; A saved blocks
         came    1,6(7)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         came    1,2(010)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    1,(3)               ; shared RAM base
         came    1,4(7)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         came    1,1(6)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         skipn   1,4(2)              ; publication request
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    2,1(3)              ; A slot
         came    2,2(1)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    2,2(3)              ; B slot
         came    2,3(1)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         move    2,(3)               ; physical base
         came    2,4(1)
-        jrst    proc_swap_preflight_fail_v791
+        jrst    proc_swap_preflight_fail
         ; Verify the live MM descriptor before reserving backing or RAM.
         move    1,(3)
         move    2,1(3)
         move    3,3(3)
-        pushj   17,mm_process_verify_pinned_v792
-        jumpn   1,proc_swap_preflight_fail_v791
+        pushj   17,mm_process_verify_pinned
+        jumpn   1,proc_swap_preflight_fail
         setz    1,
         pop     17,010
         popj    17,
-proc_swap_preflight_fail_v791:
-proc_swap_preflight_bad_v791:
+proc_swap_preflight_fail:
+proc_swap_preflight_bad:
         seto    1,
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_mm_v779(const kword_t *request)
+; int proc_swap_exchange_mm(const kword_t *request)
 ; Five request words: base, old_slot, new_slot, old_words, new_words.
 ; Commit only. A larger B MUST already have been reserved via v780,
 ; before copying any incoming words. Retag then optionally shrink.
 ; After ownership changes, failure halts rather than unlocking either.
-proc_swap_exchange_mm_v779:
+proc_swap_exchange_mm:
         push    17,010
         push    17,011
         push    17,012
@@ -1436,28 +1436,28 @@ proc_swap_exchange_mm_v779:
         move    013,3(1)
         move    4,4(1)
         push    17,4
-proc_swap_mm_transfer_v779:
+proc_swap_mm_transfer:
         move    1,010
         move    2,011
         move    3,012
         pushj   17,mm_process_transfer_pinned
-        jumpn   1,proc_swap_mm_fail_v779
+        jumpn   1,proc_swap_mm_fail
         move    4,(17)
         camge   4,013
-        jrst    proc_swap_mm_shrink_v779
-proc_swap_mm_ok_v779:
+        jrst    proc_swap_mm_shrink
+proc_swap_mm_ok:
         setz    1,
-        jrst    proc_swap_mm_done_v779
-proc_swap_mm_shrink_v779:
+        jrst    proc_swap_mm_done
+proc_swap_mm_shrink:
         move    1,010
         move    2,012
         move    3,4
         pushj   17,mm_process_shrink_pinned
-        jumpn   1,proc_swap_storage_invariant_v30
-        jrst    proc_swap_mm_ok_v779
-proc_swap_mm_fail_v779:
+        jumpn   1,proc_swap_storage_invariant
+        jrst    proc_swap_mm_ok
+proc_swap_mm_fail:
         seto    1,
-proc_swap_mm_done_v779:
+proc_swap_mm_done:
         sub     17,[1,,1]
         pop     17,013
         pop     17,012
@@ -1465,33 +1465,33 @@ proc_swap_mm_done_v779:
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_prepare_ram_v780(request)
+; int proc_swap_exchange_prepare_ram(request)
 ; Reserve B's entire RAM extent BEFORE any destructive sector transfer.
 ; The five-word request matches v779. A pinned A remains the MM owner.
 ; No resize is needed if B fits A's existing extent. On failure no
 ; process owner changes. Caller is responsible for canceling any grow
 ; if later *pre-destructive* preparation fails.
-proc_swap_exchange_prepare_ram_v780:
+proc_swap_exchange_prepare_ram:
         move    2,3(1)               ; A words
         move    3,4(1)               ; B words
         camg    3,2
-        jrst    proc_swap_prepare_ram_ok_v780
+        jrst    proc_swap_prepare_ram_ok
         move    2,1(1)               ; A owner
         move    1,(1)                ; physical base
         pushj   17,mm_process_grow_pinned
         popj    17,
-proc_swap_prepare_ram_ok_v780:
+proc_swap_prepare_ram_ok:
         setz    1,
         popj    17,
 
-; int proc_swap_exchange_prepare_v781(const kword_t *request)
+; int proc_swap_exchange_prepare(const kword_t *request)
 ; Nine words: five-word MM request (base, A owner, B owner, A words,
 ; B words), followed by disk first, existing B blocks, A blocks,
 ; and reserved flag output (0 on entry, 1 after disk extension).
 ; Reserve disk extension FIRST, then any required RAM growth. If RAM
 ; growth fails, release ONLY the newly extended disk tail. B's original
 ; run remains allocated. No destructive transfer or publication occurs.
-proc_swap_exchange_prepare_v781:
+proc_swap_exchange_prepare:
         push    17,010
         push    17,011
         push    17,012
@@ -1500,20 +1500,20 @@ proc_swap_exchange_prepare_v781:
         move    011,6(010)
         move    012,7(010)
         camg    012,011
-        jrst    proc_swap_prepare_ram_v781
+        jrst    proc_swap_prepare_ram
         move    1,5(010)
         move    2,011
         move    3,012
         pushj   17,backstore_extend
-        jumpn   1,proc_swap_prepare_fail_v781
+        jumpn   1,proc_swap_prepare_fail
         movei   1,1
         movem   1,010(010)
-proc_swap_prepare_ram_v781:
+proc_swap_prepare_ram:
         move    1,010
-        pushj   17,proc_swap_exchange_prepare_ram_v780
-        jumpe   1,proc_swap_prepare_ok_v781
+        pushj   17,proc_swap_exchange_prepare_ram
+        jumpe   1,proc_swap_prepare_ok
         skipn   010(010)
-        jrst    proc_swap_prepare_fail_v781
+        jrst    proc_swap_prepare_fail
         ; Release [disk_first+B_blocks, disk_first+A_blocks).
         move    1,5(010)
         add     1,011
@@ -1522,47 +1522,47 @@ proc_swap_prepare_ram_v781:
         pushj   17,backstore_free
         ; Newly extended blocks are not part of B's original saved run.
         ; Failed rollback would orphan the extension if we returned.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         setzm   010(010)
-proc_swap_prepare_fail_v781:
+proc_swap_prepare_fail:
         seto    1,
-        jrst    proc_swap_prepare_done_v781
-proc_swap_prepare_ok_v781:
+        jrst    proc_swap_prepare_done
+proc_swap_prepare_ok:
         setz    1,
-proc_swap_prepare_done_v781:
+proc_swap_prepare_done:
         pop     17,012
         pop     17,011
         pop     17,010
         popj    17,
 
-; int proc_swap_exchange_cancel_v782(request)
+; int proc_swap_exchange_cancel(request)
 ; Cancel completed v781 preparation ONLY before the first data write.
 ; A remains the single pinned owner. Restore its original MM footprint
 ; before freeing the optional disk extension. Caller must exclude both
 ; processes and must not invoke this after destructive transfer begins.
-proc_swap_exchange_cancel_v782:
+proc_swap_exchange_cancel:
         push    17,010
         move    010,1
         move    2,3(010)              ; A original words
         move    3,4(010)              ; B desired words
         camg    3,2
-        jrst    proc_swap_cancel_disk_v782
+        jrst    proc_swap_cancel_disk
         move    1,(010)               ; physical base
         move    3,2                  ; restore A size
         move    2,1(010)              ; still A owner
         pushj   17,mm_process_shrink_pinned
-        jumpn   1,proc_swap_storage_invariant_v30
-proc_swap_cancel_disk_v782:
+        jumpn   1,proc_swap_storage_invariant
+proc_swap_cancel_disk:
         skipn   010(010)
-        jrst    proc_swap_cancel_ok_v782
+        jrst    proc_swap_cancel_ok
         move    1,5(010)
         add     1,6(010)
         move    2,7(010)
         sub     2,6(010)
         pushj   17,backstore_free
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         setzm   010(010)
-proc_swap_cancel_ok_v782:
+proc_swap_cancel_ok:
         setz    1,
         pop     17,010
         popj    17,
@@ -1637,13 +1637,13 @@ proc_swap_verify_block:
         move    1,(17)
         add     1,16
         movei   2,1
-        movei   3,proc_swap_sector_buffer_v1237
+        movei   3,proc_swap_sector_buffer
         pushj   17,backstore_read
         jumpn   1,proc_swap_verify_restore_fail
         move    5,16
         lsh     5,7
         add     5,11
-        movei   6,proc_swap_sector_buffer_v1237
+        movei   6,proc_swap_sector_buffer
         movei   7,DSK_WORDS_PER_SECTOR
         jumpn   16,proc_swap_verify_words
         addi    5,EXEC_USER_ORIGIN      ; low 0..017 are PDP-6 fast ACs,
@@ -1668,11 +1668,11 @@ proc_swap_verify_restore:
         move    2,14
         move    3,11
         pushj   17,backstore_read
-        jumpn   1,proc_swap_verify_restore_lost_v1691
+        jumpn   1,proc_swap_verify_restore_lost
         move    1,(17)
         move    2,14
         pushj   17,backstore_free
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         skipn   -1(17)
         jrst    proc_swap_verify_ok
 proc_swap_pure_contract_violation:
@@ -1687,10 +1687,10 @@ proc_swap_verify_restore_fail:
         ; would make the damaged resident process runnable. Keep the
         ; scratch owner and the process TRANSITION, then fail-stop.
         pushj   17,backstore_read
-        jumpn   1,proc_swap_verify_restore_lost_v1691
+        jumpn   1,proc_swap_verify_restore_lost
         jrst    proc_swap_verify_free_fail
-        .globl  proc_swap_verify_restore_lost_v1691
-proc_swap_verify_restore_lost_v1691:
+        .globl  proc_swap_verify_restore_lost
+proc_swap_verify_restore_lost:
         halt    .                       ; original resident image lost
         jrst    .-1
 proc_swap_verify_free_fail:
@@ -1699,7 +1699,7 @@ proc_swap_verify_free_fail:
         jrst    proc_swap_verify_fail
         move    2,14
         pushj   17,backstore_free
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 proc_swap_verify_fail:
         seto    1,
         jrst    proc_swap_verify_return
@@ -1768,7 +1768,7 @@ proc_swap_out_state_ok:
 
         move    1,10
         movei   2,0                    ; must still be RESIDENT
-        pushj   17,proc_storage_expect_v30
+        pushj   17,proc_storage_expect
         jumpn   1,proc_swap_out_fail
 
         movei   1,PROC_TRANSITION_RH
@@ -1779,7 +1779,7 @@ proc_swap_out_state_ok:
         ; an unpinned one. If the authoritative mm_pin now refuses, the
         ; resident VM owner is unproven: do not clear TRANSITION or let
         ; the scheduler run an image with no verified MM reservation.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         ; mm_pin verifies only the physical base. Before copying any
         ; process image to backing, prove that the exact pinned extent
         ; still has this slot, PROCESS type and its expected full size.
@@ -1788,8 +1788,8 @@ proc_swap_out_state_ok:
         move    1,13
         move    2,10
         move    3,14
-        pushj   17,mm_process_verify_pinned_v792
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,mm_process_verify_pinned
+        jumpn   1,proc_swap_storage_invariant
 
         move    1,16
         pushj   17,proc_swap_skip_words
@@ -1830,7 +1830,7 @@ proc_swap_out_verified:
         pushj   17,mm_unpin
         ; A failed unpin after a successful write leaves MM ownership
         ; uncertain.  Never unlock a possibly pinned process.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         move    1,13
         movei   2,MM_TYPE_PROCESS
         move    3,10
@@ -1840,7 +1840,7 @@ proc_swap_out_verified:
         ; freeing backing and clearing TRANSITION would let a process
         ; run on memory that MM has explicitly refused to release.
         ; Keep the physical extent and transaction locked for diagnosis.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 
         hllzs   1(11)                  ; clear VM base, preserve extent LH
         hrlz    1,(17)
@@ -1850,8 +1850,8 @@ proc_swap_out_verified:
         move    1,10
         movei   2,0                    ; RESIDENT -> DISK
         movei   3,1
-        pushj   17,proc_storage_publish_v30
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_storage_publish
+        jumpn   1,proc_swap_storage_invariant
         move    1,(11)
         andcmi  1,PROC_TRANSITION_RH
         movem   1,(11)
@@ -1864,7 +1864,7 @@ proc_swap_out_unpin:
         pushj   17,mm_unpin
         ; Rollback cannot safely return to the scheduler if the pin was
         ; not released.  Treat this as an MM invariant violation.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 proc_swap_out_record_fail:
         move    1,(17)
         caml    1,backstore_blocks
@@ -1873,7 +1873,7 @@ proc_swap_out_record_fail:
         pushj   17,backstore_free
         ; This run was allocated for the failed swap-out and has never
         ; been published. A refused rollback must not discard its owner.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 proc_swap_out_no_free:
         hlrz    1,(11)
         setzm   PROC_SWAP_BACKING_OFFSET(1)
@@ -1897,7 +1897,7 @@ proc_swap_out_verify_fail:
         pushj   17,mm_unpin
         ; A failed verification must not clear TRANSITION while the
         ; source extent remains pinned or its ownership is uncertain.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         jrst    proc_swap_out_clear
 .endif
 
@@ -1951,7 +1951,7 @@ proc_swap_in:
 
         move    1,10
         movei   2,1                    ; must still be DISK
-        pushj   17,proc_storage_expect_v30
+        pushj   17,proc_storage_expect
         jumpn   1,proc_swap_in_fail
 
         movei   1,PROC_TRANSITION_RH
@@ -1980,8 +1980,8 @@ proc_swap_in:
         move    1,(17)
         move    2,10
         move    3,13
-        pushj   17,mm_process_verify_pinned_v792
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,mm_process_verify_pinned
+        jumpn   1,proc_swap_storage_invariant
         move    1,14
         pushj   17,proc_swap_skip_words
         move    3,1
@@ -2014,7 +2014,7 @@ proc_swap_in_read_offset:
         ; ownership uncertain. Never attempt mm_free on that descriptor:
         ; it cannot be released safely, and a second MM error would
         ; overwrite the exact unpin refusal before diagnosis.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 
         ; The disk record and DISK storage mode are still authoritative.
         ; Free the existing backing run before publishing any RAM owner or
@@ -2034,8 +2034,8 @@ proc_swap_in_read_offset:
         move    1,10
         movei   2,1                    ; DISK -> RESIDENT
         movei   3,0
-        pushj   17,proc_storage_publish_v30
-        jumpn   1,proc_swap_storage_invariant_v30
+        pushj   17,proc_storage_publish
+        jumpn   1,proc_swap_storage_invariant
         move    1,(11)
         andcmi  1,PROC_TRANSITION_RH
         movem   1,(11)
@@ -2060,7 +2060,7 @@ proc_swap_in_read_fail:
         pushj   17,mm_unpin
         ; A failed unpin still owns the extent. Never free it or
         ; unlock the process for scheduling with outstanding pins.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 proc_swap_in_free_fail:
         move    1,(17)
         movei   2,MM_TYPE_PROCESS
@@ -2068,14 +2068,14 @@ proc_swap_in_free_fail:
         pushj   17,mm_free
         ; If MM refuses rollback, the newly allocated VM remains owned.
         ; Preserve TRANSITION and stop instead of orphaning that extent.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         jrst    proc_swap_in_drop_local
 proc_swap_in_pin_fail:
         move    1,(17)
         movei   2,MM_TYPE_PROCESS
         move    3,10
         pushj   17,mm_free
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
 proc_swap_in_drop_local:
         ; Both allocation failure and post-allocation rollback retain the
         ; one-word result local after discarding the two call arguments.
@@ -2112,7 +2112,7 @@ proc_swap_in_restore:
 
 /* An impossible late mode mismatch must not release a partially committed
  * process to the scheduler: retain TRANSITION and halt, never fake success. */
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
 
 /**
  * @brief Service one scheduler-requested swap-in from slot-0 context.
@@ -2122,7 +2122,7 @@ proc_swap_in_restore:
  *         pending fatal event and its nonresident DISK backing. The call
  *         does not guarantee synchronous process termination.
  */
-proc_swap_mres_service_v481:
+proc_swap_mres_service:
         move    1,proc_sched_cursor
         trnn    1,PROC_SCHED_SWAP_REQUEST
         jrst    kret_zero
@@ -2161,21 +2161,21 @@ proc_swap_mres_service_v481:
         ; per-process queue or resident KCORE instruction is needed.
         move    1,(17)
         movei   2,1                    ; PROC_STORAGE_DISK
-        pushj   17,proc_storage_expect_v30
-        jumpe   1,proc_swap_service_disk_v1610
+        pushj   17,proc_storage_expect
+        jumpe   1,proc_swap_service_disk
         move    1,(17)
         movei   2,2                    ; PROC_STORAGE_PACKED
-        pushj   17,proc_storage_expect_v30
+        pushj   17,proc_storage_expect
         jumpn   1,proc_swap_service_pop_clear
         movei   1,0100
         movem   1,proc_swap_pressure_ticks
         jrst    proc_swap_service_pop_clear
-proc_swap_service_disk_v1610:
+proc_swap_service_disk:
         move    1,(17)
         pushj   17,proc_swap_in
         jumpg   1,proc_swap_service_pressure
         jumpn   1,proc_swap_service_failed
-proc_swap_service_restore_done_v842:
+proc_swap_service_restore_done:
         pop     17,1
         iori    1,PROC_SCHED_READY_ONCE ; one dispatch after swap-in
         movem   1,proc_sched_cursor
@@ -2187,33 +2187,33 @@ proc_swap_service_pressure:
         ; a feasible equal-sized exchange. Slot 0 is never a victim.
         ; Stack: pending B, candidate A, then 064 graph words.
         push    17,[1]
-proc_swap_service_candidate_v834:
+proc_swap_service_candidate:
         move    1,(17)
         caml    1,proc_high_slot
-        jrst    proc_swap_service_no_pair_v834
+        jrst    proc_swap_service_no_pair
         move    2,-1(17)
-        pushj   17,proc_swap_exchange_pair_v826
-        jumpn   1,proc_swap_service_next_v834
+        pushj   17,proc_swap_exchange_pair
+        jumpn   1,proc_swap_service_next
         add     17,[064,,064]
         move    1,-064(17)             ; A candidate
         move    2,-065(17)             ; pending B
         movei   3,-063(17)             ; graph words -063..0
-        pushj   17,proc_swap_exchange_execute_v832
+        pushj   17,proc_swap_exchange_execute
         sub     17,[064,,064]
-        jumpe   1,proc_swap_service_exchanged_v834
-proc_swap_service_next_v834:
+        jumpe   1,proc_swap_service_exchanged
+proc_swap_service_next:
         aos     (17)
-        jrst    proc_swap_service_candidate_v834
-proc_swap_service_exchanged_v834:
+        jrst    proc_swap_service_candidate
+proc_swap_service_exchanged:
         pop     17,2                   ; discard candidate
         ; v790 published B resident and released both transitions.
         pop     17,1
         iori    1,PROC_SCHED_READY_ONCE
         movem   1,proc_sched_cursor
         popj    17,
-proc_swap_service_no_pair_v834:
+proc_swap_service_no_pair:
         pop     17,2                   ; discard candidate
-proc_swap_service_cooldown_v833:
+proc_swap_service_cooldown:
         ; The swapped image is intact. Defer another restore attempt long
         ; enough for resident jobs to run and free resources. Clock PI6
         ; ages the delay; the scheduler ignores swapped jobs during it.
@@ -2236,16 +2236,16 @@ proc_swap_service_failed:
         add     3,proc_table
         move    4,(3)
         trnn    4,0400000
-        jrst    proc_swap_service_failed_event_v1507
+        jrst    proc_swap_service_failed_event
         hlrz    4,4
-        jumpe   4,proc_swap_service_failed_event_v1507
+        jumpe   4,proc_swap_service_failed_event
         move    3,PROC_FINALIZE_OFFSET(4)
         tlne    3,PROC_FINALIZE_MARK_LH
-        jrst    proc_swap_service_failed_event_v1507
+        jrst    proc_swap_service_failed_event
         hrrz    3,proc_timer_clock
         hrli    3,PROC_SWAP_RETRY_LH
         movem   3,PROC_FINALIZE_OFFSET(4)
-proc_swap_service_failed_event_v1507:
+proc_swap_service_failed_event:
         movei   2,SYS_EVENT_TERM
         pushj   17,proc_event_apply
         sub     17,kconst_1_1
@@ -2265,7 +2265,7 @@ proc_swap_service_clear:
  * @return AC1 zero on success, -1 when no further victim can be reclaimed,
  *         or MM_ERR_INVAL/BUSY on an unsafe MM compaction refusal.
  */
-proc_swap_mres_reclaim_v481:
+proc_swap_mres_reclaim:
         push    17,10
         push    17,11
         push    17,12

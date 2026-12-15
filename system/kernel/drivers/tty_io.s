@@ -184,7 +184,7 @@ tty_s6_done:
 
 ; int tty_read_s6rec(kword_t *words, unsigned int nwords)
 ; Return one complete canonical line as one S6REC TEXT record.  Canonical
-; submission is non-draining: READCHAR drains through tty_line_take_v20261210_6,
+; submission is non-draining: READCHAR drains through tty_line_take,
 ; while this routine copies an untouched READY line in bulk.  RAW terminals
 ; reject word reads and continue to use READCHAR.
         .globl tty_read_s6rec
@@ -200,7 +200,7 @@ tty_read_s6rec:
         jumpe   011,tty_s6_read_bad
         jumpe   012,tty_s6_read_zero
 
-tty_s6_read_enter_v41:
+tty_s6_read_enter:
         pushj   17,proc_tty_read_enter
         jumpl   1,tty_s6_read_bad
         move    010,1                   ; logical controlling tty
@@ -211,7 +211,7 @@ tty_s6_read_enter_v41:
         move    1,010
         pushj   17,proc_tty_line_ensure
         jumpe   1,tty_s6_read_bad
-        jrst    tty_s6_read_have_base_v41
+        jrst    tty_s6_read_have_base
 
 tty_s6_read_check:
         move    1,010
@@ -219,8 +219,8 @@ tty_s6_read_check:
         ; A stopped reader may resume after the shell reset the line
         ; buffer. Reestablish the foreground/canonical read invariant
         ; before fetching another device byte.
-        jumpe   1,tty_s6_read_enter_v41
-tty_s6_read_have_base_v41:
+        jumpe   1,tty_s6_read_enter
+tty_s6_read_have_base:
         move    013,1                   ; canonical line base
         move    6,(013)
         trnn    6,0200000               ; READY

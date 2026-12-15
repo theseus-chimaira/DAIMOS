@@ -6,13 +6,13 @@
 #include "dsh_init.h"
 
 
-union dsh_transient_v43 dsh_transient_v43;
+union dsh_transient dsh_transient;
 static struct dsh_state dsh_main_state;
 
 /* Both noninteractive stdin and SOURCE use the same transient input.
  * Preserve EOF and I/O error, with zero denoting a complete line. */
 int
-dsh_read_line_fd_v329(int fd)
+dsh_read_line_fd(int fd)
 {
         int n;
 
@@ -34,14 +34,14 @@ dsh_run_loop(struct dsh_state *st,int interactive,struct dsh_script *script)
                 (void)dsh_trap_poll(st);
                 if(st->exit_requested) break;
                 if(interactive) dsh_put_prompt(st,0);
-                rc=interactive?dsh_getline_tty(st):dsh_read_line_fd_v329(0);
+                rc=interactive?dsh_getline_tty(st):dsh_read_line_fd(0);
                 read_rc=rc;
                 if(!rc) {
-                        rc=dsh_script_pull_fd_v329(st,script,&dsh_input_line,
+                        rc=dsh_script_pull_fd(st,script,&dsh_input_line,
                             0,interactive,&status,&read_rc);
                         if(!rc) {st->status=status;continue;}
                         if(!read_rc) {
-                                dsh_diag_line_v235("DSH: SYNTAX");
+                                dsh_diag_line("DSH: SYNTAX");
                                 st->status=DSH_ERROR;
                                 dsh_script_init(script);
                                 continue;
@@ -83,11 +83,11 @@ main(int argc, kword_t **argv, kword_t **envp)
                             plan.interactive);
         }
         if (plan.mode == DSH_START_IR62) {
-                rc=dsh_ir_worker_v62(&dsh_main_state);
+                rc=dsh_ir_worker(&dsh_main_state);
                 return dsh_trap_finish(&dsh_main_state,rc);
         }
         if (plan.mode == DSH_START_PIPE140)
-                return dsh_pipeline_worker_v140(&dsh_main_state,argc,argv);
+                return dsh_pipeline_worker(&dsh_main_state,argc,argv);
         if (plan.mode == DSH_START_COMMAND || plan.mode == DSH_START_CAPTURE) {
                 if (plan.mode == DSH_START_CAPTURE && u_text_sink_attach(1) != 0)
                         return DSH_ERROR;
@@ -99,7 +99,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                 return rc;
         }
         if (plan.mode == DSH_START_FILE) {
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
                 rc = dsh_execute_file(&dsh_main_state,
                     (const struct dsh_s6 *)dsh_main_state.identity);
 #else

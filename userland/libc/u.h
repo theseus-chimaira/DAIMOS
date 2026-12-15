@@ -47,7 +47,7 @@ void u_s6_slice(kword_t *dst, const kword_t *src,
  * SIXBIT buffer. Capacity is payload words, excluding the header.
  * Caller guarantees len <= 6*capacity, valid storage and bounded
  * nonnegative native counts. No allocation or source overlap. */
-void u_s6_truncate_v297(kword_t *counted, unsigned int len,
+void u_s6_truncate(kword_t *counted, unsigned int len,
     unsigned int capacity);
 /* Search [first,len) for a SIXBIT digit (0..63), not ASCII.
  * len <= 0777777; return absolute index or -1. No read if first>=len.

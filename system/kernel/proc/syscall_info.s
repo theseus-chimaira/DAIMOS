@@ -32,9 +32,9 @@
         .equ    RUN_MAX_ARG_CHARS,0146
 
         .globl  sys_procinfo
-        .globl  mfs_procinfo_entry_v20261211_32
+        .globl  mfs_procinfo_entry
 sys_procinfo:
-mfs_procinfo_entry_v20261211_32:
+mfs_procinfo_entry:
         jrst    kret_neg1
 
 /**
@@ -113,9 +113,9 @@ sys_meminfo_proc_done:
         ; destination are real allocations while a restore is in progress.
         ; Kernel-dynamic u-areas were counted above; never count other types.
         move    6,mm_extent_count
-        jumple  6,sys_meminfo_mm_done_v20261212_16
+        jumple  6,sys_meminfo_mm_done
         movei   4,mm_extents
-sys_meminfo_mm_loop_v20261212_16:
+sys_meminfo_mm_loop:
         hlrz    7,1(4)
         andi    7,7                     ; ignore owner and pin bits
         hlrz    3,(4)                   ; physical span size
@@ -123,8 +123,8 @@ sys_meminfo_mm_loop_v20261212_16:
         cain    7,MM_TYPE_PACKED_PROCESS
         add     1,3
         addi    4,2
-        sojg    6,sys_meminfo_mm_loop_v20261212_16
-sys_meminfo_mm_done_v20261212_16:
+        sojg    6,sys_meminfo_mm_loop
+sys_meminfo_mm_done:
         movem   1,2(2)
         trne    5,000002
         cono    0004,02002              ; restore PI6 only if previously on

@@ -292,14 +292,14 @@ dpy_write_words:
         ; A previous two-provider failure may have left an unpublished
         ; extent owned by DPY. Drain it before allocating again or closing;
         ; on MM_BUSY preserve both owners and return without new allocation.
-        skipn 1,dpy_list_orphan_v912
-        jrst dpy_list_ready_v912
+        skipn 1,dpy_list_orphan
+        jrst dpy_list_ready
         movei 2,3
         movei 3,014
         pushj 17,mm_free
         jumpn 1,dpy_list_done
-        setzm dpy_list_orphan_v912
-dpy_list_ready_v912:
+        setzm dpy_list_orphan
+dpy_list_ready:
         jumpe 011,dpy_list_stop
         jumpe 010,dpy_list_fail
         ; These ACs preserve both extents and the unpublished BLKO IOWD
@@ -345,13 +345,13 @@ dpy_list_ready_v912:
         cono 0130,000100
         setzm dpy_refresh_iowd
         setzm dpy_pending
-        jumpe 013,dpy_list_commit_v874
+        jumpe 013,dpy_list_commit
         move 1,013
         movei 2,3
         movei 3,014
         pushj 17,mm_free
-        jumpn 1,dpy_list_rollback_v874
-dpy_list_commit_v874:
+        jumpn 1,dpy_list_rollback
+dpy_list_commit:
         movem 014,dpy_list_iowd
         movem 012,dpy_list_base
         movei 1,1
@@ -361,13 +361,13 @@ dpy_list_commit_v874:
         aos mfsdev_io_out+010
         move 1,011
         sub 17,kconst_1_1
-        jrst dpy_list_replace_done_v874
+        jrst dpy_list_replace_done
 
 ; Old release failed. It is still the only published list and IOWD.
 ; Discard the unpublished new extent, and let the clock rearm the old.
 ; A second failed free leaves two legitimate extents. Record the
 ; unpublished one for explicit retry; never lose its MM ownership.
-dpy_list_rollback_v874:
+dpy_list_rollback:
         ; The allocation-result stack word is no longer needed after
         ; staging AC12. Preserve the *old* extent's exact MM error
         ; while the unpublished new extent is released. A successful
@@ -377,23 +377,23 @@ dpy_list_rollback_v874:
         movei 2,3
         movei 3,014
         pushj 17,mm_free
-        jumpn 1,dpy_list_rollback_bad_v874
+        jumpn 1,dpy_list_rollback_bad
         movei 2,1
         movem 2,dpy_refresh_divider
         move 1,(17)
         sub 17,kconst_1_1
-        jrst dpy_list_replace_done_v874
-dpy_list_rollback_bad_v874:
-        movem 012,dpy_list_orphan_v912
+        jrst dpy_list_replace_done
+dpy_list_rollback_bad:
+        movem 012,dpy_list_orphan
         movei 2,1
         movem 2,dpy_refresh_divider
         sub 17,kconst_1_1
-        jrst dpy_list_replace_done_v874
+        jrst dpy_list_replace_done
 dpy_list_alloc_fail:
         sub 17,kconst_1_1
         seto 1,
-        jrst dpy_list_replace_done_v874
-dpy_list_replace_done_v874:
+        jrst dpy_list_replace_done
+dpy_list_replace_done:
         pop 17,014
         pop 17,013
         pop 17,012
@@ -480,8 +480,8 @@ dpy_clk_last_tick:
 dpy_list_base:
         .block 1
 /** Unpublished DPY extent retained after a double MM-free failure. */
-        .globl dpy_list_orphan_v912
-dpy_list_orphan_v912:
+        .globl dpy_list_orphan
+dpy_list_orphan:
         .block 1
 /** Immutable initial BLKO descriptor for the active persistent raw list. */
 dpy_list_iowd:

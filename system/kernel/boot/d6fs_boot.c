@@ -20,7 +20,7 @@
 
 /* Shared, serial KINIT scratch. D6FS and BLOCKSET already used this
  * block together; TSFS and LOGSTORE now use it between their own reads. */
-kword_t kinit_block_scratch_v20261210_1[D6FS_BLOCK_WORDS];
+kword_t kinit_block_scratch[D6FS_BLOCK_WORDS];
 static kword_t root_info[ROOT_D6FS_UNITS];
 /* D6FS and tape providers occupy disjoint public mount slots. */
 extern kword_t *dtfs_media_base, *tsfs_file_shape_base, *tsfs_extent_media_base;
@@ -130,7 +130,9 @@ d6fs_boot_scan_unit(unsigned int root_class, unsigned int unit)
                         return;
 #endif
                 if (block[BLOCKSET_LAYOUT_MAGIC_WORD] !=
-                    BLOCKSET_LAYOUT_MAGIC_D6FSR2)
+                    BLOCKSET_LAYOUT_MAGIC ||
+                    block[BLOCKSET_LAYOUT_FLAGS_WORD] !=
+                    BLOCKSET_LAYOUT_F_EXPLICIT)
                         continue;
                 member = block[5];
                 mask = (unsigned int)((member >> 20U) & 017U);
@@ -224,7 +226,7 @@ d6fs_boot_select(unsigned int root_class, unsigned int ordinal)
 kword_t *
 d6fs_boot_block_buffer(void)
 {
-        return kinit_block_scratch_v20261210_1;
+        return kinit_block_scratch;
 }
 
 static int

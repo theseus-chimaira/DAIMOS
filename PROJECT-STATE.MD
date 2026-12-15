@@ -1,3 +1,4801 @@
+## 2026-12-14 - Native overlay symbol export and identity arithmetic
+
+Native DAIMOS userland DLINK -E FILE implemented for nonzero
+fixed-base links. Ordinary zero-section DOBJ1 contains case-preserving
+absolute definitions, including full 36-bit constants. Reusable
+nd_write_symbol uses existing DOBJ encoding. No new map format or
+absolute text-map import parser; SIXBIT -M remains text only.
+Exact path collisions with other outputs and inputs are refused.
+
+Current KCC native DLINK build passes (image 016444 octal, BSS
+005363). Real 256K PDP-6 guest: fixed export, ordinary overlay
+re-import, three refusals, HALT 6/6 PASS. Extracted resident DXR,
+absolute DOBJ and overlay DXR exactly match independent host
+references, input unchanged, refused files absent, root CLEAN.
+Initial /TEMP output not found in offline readback; test now uses
+persistent /CONFIG. Replay also hit a SIMH port bind conflict,
+resolved using fresh ports and clean copied media.
+Evidence HOME/tmp/native-dlink-symbols-guest.lnWk0m.
+Native OVLPACK SHA-256 identity: 11 independent vectors across
+PDP-6 and KA10 KCC/GCC (44/44 PASS), including padding boundaries.
+Testkit targets test-daimos-native-dlink-symbols and test-ovlhash.
+Evidence HOME/tmp/native-overlay-symbols.GAdPpp and ovlhash.7DJHct.
+
+Native OVLPACK core/I/O/command orchestration and full DAS self-
+hosting remain open; DSH overlay pre-link failure remains unchanged.
+No live install, host OVLPACK binary change, commit or push here.
+
+## 2026-12-14 - Shared OVLPACK replaces DAS Python packer
+
+Implemented generic C OVLPACK in daimos-tools, with reusable streaming
+SHA-256 identity arithmetic, existing DOBJ host word I/O, parameterized
+manifest/window names, stream order, live-tail and memory budget. No
+whole overlay payload or symbol table retained. The host executable and
+Unix manual are installed in PDP10_PREFIX; no other live tools changed.
+Executable SHA256 ab8892cd738603b71fd6ac11468bba5c514907f5920be538835ad49661e4cd2d.
+Native OVLPACK.SIXMD is a draft. Native hash source compiles to DOBJ
+with KCC; native word/S6REC map I/O, absolute-map linking and full
+native execution/self-hosting remain open.
+
+Python reference versus C: exact placeholder, six linked images/maps,
+manifest and DOVL; same identity 656021674015. Fresh DAS build without
+Python produces identical resident DXR and DOVL; six overlays, window
+10048, bundle 39641, rounded extent 14336. DOVL SHA256
+53ac1603d0d4c70b2189cbcfbb92b0b70efb8add0212ca2a2f7b57c214ec80c4.
+Existing static/dynamic window fixture (22 steps, seven negatives) and
+eight loader packer negative controls PASS. Updated 33 build/test
+callers across DAS, DAIMOS and daimos-testkit, all shell/Python syntax
+checks PASS; removed das_overlay_pack.py, exact original retained
+privately. The 22 historical DSH experiments were not individually
+replayed. Fresh DSH overlay modes 0/1/2 fail before packing at resident
+DLINK undefined symbol dsh_parse_reader; no shell changes or limit
+relaxation. Retained DOVL02 evidence is not current-format qualification.
+No new verification scheme, no commits or push. Evidence HOME/tmp/
+ovlpack.t74P1C.
+
+## 2026-12-14 - DAS utility command manuals
+
+Added Unix section-1 manuals for s6text, s6filter, dxrcheck and
+dxrconvert, integrated into existing install/uninstall. Added
+provisional native SIXMD drafts for planned S6TEXT, DXRCHECK and
+DXRCONVERT; not installed, no implementations added. S6FILTER
+native merge decision remains open. README and TODO updated.
+Manual mandoc lint/render (5) and SIXMD checks (4), staged install
+and uninstall, S6TEXT/S6FILTER regressions, DXR inspection and
+all five host converter modes PASS. No new testkit gate.
+Current host source still builds and invokes private das2 for
+DXR file/pipe phases; native DAS is one process. No removal of
+that active host phase in this documentation change.
+das_overlay_pack.py is native build-only DOVL/manifest packing and
+layout qualification; no runtime Python requirement.
+Existing pending DAS option changes preserved. No live installation,
+commit or push. Evidence HOME/tmp/das-utility-manuals.0bm13s.
+
+## 2026-12-14 - DAS input option cleanup and format summaries
+
+Removed public -B and legacy -b CLI handling from DAS; default assembly
+and remaining -K policy unchanged. Added -U UTF-9 reservation as a
+diagnostic failure stub in host and native setup before file operations.
+No decoder implementation. Native setup shares existing diagnostic
+output helper. README, DAS.SIXMD and das.1 describe DXR executable and
+DOBJ linker input briefly; both manuals and TODO explicitly mark UTF-9
+unimplemented. Direct SIXMD and mandoc lint checks PASS.
+
+Fresh private host/native builds PASS: six overlays, 10048-word window,
+39641-word DOVL, unchanged 14336-word rounded user allocation and
+exact relink. Active pdp10-testkit fast/full/radix callers updated;
+fast suite PASS, including unchanged preexisting output on -U refusal.
+Six exact old/new DXR/DOBJ comparisons, three retained -K rejection
+checks, I/O equality and file/pipe/object option refusal PASS. Full
+legacy DXR-header suite and historical pinned-profile oracles remain
+open; native -U guest execution not replayed. No live installation,
+commit or push. Evidence HOME/tmp/das-input-option.2kvPJs.
+
+## 2026-12-14 - DAS build and manual maintenance simplified
+
+DAS build.sh and install-priv.sh removed. Makefile is the single
+build interface, takes PDP10_PREFIX from environment, defaults TMPDIR
+to HOME/tmp, groups four equivalent host rules and separates install
+from build; install-built and manual-check removed. No additional
+testkit manual gate at operator request. Direct sixmd-check DAS.SIXMD
+DAS and mandoc -Tlint das.1 both pass; mandoc installed on host.
+LICENCE renamed LICENSE, exact MIT text apart from ASCII uppercase,
+all printable bytes SIXBIT-compatible. Fresh private host and native
+builds PASS, native DAS and DOVL byte-identical to prior qualified
+pair (14336 rounded words). Staged install with CC=false, missing
+binary refusal before any file installation, uninstall PASS. README,
+STATUS and engineering references updated. No assembler code change,
+live DAS installation, commit or push in this task.
+Evidence HOME/tmp/das-build-cleanup.u0FLu6.
+
+## 2026-12-14 - DAS native and Unix manual separation
+
+DAS documentation consolidation pushed to origin/main at ca85d48,
+followed by platform manual separation at 25d7f9a. Native DAS.SIXMD
+now documents only native options, packed ASCII7/S6REC, native object
+formats and runtime. Host das.1 is a section-1 Unix man page; install
+and uninstall handle both manual destinations with DESTDIR, MANDIR and
+MANUALDIR. README points to both. SIXMD validation, host build, staged
+install/uninstall, exact DXR file/pipe and DOBJ scratch comparisons,
+label map and scratch cleanup PASS. No Unix roff formatter available
+on the development host; rendered man-page inspection remains open.
+No assembler implementation change or live installation in this task.
+DAS main and origin/main both at
+25d7f9aeadc27ae39a19410257447f4784d1179a; clean worktree.
+Prior two-word DXR oracle migration and native guest acceptance remain
+open. Evidence HOME/tmp/das-manual-split.DYrW4y.
+
+## 2026-12-14 - DAS local artifact naming cleanup
+
+DAS tracked source names already canonical. Full filesystem scan also
+found an ignored legacy native build tree and stale versioned Python
+bytecode. Moved all 52 historical files intact outside the checkout
+to the private evidence directory; removed obsolete ignore entry and
+changed TODO artifact naming rule to descriptive names. No version-
+suffixed path remains outside Git metadata. Existing dirty DAS source
+changes preserved. Fresh private host build, SIXMD manual and native
+six-overlay build PASS; window 10048, bundle 39616 words, existing
+14336-word rounded user-extent and exact relink checks PASS.
+Native image SHA256
+0c3e3dccce90edae42247036a8615e51abd38f99d0af3b5854e124d88e824fbb,
+DOVL SHA256
+4c689960b41ec5dd881edf803ae9a8e209514e21a744cafb8d890e2a91dbd29c.
+Existing DAS fast input/DXR and parser/macro diagnostic tests PASS.
+Full opcode oracle and native guest acceptance remain open. No live
+install, production C changes, commit or push. Evidence HOME/tmp/
+das-consolidation.xnLZlQ.
+
+## 2026-12-14 - Frozen measurement campaign retirement
+
+Retired 95 further historical scripts: 91 staged GCC candidate
+measurements against the fixed V591 corpus and four frozen GCC/KCC
+comparisons. All exact tracked bytes, all historical manifest
+bindings verified. Scoped tracked/untracked script family and
+sibling repository searches found no current consumers. Shared
+registered V588/V589/V591 measurement/audit roots, COMPILER_MATRIX,
+SPECIAL_TESTS and ownership registry verified unchanged by hash.
+Historical measurements retained as evidence; current independent
+KCC comparison remains open. Absolute per-profile resident size,
+execution time, peak-stack, semantic and applicable physical-access
+qualification policy unchanged. No new performance or guest
+qualification claimed.
+
+Retirement ledger 318 scripts, all original byte streams verified
+recoverable from recorded Git revisions. Remaining script ownership
+FAIL 107 scripts/214 diagnostics (was 202/404). Inventory PASS zero
+unowned sources, 2739 matrix sources, 146 companions, 1428 special
+registrations (414 enabled, 1014 manual). Raw p10run PASS 85/85;
+fixture integrity PASS 1660 scripts, 375 matrix quoted includes.
+Boundary 51 previous issues not rerun. No production changes, live
+installation, new verifier, full sweep, commit, push or model calls.
+Evidence HOME/tmp/testkit-measure-retirement.L4o1A9.
+
+## 2026-12-14 - Truncation and StoreHI regression consolidation
+
+Completed preceding truncation replay: all four historical generated
+sources byte-identical to current matrix fixture, original hashes and
+reports verified. Registered native-truncation: 24/24 actual guest
+executions PASS, base/PDP-6, native71/raw72, O1/O2/Os, SIMH/AAP.
+Four revision-paired drivers retired, provenance refs/truncation/.
+
+Fixed V680 StoreHI length harness false PASS: generated recognition
+codes changed from 78/79/80 to 86/87/88. Old run 0 executed, 720
+rejects, exit 0. Match stable pattern names *sloadhi_1, *sloadhi_2,
+storehi; require complete case extent, no rejects or deviations.
+Original case classifications and historical script-generation mode
+retained. Current direct and registered O2/Os probes each pass
+720 cases per opt, 1440 total, zero rejects/deviations. GDB/debug cc1
+required; no compiler changes. Current matched private cc1 SHA256
+f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55.
+
+Registered native-storehi using original V680 printer, V681
+register/memory/stack and negative oracle, common typed-wrap guest
+helper (optional expected result pair, default unchanged), and
+V202 physical observer. 116/116 functional cells PASS, 232 positive
+and 24 negative guest executions, 3136 positive checks, 608 marked
+logical-access intervals and 9808 observed AAP requests. All 256
+actual HALT reports and both result words independently checked,
+including expected ones for negative runs. Retained explicit HALT
+guard added after report inspection; full suite not repeated solely
+for that guard. Current V680/V681 ownership mapped to actual
+registered consumer. Nine historical bitstream/timing comparison
+drivers retired; old timing results are not fresh qualification.
+
+Retirement ledger 223 scripts, all recoverable byte-identically from
+Git. Remaining ownership FAIL 202 scripts/404 diagnostics (was
+217/434 before truncation; 13 retired, two newly owned). Inventory
+PASS zero unowned sources, 2739 matrix sources, 146 companions,
+1428 special registrations (414 enabled, 1014 manual). Raw p10run
+PASS 85/85; fixture integrity PASS 1755 scripts, 375 matrix includes.
+Boundary 51 previous issues not rerun. No production changes, live
+installation, new verifier, full sweep, commit, push or model calls.
+Evidence HOME/tmp/testkit-truncation-retirement.9E3wb2,
+HOME/tmp/native-truncation.p8zjbwzu/report.json and
+HOME/tmp/native-storehi.ykjxgwxg/report.json.
+
+## 2026-12-14 - Modular multiplication and narrow-slot replay consolidation
+
+Retired twelve further historical replay drivers (three modular
+multiplication, nine narrow-slot). All original script identities
+match Git and historical manifest bindings; scoped script and sibling
+repository searches found no current external consumers. Reuse
+existing matrix gcc-pdp6-mul-low-v1438.c (459 checks), recover distinct
+modular-multiply-subtract.c (612 checks) byte-identically from
+verified reports. Registered native-modular-multiply: 48/48 actual
+guest executions PASS, 24480 product checks, both original lowering
+patterns reached (canonical or historical compiler annotation name).
+Registered native-narrow-slot: compile existing full matrix source,
+extract original at_char7/at_char8/at_uchar6 bodies, use existing
+typed-wrap independent oracle with all 720 expanded raw-pointer
+cases per profile. 32/32 actual guest executions PASS, 23040 checks.
+Both integer ABIs, base/PDP-6, SIMH/AAP. Shift/add and narrow O0/O1/
+O2/Os, shift/subtract O2/Os, original profile domains preserved.
+No change to original fixture, oracle values or production compiler.
+Historical defective-revision negative controls and performance
+comparisons remain evidence, not newly qualified. Matched private
+prefix HOME/tmp/testkit-pointer-consolidation.mi2ftA/prefix unchanged.
+Provenance refs/modular-multiply/.
+
+Retirement ledger 210 scripts, every original byte stream verified
+recoverable from recorded Git revision. Remaining script ownership
+FAIL 217 scripts/434 diagnostics (was 229/458). Inventory PASS zero
+orphan sources, 2739 matrix sources, 146 companions, 1426 special
+registrations (414 enabled, 1012 manual). Raw p10run PASS 85/85;
+fixture integrity PASS 1766 scripts, 375 matrix quoted includes.
+StoreHI extended result/length and bitstream access oracles remain
+open; no retirement of their dependencies. Truncation variants
+require individual coverage review. Boundary 51 previous issues not
+rerun. No new verifier, full sweep, installation, commit, push or
+model calls. Evidence HOME/tmp/testkit-arithmetic-retirement.HNg1hK,
+HOME/tmp/native-modular-multiply.lm29jxep/report.json and
+HOME/tmp/native-narrow-slot.b58a2r17/report.json. Concurrent DSH
+admission resolution and remaining WCNSLS OPEN blocker preserved.
+
+## 2026-12-14 - Default GCC DSH admission resolved
+
+Standard-101 initial VM 16744 -> 16304 words, saving 440, margin 80.
+Reused existing frame share/extend and strip-unused in regular GCC
+standard layout, explicit C module domain excluding inline-ASM
+dsh_exec, original non-PURE object order, libgcc archive and two-word
+folding floor. Heap reserve 904, BSS 02136 octal, stack reserve 02000
+and admission gates unchanged. Canonical helper names now encode
+register count rather than accidental Python percent-format suffixes.
+Minimal image 11596 initial words byte-identical to prior baseline
+SHA256 0e3577c12cdd42c2dd771e5bccceece3648e4dd76d0bc99e7ee2a4c48cae6be3.
+Standard image SHA256
+6bfc6eb8d7d9a850d5f86629bb8c68514234de2bc6f478ab6271ca09887f1478.
+Source-built current DAIMOS host tools reproduce both images exactly.
+Existing frame ABI regressions 8+12 PASS (SIMH/AAP); host executor,
+profile, parser oracle, grammar, packed RUN/EXEC, completion 21 cases,
+2 close refusals, editor 10/10, manual 99+1/23 and make check PASS.
+Fresh standard guest GCC96K PASS: DCS0 ROOT login, ECHO, external TRUE,
+orderly HALT, pre/post D6FS CLEAN.
+
+WCNSLS moved past the DSH gate, then old sixmd-check CLI and missing
+canonical KCC bootstrap files. Built current DAIMOS host tools and
+native KCC bootstrap in private copied prefix using existing production
+targets. Third WCNSLS run builds fresh image and starts custom INIT,
+but OPEN /DEV/WCNSLS fails (<O). Device path remains unqualified,
+not a DSH admission blocker. Native KCC build is not self-host proof.
+Optional standard-111 still fails at 17506 words (excess 1122).
+No feature or resource limit reductions, no new verification scheme.
+Full pressure/editor/completion guest acceptance, timing, KCC standard
+and 12KW goal remain open. No live installation, commit or push.
+Evidence HOME/tmp/dsh-standard-fit.wdbvgq; guest PASS full-profile.log.
+Updated TODO_USERSPACE.MD and USER/DSH.MD; concurrent work preserved.
+
+## 2026-12-14 - Observer and paired-division campaign consolidation
+
+Retired 40 further historical drivers: 23 compiler-paired physical
+observers, three native selector replays, five signed and nine
+unsigned division comparisons. All original script bytes match Git
+and retained historical manifest bindings (including nested path/hash
+records). Scoped script and sibling repository checks show no current
+consumers of the retired cohorts. Existing V202/V203/V206 observer
+roots, native-physical-access and native-pointer-wrap remain intact;
+the selector source hash matches the retained historical source.
+Historical physical trace and instruction-count comparisons remain
+evidence, not fresh timing or physical-hardware qualification.
+
+Recovered three distinct generated C witnesses and both unsigned
+vector headers from SHA256-verified historical reports: signed 62,
+unsigned 110, constant-divisor unsigned 121 vectors. Signed body
+byte-identical; unsigned bodies change only the included header name.
+The original tables differ and must not be merged. Initial extraction
+rejected the assumption of one common unsigned table before writing
+fixtures; both originals retained. Registered native-paired-division
+reusing the existing typed-wrap guest helper: 48 source/profile
+cells, 96/96 actual guest executions PASS (base/PDP-6, native71/raw72,
+O0/O1/O2/Os, SIMH/AAP). Private matched prefix unchanged; no production
+implementation, tool installation or new verification framework.
+Provenance refs/paired-division/; historical manifests untouched.
+
+Retirement ledger now 198 scripts, every original byte stream
+verified recoverable from Git. Remaining script ownership FAIL
+229 scripts/458 diagnostics (was 269/538). Inventory PASS zero orphan
+sources, 2739 matrix sources, 145 companions, 1424 special entries.
+Raw p10run PASS 85/85; fixture integrity PASS 1776 scripts, 375
+matrix quoted includes. Companion division headers also verified
+against original report hashes and exercised. V680/V681 StoreHI
+helpers and their bitstream consumers remain: V681 adds overlapping
+registers and bit positions beyond V275, so consolidate the original
+length, result and access oracles before retirement. Narrow-slot,
+multiplication and truncation campaigns also need individual review.
+Boundary audit 51 prior issues not rerun. No full sweep, commit,
+push or model calls. Evidence HOME/tmp/testkit-observer-retirement.8WqFF7
+and HOME/tmp/native-paired-division.z3mu32_j/report.json.
+
+## 2026-12-14 - Historical Phase G/H campaign retirement
+
+Retired 127 further unregistered historical campaign drivers:
+45 G462 compiler comparisons, 18 H1024 production identity checks,
+10 changed-object requalification runners pinned to historical
+reports and runtime archives, 35 frozen GCC/KCC textual assembly
+inventories (not encoded size or timing), 19 Short-EA nofold
+comparisons pinned to V979 controls. All exact tracked bytes,
+all historical manifest bindings verified (including nested path/hash
+records and list-form script records). Scoped tracked/untracked
+script family references and sibling repository checks show no
+current consumers of these cohorts. Existing registered Phase G/H
+roots, shared helpers, source fixtures, matrix and registry unchanged.
+No historical manifest rewritten. Current qualification gates
+unchanged; no new guest execution or historical replay claimed.
+
+Retirement ledger manifests/retired-campaign-scripts.tsv now has
+158 entries; verified all original bytes recoverable from recorded
+Git revision with original SHA256. Remaining ownership FAIL 269
+scripts/538 diagnostics (was 396/792). Earlier census classification
+for those paths: 267 historical-only literal references, two
+StoreHI helpers with script consumers; not proof of absent dynamic
+references. Inventory PASS zero orphan sources, 2739 matrix
+sources, 142 companions, 1423 special entries. Raw p10run PASS 85/85;
+fixture integrity PASS 1815 scripts, 375 quoted includes.
+Cross-repository boundary audit 51 prior issues not rerun.
+No production change, new verifier, full sweep, install, commit,
+push or model calls. Evidence HOME/tmp/testkit-phase-retirement.GnR7nM.
+Concurrent DSH/native-libc work preserved.
+
+## 2026-12-14 - Native libc naming and DSH admission diagnosis
+
+Fresh direct DSH standard/minimal builds using the matched private GCC
+prefix: standard initial 16744 words (image 034372, BSS 002136 octal),
+minimal 11596. Isolated standard --strip-unused removes 171 linked
+words, still fails at 16573 (excess 189). Largest standard input
+objects dsh_exec 6684 TEXT/16 BSS, dsh_heap 214 TEXT/906 BSS. Not a
+production change or a substitute minimal profile for WCNSLS. Limits,
+stack reserve and features unchanged; DSH admission blocker remains.
+
+Canonicalized 15 native libc test files (seven C fixtures byte-identical,
+eight shell drivers). Fixed stale string archive/speed object names.
+All 24 native GCC/KCC SIMH/AAP cells PASS before rename. Output,
+SIXBIT join/range/parse/format (20 cells) PASS again after rename;
+unused archive controls identical. Native string full four-cell replay
+not repeated after rename; unchanged C body and shell syntax checked.
+Eight exact single-member archive comparisons PASS; all eight AAP
+speed pairs pass with identical results before/after rename and faster
+native routines (10.2 to 34.4 percent fewer steps than archived KCC
+control). Historical comparison assembly retained. One experiment
+caller updated, no production implementation changes.
+
+Seven historical libc documents consolidated into three functional
+reports, all original bodies and historical scope retained. Updated
+TODO_USERSPACE.MD, PRODUCTION-SOURCE-NAMES.MD and document links.
+make check 64 probes/34 commands and diff checks PASS. Lexical
+versioned paths: daimos-testkit 3996 -> 3981 (4461 files), pdp10-doc
+540 -> 533 (668 -> 664 files). Concurrent pdp10-testkit retirement
+state preserved; current count 4829 (7801 files), not this round's
+changes. Evidence HOME/tmp/dsh-size-consolidation.aeRmcS. No install,
+commit, push, new verifier or full guest replay.
+
+## 2026-12-14 - Historical test campaign retirement
+
+Reviewed 427 orphan scripts (173 filename families). Retired 31
+unchanged, tracked, revision-bound historical drivers: 19 frame and
+symbolic Native9 campaign replays with current registered fixture
+coverage, and twelve G462 legacy/nofold DAS comparison scripts tied
+to historical tool and report identities. All 31 original SHA256
+values match retained historical manifest script/testkit-file entries
+and Git revision 447c7a842ed358091632ed704bc812f58a7b140b.
+No active registry or source changes. The recovery ledger is
+pdp10-testkit/manifests/retired-campaign-scripts.tsv; verified every
+original byte stream recoverable with git show. Existing historical
+manifest content unchanged. Cross-repository literal reference checks
+found no consumers for the removed cohorts in DAIMOS, pdp10-doc,
+daimos-testkit or pdp10-gcc. Current tests retain their existing scope;
+no fresh guest or historical pair replay claimed.
+
+Remaining ownership FAIL 396 scripts/792 diagnostics (was 427/854).
+Fixed-string census of the remaining paths: 394 historical-only literal
+references and two StoreHI helper scripts with script consumers.
+This is a triage classification, not a proof of absent dynamic
+references. Review the remaining cohorts individually. First broad
+regex census was interrupted for inefficiency; the fixed-string
+scan completed. Inventory PASS zero orphan sources, 2739 matrix
+sources, 142 companions, 1423 special entries. Raw p10run PASS 85/85;
+registered fixture integrity PASS 1942 scripts, 375 quoted includes.
+No new verifier, full sweep, production changes, commit or push.
+Prior boundary audit 51 issues not rerun. Evidence
+HOME/tmp/testkit-script-retirement.5ENh1k.
+
+## 2026-12-14 - Physical-access regression ownership complete
+
+Registered native-physical-access manual suite using the existing
+V202 AAP pulse observer and typed-wrap guest helper. Restored the
+last four companion owners without altering C fixtures or original
+access requirements. Current observer selects canonical AAP source
+filenames; historical source-name selection and evidence retained.
+Crossword/wide accessor bodies compared against corresponding ordinary
+fixtures on the same compiler/profile. Wide ordered trace reference
+extracted from original V1467 report, SHA256 verified against V1470
+manifest; two original versions agree exactly. First replay 28/32
+PASS, four halfword cells failed linking due duplicate __test_exit.
+Extended existing guest helper to select original support/crt0.s for
+that fixture; default remains unchanged. Complete replay 32/32 PASS,
+64 actual guest executions, 4800 marked AAP intervals, 14464 requests:
+crossword 12/2592/8424, mixed grid 12/1344/4032, halfword 4/224/280,
+wide 4/640/1728 (profiles/intervals/requests). Base/PDP-6, native71
+and raw72, SIMH/AAP. Crossword/grid O1/O2/Os; halfword/wide Os.
+Private matched toolchain unchanged; no production implementation
+or installation change. Model evidence, not physical hardware.
+
+Inventory PASS: 2739 matrix sources, 142 companions, 1423 special
+registrations (414 enabled, 1009 manual), zero unowned sources.
+All original 52 source orphans resolved. Script ownership still
+FAIL 427 scripts/854 diagnostics. Raw p10run PASS 85/85; registered
+fixture integrity PASS 1973 scripts, 2739 C-source entries,
+375 quoted includes. Boundary 51 previous issues not rerun here.
+No new verifier, full sweep, historical script deletions, model calls,
+commit or push. Evidence HOME/tmp/testkit-physical.TKFeY2 and
+HOME/tmp/native-physical-access.o74jnpwf/report.json.
+Remaining work: classify 427 unowned scripts and review cross-repo
+boundary provenance; installed emulator/runner and DSH blockers
+remain as previously recorded.
+
+## 2026-12-14 - Native pointer and frame regression consolidation
+
+Registered native-pointer-wrap and native-frame-address using the existing
+typed-wrap independent oracle and guest runner. Restored fourteen companion
+owners without modifying original C fixtures. Four byte-identical symbolic
+fixtures share one compilation; later live-index variants remain distinct.
+Pointer replay 160/160 actual executions, 34272 checks. Frame replay 40/40
+source/profile cells, 48 actual executions, 16 reused cells after checking
+the three equivalent source variants and normalized emitted assembly;
+32 redundant guest runs avoided. Existing frame and symbolic lowering
+reachability retained. Both native71 and raw72, base/PDP-6, SIMH/AAP;
+pointer O0/O1/O2/Os and symbolic/frame O2/Os.
+
+Initial pointer replay using the old private matched prefix passed 80
+native71 executions (17136 checks); 80 raw72 configurations stopped
+before guest execution because installed p10run still requested
+libp10c-v2.a. Current p10run.c already requests canonical libp10c.a
+and canonical batch backend names. Built current p10run and AAP batch
+adapter from owning sources in a separate private copy of the matched
+prefix. Final reports verify successful termination in all 208 actual
+executions (104 native71, 104 raw72), and the raw72 archive path is canonical.
+Live prefix unchanged; no archive alias or compatibility workaround.
+
+Inventory: 2739 matrix sources, 1422 special entries, 138 companion
+sources, four unowned C sources (physical-access observation). Script
+ownership still fails for 427 historical scripts (854 diagnostics).
+Raw p10run static audit PASS 85/85; registered fixture integrity PASS
+1972 scripts, 2739 C-source entries, 375 quoted includes. Boundary
+audit 51 issues from prior pass, not rerun here. No historical script
+deletions, full sweep, installation, commit, or push.
+Evidence HOME/tmp/testkit-pointer-consolidation.mi2ftA (private prefix,
+runner-identities, dispatcher logs), native-pointer-wrap.k2rk2kx3 and
+native-frame-address.99mkk2qo.
+
+## 2026-12-14 - Test source ownership recovery
+
+Re-audited the 50 remaining unowned compiler test sources. Restored
+21 explicit companion-owner mappings to existing registered manual
+roots, including the two dynamically named separate-unit alias
+sources. Alias driver passes its original eight native71 PDP-6
+SIMH/AAP cells. Other 19 mapped sources have actual existing
+consumers, but their historical version-pinned campaigns were not
+replayed. Reactivated eleven unchanged standalone C fixtures in
+COMPILER_MATRIX.tsv, GCC PDP-6 native/base O0/O1/O2/Os, SIMH/AAP.
+All 176 matrix cells PASS in two strict selected runs (64 +112).
+Total fresh executions 184/184. Private matched prefix
+HOME/tmp/kcc-runtime-consolidation.ENzY2f/prefix used; no installation.
+
+Inventory FAIL now 18 unowned sources (was 50), 124 companion
+sources, 2739 matrix sources, 1420 special entries. List-only
+136834 SIMH cells, 243473 all seven backends. Ownership FAIL
+427 scripts/854 diagnostics unchanged; raw p10run PASS 85/85;
+fixture integrity PASS 1970 scripts, 2739 source entries,
+375 quoted includes. Cross-repo boundary 51 from previous run,
+not repeated because no relevant paths changed. Three frame
+variants match after version-symbol normalization, four early
+symbolic fixtures are byte-identical. Remaining 18 sources
+(4 frame, 7 symbolic, 3 synthetic pointer, 4 observer) need
+individual consolidation. Preserve historical observation and
+pattern checks until equivalent coverage established. No source
+fixture or assertion changes, deletion, new verifier, full
+sweep, production implementation, model calls, commit or push.
+Evidence HOME/tmp/testkit-ownership.lyySxv.
+
+## 2026-12-14 - Canonical runtime test helper modules
+
+Canonicalized ten runtime test/helper files, seven registry IDs and 38
+callers. Both compiler_stdlib_prefix.py and freestanding_selection.py
+are byte-identical to their pre-rename implementations. Persisted
+compiler-stdlib-v1 policy marker and checkpoint overlay paths retained.
+Sixteen active reviewed raw-caller rows updated after exact former
+hash checks. Raw caller audit before/after STATIC COMPLETE 85/85;
+script ownership FAIL 854 existing diagnostics unchanged. All seven
+canonical registered suites PASS: eleven prefix isolation controls,
+dispatch routing, freestanding member selection, twelve installed
+selector controls, twelve stdio provider controls and 16/16 executions
+for each GCC buffer/integer profile. Explicit --require-cross archive
+extraction also PASS. KCC integer stdio and heap each 8/8 PASS;
+native math and float formatter each 8/8 SIMH PASS. Installed audit
+33 exports/16 members PASS. Not all 38 consumers individually replayed;
+historical promotion pipeline not executed. Private matched KCC/GCC
+prefix reused; live installation unchanged.
+
+Four historic libc/stdio reports integrated into existing functional
+PDP10-COMMON-FREESTANDING-LIBC.MD and PDP10-STDIO-IMPLEMENTATION.MD;
+complete bodies and historical scope preserved. Updated related refs,
+PRODUCTION-SOURCE-NAMES.MD and pdp10-testkit TODO.md. make check 64
+probes/34 commands and diff checks PASS. Lexical versioned paths:
+pdp10-doc 544 -> 540 (672 -> 668 files), pdp10-testkit 4870 -> 4860
+(7826 current files), daimos-testkit 3996 unchanged. Concurrent
+registration repair state retained below. Evidence HOME/tmp/
+runtime-helper-naming.ev23DX. No new verification framework, production
+source changes, installation, commit, push or full guest qualification.
+
+## 2026-12-14 - Targeted testkit registration repair
+
+Restored the missing WCNSLS Make recipe, retaining the existing
+fixture and assertions. All 32 default regression rows and 126
+target references now have explicit rules. Actual private boot
+build fails the unchanged DSH 16K initial VM gate (16744 words,
+excess 360); no guest execution. Recorded the blocker in
+TODO_USERSPACE.MD and testkit/current WCNSLS documentation.
+
+Registered arithmetic-shifts and asm-minimal as explicit manual
+special suites using existing p10run/DAS/p10perf and ownership
+policy. Both ASH fixtures and the range-driver generator now have
+owners. Qualified private matched compiler-runtime prefix
+HOME/tmp/kcc-runtime-consolidation.ENzY2f/prefix used; live
+installation unchanged. Installed emulator ASH run 2/10 PASS,
+corrected private SIMH KA/KI/KL/KS and PCjs candidates 10/10 PASS.
+No emulator install. Range replay 9/9 native executions, 675 checks,
+exact DAS/runner objects, linked image 1753/1751/1751 and BSS8.
+Branch/skip p10perf passes; equal-size slower increment comparison
+fails as intended. No timing gate relaxed.
+
+Reviewed raw p10run ledger mismatch: sole caller change is a
+byte-identical CRT rename; verified original script digest and
+fixture bytes, reran all four GCC optimization profiles PASS,
+then updated the one reviewed digest. Raw caller audit PASS 85/85.
+Remaining inventory FAIL 50 sources (was 52), ownership FAIL 427
+scripts/854 diagnostics (was 428/856), boundary FAIL 51 unchanged.
+Fixture integrity PASS 1970 scripts, 2728 source entries, 373
+quoted includes. Five of 16 missing relocated paths are byte-
+identical canonical renames; eleven differ from original transfer
+hashes, so retain the original audit pending individual review.
+No blanket registration, new verifier, full sweep, production
+implementation change, model calls, commit or push.
+Evidence HOME/tmp/testkit-registration.IZnYvp, asm-minimal.rg3vbrw1,
+arithmetic-shifts.x9mo179s and arithmetic-shifts.d89btc7h.
+
+## 2026-12-14 - Matched KCC/GCC runtime and canonical test drivers
+
+Built and installed eight KCC freestanding archives and matching headers
+in a private copy of the previously qualified GCC prefix. The complete
+current KCC source build produces the same compiler binary SHA256
+3c22dd517919785dada72be6458b3830e05a34fb0cf6db8f88585874e71d89b9.
+The compiler already emits canonical D-format helper symbols; installed
+assembly modules still used obsolete names. Current matched helper
+installation resolves the math archive test failure. Corrected the
+installed common archive test prerequisite to canonical member names.
+Five common archives are byte-identical across compiler views; all
+sixteen previously qualified GCC archives unchanged. Both compiler
+views pass selective common archive extraction and PDP-6 execution.
+KCC integer stdio and heap each 8/8, math archive extraction 8/8,
+float extraction and negative links for both compilers PASS. Native
+KCC math and float oracles each 8/8 selected SIMH cells PASS. Common
+install/split-build and installed selector audits PASS (33 exports,
+16 members). Six registered suites renamed and replayed successfully
+through their new IDs. Existing active raw caller ledger three reviewed
+rows and delegated owner one row updated; before/after raw audit output
+identical: 85 classified, one existing changed char-word-boundary
+caller. Other ownership audits not replayed; no full matrix claim.
+
+Consolidated seven historical KCC/shared-runtime reports into three
+functional docs; original bodies preserved with section references.
+Updated PDP10-COMMON-FREESTANDING-LIBC.MD, PRODUCTION-SOURCE-NAMES.MD
+and daimos-testkit TODO. make check 64 probes/34 commands and diff
+checks PASS. Lexical versioned paths: pdp10-doc 551 -> 544 (676 -> 672
+files), pdp10-testkit 4876 -> 4870 (7824 files), daimos-testkit 3996
+unchanged (4461 files). Evidence HOME/tmp/kcc-runtime-consolidation.ENzY2f
+with private prefix subdirectory. Live installation unchanged; native
+KCC self-host, real DAIMOS boot/monitor I/O, full release qualification
+and existing ownership blockers remain open. No production source
+changes, live installation, commit, push or new verification scheme.
+
+## 2026-12-14 - Isolated GCC runtime and packed-field documentation
+
+Built canonical GCC runtime using existing shared core, stdio buffer,
+integer, DAIMOS console, float, math, raw72 libc and optional builders.
+Private copied prefix has ten native and six raw72 archives and matching
+headers, no obsolete names in replaced GCC freestanding directories.
+Driver selects private cc1 SHA256 f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55.
+Default console ABI 8/8 PASS without candidate knobs. Existing buffer
+and integer scripts each 16/16 PASS and actual archive extraction;
+compiler-library ownership gate both archive links and 12 negative
+controls PASS. Existing optional archive runner updated to canonical
+names and candidate-directory selection before libc selection. Five
+library profiles, two integer ABIs, four optimizations: 40/40 PASS on
+both AAP and SIMH, independent linked-word/symbol replay and 20 negative
+links. Canonical filename tools/test-gcc-raw72-optional.py and registry
+ID gcc-raw72-optional; second full default-prefix replay PASS.
+Historical rebase consumers use original Git blob
+54b221bc85df807c121c585cea1e626d4086aacb, matching archived SHA256
+95b3e7aec7026badf3b478ef754ea1174cf01ce54dac3f92ae196fe05df41a96
+in both manifests. No historical manifest changed; old rebase pipelines
+not rerun. Actual AAP batch executable and wire protocol names preserved.
+
+Consolidated 25 historical packed/addressing/layout/access and EXPMED/
+field GCC reports into four functional docs (6/5/8/6), original bodies
+checked with heading and reference adjustments. Three reference consumers
+updated. Updated GCC-DAIMOS-CONSOLE.MD, PRODUCTION-SOURCE-NAMES.MD and
+TESTKIT TODO. make check 64 probes/34 commands and diff checks PASS.
+Live GCC prefix unchanged; its canonical runtime still missing. KCC
+runtime view, DAIMOS guest boot/real monitor I/O and full release remain
+unqualified. Prior test ownership audit blockers unchanged. No production
+source changes, live install, commit or push, or new verification scheme.
+Lexical versioned paths: pdp10-doc 576 -> 551 (697 -> 676 files),
+daimos-testkit 3996 unchanged (4461 files), pdp10-testkit 4877 -> 4876
+(7824 files). Evidence HOME/tmp/gcc-runtime-consolidation.j7CzU4;
+private prefix at that directory's prefix subdirectory.
+
+## 2026-12-14 - Testkit documentation and ownership audit
+
+Audited current testkit documentation against runner help, actual
+matrix list-only selection, Make targets and existing Policy checks.
+Updated eight documents across pdp10-testkit, daimos-testkit and
+pdp10-doc. Current compiler selection 2728 sources, 136746 SIMH cells,
+243297 all-backend cells, 1418 special registrations (414 enabled,
+1004 manual). DAIMOS default regression matrix 32 rows, 126 target
+references. Row 030 includes test-daimos-wcnsls-raw, PHONY with no
+recipe; make -n confirms no-op. Retained runner/fixture not executed.
+This is a coverage blocker, not a passing WCNSLS test.
+
+Current static audit results: inventory FAIL 52 unowned sources;
+script ownership FAIL 428 distinct scripts (856 paired diagnostics);
+raw p10run ownership FAIL one changed reviewed script;
+cross-repository boundary --require-cross FAIL 51 issues
+(16 missing relocated paths, 34 unregistered native files, one
+changed fixture). Fixture integrity PASS (1968 scripts, 2728
+source entries, 373 quoted includes); native toolchain dispatcher
+PASS (25 suites, 71 fixtures). These are not new execution results.
+The recent ASH boundary/trap fixtures and asm-minimal generator
+need proper registration. Active repair work in the owning TODOs.
+Audit logs HOME/tmp/testkit-doc-audit.wUPJ2s.
+
+Clarified serial regression continues after failures, ordinary resume
+skips old PASS rows, strict restart and full matched inputs needed
+for final acceptance. Current fingerprints omit untracked sources
+and some external inputs. Historical optimization comparison policy
+retained with explicit current Phase H scope; no gate relaxed.
+Corrected stale no-partner swap and installed GCC pointer-subtraction
+descriptions. Both skill validators and documentation diff checks
+PASS. Documentation only: no test deletions, registry/Make changes,
+new verification scheme, build, full sweep, model dispatch or commit.
+The underlying coverage/ownership failures remain open.
+
+## 2026-12-14 - GCC console runtime candidate and DAS/DLINK naming
+
+Current shared KCC integer formatter and GCC DAIMOS console built using
+existing build-stdio-integer.sh and installed cc1 f9c50a0b... into private
+runtime directory. Actual DARC archive extraction/linkage and all eight
+PDP-6/KA10/KI10/KS10 O0/O2 recording-sink cells PASS after correction
+of a fixture rename collision (maximum_v1 initially shadowed reset's
+maximum parameter; renamed global write_limit). Original six assertion
+groups unchanged; no compiler or production runtime change. Candidate
+archive SHA-256 integer 80eb439ce92559c1844e2fafc426e8335aa00d7b19507db1648592662414ae2a,
+console 53f29df23c42d774977fd731a486498b00ba0f2b2ac1abb6c24950aa6ddd41fa.
+Canonical test-daimos-gcc-stdio-console-abi passes again with explicit
+paired P10_STDIO_LIBDIR/P10_STDIO_INCLUDEDIR. Default installation gate
+still refuses missing canonical header/archive set (exit 2); no fallback
+aliases, no installation. Fresh real-monitor guest replay and complete
+runtime installation remain open; historical 2026-11-23 guest PASS retained.
+Two ABI test files and eight fixture-private identifiers normalized.
+
+Consolidated 19 historical GCC/PDP-6 DAS/DLINK reports into five files
+(encoding, DAS relocations, DAS qualification, DLINK relocations,
+DLINK PURE/UUO). Three historical console reports, including the former
+testkit report, consolidated into GCC-DAIMOS-CONSOLE.MD with original
+bodies and scope retained; updated related cross-repository references.
+Updated README, TODO and PRODUCTION-SOURCE-NAMES.MD. make check 64 probes,
+34 commands and diff checks PASS. No new verification framework,
+production edits, commit or push. Lexical versioned paths: testkit
+3999 -> 3996 (4462 -> 4461 files), pdp10-doc 597 -> 576 (712 -> 697 files).
+Evidence HOME/tmp/gcc-console-consolidation.KfRgZn.
+
+## 2026-12-14 - Toolchain documentation consistency audit
+
+Reviewed current DAS, DLINK/DARC/OBJDUMP, KCC and GCC documentation
+against actual source, build selection and installed tools. Corrected
+11 documents (including three native SIXMD manuals). DAS uses DOVL,
+DASCTX/DASLIN, the canonical three-word DXR TEXT,,STACK header and
+no assembler optimizer; -F is a no-op. Corrected native ASCII7
+selection, scratch and host-only options, numeric contexts and KCC
+testkit/build/prefix/staging references. Native DAIMOS DLINK allocates
+metadata on demand (512 global definitions, 16 archives), accepts
+DOBJ1/DOBJ3 through the common native reader; DARC/OBJDUMP likewise.
+The separate daimos-tools/native build still has fixed 48-object,
+8-archive, 384-definition, 96-local-symbol tables and DOBJ1-only
+reader. It is not the DAIMOS boot-build implementation. Documented
+the distinction; no source reconciliation or new implementation
+requirement. Host P10FOLD rejects DOBJ2/DOBJ3.
+
+The old V2213 consolidation is historical. Current installed cc1
+SHA256 f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55
+matches the later documented O2 release 431089a8; local GCC checkout
+HEAD f2ce65ff differs, with unrelated working changes. No checkout
+or installation change. Updated index to current campaign evidence
+and existing equal-size speed, peak-stack and absolute-loss policy.
+Preserved historical reports and reference manual contracts.
+All seven SIXMD checks PASS, 42 relative links across five documents
+resolve, both skills validate, diff checks PASS. No kernel/compiler/
+tool implementation changes, builds, guest tests, new verifier,
+external model calls or commit.
+
+## 2026-12-14 - GCC Phase G documentation and native regression names
+
+Consolidated 52 historical Phase G GCC reports into six functional
+files (qualification, runtime/deployment, lowering/producers,
+semantic repairs, context/requests, cost/policy). All original report
+bodies and bounded acceptance scope retained, heading hierarchy and
+cross-references adjusted. GCC-CLEANUP.MD and PROJECT-STATE references
+now use semantic sections. No new Phase G or whole compiler acceptance.
+
+Current installed cc1 SHA-256
+f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55
+passes all 48 original address-subtraction cells and eight frame-reload
+cells. Private candidate no longer needed for these regressions. Current
+installed compiler also passes four aggregate/stride cells (SIMH/AAP)
+and all 16 BLT word-address cells (PDP-6/KA10/KI10/KS10, four opts).
+Two aggregate runners consolidated, both independent C fixtures retained.
+Six versioned test paths canonicalized; six C fixture identifiers and
+three environment knobs renamed. C bodies otherwise identical. Two
+canonical Make targets replay all 20 cells PASS. make check 64 probes,
+34 commands and diff checks PASS. Updated three historical test links,
+PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD. The old heap-model
+qualification still used a private compiler; new replay separate.
+Console ABI baseline blocked before execution: missing canonical
+installed p10stdio-format-integer.s and runtime/header installation.
+No fallback names or production edits; source-matched runtime replay
+remains open. No installation, commit, push or full release qualification.
+Lexical versioned paths: testkit 4005 -> 3999 (4463 -> 4462 files),
+pdp10-doc 649 -> 597 (758 -> 712 files). Evidence HOME/tmp/
+gcc-phase-g-consolidation.JVTzfO.
+
+## 2026-12-14 - ABI and MM documentation consistency audit
+
+Reviewed the consolidated call/data/language ABI documents against
+current KCC/GCC source, existing qualification and testkit headers.
+Marked the obsolete 31-character name limit, missing 16/32-bit KCC
+types and early unresolved lists historical. Documented qualified
+63-character GAS/DOBJ identity, current exact-width types versus
+address-unit layout, ordinary local C register ABI, and early-CPU
+byte-pointer restrictions. Updated five obsolete ABI fixture paths.
+Current symbol-runtime ABI regression PASS (not a fresh exhaustive
+63-character linkage sweep).
+
+MM source audit confirms two-word extents, boot-scaled slot/extent
+capacity, three-word process descriptors, one backing record per
+slot and two-bit storage map (18 slots per word), 328-word u-area
+including 269-word executive stack. Added source-derived reservation
+table to MEMORY-MANAGEMENT.MD. Removed obsolete SSWAP compatibility
+instruction from KCORE contract; no active mode3. Corrected stale
+stack-owner symbol and comments in mm.h, proc_packed.h,
+proc_storage_map.h and proc_swap.h; no declarations or executable
+code changed by this task. Existing proc-slot-policy PASS (8K steps,
+bounds, cap); both skills validate and documentation diff checks
+PASS. Historical evidence and unrelated concurrent work preserved.
+Five documents and four header comment sets updated; no new
+verifier, kernel build, guest acceptance, model delegation or commit.
+
+## 2026-12-14 - KCORE documentation consistency audit
+
+Reviewed current KCORE contracts, scope, README/TODO entry points and
+selected MM, module, TSFS, PURE and codec references against current
+source and accepted policy. Corrected 14 documents: obsolete mode3
+requirements, grouped versus canonical D6 block LZ/RLE codec wording,
+legacy DXR acceptance, versioned naming instruction, old boot and
+decoder paths, deferred runtime module loading, stale branch status
+and historical 8K/9K goals. Retained dated measurements and marked
+superseded sections as historical. Clarified fixed/packaged/installed
+memory accounting without changing architectural limits. Explicitly
+retained no Pi and Codex only on request. Source evidence includes
+current exec.h, boot Makefile, TSFS runtime, MKTSFS/TSFSCHECK and MM
+module-movement boundaries. Diff checks PASS, 40 relative Markdown
+link paths across 44 selected documents resolve, KCORE skill validator
+PASS. Focused audit, not an exhaustive audit of every historical
+report or toolchain document. No kernel changes, builds, guest tests,
+model calls or commit.
+
+## 2026-12-14 - KS10 documentation and native MM test naming
+
+Consolidated 22 historical KS10 reports into five functional documents:
+cache/memory (5), MOS timing (5), microcode (2), DSKFA (8), TIMEX (2).
+Three DSKFA result tables renamed by actual provenance; SHA-256 and
+byte comparison preserve every data record. Report bodies checked
+modulo heading levels and updated crossrefs. Updated pdp10-testkit/perf.md
+and related timing documents. No RTL/model/calibration changes or new
+RTL execution qualification.
+
+Ten native MM driver baselines: eight PASS, APR handoff and relocated
+user fetch initially fail undefined PROC_WAIT_EVENT_LH. Reused current
+runqueue constants, runtime context and actual ret.s in one shared
+runner; both original cases PASS including logical 0102 breakpoint
+and physical 020200 MOVEM result. APR-only unexpected reclaim fail-stop.
+Two independent extent append/middle fixtures share one runner; both
+PASS. Extra capacity 030/0210 (octal), pinned shrink and PI mutation
+baselines PASS. All eleven canonical runners PASS including two
+exhaustion and three pinned mutation negative controls. Original asm
+fixtures byte-identical except private symbol rename in exhaustion.
+24 versioned test paths and 24 fixture-private symbols normalized;
+17 text consumers updated, two redundant drivers removed. Four Make
+targets syntax-checked, make check 64 probes/34 commands PASS, diff
+checks PASS. Updated MEMORY-MANAGEMENT.MD and PRODUCTION-SOURCE-NAMES.MD.
+Full native acceptance aggregate and guest tests not replayed.
+No production changes, installation, commit, push or new verification
+scheme. Three versioned fault tools unchanged.
+Lexical versioned paths: daimos-testkit 4029 -> 4005 (4465 -> 4463
+files), pdp10-doc 674 -> 649 (775 -> 758 files). Evidence HOME/tmp/
+mm-naming.ffcDsx and ks10-docs.UmwSRO.
+
+## 2026-12-14 - DAIMOS KCORE skill installed
+
+Created local HOME/git/daimos-kcore/SKILL.md, with links in the
+existing .agents and .devspace skill directories. The skill uses
+current KCORE contract, source, Policy and subsystem documentation;
+it does not duplicate layouts, limits or backlog. Eligible designs
+rank by actual simultaneous live RAM, then matched execution cost.
+Preserve current near-9.5KW production scope, required functionality,
+32K kernel-only qualification and existing architectural limits.
+pdp10-asm remains the instruction-selection skill. Corrected stale
+contract naming, stack-owner symbol, canonical DXR header and retired
+mode3 references, and clarified emulator acceptance. Updated AGENTS.md
+and pdp10-doc/STATUS/SCOPE.MD. Skill validation and documentation path
+checks PASS; fresh DAIMOS DevSpace discovery lists both skills with
+no skill diagnostics and only the explicit-request Codex profile.
+No new verifier, model dispatch, kernel code change, build or guest
+qualification; skill behavior has not been independently evaluated.
+
+## 2026-12-14 - Testkit helper and P10FOLD document consolidation
+
+Twelve top-level testkit analysis/media tools, eight host test files and
+FCB reserve runner renamed to canonical paths (21 total). Twenty-two
+text consumers adjusted in testkit; historical AAP report tool references
+in pdp10-testkit updated. Aggregate make test-daimos-migrated-os-host,
+eight helper tests, native toolchain dispatch 25 suites/71 fixtures and
+make check 64 probes/34 commands PASS. Three D6FS C tools compile with
+-Werror; AAP linked runtime and DAS overlay CLI smoke only. Schema
+identities retained, three fault tools unchanged. Full guest consumers
+not rerun. No installed tool changes.
+
+FCB reserve test initially failed with missing D6FS root-layout descriptor
+because it used installed mkdsk with current source-built mkd6fs/d6fsck.
+Build all three from same current host source in private test directory.
+Source-matched and canonical runs PASS: reserve 512/64/2048 gives
+519/71/2055 free FCBs, fsck and malformed count checks PASS.
+
+Consolidated 34 historical P10FOLD reports into four functional docs
+(suffix research 10, native toolchain 11, libgcc 6, DSH 7). Retained
+report bodies and qualification boundaries, updated PROJECT-STATE
+references to individual sections, no optimizer/source edits. Updated
+D6FS.MD and PRODUCTION-SOURCE-NAMES.MD. Diff checks PASS. No commit/push.
+Lexical versioned paths: testkit 4050 -> 4029 (4465 files), pdp10-doc
+708 -> 674 (805 -> 775 files). Evidence HOME/tmp/tool-naming.gPTyW1,
+HOME/tmp/p10fold-docs.pUdFvT, HOME/tmp/daimos-mkd6fs-fcb-reserve.M1JHeF.
+
+## 2026-12-14 - Assembly skill minimum-RAM ranking
+
+Skill now requires lexicographic correctness/total live RAM/guest
+execution cost ranking; absolute minimality requires proof. Compared
+signed negative power-of-two interval implementations: seven versus
+five/five routine words including literals, no frame. All 675 checks
+PASS (75 inputs, three variants, PDP-6 SIMH/AAP and KA10 SIMH);
+public DAS objects match runner objects. AAP full-driver logical
+ticks 10967610/10770761/11087040. Equal-RAM TDZA variant wins.
+Retained timing gate failures, no new verifier or production changes.
+Reproducible reference fixtures in pdp10-testkit/refs/asm-minimal;
+the previously held-apart interval task is no longer unseen.
+No external model calls. Local skill validated in both linked hosts.
+
+## 2026-12-14 - External agent evaluation closed
+
+Operator discontinued Pi and external model delegation after the
+PDP-10 assembly skill evaluation. All eight remaining Pi profiles
+disabled. Direct assistant work with DevSpace tools is the default;
+Codex only on explicit current-task request, existing daily quota,
+medium-or-higher reasoning and 1800-second inference deadline.
+AGENTS.md and provider documentation updated. Historical evaluation
+evidence retained in pdp10-testkit. No production code, toolchain,
+skill source, client installation or credential changes.
+
+## 2026-12-14 - Native MM lifecycle suite replaces retired host model
+
+Completed migration of original MM/swap regression cases. make mm-core
+now executes nine targets (MM boot, compaction, relocation, slot policy,
+scheduler policy, BACKSTORE, native swap, pressure chain, VM retirement)
+and PASS. Retired mm.c host build removed from target; legacy host test
+source preserved byte-identically as reference. No new host MM model.
+
+Extended existing native PURE/non-PURE swap fixture to use actual
+BACKSTORE bitmap allocation, verification and release, real MM compaction,
+VM relocation/destruction, MRES reclaim/service/terminal and scheduler.
+Original multi-victim fragmentation: two sleeping owners removed,
+06000-word allocation succeeds, exact independent payloads and backing
+release checked. Overlap slide succeeds without disk write. Equal-priority
+swapped winner and READY_ONCE dispatch, swapped CONT with no premature
+read and reset CPU/sleep age, resident/nonresident destruction after
+refusals and repeated destroy PASS. Native KINIT proc_swap_boot_init
+allocates eight records plus bitmap/mode word, zero initialization,
+reserve refusal and first-fit/free PASS. Actual nonfatal CONT path;
+unexpected fatal delivery/exchange/current-slot switch fail-stop in fixture.
+Mount 1 and 26 PASS including original verifier HALT 002041, distinct
+from restore-lost 002050. Physical I/O and absent provider remain fixtures;
+entry aliases do not constitute MINIT installation proof. Scheduler
+policy PDP-6 and KA10 PASS; other native tests PDP-6, slot policy host.
+
+VM retirement fixture initially failed obsolete storage mode entry.
+Linked actual packed mode lookup and VM XIP dispatch; original staged
+refusal/retry and no-double-free negative control PASS. Seven versioned
+paths and 31 fixture-private labels normalized, seven references updated.
+make check 64 probes/34 commands and diff checks PASS. Updated
+MEMORY-MANAGEMENT.MD, PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD.
+Full guest scheduler/RT, physical media, two-owner exchange and historical
+matched-source runqueue interleave qualification remain open. No
+production source changes, installation, commit, push or new verification
+scheme. Lexical versioned paths: daimos-testkit 4057 -> 4050 (4465 files),
+pdp10-doc 708 unchanged (805 files). Evidence HOME/tmp/
+mm-lifecycle-consolidation.dfxaf1; native I/O evidence
+daimos-swap-pure-text-pdp6-14099 and -12332.
+
+## 2026-12-14 - Native disk-swap ownership and DEVICE gateway replay
+
+Extended the existing native PURE/non-PURE swap fixture rather than
+building another MM model. Raw/compressed text and writable tail,
+complete non-PURE payload, exact transfer lengths, sleep/nice state,
+finite backing capacity, write/read refusal and rollback/retry PASS
+for mounts 1 and 26. Actual MM allocator/pin/free/owner proof and
+actual attach/swap-out/in/detach. In-memory backing/provider callbacks
+remain fixtures. PURE verifier negative HALT at linked 002064, object
+0350; restore-lost 002073 distinct. Native victim selection now uses
+actual proc_swap_victim.s rather than a refusal stub. Original long
+sleeper/positive nice, current-owner/mapping/pin exclusions and pinned
+swap-out refusal PASS. Retired vm_space_can_swap only a declaration;
+its pin protection now covered by these actual paths. Legacy host
+source remains byte-identical. Multi-victim reclaim, equal-priority
+nonresident winner/service, swapped CONT and nonresident destruction
+still need explicit coverage mapping or migration; mm-core remains
+blocked. No full guest/physical media claim.
+
+Old DEVICE gateway extracted the obsolete fixed transfer body and
+expected returned physical I/O errors. Reused the existing backing_source
+helper to select actual installed SWAP MRES backstore_io.s body and fixed
+configuration/mapper (entry aliases, not MINIT installation proof).
+Eight-sector success, first/third-sector loss at exact BACKSTORE HALT
+PC 003565 with retained backing counters, bad buffer stride rejected.
+Independent real transaction still passes returned-error rollback and
+its three negative controls. Shared existing exact HALT check in renamed
+backing_source.py. Fail-stop 17 cases plus six original negative controls
+PASS after rename. Real BLOCKSET mapped native matrix PASS; shared
+ROOT/BACKSTORE matrix initially had obsolete HALT symbol references,
+corrected and all existing cases/negative controls PASS. No physical
+multi-member VOLUME/overlapping PI qualification. Both original pin
+suites and negative controls pass under canonical names.
+
+Eleven test/report/helper paths and 32 fixture-private symbols renamed;
+12 path consumers updated, plus helper imports and current HALT symbol
+selection. Historical generated transaction evidence identities retained
+where dependent drivers consume them. make check 64 probes/34 commands
+and diff checks PASS. Updated MEMORY-MANAGEMENT.MD,
+PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD. No production source
+changes this round, no install, commit, push or new verification scheme.
+Lexical versioned paths: daimos-testkit 4068 -> 4057 (4465 files),
+pdp10-doc 708 unchanged (805 files). Evidence HOME/tmp/
+swap-consolidation.v7RBfo; native I/O evidence daimos-swap-pure-text-pdp6-
+20010 and -20105.
+
+## 2026-12-14 - Native scheduler policy and state comparison correction
+
+Ported 26 original deterministic scheduler assertion sites (including
+queue helper) from the legacy MM host fixture. Native real scheduler
+and runqueue PASS on PDP-6 and KA10: cyclic selection, queue integrity,
+RT runnable preference and sleeping owner retention, deferred accounting,
+63/64 tick age and 1200 nice/share selections per CPU. Original source
+unchanged; total 122 legacy assertion sites now execute natively.
+Nice values set as fixture inputs, no syscall permission qualification.
+
+Initial native run failed runnable RT assertion (octal exit 0157).
+Production proc_pdp6.s used LH-aligned SLEEP and RUN constants after
+extracting the three-bit state (LSH -041). Corrected to 3 and 2. Full
+PDP-6 and KA10 scheduler object assembly and disassembly with default
+watermark flags show only two changed compare words, TEXT offsets
+0106 and 0132; no object growth or ABI/data changes. No full KCORE
+build/boot, release installation or physical scheduler qualification.
+
+Native resident tie and VM_NONE (18 cases) pass with two original
+negative controls each. VM_NONE links shared ret.s. Corrected three
+stale proc_swap_mres_reclaim extraction boundaries. Checked swap
+release, actual swap-in transaction and slot-0 mode PASS. BACKSTORE
+retry links shared restore7; all three original negative controls,
+RT retry and wraparound pass. Permanent refusal six forced failures
+and one repaired restore PASS: exactly two DISK mode checks each,
+14 decimal total (octal 016). Forced repeatability is not bounded
+physical permanent-failure recovery. Historical runqueue-interleave
+comparison still requires its matched before/after inputs.
+
+Twelve test/report paths renamed, eight consumers adjusted; historical
+scratch/evidence identifiers retained where drivers depend on them.
+Six canonical Make targets PASS: scheduler-policy, sched-resident-tie,
+sched-vm-none, swap-checked-scheduler, backstore-retry-scheduler and
+backstore-permanent-refusal (test-daimos- prefix). make check 64 probes,
+34 commands and diff checks PASS. Updated SCHEDULER.MD,
+MEMORY-MANAGEMENT.MD, PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD.
+Remaining old MM suite process/swap eligibility/disk-swap assertions,
+full guest scheduler tests and mm-core migration open. No install,
+commit or push. No new verification framework.
+
+Lexical versioned paths: daimos-testkit 4080 -> 4068 (4463 -> 4465
+files), pdp10-doc 708 unchanged (805 files). Evidence HOME/tmp/
+scheduler-consolidation.OaA7fS.
+
+## 2026-12-14 - Native MM relocation state and PI6 test consolidation
+
+Ported 46 additional legacy MM assertion sites to the native PDP-6
+relocation-state fixture: real allocator, VM move, FS copy, queue and
+boot C. Full payload, single and three-owner placement, pipe/WAIT sleep,
+job stop, duplicate file descriptors, active owner, mapping and pin
+cases pass. The mapping-held island now expects the accepted typed hard
+MM_ERR_BUSY refusal instead of historic -2; single-member queue assertion
+uses exact head and link. Old vm_space_can_swap assertion not migrated;
+original host model remains byte-identical. No disk-swap or physical
+reclaim coverage implied. Together with 50 earlier boot sites, 96 legacy
+assertion sites now execute natively. mm-core remains blocked; remaining
+scheduler, swap eligibility, process and disk-swap cases open.
+
+Three compaction runners replaced by one shared extraction/link runner
+with current scheduler constants and runtime context. Original assembly
+assertion bodies preserved; two fixtures fail-stop if unexpected reclaim
+is reached. All four compaction fixtures plus descriptor relocation
+PASS under canonical Make targets. Capacity and rollback gates PASS.
+Old global-PI pin injector failed because actual MM now uses direct PI6
+closure. Verified all its injected assertion instructions as ordered
+subsequence of current PI6 successor, same original pin-check negative;
+removed redundant old runner. Current PI6/PI3/PI5 check and four negative
+controls PASS. Canonical capacity/rollback/pin-race paths wired into
+existing acceptance driver; complete acceptance not replayed.
+
+Twelve versioned paths removed or renamed, three redundant runners
+removed (three compaction drivers replaced by one, old pin race removed),
+new relocation state fixture. make check 64 probes/34 commands and diff
+checks PASS. Updated MEMORY-MANAGEMENT.MD, PRODUCTION-SOURCE-NAMES.MD and
+TODO.MD. No production edits, guest replay, install, commit or push.
+Lexical versioned paths daimos-testkit 4092 -> 4080 (4465 -> 4463 files),
+pdp10-doc 708 unchanged (805 files). Evidence HOME/tmp/
+mm-relocation-consolidation.NVKUYF and daimos-mm-compaction.9qdOlv.
+
+## 2026-12-14 - Native MM boot and no-partner harness consolidation
+
+Old MM host baseline fails missing retired mm.c, obsolete DXR constants
+and file_close_all signature. Ported 50 original assertion sites
+byte-identically into daimos-mm-boot.c, with actual mm_boot.c, original
+proc_slots_for_core policy, native allocator, free, pin and compact leaves.
+External reclaim models no available victim; unexpected relocation halts.
+Native PDP-6 boot/arena/reservation/descriptor/placement/pin suite PASS.
+Existing slot-policy test PASS. Original host source and helper retained
+byte-identically under tests/system/mm-legacy-model; mm-core remains
+blocked. Remaining scheduler/relocation/process/swap assertions must be
+ported or matched to existing native coverage, not replaced by a model.
+
+Repaired both native no-partner suites: authoritative packed DISK map,
+actual current storage-mode checks and scheduler retry selector, proper
+AC16 descriptor, current reclaim extraction anchor and no-pair cooldown
+negative-control anchor. Real-MM shortage, 63/64 PI6 ticks, owner free,
+backing preservation and native restore PASS; all six original executable
+negative controls rejected. Disk transfer/external reclaim still fixtures.
+Six versioned paths and 51 test-only symbols canonicalized; four consumer
+files updated. make test-daimos-mm-boot, test-daimos-swap-no-partner,
+test-daimos-swap-real-mm-no-partner PASS. make check 64 probes/34 commands
+and diff checks PASS. Updated MEMORY-MANAGEMENT.MD, PRODUCTION-SOURCE-NAMES.MD
+and testkit TODO.MD. No production edits, guest replay, install, commit,
+push or new verification framework.
+
+Lexical versioned paths: daimos-testkit 4098 -> 4092 (4463 -> 4465 files),
+pdp10-doc 708 unchanged (805 files). Evidence HOME/tmp/
+mm-harness-consolidation.fSMilL; canonical boot evidence mm-boot.AxSNqF9y
+(with daimos- prefix), swap-no-partner.81pGe6 and
+swap-real-mm-no-partner.Fs4DMe (both daimos- prefix).
+
+## 2026-12-14 - PURE MM recovery fixture and path consolidation
+
+Closed the two remaining source-selector replay failures (precommit 01101,
+persistent 03101). Native diagnostic split the initial assertion and
+showed MM_ERR_INVAL before compaction or any pin/rebase injection. The
+fixture declared 0100000 core words with an arena ending at 0140000;
+second owner also lacked the original saved provider credential. Reused
+existing two-owner fixture geometry (0140000 core) and provider identity.
+Both original native recovery matrices PASS without changing assertions.
+
+Shared the two existing negative-control generators in
+tests/lib/pure-precommit-mutants.py, adapting only their anchors to the
+current DROP cleanup and PI-excluded owner unlock. All four original
+negative controls execute and fail at the exact expected codes: precommit
+01201/01101 and persistent 03201/03101. Lost-success restore also passes
+and its existing negative control fails at 02004. All 14 previously
+blocked source-selector consumers now have passing native runs.
+
+Renamed 30 paths in the precommit, persistent and restore-reply suites;
+25 consumers updated. Three canonical native runners PASS after rename;
+Make targets test-pure-mm-precommit-native, test-pure-mm-persistent-native,
+test-pure-k05-restore-reply-native. Renamed physical guest scripts and
+Python helpers have syntax checks only; physical guest replay remains
+open. make check 64 probes/34 commands PASS; diff checks PASS. Updated
+TODO.MD, SWAPLESS-MEMORY.MD and PRODUCTION-SOURCE-NAMES.MD. No production
+source changes, installation, commit, push or new verification scheme.
+Lexical versioned paths: daimos-testkit 4128 -> 4098 (4462 -> 4463 files,
+one shared test helper added); pdp10-doc 708 unchanged (805 files).
+Evidence HOME/tmp/pure-recovery-consolidation.SfWbjN.
+
+## 2026-12-14 - PURE media policy and shared harness consolidation
+
+Resolved DROP availability against the accepted mandatory one-word DTFS
+policy in DECTAPE.MD: durable flag, nonzero saved ID, no second-ID slab
+requirement. Original test now rejects obsolete unstamped/non-durable
+media, retains valid armed writable and refused armed RO cases. All 118
+native cases and six original negative controls PASS. No production
+policy or independent physical media proof added.
+
+Replayed all 14 remaining source-selector consumers. Initial failures
+traced to old DXR TX2 test header, eleven stale native MM fault-selector
+scripts, old guard extraction label, DTFS publication fixtures, archived
+service external names and current service/lost-reply interface. Current
+DXR fixtures supply TEXT,,STACK; archived loader retains historical
+header. Twelve consumers repaired, including PREFIX/FULL, backing
+identity, DTFS media bridge, rollback, FULL atomic, mount and multiowner,
+MM owner, PI6 fault pressure, lost reply and archived service. Native
+FULL commit and current service baselines also PASS. Existing negative
+controls execute and reject their respective incorrect transactions.
+Two MM suites remain: precommit v1678 exit 01101 and persistent v1679
+exit 03101, first pin-refusal case. Both compile after service ABI fix;
+assertions preserved. Investigate actual reclaim result, fault hit count
+and second resident owner. Recorded in testkit TODO.MD.
+
+Renamed 21 files in eight successful native suites, 26 consumers
+adjusted, eight canonical replays PASS. Four corresponding Make targets
+syntax-checked. No physical DTFS media or FULL commit guest replay.
+29 historical PURE reports integrated into six functional documents:
+PURE-FULL-TRANSACTIONS, PURE-OWNER-RECOVERY, PURE-SCHEDULER-RECOVERY,
+PURE-TERMINAL-LIFECYCLE, PURE-BACKING-RECOVERY, PURE-RUNTIME-PRESSURE.
+Original bodies retained modulo heading demotion/reference updates;
+section anchors and cross-repository references verified. Historical
+physical evidence not presented as fresh qualification. Updated
+SWAPLESS-MEMORY.MD, PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD.
+make check 64 probes/34 commands PASS; diff checks PASS. No production
+source changes, installation, commit, push or new framework.
+
+Lexical versioned paths: daimos-testkit 4149 -> 4128 (4462 files),
+pdp10-doc 737 -> 708 (828 -> 805 files). Evidence HOME/tmp/
+pure-media-consolidation.jcjTru and pure-doc-consolidation.ac8POe.
+
+## 2026-12-14 - PURE prefix, mount attach and disk-swap fixture repair
+
+Closed the three previous PURE harness failures. The static lifecycle
+helper and pointer macro moved byte-identically from proc_pure_lifecycle.h
+to the sole implementing unit proc_pure_ram.c; no warning suppression,
+no semantic change or fixed KCORE build. Host prefix fixture initializes
+current mount/arena state and models the real atomic final-pin release
+on commit. Host and native prefix (KCC, actual MM ASM) PASS. Native
+inplace and host inplace also pass after the source move.
+
+Mount26 attach publishes exact roots and checks provider identity plus
+fifth mount bit while preserving unrelated credentials. Links actual
+VFS admission and media-slot leaves with shared ret.s. Attach and
+unpack/ownership PASS. Old PURE I/O fixture ported to the current
+three-word DXR, block-literal compressed payload, real fixed decoder
+and VFS adapter. Replaced permissive MM callbacks by source-linked
+actual allocator, exact owner proof, pins and free operations. File and
+disk I/O remain controlled in-memory callbacks; pressure and physical
+I/O not qualified. Both mount1 and mount26 pass plain/compressed PURE
+suffix swap, backing retention/detach and non-PURE full swap. Both
+verifier negatives stop at intended HALT PC 002040 (object offset
+000350); restore-lost HALT 002047 is distinct. No production decoder
+or wire format change.
+
+Thirteen test paths in four suite directories renamed; 34 consumers
+updated, including 17 stale proc_pure_ram source selectors. All six
+canonical script invocations and make target-swap-pure-text-pdp6 PASS.
+Of four additional representative consumers, plain prefix, MM arena
+(with negative controls) and provider identity PASS. DROP availability
+fails octal 05001: DTFS provider5, mount1, fault0 expects success without
+shape or durable media publication. Current DROP requires both. Do not
+change that media policy or weaken the historical test without resolving
+the contract. Other 13 source-selector consumers syntax-checked only.
+make check64 probes/34 commands and diff checks PASS. Updated testkit
+TODO.MD, PRODUCTION-SOURCE-NAMES.MD and SWAPLESS-MEMORY.MD.
+No new framework, production install, commit, push or guest boot.
+
+Lexical versioned paths: daimos-testkit 4162 -> 4149 (4462 files),
+pdp10-doc 737 unchanged (828 files); DAIMOS 59 (694 files).
+Evidence HOME/tmp/pure-prefix-consolidation.41PUpk; canonical I/O logs
+and binaries HOME/tmp/daimos-swap-pure-text-pdp6-16127 and -16226.
+
+## 2026-12-14 - PURE reservation labels and inplace host model
+
+Corrected all eight generated proc_exec_resv_head_v1933 definitions and
+five further proc_scope_drain_v152 definitions. Mount26 unpacker source
+extraction ends at the actual unpack routine; fixture publishes exact
+mount roots and original provider/slot credential identity, and defines
+the absent resident record table. Native mount26 unpack/ownership PASS.
+Stack lifetime uses the real shared ret.s return/constant library in
+place of local replicas. Base plus six unsafe negative controls PASS.
+All seven direct consumers of the stack extraction helper pass, including
+pre-VM discard after linking the actual shared restore7 leaf. DTFS PURE
+staging (base and eight negative controls), backing write, mount highslot,
+mount lifetime and native inplace backing pass. No stale generated
+reservation or scope label definitions remain in tracked shell drivers.
+
+Host inplace model repaired: shared existing native provider state via
+tests/lib/pure-provider-state.h, real fixture mount/credential geometry,
+sorted extent insertion and faithful arena/extent table checks. Mount17
+case publishes the actual root before testing the fifth-bit teardown.
+Original two-layout, cycle, PI, failure and discard assertions PASS;
+no blanket-success MM stub. All eight direct lifecycle/backing shared
+consumers pass again, including native assembly MM inplace. Fourteen
+versioned test paths renamed, 47 consumers updated. Stack target is
+make test-pure-stack-lifetime. All nine canonical replays PASS.
+make check64 probes/34 commands and diff checks PASS. Existing matched
+private prefix used. No new framework, production edits, guest boot,
+installation, commit or push.
+
+Remaining separate old fixture failures: prefix host compilation unused
+pure_life_prepare (Werror); mount26 attach missing current mount slab and
+admission linkage; mount26 PURE I/O uses removed extended DXR constants
+and old mount-root struct. Recorded in testkit TODO.MD; no relaxed
+assertions or warning suppression. Historical fixture symbols retained.
+Lexical versioned paths: daimos-testkit 4176 -> 4162 (4461 -> 4462 files),
+pdp10-doc 737 unchanged (828 files). Evidence HOME/tmp/
+pure-label-consolidation.IKlZMI.
+
+## 2026-12-14 - PURE archive fixtures and complete-buffer codec regressions
+
+Finished the four remaining retired PURE fixture basenames: registry and
+registryfree source/header pairs. Historical transaction symbols and
+profile gates remain distinct. All five original PURE runners initially
+failed on stale production identifiers. Corrected exact packed/storage
+API names (17 substitutions), the native packed-owner source selection
+and backing-reservation label definition. Original archived C bodies
+verified equivalent modulo these substitutions and include filenames.
+Canonicalized six host/native suite directories (12 files) and shared
+fixture consumers, including the registry-backed v1378 runner. Both
+lifecycle host tests and all four native archive runs PASS with original
+assertions. The shared lifecycle fixture now includes its own archived
+header by relative path; the current-source native inplace test also
+passes. The host inplace test still fails linking current MM and provider
+symbols (mm_pure_table, proc_current_slot, mount slabs and service entry
+points). No fake success stubs. Eight related drivers still generate the
+obsolete proc_exec_resv_head label; follow-up recorded in testkit TODO.MD.
+No versioned file paths remain under tests/fixtures.
+
+Consolidated seven historical complete-buffer codec directories into
+one run.sh and four byte-identical assembly fixtures under
+tests/validation/d6codec-buffer. Original ABI and stack generators were
+executed and produce byte-identical assembly; retained the stricter
+stack-canary assertion 016 octal (14 words) for both success and failure.
+make test-d6codec-buffer passes all eight native runs: decoder/encoder
+bounds, capacity, ABI/stack, failure stack, and three independent golden
+parity inputs. Six original test descriptions retained in D6CODEC-HISTORY.MD
+with historical production statements explicitly scoped. Updated
+PRODUCTION-SOURCE-NAMES.MD and testkit TODO.MD. Matched private prefix
+used; make check64 probes/34 commands PASS; diff checks PASS.
+No new production code, verification framework, install, commit or push.
+Historical fixture and standalone tests do not imply guest qualification.
+
+Lexical versioned paths: daimos-testkit 4209 -> 4176 (4473 -> 4461 files),
+pdp10-doc 737 unchanged (828 files). Evidence HOME/tmp/
+pure-codec-consolidation.W4bM8o and d6codec-buffer.kYMMrR8b.
+
+## 2026-12-14 - Historical codec variants and shared acceptance
+
+Renamed 24 distinct archived grouped/block decoder source files by
+implementation role, retaining exact bytes and historical assembler ABI
+symbols. Updated 18 external test consumers by exact path substitution.
+The seven acceptance runners and seven full-DXR runners differ only by
+historical ABI tag and the trusted-geometry overlap contract; two speed
+runners also share their implementation. Replaced these 16 files with
+three canonical Python files in tests/validation/d6codec-block-opt:
+run.py, speed.py, variants.py. Reuse original generator, host encoder,
+exact-word comparison, stack CRT and STEP counter. The shared speed
+runner uses the archive instead of stale production-source paths;
+full-DXR runner honors the supplied toolchain prefix. No aliases.
+
+Actual historical PDP-6 build HOME/tmp/runq-boot-20261211-v346.vrjHrk/build
+contains 26 DXRs, 46441 initialized words; the original sample generator
+accepts 2112 words. All seven variants: 56 valid, 69 malformed/contract,
+7 stack runs PASS (132 total); only trusted_geometry retains the original
+source/output overlap exception. Exact complete KCORE (11289 words) and
+MONITORFS (1574) comparisons 14/14 PASS. Other three representative DXRs
+absent; full five-DXR CLI acceptance not claimed. The 22 independent
+malformed grouped/block cases and original bounded grouped stream pass.
+Nine STEP comparisons pass for five_saved_ac/compact_frame/trusted_geometry
+on the mixed (26 files), DSH and KCORE samples. These count instructions,
+not hardware time. Matched private toolchain prefix used throughout.
+make check 64 probes/34 commands PASS; diff checks PASS.
+
+Ten codec reports consolidated into KERNEL/D6CODEC-PRODUCTION.MD,
+D6CODEC-HISTORY.MD and D6CODEC-INTEGRATION.MD; all original bodies and
+section anchors verified. Updated cross-repository references. Four
+PURE source/header revision names remain in the retired fixture tree.
+No production code change, guest boot, release qualification, install,
+commit or push. No new verification framework.
+
+Lexical versioned paths: daimos-testkit 4249 -> 4209 (4486 -> 4473 files),
+pdp10-doc 747 -> 737 (835 -> 828 files). Evidence HOME/tmp/
+codec-fixture-consolidation.9Oc3bE and codec-doc-consolidation.UtgmhU.
+
+## 2026-12-14 - Shared native and retired fixture naming
+
+Investigated the prior host GCC 15.2 warnings in DSH Cleanup. Standalone
+executor objects compile with -O2 -Wall -Wextra -Wmaybe-uninitialized and
+matching feature flags in standard and minimal profiles without warnings.
+The included Cleanup translation unit still warns about pid/inner_pids.
+Nonempty argc is admitted before foreground launch, successful RUN writes
+the PID, and the rollback engine visits only the initialized prefix of
+length started. With zero started it never reads the array. No actual
+uninitialized access established; no production edit or suppression.
+
+Renamed native-c-reference and retired-daimos fixture roots to stable
+names. Seven archival basenames with distinct functional roles also
+renamed (complete-buffer codec decode/encode/ABI, block stream, PURE
+service, chunked and chunked/flat worker headers). All 41 fixture files
+are byte-identical to their originals; 94 consumers updated by exact
+path substitutions (77 shell, 14 Python, 2 C, 1 documentation). Shell
+and Python syntax PASS. 28 remaining archival revision basenames retain
+distinct historical variants and coupled includes; no alias added.
+Historical internal symbols, wire identities and production patch hunks
+are unchanged. See TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD for mapping.
+
+Post-rename host regression: parser 168550 cases, 51938 relocated
+subtrees and 333221 negative checks per profile PASS; grammar, RUN/EXEC
+(1404 path/FD/ABI, 208 ownership and 4225 length pairs per profile),
+profile snapshots and six executor combinations PASS. make check64
+probes/34 commands PASS. Native standalone PDP6 fixture tests: archived
+codec bounds, capacity, encoder bounds, three parity inputs and 22
+malformed-stream cases PASS. Native/portable SIXBIT: GCC/KCC, SIMH/AAP
+8/8 PASS using matched private toolchain prefix/candidate. No full guest
+or full historical PURE/worker/codec replay. No production modification,
+installation, commit or push; no new verification framework.
+
+Lexical versioned paths: daimos-testkit 4262 -> 4249 (4486 files);
+pdp10-doc 747 unchanged. Evidence HOME/tmp/test-fixture-consolidation.bZwBWx.
+
+## 2026-12-14 - DSH executor regression and ownership consolidation
+
+Completed the three remaining legacy host fixtures (Expand, Sparse-State,
+Cleanup). Ported to current postfix operands, individually owned counted
+argument heap extents, packed aliases and two resident job slots. Retained
+length/argument limits, alias/glob/quote behavior, allocation refusals,
+exact cleanup and FD rollback, job recency and selection, refused CONT TTY
+restoration and eight-stage postfix pipeline bound. Former contiguous argv,
+dynamic job allocation and three/four-slot assumptions are historical.
+Publication succeeds without heap allocation and rejects a full table;
+forced full-table rollback cancels and waits each exact child PID.
+No production code changes. Reused existing native C reference and shared
+host-s6 library. Three canonical C fixtures, one shared host runner;
+make test-daimos-dsh-executor passes all six standard/minimal combinations.
+make check passes 64 probes and 34 commands. Host GCC reports four
+maybe-uninitialized warnings in included executor paths (pid/inner_pids);
+not established as production defects and not suppressed. Native guest
+regression not repeated.
+
+Consolidated 13 argument/alias/job engineering reports into
+USER/DSH-ARGUMENT-OWNERSHIP.MD and USER/DSH-EXECUTOR-STATE.MD. All original
+bodies and functional anchors verified. Updated DSH.MD and historical
+references; current test entry is the shared executor runner.
+Lexical versioned paths: daimos-testkit 4268 -> 4262 (4488 -> 4486 files),
+pdp10-doc 760 -> 747 (846 -> 835 files). Evidence HOME/tmp/
+dsh-executor-consolidation.ug3HVU, dsh-executor-host.wfluLK,
+dsh-executor-docs.pLssOa. No new verification framework, install,
+commit or push.
+
+## 2026-12-14 - PCjs and all SIMH arithmetic shift paths
+
+PCjs KA10 previously omitted overflow on negative ASH counts >35
+and negative ASHC counts >70 when the original magnitude was all
+ones. Original installed negative controls fail at -1 ASH +36
+and the all-ones pair ASHC +71. The two bounded condition changes
+in pcjs/machines/dec/pdp10/modules/v2/cpuops.js match the
+schematic-derived shift-loop evidence recorded below.
+Private snapshot passes 8192 ASH and 7168 ASHC operations, 438
+shift/rotate result cases, and the 13-case fixed regression.
+Public DAS/runner objects match. Source SHA256:
+0fce804455b2395b49ac37a7146869e90a3cd8c6ae90c72790070ae735161892.
+
+Installed KI10, KL10 and KS10 SIMH each fail left ASH of 1 by
+64 decimal and ASHC of the all-ones pair by 64; right-shift
+fixtures pass. DECsystem-10/DECSYSTEM-20 Processor Reference
+Manual, June 1982, AA-H391A-TK, pp. 2-11 and 2-41, specifies
+arithmetic overflow and Trap 1 (KA10 lacks trapping). Consolidate
+the already qualified bounded ASH/ASHC code across all SIMH
+CPU models, preserve TRP1 (zero on early CPUs) and early APR
+interrupt checks. Remove redundant unsafe host-shift paths.
+The exact final candidate is in sims/PDP10/kx10_cpu.c.
+Private KI10, KL10, KS10 builds and register sanity checks PASS;
+all 15360 arithmetic operations per model, 438 prior shift/rotate
+cases per model and 13 fixed boundary cases per model PASS.
+Public DAS/runner objects match. The existing p10run harness
+also verifies saved Trap 1 via JSP in three cases per later
+model, preserved as tests/semantic/p10-ash-trap.s in pdp10-testkit.
+Executive mode, paging disabled; interrupt/trap dispatch and
+restart are not qualified by this fixture.
+PDP6/KA10 CPU translation unit generated host assembly compares
+byte-identically before/after consolidation with original
+build flags; no fresh early full link required for this comparison.
+
+Evidence HOME/tmp/pcjs-ash.DYKkoy and
+simh-arithmetic-shifts.te6NrA. Private binaries SHA256:
+KI10 6e59ca03165dde22f9f383c7f2508463478cb1df5715c954865d9c3b776df58b
+KL10 85e16fefc703c169ce3b098d60b2c4e70e176605840114072059744a18bd36ed
+KS10 ddff76beaff21a8f4210ab000ae1ee4df1701f2493ccf9620df3963ca28a8e60.
+No new verification framework, installed binary/snapshot replacement,
+commit or push. No physical hardware test. Other emulator cores
+are outside this correction.
+
+## 2026-12-14 - Shared test CRT and SIXBIT reference consolidation
+
+Ported DSH minimal startup to current identity and FD reader (25/25),
+and semantic completion to the current MKFS.DTFS -S SITE DEVICE manual
+contract (all cases and exact FD ownership PASS). INIT supervisor had a
+stale assignment to the now fixed init_entries array; use the actual
+array, full and minimal PASS. Renamed six fixture/runner files. No
+production code changes or relaxed assertions. Cleanup, expand and
+sparse-state legacy fixtures remain open for proper porting.
+
+Moved the existing INIT host SIXBIT find/slice/uint reference leaves
+into daimos-testkit/tests/lib/host-s6.c, replacing the duplicate DSH
+slice helper. Updated 14 DSH runners and INIT. Parameter (25/12),
+positional (both profiles), completion (21 cases and two close refusals,
+disabled gate), FD ownership (both profiles), scope and WAIT (8/8 each
+per profile), job lifecycle (1153 per profile), minimal start, semantic
+and INIT checks pass. Not every consumer was executed.
+
+Canonical daimos-test-crt0.s in daimos-testkit and pdp10-testkit is
+byte-identical to prior CRT. 647 daimos-testkit callers changed only by
+exact pathname replacement; 629 shell and 18 Python syntax checks pass.
+The pdp10-testkit local CRT consumer passes all four optimization levels
+with the matched private toolchain prefix (installed prefix lacks the
+freestanding archive). The renamed CRT also passes pointer subtraction
+48/48 and frame-address reload 8/8 using the prior qualified private
+compiler candidates. make check 64 probes/34 command coverage PASS.
+No complete 647-caller execution, native guest requalification, install,
+commit or push. No new verification framework.
+
+Lexical versioned paths: daimos-testkit 4275 -> 4268 (4488 files),
+pdp10-testkit one fewer versioned path, current count 4877. Documentation
+count unchanged at 760. Evidence HOME/tmp/dsh-crt-consolidation.3Yizw5.
+
+## 2026-12-14 - KA10 SIMH arithmetic shift correction
+
+ASH left with count >=64 previously invoked undefined host shifts.
+The installed KA10 returned 162737261500 octal for input 123456765432
+shifted 69 decimal; the decoded instruction is 240040000105.
+ASHC of the all-ones pair by 64 decimal incorrectly set overflow.
+DEC KA10 Maintenance Manual DEC-10-HMAA-D section 4.4.1.2 describes
+the repeated SCT3 shift pulse; DEC-10-HMBB-D ARF glossary identifies
+AR0 XOR AR1 as the arithmetic-left-shift overflow condition.
+The local schematic-derived fpdpga-v1 revision
+1b5abfed2956bfe3989ffb25651e95f6d2350983, ka10/ka10.v ARF
+1533-1555, confirms SCT3 gates this comparison on every ASH/ASHC
+left iteration. Thus -1 shifted 36 places must set overflow
+(the first inserted zero is discarded); the 71-bit pair analogue
+is 71 places. This is source-derived, not physical hardware testing.
+
+Reuse the bounded PDP6 ASH/ASHC arithmetic path for KA10 in
+sims/PDP10/kx10_cpu.c; later CPUs are unchanged. Final private KA10
+binary SHA256 ae74c6ec9a70e85f776cf1fe58e797b94692d50d8d1eb91f3f2c49fb54197fd2.
+Independent iterative oracle: all 512 count encodings, eight
+single-word and seven pair patterns (including noncanonical low
+sign), clear and preset sticky overflow: 8192 ASH and 7168 ASHC
+executions per backend, 46080 total PASS across PDP6 SIMH, PDP6 AAP
+and private KA10 SIMH. Public DAS/runner objects byte-identical.
+Prior 438 shift/rotate value cases PASS on the private final build.
+New fixed regression pdp10-testkit/tests/semantic/p10-ash-boundaries.s
+13 cases PASS on each of the same three backends, using p10run
+--mode deposit --exec-mode step --expect fail_id=0.
+Original installed KA10 negative controls fail as expected.
+Production source byte-identical to tested candidate. No installed
+binary change; no new verification framework or commit/push.
+PCjs KA10 disagrees at -1 ASH +36 (overflow not set); its source
+checks only discarded original magnitude bits. PCjs and later
+SIMH CPU paths not changed. No claim for interrupt restart or
+physical hardware measurement. Evidence HOME/tmp/
+ka10-ash-qualification.CLWPZb, pdp10-asm-ka-shift.X8xdB7,
+pdp10-asm-shifts.xBVpaL.
+
+## 2026-12-14 - GCC Phase H and DSH host fixture consolidation
+
+Consolidated all 99 remaining versioned GCC Phase H reports into six
+functional documents (qualification, physical access, addressing,
+arithmetic, control and allocation, KCC comparison). All original
+report bodies and section anchors checked; current O2 and Os result
+documents remain separate. Historical candidate identities, early
+ranking policy and deployment records do not imply current acceptance.
+
+DSH host fixtures: eight files renamed, eight superseded files removed.
+Verified the older packed-output main body is present in diagnostics,
+all 25 original parameter assertions in current parameter fixture,
+all counted positional cases in current fixture, and builtin table
+identical apart from the retired SET builtin. No surviving production
+assertion was dropped. Current builtin42, packed output2145,
+diagnostics550, packed text2896 per full/packed profile, parameters
+25 standard/12 minimal, and positional both profiles PASS. Completion
+host runner had missing SIXBIT helper linkage; reused existing host
+reference, copy, slice and text helpers, then qualified 21 cases,
+two close refusals and disabled symbol gate. C fixture unchanged.
+Updated direct-text, semantic and optional-test consumers of renamed
+fixtures. Historical optional diagnostic parts branch retained, not run.
+
+Remaining baseline failures: cleanup (pipeline signature), expand
+(retired alias struct), sparse-state (retired job/alias layout),
+minimal-start (retired argument/reader interfaces), semantic (MKFS.DTFS
+-O completion expectation). Preserve these tests pending correct port;
+no assertion relaxed. Semantic and optional experimental replay not
+requalified. make check64 probes/34 command coverage and diff checks PASS.
+No native guest or full compiler requalification, installation or commit.
+
+Lexical versioned path counts: pdp10-doc 859 -> 760 (939 -> 846 files),
+daimos-testkit 4291 -> 4275 (4496 -> 4488 files). Evidence HOME/tmp/
+gcc-phase-h-docs.pztbnm and dsh-host-consolidation.6Iyj1L. No push.
+
+## 2026-12-14 - GCC pointer documentation and compiler requalification naming
+
+Consolidated 43 versioned GCC pointer/rebind reports into five canonical
+TOOLCHAIN documents: GCC-POINTER-SEMANTICS.MD, GCC-PDP6-POINTER-OPTIMIZATION.MD,
+GCC-PDP6-EVIDENCE-REBIND.MD, GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD,
+and GCC-PDP6-PHASE-REQUALIFICATION.MD. All original bodies retained and
+section references checked; GCC TODO.md and documentation links updated.
+Historical candidate-specific evidence is not current release qualification.
+
+Replayed existing address-subtraction regression on the private corrected
+cc1 cb1c409bef4e08be60ab148b9b47c152b0e077cd6bc68436345e7a42e083c59f,
+using matched private runtime prefix: 48/48, both integer ABIs and four
+optimization levels, PDP-6 SIMH/AAP and KA10 SIMH. Renamed three frame
+address reload fixtures; both C bodies byte-identical. With the previously
+qualified private cc1 197ca892b96d3e8b3347713d1a6288532488e5edf9d6a696ec191bf28ac96c4f,
+8/8 SIMH/AAP frame-address cases pass. make check passes 64 probes and
+34 command coverage. No new compiler source change, verification mechanism,
+full release qualification or production installation.
+
+Lexical versioned path counts: pdp10-doc 902 -> 859 (977 -> 939 files),
+daimos-testkit 4294 -> 4291 (4496 files). Evidence HOME/tmp/
+gcc-doc-consolidation.jWvcZc and gcc-test-naming.o20fdH. No commit/push.
+
+## 2026-12-14 - DAS documentation and focused regression naming consolidation
+
+Consolidated 26 versioned DAS reports into six canonical documents:
+TOOLCHAIN/DAS-OVERLAYS.MD, DAS-NATIVE-MEMORY.MD, DAS-LONG-IDENTIFIERS.MD;
+TOOLS/DAS-IMPLEMENTATION.MD, DAS-NATIVE-FORMATS.MD and
+DAS-HISTORICAL-ASSEMBLERS.MD. All original report bodies retained,
+section anchors and references updated. Current DOVL, DASCTX and DASLIN
+contracts distinguished from historical formats and measurements. DAS
+STATUS.md and TODO.md links updated; no production assembler change.
+
+Renamed five testkit files: chained overlay host fixture/runner, native
+literal-buffer fixture/runner and dynamic window packer test. Baseline
+chain and literal tests pass; baseline dynamic test failed because it
+exported das_overlay_window but defined das_overlay_window_v1. Fixed
+that fixture label and canonicalized local names. Chain C byte-identical;
+literal C identifier-only changes. Chained loader, literal positive and
+original-alias negative, static/dynamic pair checks and seven packer
+negative cases PASS. make check passes 64 probes and 34 command coverage.
+No fresh guest boot, new verification scheme or installation.
+
+Lexical versioned path counts: pdp10-doc 928 -> 902 (997 -> 977 files),
+daimos-testkit 4299 -> 4294 (4496 files). Evidence HOME/tmp/
+das-doc-consolidation.4pCvKQ and das-test-naming.xO6VQE. No commit/push.
+
+## 2026-12-14 - Timing documentation and stream test naming consolidation
+
+Consolidated 36 P10PERF GCC/PDP-6, KA10 and KI10 timing reports into
+three functional documents, preserving historical measurement data,
+commit IDs and report bodies. Updated documentation references including
+pdp10-testkit/perf.md. Combined three CAT/CMP implementation and resource
+reports in USER/COMPACT-STREAM-UTILITIES.MD; active source and test names
+are distinguished from historical measurement identities.
+
+Renamed 13 daimos-testkit files and six Make targets: current CAT/CMP
+host/native/profile tests, native manual coverage, central runtime probes
+and four standalone coverage drivers. Baseline CMP host runner referred
+to absent test-cmp.c; canonical source rename fixes the missing input.
+Host CAT passes 26 command/edge + 112 alignment cases; CMP passes 38
+command cases. Both C fixtures differ only in success message. Runtime
+probe data byte-identical; make check passes 64 probes and 34 command
+coverage; native manuals 99 public, one private helper, 23 native tools.
+Shell syntax and native target dry-runs pass. No fresh native boot,
+resource measurement, new persistent verification scheme or installation.
+
+Lexical versioned path counts: pdp10-doc 967 -> 928 (1032 -> 997 files),
+daimos-testkit 4312 -> 4299 (4496 files). Evidence under HOME/tmp/
+p10perf-doc-consolidation.takZOO and testkit-naming.q7IJ3j. No commit/push.
+
+## 2026-12-14 - SIMH source naming and initial documentation/testkit consolidation
+
+Completed the remaining development-versioned static-build path variables,
+probe make target and installation temporary name in sims/build.sh. Preserved
+prior working-tree DECtape diagnostic and card-tokenizer renames. The optional
+build macro is PDP6_DTC_PARTIAL_WRITE. Retain the diagnostic log marker for
+pinned historical tests and genuine model, media-format and upstream toolset
+identities. Private PDP-6 and KA10 dynamic builds and RegisterSanityCheck,
+launch/exit and the existing two PDP-6 PC regressions pass. Diagnostic source
+compiles with -Wall -Werror; old/new static path values compare exactly.
+No full static link, partial-write full-guest run or active installation.
+
+pdp10-doc/HARDWARE now has no version-suffixed paths: EMULATORS.MD and
+PDP6-IDIV.MD retain the historical evidence; current references updated.
+Three earlier uncommitted production naming reports consolidated into
+TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD as dated historical qualification
+records, not new archives. Testkit canonical targets test-simh-pdp6-go-pc
+and test-daimos-simh-console-pc retain both independent assertions and pass
+using the private simulator. make check passes (34 commands). Current lexical
+path census: pdp10-doc 1032 files, 967 versioned; daimos-testkit 4496 files,
+4312 versioned; sims 496 files, one genuine Visual Studio toolset path.
+Historical testkit IDs and pinned evidence remain to consolidate. No new
+verification scheme, commit or push. Evidence HOME/tmp/simh-naming.Gs8D6o.
+
+## 2026-12-14 - DSH heap occupancy and GCC pointer subtraction
+
+While porting the existing V243/V276 independent two-pool occupancy
+model to current lower first-fit placement, standard and history
+GCC SIMH passed; minimal returned27 at geometry admission. Actual
+minimal allocator init emitted correct SUB, but test expression
+floor-02000-(unsigned long)lower emitted ADD of lower address.
+Isolated reserve witness fails installed GCC O0/O1/O2/Os on
+PDP6 SIMH. Initial RTL already PLUS, not assembler/reload fault.
+Original pointer reassociation guard (312ea52f8) returned pointer
+from split_tree before applying negate_p. Move guard to associate
+entry before splitting when result or stripped operand is pointer.
+Private compiler relink from byte-identical installed baseline
+a6665954573c2e2388d4a01bdd6ad90e73d3244654978d7836efc47d1d780d3f
+with rebuilt fold-const.o. Candidate cc1 SHA256
+cb1c409bef4e08be60ab148b9b47c152b0e077cd6bc68436345e7a42e083c59f.
+Source patch applied only to gcc/fold-const.c and byte-compared
+with tested candidate. No installed cc1 change.
+
+New regression gcc-address-subtraction: exact reserve witness
+and12 related word/byte pointer arithmetic expressions pass
+48 cells (71/72, O0/O1/O2/Os, PDP6 SIMH/AAP, KA10 SIMH).
+First raw72 attempt selected installed prefix without archive;
+corrected wrapper to use matched private runtime prefix, reran
+all48. Existing pointer_int_arith, static cast offset and typed
+pointer difference tests24/24 PDP6/KA10 SIMH across four opts.
+Broader G462/H1024 and all CPU acceptance remain open. No
+interference with independent private O2/Os campaigns; they
+will need to incorporate this source fix before integration.
+
+Canonical heap model reuses existing occupancy oracle: one-word
+headers, current lower reserve, 640 operations, preserved optional
+allocation and refusal checks, former trim steps become growth
+because unused trim removed in V327. Standard reserve from actual
+source; minimal synthetic BSS/stack/BRK arena, not guest geometry.
+GCC standard/history/minimal and KCC standard/history each PASS
+SIMH/AAP, ten cells, with private corrected GCC. Installed GCC
+still fails minimal witness. Removed obsolete tracked trim C/sh:
+all32 nontrim assertions byte-identical to retained grow fixture,
+no executable references outside retirement set across nine repos.
+No new archive. Older grow/pressure/boundary tests and stale trim
+prototype retained pending coordinated port, not silently waived.
+New Make targets test-gcc-address-subtraction and
+test-daimos-dsh-heap-model dry-run after standalone scripts PASS.
+make check34, dispatcher25/71, diff check PASS.
+Testkit4493 ->4496 files, versioned4316 ->4314.
+Evidence HOME/tmp/dsh-heap-consolidation.Y8HdGu7U,
+HOME/tmp/dsh-heap-model.REEuIA5j; candidate and original RTL
+under compiler-diagnosis. README/TODO and pdp10-doc USER/DSH.MD
+updated for completed model. No DAIMOS production code change,
+compiler installation, fresh guest boot, commit or push.
+
+## 2026-12-14 - DSH native records and alias consolidation
+
+Three baseline runner failures: records hosted link unresolved
+unused SIXBIT/output helpers; alias stale extraction anchor;
+heap V199 unresolved dsh_heap_try with history disabled.
+Record fixture moved to canonical C/sh names and make
+test-daimos-dsh-records. Removed unnecessary lexer/retired AST
+link dependencies and old u_putc stub (first native retry had
+duplicate global from libc). Current record primitives and
+keyword helper, hosted portable reference and native GCC/KCC
+SIMH/AAP PASS. All1040 length/mask combinations and original
+copy/guard/nonword case retained.
+
+Canonical alias fixture reuses earlier guarded heap length
+partition cases with exact current builtin-variable and alias
+helpers extracted from production source. Native SIXBIT record,
+slice/find and output leaves linked. Unrelated variable paths
+guarded mocks; no variable behavior claim. Both compilers pass
+SIMH2016 partitions and AAP85 selected boundary partitions,
+plus original full-table/replacement/refusal/reuse cases.
+Standalone and make test-daimos-dsh-alias PASS. Deleted four
+obsolete tracked alias files, including historical V94/V98
+comparison runner; no historical candidate rerun or new archive.
+Old working edits discarded per operator deletion policy.
+Tracked/untracked input reference scan across nine repositories
+clean before deletion; postflight testkit scan clean.
+make check34, dispatcher25/71, diff check PASS.
+Testkit4494 ->4492, versioned4322 ->4316; four concurrent
+unversioned GCC regression files added since preceding round.
+Evidence HOME/tmp/dsh-record-alias.3d75jWxx,
+dsh-packed-records.wkPWEc and dsh-alias.ZyodxE.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+Heap tests remain unchanged: history-enabled entry points and
+lower-reserve-aware independent occupancy model require port,
+not weaker BRK expectations. No production source changes,
+compiler install, fresh guest boot, commit or push.
+
+## 2026-12-14 - GCC Os relative resident size closure (qualified candidate)
+
+After the requested 9ceef9a0 development installation, fold an
+adjacent volatile full-word MOVE and EQ/NE comparison into CAM with
+the original volatile MEM operand. Require exact death of the load
+temporary, a distinct live comparison carrier, fixed word address,
+no intervening operation or exception-sensitive range, and existing
+recognizer validation. Preserve the single data read and branch.
+Broad probe gcc-os-volatile-word-compare.VTpW24Nr passed256 but six
+absolute timing losses (two raw72 Pair Access, four Scalar Domain).
+Fixed raw72 address probe gcc-os-fixed-word-compare.cpGeUzuX still
+lost195440 ticks in each Scalar Domain profile; both inputs die there.
+Final live fixed-address probe gcc-os-live-word-compare.rYySg9nx
+passed256 with four Scalar Store objects, -8/-430080/0. Combine with
+the separately qualified named field native byte advance below; only
+expr.c and pdp10.c differ from installed 9ceef9a0. Focused256 EXACT32/
+REUSED200/PASS24; H1024 both modes EXACT524/REUSED496/PASS4.
+Against installed 9ceef9a0, 28 changed Os profiles, -220/-13396174/0
+nofold and -220/-13388644/0 legacy. Against preinstall 431089a8,
+168 changed Os profiles, -1046/-5128846184/-24 nofold and
+-1046/-5128839684/-24 legacy words/ticks/stack. All O0/O1/O2 objects
+unchanged. No absolute measured losses; relative Os resident size
+deficits 0/256 in both modes. Stack17/22 words, admissible equal-size
+speed34 (2400598 ticks), four stack/speed conflicts (3176296 ticks);
+relative O2 speed64 reflects genuine Os improvements.
+
+G462: 454 exact, eight changed composed mixed-check assemblies.
+Replay complete linked programs with existing V169/V588 oracles and
+the hash-bound corrected SIMH. Original V115 literal stack setup does
+not expose V3 stack peak; retain failed instrumentation attempt. Replay
+original startup with existing sentinel-written measurement and repeat
+with equivalent explicit MOVEI/HRLI initialization of the same stack
+for V3 peak. Each replay 32 matched executions on both emulators,
+16 paired mode/workload profiles; both give -24/-8953108/0 per mode.
+No absolute loss. Canonical DAS4/4, V202/V203 observer16/16, directed72
+passes plus V373 expected negative8 and corrected8, sibling36 paired
+profiles/144 executions. No new Policy gate or fixture-specific rule.
+Evidence HOME/tmp/gcc-os-combined-word-compare.fVdzbyHH;
+manifest SHA256 928366212f0fbdc73a0fc80f42c94faa0b969a4aeded3523b42f6aac0d659875;
+cc1 SHA256 d412e01ca31aac8820448c8381f7623d9a449d8ac9d4715adde71bf5d14595f1.
+Resident-size objective complete. Continue independent stack and
+equal-size speed preferences; no rank inflation. Direct local-Y
+boundary and physical coverage of changed named object advances,
+Scalar Store CAM reads and earlier outstanding paths, independent
+KCC and broader CPU qualification remain open. On 2026-12-15 the
+operator requested consolidation and push. Compiler master now holds
+d685ea1f57ae0be694e87ef01151de108210d82c, exact qualified tree
+88f627d98ea7780c0341f92ae098319354ead34c. Increment over 9ceef9a0:
+83 insertions in expr.c and pdp10.c, isolated worktree; unrelated
+GCC working-tree changes preserved. Remote master verified. No
+installation requested or performed; 9ceef9a0 remains installed.
+
+## 2026-12-14 - GCC Os named field native byte advance (qualified candidate)
+
+Following the development installation at 9ceef9a0, reuse the native
+IBP field-access strategy for nonvolatile, defined static named objects
+with word-aligned origin, dynamic native byte displacement and positive
+byte-aligned residual. Keep the existing whole-word adjustment; replace
+the synthetic raw pointer wrap-repair sequence with one to three native
+advances inside the actual C object. General pointer arithmetic,
+address-taking, external objects and volatile accesses retain their
+existing path. No new verification scheme or Policy change.
+
+Focused256 EXACT32/REUSED120/PASS104. Twenty-four changed objects across
+six groups: DI Roots48, Mixed Pair24, Mixed Pair Words24, Pair Embedded52,
+Pair Parameter52, Parameter Pair12 words saved. H1024 nofold EXACT524/
+REUSED500, legacy EXACT524/REUSED476/PASS24. Delta -212/-12966094/0
+nofold and -212/-12958564/0 legacy words/ticks/stack versus installed
+9ceef9a0. All measured absolute checks pass; O0/O1/O2 unchanged.
+G462 exact462, Canonical DAS24/24, V202/V203 observer16/16, directed72
+passes plus V373 expected negative8/corrected8, sibling36 paired
+profiles/144 executions identical.
+
+Cumulative168 changed Os objects against pre-install 431089a8:
+-1038/-5128416104/-24 nofold and -1038/-5128409604/-24 legacy.
+Relative Os size deficits4/256 and four words in both modes, solely
+Scalar Store. Stack17/22 words; admissible equal-size speed34,
+stack/speed conflicts4; O2 relative speed64 from Os gains.
+Evidence HOME/tmp/gcc-os-named-field-advance.pJP8pjcU;
+manifest SHA256 6fa97c5ec0e3ac76d8e6a1fb4cb4fa2c5cad48dd82937a34926d303704561350;
+cc1 SHA256 b21671212eb6cc976624a31803bf7dca0b645a65b4770bbb3f989057f0e9cf3e.
+Manifest historical baseline label refers to 431089a8; predecessor is
+the currently installed 9ceef9a0. Direct local-Y boundary and physical
+observation of changed named object advances remain open, as do earlier
+outstanding paths, independent KCC and broader CPU qualification.
+No further commit, push or install; 9ceef9a0 remains installed.
+
+## 2026-12-14 - GCC Os even named pair word origins (installed development candidate)
+
+Extend existing direct symbolic word-origin selection to ordinary raw72
+named full-pair loads with a proved even dynamic byte displacement.
+Preserve existing admission and physical transfer guards and retain the
+shared pointer origin for odd or unproved raw72 displacements.
+Six changed profiles: Mixed Pair and Mixed Pair Words two words smaller
+each, Parameter Pair one word smaller each, in base and pdp6. Focused256
+EXACT32/REUSED124/PASS100; H1024 nofold EXACT524/REUSED500 and legacy
+EXACT524/REUSED494/PASS6. Delta -10/-7190380/0 both modes; zero absolute
+losses. G462 exact462, canonical DAS6/6, V202/V203 observer16/16,
+directed72 passes plus V373 expected negative8 and corrected8, sibling36
+paired profiles/144 executions identical. Cumulative168 changed Os
+objects relative to the preceding installed compiler, -826/-5115450010/-24
+nofold and -826/-5115451040/-24 legacy words/ticks/stack. Other
+optimization levels unchanged. Relative Os size deficits5/256, 6/7 words;
+stack17/22 words; admissible equal-size speed34, conflicts4; O2 relative
+speed53. Mixed Pair and Parameter Pair size deficits closed.
+
+Operator explicitly authorized commit, push and development installation.
+Remote master 9ceef9a0c98cdc88eb4ca4f30194df0e946d7fad contains the exact
+qualified tree (89f441768a762e985cb0406cd32015c61ab2e118). Concurrent
+identical promotion preceded our separate commit; non-fast-forward push
+rejected, no force push, remote tree compared exact and subsequent push
+up to date. All 131 unrelated GCC working-tree changes preserved.
+Installed cc1 SHA256
+3d7610f1b4003a2481f9db5ea22f0ecab3cedae60c12f207456363d2a3c5de8e,
+verified identical to qualified candidate. Previous cc1 backed up at
+HOME/tmp/gcc-os-even-pair-origin.vgigAedg/installed-cc1-before (SHA256
+f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55).
+Evidence HOME/tmp/gcc-os-even-pair-origin.vgigAedg; qualification manifest
+SHA256 bf2baf06ce4536c90dad726d49f898a8628f390e3f0ba70954b36a0d1219eb97.
+Postinstall smoke8/8 exact, directed72 passes plus V373 expected
+negative8/corrected8. Initial smoke used unsupported -mno-extended;
+discarded initial PASS label, corrected rerun passed. Other8906 regular
+prefix files unchanged. Development install only; independent KCC,
+broader CPU and outstanding physical-path qualification remain open.
+No Policy changes.
+
+Continuation: gcc-os-byte-load-current-layout.4VQRY9nJ remeasured the
+previously rejected LDB optimization after the intervening control-flow
+and address changes. All256 semantics pass, four Scalar Store profiles
+each save one word but lose840 ticks. Reject again; installed compiler
+unchanged. Remaining nofold size gaps: Scalar Store4, DI Roots2.
+
+## 2026-12-14 - GCC Os dead register pair zero test (qualified candidate)
+
+After allocation, replace MOVE/IOR/zero comparison with IOR/zero
+comparison in an already dead input AC. Require exact single-word
+death notes for both inputs and the temporary, distinct nonfixed ACs,
+an uninterrupted local sequence and an EQ/NE comparison with zero.
+Validate the destructive OR and branch operand together. Preserve
+branch target, probability and all memory accesses.
+Focused256 EXACT32/REUSED128/PASS96, four DI Roots objects changed.
+H1024 nofold EXACT524/REUSED500, legacy EXACT524/REUSED496/PASS4.
+Delta -4/-294265/0 nofold, -4/-301590/0 legacy words/ticks/stack.
+No absolute loss against predecessor or cumulative Os baseline;
+O0/O1/O2 objects unchanged. G462 exact462, canonical DAS4/4,
+V202/V203 observer16/16, directed72 passes plus V373 expected
+negative8 and corrected8, sibling36 paired profiles/144 executions.
+Cumulative168 changed Os objects, -816/-5108259630/-24 nofold,
+-816/-5108260660/-24 legacy words/ticks/stack. Relative size deficits
+7/256, 8/9 words; stack17/22; equal-size speed34, conflicts4;
+O2 relative speed51 due to genuine Os gains. Evidence
+HOME/tmp/gcc-os-dead-or-test.4nl5fsLB;
+manifest SHA256 db2c3518067260bb05254ed652949389260b7a17044bfcad10dc70db043bf569;
+cc1 SHA256 812a3ee0254f247ecb0d78f7ba9e0304172e57577e5891d58d0885c8452b30d2.
+Remaining nofold gaps: DI Roots2, Scalar Store4, Parameter Pair1,
+Mixed Pair1. Scalar Store LDB remains rejected for absolute timing
+loss; do not repeat or weaken the gate. Independent KCC, broader CPU
+qualification and direct physical coverage of outstanding earlier
+paths remain open. No install, commit, push or Policy change.
+
+## 2026-12-14 - GCC Os conditional halfword constant copies (qualified candidate)
+
+Rematerialize a one-word halfword immediate in its two register copies
+across a simple conditional fallthrough region. Require a uniquely
+reached optional arm, common join, dead original AC at the join, and
+no other mention of the original AC, calls or frame instructions.
+Validate both replacement moves together, remove the original
+definition and refresh existing CFG liveness and death notes.
+Initial comparison-specific probe gcc-os-halfword-mask-copy.YSyf2s9s
+did not recognize the DI Roots region. General simple conditional CFG
+recognition in gcc-os-halfword-region-copy.bL0f17x7 removes two words
+in each of four DI Roots profiles, without altering physical accesses.
+Focused256 EXACT32/REUSED128/PASS96. H1024 nofold EXACT524/REUSED500,
+legacy EXACT524/REUSED496/PASS4. Delta -8/-149345/0 nofold,
+-8/-155000/0 legacy. No absolute loss versus predecessor or cumulative
+Os baseline; O0/O1/O2 objects unchanged. G462 exact462, canonical
+DAS4/4, V202/V203 observer16/16, directed72 passes plus V373 expected
+negative8 and corrected8, sibling36 paired profiles/144 executions.
+Cumulative168 changed Os objects, -812/-5107965365/-24 nofold and
+-812/-5107959070/-24 legacy words/ticks/stack. Relative size deficits
+7/256, 9/10 words; stack17/22; equal-size speed35, conflicts4,
+O2 relative speed50. Evidence HOME/tmp/gcc-os-halfword-region-copy.bL0f17x7;
+manifest SHA256 ecf7c0c2cd1e8527a726080a0c619704c47205ece010cf940424e65992a162f4;
+cc1 SHA256 9f174de73564b84e354d92be36b010a19853eb6f60af4a57474c021a9a915161.
+Remaining nofold gaps: DI Roots3, Scalar Store4, Parameter Pair1,
+Mixed Pair1. Independent KCC, broader CPU qualification and direct
+physical coverage of outstanding paths remain open. No install,
+commit, push or Policy change.
+
+## 2026-12-14 - GCC Os loop error-result layout (qualified candidate)
+
+Reuse CFG layout machinery to move a shared one-word constant error
+result behind the common return when it interrupts a likely success
+edge into a loop latch. Require a simple nonzero immediate comparison,
+an adjacent error block and uniquely reached latch with a backward
+edge, at least three forward low-probability error predecessors and
+no complex CFG edges. No memory access or instruction is moved
+across a comparison; only block layout and branch polarity change.
+First probe gcc-os-loop-error-layout.B1yD6V9x passed256, improved12
+profiles by300800 ticks with unchanged words and stack. Existing
+shared return constant sinking returned early and prevented rotation
+in Scalar Store. Compose the two passes, preserving the existing
+early return after either succeeds. Final focused256 EXACT32/
+REUSED128/PASS96, 20 changed objects across five groups. Delta
+0/-658000/0 words/ticks/stack in both modes. H1024 nofold EXACT524/
+REUSED500, legacy EXACT524/REUSED480/PASS20. No absolute loss versus
+predecessor or installed baseline; all O0/O1/O2 objects unchanged.
+G462 exact462, canonical DAS20/20, V202/V203 observer16/16,
+directed72 passes plus V373 expected negative8 and corrected8;
+sibling36 paired profiles/144 executions identical.
+Cumulative168 changed Os objects, -804/-5107816020/-24 nofold and
+-804/-5107804070/-24 legacy words/ticks/stack. Relative size deficits
+8/256, 13/14 words; stack17/22; admissible equal-size speed34 with
+2400598 ticks, conflicts4. O2 relative speed50 due to Os gains only.
+Evidence HOME/tmp/gcc-os-loop-error-compose.BvhVLlWN;
+manifest SHA256 abd368328658ad5b27de363839502d3adb7877b01927536633ef01f6f1705e0e;
+cc1 SHA256 19347c26754dda81753175c67f4135b9617c4461be4f13ecd07aa0b9505259d4.
+Remaining nofold gaps DI Roots7 (mostly main), Scalar Store4,
+Parameter Pair1, Mixed Pair1. Independent KCC, broader CPU and
+outstanding direct physical-access qualification remain open.
+No install, commit, push or Policy change.
+
+## 2026-12-14 - GCC Os volatile preserving-word mask coalescing (qualified candidate)
+
+Extend the existing postreload dead-memory-mask coalescing to volatile
+full-word preserving updates in both integer representations. Require
+identical load/store addresses and matching volatility, exact full-word
+register death, distinct nonfixed ACs and no intervening control-flow
+boundary; reuse existing grouped recognizer validation. Preserve the
+original volatile MEM operands and read/write order. Ordinary raw72
+updates remain excluded because of the earlier measured layout losses.
+Focused256 EXACT32/REUSED148/PASS76, 68 changed profiles in 17 groups.
+Delta -280 words/-25617640 ticks/0 peak stack. Wide Grid alone saves144
+words; DI and Pair Access20 each, Volatile Pair12, DI Roots4.
+H1024 nofold EXACT524/REUSED500, legacy EXACT524/REUSED432/PASS68;
+delta -280/-25628460/0 legacy. No absolute loss versus predecessor or
+installed baseline, O0/O1/O2 objects unchanged. G462 exact462,
+canonical DAS68/68, directed72 passes plus V373 expected negative8
+and corrected8, sibling36 paired profiles/144 executions identical.
+V202/V203 physical observer16/16 (256 intervals/792 requests) includes
+changed transaction fixtures and confirms the existing access contract.
+Other changed paths do not acquire direct observation coverage by
+inference. Cumulative160 changed Os objects, -804/-5107158020/-24
+nofold and -804/-5107146070/-24 legacy words/ticks/stack. Relative size
+deficits8/256, 13/14 words; stack17/22; admissible equal-size speed34
+(previous46), conflicts4. O2 relative speed40; no absolute O2 regression.
+Evidence HOME/tmp/gcc-os-volatile-dead-mask.TICvc9mv;
+manifest SHA256 dc5c8737cef0f97712609beeea8f2664f72358d985e2f3078c4245fe6a9e4b44;
+cc1 SHA256 315ffb8ce656044fed455554852ceaae0088de3f9345320c83a28c9cb8541391.
+Remaining nofold gaps: DI Roots7, Scalar Store4, Parameter Pair1,
+Mixed Pair1. Independent KCC, broader CPU qualification and direct
+physical coverage of other changed paths remain open. No install,
+commit, push or Policy change.
+
+## 2026-12-14 - GCC Os volatile scalar parameter address carrier (qualified candidate)
+
+Reuse the existing full-pair parameter address strategy for the
+two-position volatile full-word parameter store. The dead word
+quotient carries the final effective address, preserving the original
+base for the later read. Keep all existing alignment, width, target,
+root, volatility and physical transfer guards. No access reordering.
+Separate nonvolatile scalar parameter quotient probe
+gcc-os-scalar-parameter-coordinate.pFOcmXcL changed four cost-identical
+objects; not adopted. Mixed Stride parameter is volatile. Corrected
+volatile admission removes one register transfer, improving four
+Mixed Stride and four Parameter Array profiles, one word each.
+Focused256 EXACT32/REUSED216/PASS8. H1024 nofold EXACT524/REUSED500,
+legacy EXACT524/REUSED492/PASS8. Delta -8/-1174880/0 nofold,
+-8/-1163280/0 legacy. Zero absolute losses against predecessor and
+installed baseline; all O0/O1/O2 objects unchanged. G462 exact462,
+canonical DAS8/8, V202/V203 observer16/16 (256 intervals/792 requests),
+directed72 passes plus V373 expected negative8 and corrected8,
+sibling36 paired profiles/144 executions identical.
+Cumulative160 changed Os objects, -524/-5081540380/-24 nofold and
+-524/-5081517610/-24 legacy words/ticks/stack. Relative size deficits
+8/256, 16/17 words; Mixed Stride closed. Stack17/22 words, admissible
+equal-size speed46, conflicts4 unchanged. O2 relative speed40 due to
+actual Os gains, no O2 regression. Evidence
+HOME/tmp/gcc-os-volatile-scalar-parameter-coordinate.PnW8GNp1;
+manifest SHA256 eb0b5fc3039cc79fd45e6807ff27516c4af4f80408bd46836ffa517d486ae63b;
+cc1 SHA256 93f7f089d07dd230623ecad086c390792947ba352f5834d0d7f01a6e8f8fdbfa.
+Reusable private record-qualification.py summarizes existing Policy
+reports, not a new verification scheme. Direct physical qualification
+of changed paths, independent KCC and cross-CPU production qualification
+remain open. No install/commit/push or Policy change. Next DI Roots9,
+Scalar Store4, Parameter Pair2, Mixed Pair1 words (nofold).
+
+## 2026-12-14 - GCC Os dead memory mask coalescing (qualified candidate)
+
+After register allocation, combine MOVE/AND/IOR/MOVEM into
+AND/IOR/MOVEM by consuming the dead mask AC. Require exact full-word
+death of mask and result, distinct nonfixed ACs, identical ordinary
+read/write addresses, no address overlap or intervening control-flow
+boundary, and validate the changes as one recognizer group. Preserve
+physical access order and width. Broad gcc-os-dead-memory-mask.ArtvUwWG
+passed256 semantics, saved12 words, but two raw72 Mixed Pair Words
+profiles lost254430 ticks each. Opcode profiling confirms40 fewer
+executed MOVEs but increased costs of other unchanged-count opcodes;
+layout-dependent timing effect. Reject broad variant; native71-only
+admission retains measured gains without raw72 loss.
+Focused256 EXACT32/REUSED224 (six measured changed objects reused by
+exact identity from broad probe). Mixed Pair, Mixed Pair Words and
+Parameter Pair native71 each save one word per profile; total
+-6/-755760/0 words/ticks/stack. H1024 both modes EXACT524/REUSED494/PASS6.
+Zero absolute loss vs predecessor or installed baseline; all O0/O1/O2
+unchanged. G462 exact462, canonical DAS6/6, V202/V203 observer16/16,
+directed72 passes plus V373 expected negative8 and corrected8,
+sibling36 paired profiles/144 executions identical.
+Cumulative160 changed Os objects, -516/-5080365500/-24 nofold and
+-516/-5080354330/-24 legacy words/ticks/stack. Relative size deficits
+10/256, 18/19 words; stack17/22 words, admissible equal-size speed46,
+conflicts4; O2 relative speed38 (actual Os gains, no O2 regression).
+Evidence HOME/tmp/gcc-os-native-memory-mask.kYtW7vx6;
+manifest SHA256 9a8f75997e3c8847a81d6e2221f7ec1df9f6cadaf4544c3ccd02ee3e5511ed8f;
+cc1 SHA256 72dc871ed7381395a8050820502db81b673be0048ac79b2f2135f26bf58fd8d4.
+Direct physical qualification of changed paths, independent KCC and
+cross-CPU production qualification remain open. No install/commit/push
+or Policy change. Separate nonvolatile scalar parameter quotient probe
+gcc-os-scalar-parameter-coordinate.pFOcmXcL changed four cost-identical
+objects; not adopted. Volatile scalar parameter quotient probe
+gcc-os-volatile-scalar-parameter-coordinate.PnW8GNp1 focused256 passed,
+eight objects each one word smaller; qualified in the entry above.
+
+## 2026-12-14 - GCC Os even volatile pair coordinates (qualified candidate)
+
+Reuse the existing named word-origin full-pair load path for volatile
+fields with a proved even dynamic byte displacement. Direct symbolic
+EA for raw72 is admitted only with that even-displacement proof;
+retain prior shared-origin selection for odd/unproven raw72. The
+general volatile direct-origin probe gcc-os-volatile-pair-coordinate.3TjpoTHk
+passed256 semantics but caused two DI timing regressions; reject.
+Final focused256 EXACT32/REUSED220/PASS4 (reused broad-probe results
+by exact object identity). Four Volatile Pair profiles each save ten
+resident words and1593845 ticks, no stack change. Existing physical
+pair read order and conditional third-word access remain unchanged.
+H1024 both modes EXACT524/REUSED496/PASS4; delta -40/-6375380/0.
+Zero absolute loss versus predecessor or installed baseline; all
+O0/O1/O2 objects unchanged. G462 exact462, canonical DAS4/4,
+V202/V203 observer16/16, directed72 passes plus V373 expected negative8
+and corrected8, sibling36 paired profiles/144 executions identical.
+Cumulative160 changed Os objects, -510/-5079609740/-24 nofold and
+-510/-5079598570/-24 legacy words/ticks/stack. Relative size deficits
+11/256, 19/20 words; Volatile Pair size closed. Stack17/22 words,
+equal-size speed46, conflicts4, O2 relative speed37 unchanged in count.
+Evidence HOME/tmp/gcc-os-volatile-even-pair.fwMojzAv;
+manifest SHA256 32ea0fc847d18090d316abd6ae948bc507e8cebe477b89ec21797505be486893;
+cc1 SHA256 a16ace1f9145c5bd2bdeab004fab2b44afbfaaa52604736e04856a23752f89dc.
+Direct V196 physical observation and earlier changed paths, independent
+KCC and cross-CPU production qualification remain open. No install,
+commit, push or Policy change. Next DI Roots9, Scalar Store4,
+Parameter Pair3, Mixed Stride2, Mixed Pair1 words.
+
+## 2026-12-14 - GCC Os invariant BLT control word (qualified candidate)
+
+Initial BLT movable admission was object-identical; exchanging the
+adjacent CSE setup and saved-carrier definitions alone changed16 objects
+without measured gains. Diagnose both barriers: generic stack register
+call clobber treatment and size-mode exclusion of loop motion with calls.
+Recognize only fixed symbolic BLT setup with stable AC17; reject explicit
+stack changes, auto-modification, inline assembly, alloca, setjmp and
+nonlocal control. Reuse normal movable legality, loop ownership and
+recognizer; admit only directly owned outermost-loop setups feeding
+two destructive BLT copies. Do not change the transfers themselves.
+General motion probe gcc-os-blt-motion.daDRWgN0 and one-level variant
+gcc-os-blt-local-motion.6xtJdRYW each passed256 semantics but caused
+four Parameter Pair resident and stack losses. Reject both. Nested
+preheaders extend saved-carrier lifetimes; keep their allocation unchanged.
+Final focused256 EXACT32/REUSED118/PASS106; eight changed Os objects,
+four DI Roots each -28383 ticks, four Pair Parameter cost-identical.
+H1024 nofold EXACT524/REUSED500, legacy EXACT524/REUSED492/PASS8;
+delta 0/-113532/0 in both modes. No absolute loss versus predecessor
+or installed baseline; all O0/O1/O2 objects unchanged. G462 exact462,
+canonical DAS8/8, V202/V203 observer16/16 (256 intervals/792 requests),
+directed72 passes plus V373 expected negative8 and corrected8,
+sibling36 paired profiles/144 executions identical.
+Cumulative160 changed Os objects, -470/-5073234360/-24 nofold and
+-470/-5073223190/-24 legacy words/ticks/stack. Relative size deficits
+13/256, 23/24 words; other relative ranks unchanged. Evidence
+HOME/tmp/gcc-os-blt-outer-motion.6BkTLhGu; combined patch includes loop.c;
+manifest SHA256 1516d3a0b0545e92b4fe5ceadcb9021c2220bf4eabe792b140360ae7ee44116c;
+cc1 SHA256 3a55bc4fa1662260e745f4c00692606b5f011b883f926ed888cdf2d9aa0e3832.
+Direct physical qualification of changed paths including BLT, independent
+KCC and cross-CPU production qualification remain open. No install,
+commit, push or Policy change. Next DI Roots9, Scalar Store4, Volatile
+Pair4, Parameter Pair3, Mixed Stride2, Mixed Pair1 words.
+
+## 2026-12-14 - GCC Os physical shifted-word register coalescing (qualified candidate)
+
+Eliminate a dead register copy after a physical word load and left
+shift, across one independent word load and right shift. Use the same
+final accumulator for the first load and shift; preserve the exact MEMs,
+access order, volatility and width. Require exact single-word death,
+distinct nonfixed ACs, no intervening overlap or control-flow boundary,
+and validate the grouped replacements with the existing recognizer.
+Focused256 EXACT32/REUSED120/PASS104. Sixteen changed Os profiles
+(Union Root, Volatile Array, Volatile Parameter, Word Stride), each
+one word smaller; total -16 words/-1002180 ticks/0 stack in both modes.
+H1024 nofold EXACT524/REUSED500, legacy EXACT524/REUSED484/PASS16.
+No absolute loss versus predecessor or installed baseline; all O0/O1/O2
+unchanged. G462 exact462, canonical DAS16/16, V202/V203 observer16/16
+(256 intervals/792 requests), directed72 passes, V373 expected negative8
+and corrected8, sibling36 paired profiles/144 executions identical.
+Scalar Store named nonvolatile QI LDB trial passed focused256 but four
+profiles each saved one word at +840 ticks: reject absolute timing loss.
+Evidence HOME/tmp/gcc-os-named-byte-load.tDeppsko.
+Cumulative160 changed Os objects, -470/-5073120828/-24 nofold and
+-470/-5073109658/-24 legacy words/ticks/stack.
+Relative size deficits13/256, 23/24 words; Volatile Array size closed.
+Stack17/22 words, admissible equal-size speed46, stack conflicts4;
+rank movement due to actual Os gains and newly equal sizes, not regressions.
+O2 relative deficits37. Evidence HOME/tmp/gcc-os-physical-shift-copy.EMokFe5T;
+manifest SHA256 ebcd00777aa629603e3a44ca89ab05c81c2c4d12ad557fef14e3c96df6596957;
+cc1 SHA256 1a38180e2654053591a8ff2445d3881d68aafded8105ca071bf4234e5fdbd646.
+Direct physical qualification of changed paths and earlier AC0/DI/SF,
+independent KCC and cross-CPU production qualification remain open.
+No install/commit/push or Policy change. Next DI Roots9, Scalar Store4,
+Volatile Pair4, Parameter Pair3, Mixed Stride2, Mixed Pair1 words.
+
+## 2026-12-14 - GCC Os packed coordinate register coalescing (qualified candidate)
+
+Eliminate the dead copy between a short modular product and its final
+pointer quotient by exchanging the seed and product hard registers in
+the existing straight-line postreload sequence. Match exact full-word
+register death notes, distinct nonfixed ACs, residual mask and pointer
+shift; validate the replacement group with the existing recognizer.
+No additional scratch ACs or physical access changes. First probe
+gcc-os-coordinate-copy.kyhaQhi0 was object-identical across all256:
+find_reg_note tests RTL node identity rather than physical AC identity.
+Diagnostic confirmed the seed death note is a different RTL node.
+Use find_regno_note plus exact mode/register equality, retaining all
+other guards. Four AC0 Crossword profiles save two words each; only
+two coordinate sequences in check_2 change in each assembly.
+Focused256 EXACT32/REUSED128/PASS96; H1024 nofold EXACT524/REUSED500,
+legacy EXACT524/REUSED496/PASS4. Delta -8 words/-656520 ticks nofold,
+-8/-704440 legacy; no stack change or absolute loss versus predecessor
+and installed baseline. O0/O1/O2 objects unchanged. G462 exact462,
+canonical DAS4/4, V202/V203 observer16/16 (256 intervals/792 requests),
+directed72 passes, V373 eight expected negative/eight corrected,
+sibling36 paired profiles/144 executions identical.
+Cumulative152 changed Os objects, -454/-5072118648/-24 nofold and
+-454/-5072107478/-24 legacy words/ticks/stack. Relative size deficits
+17/256, 27/28 words; all AC0 Crossword size deficits closed. Stack17/22
+words, equal-size speed42 and stack conflicts10 unchanged. O2 relative
+deficits35 (previous31), solely Os gains, no absolute O2 regression.
+Evidence HOME/tmp/gcc-os-coordinate-coalesce.kGpMagso;
+manifest SHA256 ac3595caa8cc5b9deea1b003f423e5f7ecefff634da60ca86863456192b32085;
+cc1 SHA256 ee57192c39339f937688dfaf86b5b9eea583c9dcddb676702fdcdae8872e38cf.
+Direct physical qualification of changed coordinate and earlier DI/SF
+paths, independent KCC and cross-CPU production qualification remain
+open. No install/commit/push or Policy change. Permanent documentation
+deferred until Os completion. Next: DI Roots nine excess words,
+volatile array, scalar store, volatile pair four each (nofold), then
+remaining stack and equal-size timing preferences.
+
+## 2026-12-14 - GCC Os native integer pair dead mask (qualified candidate)
+
+Extend the existing late-tail nonvolatile indexed pair dead-mask rule
+from raw72 to native71. Preserve zero-store and floating early-tail
+exclusions and original physical memory access order. Two changed DI
+Roots native71 objects save one word each, 14118/16728 ticks nofold,
+unchanged stack. Focused256 EXACT32/REUSED132/PASS92. H1024 nofold
+EXACT524/REUSED500, legacy EXACT524/REUSED498/PASS2; delta -2 words,
+-30846/-28846 ticks, zero stack in both modes. No absolute loss versus
+preceding candidate or installed baseline; O0/O1/O2 unchanged.
+G462 exact462, canonical DAS2/2, V202/V203 observer16/16 (256 intervals,
+792 requests), directed regressions72 passes and V373 eight expected
+negative/eight corrected, sibling36 paired profiles identical.
+Cumulative148 changed Os objects, -446/-5071462128/-24 nofold and
+-446/-5071403038/-24 legacy words/ticks/stack. Relative size deficits
+21/256, 35/36 words; remaining stack and timing ranks unchanged.
+Local-selector reuse at Os tested separately, all256 objects identical;
+discarded. AC0 Crossword residual isolated to check_2 register transfers.
+Evidence HOME/tmp/gcc-os-integer-pair-mask.HPNmCs0d;
+manifest SHA256 3ae5892a45b3469ee6de5db42ccc228fd19f5fd21e141bf59aa680521ec9bb03;
+cc1 SHA256 c92fc85be862ac1a7a7136b59e60ecf28bf514e56ecb4da74675b32b0be60894.
+Direct changed DI and SF physical traces, independent KCC and cross-CPU
+production qualification remain open. No install/commit/push or Policy
+change. Permanent documentation deferred until completion.
+
+## 2026-12-14 - GCC Os even-stride named SF coordinates (qualified candidate)
+
+Reuse the existing two-position scalar coordinate path for nonvolatile
+full-word SF fields of named static continuous-record arrays. Preserve
+the existing integer-only admission, memory-home and even-byte-stride
+proof; require byte-aligned SF field position. The existing scalar
+bit-transfer helper preserves the floating representation. No new
+verification scheme or volatile/indirect-root admission.
+Focused256 EXACT32/REUSED134/PASS90; only four SF Parameter objects
+changed against predecessor, each -29 words/-5457245 ticks/0 stack.
+H1024 nofold EXACT524/REUSED500, legacy EXACT524/REUSED496/PASS4;
+both modes -116 words/-21828980 ticks/0 stack, zero absolute losses
+against predecessor and installed baseline. O0/O1/O2 objects unchanged.
+G462 exact462 relative to predecessor, canonical DAS4/4,
+V202/V203 observer16/16 (256 intervals/792 requests), reload8/8,
+shared-return8/8, immediate checks8/8, pointer subtraction48/48,
+V373 expected negative8 and corrected8, sibling36 pairs/144 executions
+identical. Cumulative148 changed Os objects, -444 words/-5071431282
+ticks/-24 summed stack nofold, -444/-5071374192/-24 legacy.
+Os relative size gaps21/256 and36/37 words (previous23 and50/51);
+both SF Parameter size deficits closed. Stack17/22 words, admissible
+equal-size speed42, stack conflicts10 unchanged. O2 relative deficits31
+(previous27), solely genuine Os improvement; no O2 regression.
+Three discarded probes against preceding candidate: shared return across
+independent load (all256 identical), named scalar common final store
+(eight changed/-16 words, four SF profiles +950 ticks each), and MOVEI
+final address (16 changed/+88 words, all16 timing losses). All probes
+passed focused256 semantics; no absolute gate relaxed.
+Evidence HOME/tmp/gcc-os-even-named-float.954aHBKC;
+manifest SHA256 f9467248ed912ea5d6aa9d5b229d75066d7e35d1593b85ad6420b872fc1911f5;
+cc1 SHA256 531ae4b685c050c561f8c090be59134eeda0f384a7f9e3b612772e0f86a3bb27.
+V202/V203 observer does not cover changed named SF transfer; direct SF
+physical access qualification remains open, alongside independent KCC
+and cross-CPU production qualification. No install/commit/push.
+Permanent documentation deferred until Os completion. Next DI Roots,
+AC0 Crossword and remaining stack deficits.
+
+## 2026-12-14 - GCC Os direct leaf return (qualified candidate)
+
+Reused the existing Type166 local direct-POPJ output rule at Os.
+The original target label and return remain; a branch to a bare return
+can execute the same return directly. No new legality or Policy scheme.
+Focused Os256 EXACT32/REUSED134/PASS90; 90 changed objects, no size
+or stack change, -3231992 ticks. Full H1024 nofold EXACT524/REUSED500,
+legacy EXACT524/REUSED410/PASS90. Zero absolute regressions against
+both the preceding private candidate and installed baseline in both modes.
+Cumulative148 changed Os objects, -328 words/-5049602302 ticks/-24
+summed peak stack nofold, -328/-5049545212/-24 legacy.
+Relative Os size deficits23/256 and50/51 words unchanged; equal-size
+admissible speed deficits42, gap4747574 ticks (previous4906570).
+Stack conflicts10 and O2 timing deficits27 unchanged.
+Canonical DAS90/90, V202/V203 observer16/16 (256 intervals/792 requests),
+reload8/8, shared-return8/8, immediate checks8/8, pointer subtraction48/48.
+G462 compilation/assembly replay completed; 440 assembly hashes unchanged
+and 22 changed Os assemblies (6 lowering,16 floating). Paired execution
+replay of all22 in both assembler modes: 88/88 control/candidate profiles
+PASS on AAP and qualified corrected SIMH (176 executions); each mode
+0/-38624600/0 words/ticks/stack, zero absolute losses. Initial replay
+required correct CRT selection by exit-symbol ownership. Stale frozen
+SIMH reproduced ten candidate FP failures; all AAP results passed.
+Reused the existing G delta replay and hash-bound corrected SIMH from
+the V1095 qualification with unchanged frozen AAP/DXR tools. No weakened
+assertions or new verifier. Sibling replay36 pairs/144 guest executions
+identical; field-offset regression eight expected negative controls and
+eight corrected passes. Supplementary manifest and evidence:
+HOME/tmp/gcc-os-leaf-return-requalification.TRVfTl2H;
+manifest SHA256 89951e82fd90c55b49bc0b68277a32a8d1d90b3d45b70059b65c594138004a7c.
+Candidate retained for continued optimization, not production promotion.
+Existing wider physical access, independent KCC and cross-CPU production
+qualification obligations remain open.
+Separate attempt to enable existing stack-narrow-compare at Os produced
+identical objects in all256 profiles and was discarded.
+Evidence HOME/tmp/gcc-os-direct-leaf-return.piXHXHic;
+manifest SHA256 ea1f959c03f2bb4b42cec9bc9143f68e83c81708f5295b88d15b86e36acc13f6;
+cc1 SHA256 f014883b307ad16f11aa7769996bd01eaca20b5b0ab9a3457ed047cd804ce831.
+Previous qualified candidate and installed compiler unchanged. No commit,
+push or install. Permanent documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os comparison mask carrier pressure (qualified candidate)
+
+Mixed Grid main retains low-word mask results across calls, alongside
+their original user variable. RTL diagnosis in
+HOME/tmp/gcc-os-mixed-grid-pressure.YZnPNKa1 identifies pseudos127/134
+(AND 65535 and HRRZ). Decline classic GCSE reuse for cheap positive
+18-bit-or-smaller immediate AND masks of user-variable registers
+when both definitions immediately feed comparison jumps and the
+bounded existing lexical scan finds an intervening call. This is a
+cost heuristic, not a proof of source liveness; ordinary GCSE legality
+unchanged. No additional liveness data or verifier.
+First probe gcc-os-call-mask-pressure.TCrAn5aA focused256 passes.
+Code review identified a potential PARALLEL pattern hazard when
+accessing SET_DEST; final candidate requires ordinary SET at both
+definitions. All256 focused objects identical to initial probe.
+Focused EXACT40/REUSED212/PASS4; four Mixed Grid profiles each
+-1 word/-7023715 ticks/-2 stack. Both H1024 modes EXACT532/REUSED492;
+delta -4 words/-28094860 ticks/-8 summed stack, absolute losses0
+against predecessor and installed baseline. O0/O1/O2 objects unchanged.
+G462 exact462, canonical DAS4/4, V202/V203 observer16/16, reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Existing cheap constant rematerialization
+enabled experimentally at Os (gcc-os-small-constant-remat.tv9aX80v)
+was object-identical across256 profiles; not retained.
+Cumulative100 changed Os objects, -328 words/-5046370310 ticks/-24
+summed peak stack nofold, -328/-5046313220/-24 legacy.
+Relative Os gaps23/256 and50/51 words. Stack deficits17 (previous21),
+22 summed words (previous28); Mixed Grid stack deficits eliminated.
+Equal-size admissible speed deficits42 both modes (4906570 ticks),
+stack conflicts10 (4026202 ticks). O2 relative deficits27 unchanged.
+Evidence HOME/tmp/gcc-os-compare-mask-carrier.xhkD1VL6;
+manifest SHA256 2b5b59c5df93f627dfe3e7c1ad81be9146dfd89462afcaa30fdb266468c124f2;
+cc1 SHA256 09b8f43656904c6c37ca95dad5923c108fd1200c695219f7a73185cca3e834a6.
+Next: Mixed Pair and Mixed Pair Words stack pressure, DI Roots,
+Scalar Domain and Stack Narrow Array. No install/commit/push.
+Independent production qualification and direct physical traces of
+Mixed Grid and earlier outstanding paths remain open. Permanent
+optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os frame call carrier rematerialization (qualified candidate)
+
+Frame Slots check_uh/check_sh carry both the plain frame coordinate
+and decorated byte pointer across calls. RTL diagnosis in
+HOME/tmp/gcc-os-halfword-frame-pressure.Q1H5eoVH shows classic GCSE
+creating reg86 for the frame coordinate. Reuse existing
+pdp10_reload_frame_address_v1658 recognition in handle_avail_expr;
+when classic GCSE would create a new reaching pseudo, decline the
+cheap frame-coordinate substitution if a CALL_INSN occurs in the
+forward lexical RTL interval (bounded scan of256 nodes). This is a
+profitability heuristic, not a new availability or liveness proof.
+Existing single-register substitutions and ordinary legality unchanged.
+Focused256 EXACT40/REUSED208/PASS8. Frame Slots four profiles each
+0 words/-9031088 ticks/-2 stack; Parameter Array four each
+-1 word/-141613 ticks/-1 stack nofold. Stack Narrow Array unchanged.
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED484/PASS8.
+Delta -4 words/-36690804 ticks/-12 stack nofold, -4/-36652524/-12
+legacy. Absolute losses0 against predecessor and campaign baseline.
+O0/O1/O2 objects unchanged. G462 exact462, canonical DAS8/8,
+V202/V203 observer16/16, reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative96 changed Os objects, -324 words/-5018275450 ticks/-16
+summed peak stack nofold, -324/-5018218360/-16 legacy.
+Relative Os gaps23/256 and50/51 words. Stack deficits21 (previous27),
+28 summed words (previous34). Equal-size admissible speed deficits42
+in both modes (4906570 ticks), stack conflicts10 (4026202 ticks).
+Relative O2 deficits27 and2614864648 ticks unchanged.
+Rejected independent probes: initial one-word spill sharing at Os
+(gcc-os-initial-spill-sharing.wO8tcrQo) focused256 semantics pass,
+20 changed profiles,0 words/-1446384 ticks/-40 stack, ten absolute
+timing losses despite identical instruction counts. Frame offsets and
+data-dependent timings change; do not tune slot placement to fixture
+timings. Broad frame carrier rematerialization
+(gcc-os-frame-carrier-remat.TVskxWel) focused256 semantic passes,
+16 changed profiles, four Stack Narrow Array losses (+1 word and
+94373 ticks each); restricted call interval avoids those losses.
+Narrow-array diagnostic initially lacked support/gcc include path;
+corrected before analysis. Existing policy and verification reused.
+Evidence HOME/tmp/gcc-os-frame-call-carrier.kTsaFi9U;
+manifest SHA256 04238d5c13e0d48315e0f389e437469bef4352a7b43803780539e875091ccce1;
+cc1 SHA256 cb7a586e05bccd992dfd4aa3889de541b49037b7a0e1ab498cdc25172af05eff.
+Next: Mixed Pair/Grid stack pressure, cheap address carriers within
+call-free loop regions, and equal-size timing deficits. No install,
+commit or push. Independent production qualification and direct
+physical traces of affected frame/parameter-array and earlier
+outstanding paths remain open. Permanent documentation deferred.
+
+## 2026-12-14 - GCC Os classic and PRE cheap carrier pressure (qualified candidate)
+
+Packed QI Array update keeps three cheap native pointer components
+live across the first residual loop, saving AC10 as a consequence.
+RTL evidence HOME/tmp/gcc-os-qi-carrier-analysis.agZV3Ygy: classic GCSE
+replaces insns42/47/48, creates two carrier pseudos. Earlier PRE-only
+filter trial was neutral because classic GCSE already replaced them.
+New classic availability cost filter recognizes a halfword extraction
+and matching mask/quotient pair at the same join, scans at most32 RTL
+nodes, uses existing expression hash/availability data. Classic-only
+probe gcc-os-classic-carrier-pressure.LuvDbXUJ focused256 identical.
+Diagnostic gcc-os-classic-carrier-diagnosis.ShmFeOVe confirms classic
+filter works but bounded PRE reintroduces all three carriers. Enable
+existing O2 PRE call-load/cheap-join cost filter also at Os after size
+filter. Combined candidate retains cheap local calculations, avoids
+AC10 PUSH/POP and extra copies, no new liveness matrix or verifier.
+Initial combined build launch shell brace expansion failed; corrected
+explicit file copies before compiling. Focused256 EXACT40/REUSED212/
+PASS4. Four QI Array profiles each -3 words/-20034 ticks/-1 peak stack;
+all now1045 resident words,9 peak stack, equal to O2 and minimum of
+four levels. Equal-size speed gap25805 ticks each remains (103220 sum).
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4.
+Delta -12 words/-80136 ticks/-4 stack both modes. Absolute losses0
+against predecessor and installed baseline. O0/O1/O2 objects unchanged.
+G462 exact462, canonical DAS4/4, V202/V203 observer16/16, reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Cumulative88 changed Os objects, -320 words/
+-4981584646 ticks nofold/-4981565836 legacy, -4 summed peak stack.
+Relative Os gaps23/256,50/51 words. Stack deficits27 (previous31),
+34 summed words (previous38). Equal-size admissible speed deficits44/42
+(8891458/4906570 ticks), stack conflicts10 both modes. O2 relative
+timing gaps unchanged27/256 and2614864648 ticks; genuine Os gains only.
+Evidence HOME/tmp/gcc-os-classic-pre-carrier.pFttueci;
+manifest SHA256 326cb868c97a0487c7975e69d02e9adbfb8795ebd7b08a6626a0513cfccc8c4f;
+cc1 SHA256 8a7efa6437db0973330d1702ac6fd237ee2f0f8aa4728fa2a4e56977c56c992a.
+Next: remaining SF Parameter size/timing, mixed pair/grid saved ACs,
+frame slots and DI Roots. QI remaining speed tie investigated separately.
+No install/commit/push. Independent KCC/cross-CPU and direct physical
+traces of QI Array and earlier outstanding paths remain open; current
+observer covers V202/V203 only. Earlier V206 replay evidence retained
+for unchanged SC parameter objects. Permanent optimization documentation
+deferred until Os completion.
+
+## 2026-12-14 - GCC Os parameter pair load coordinate reuse (qualified candidate)
+
+Extend the qualified parameter pair effective address rule to reads by
+removing its store-only condition. The existing short-address, pair
+width and PARM_DECL guards remain. Consume the dead word quotient in
+the address addition instead of copying the still-live parameter base.
+No change to the physical pair transfer, width or volatility. DI Roots
+parameter and qualified each eliminate one MOVE in the read loop.
+Focused256 EXACT40/REUSED200/PASS16; twelve improved and four neutral
+objects. H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED476/
+PASS16. Delta -16 words/-767876 ticks nofold, -16/-766281 legacy,
+unchanged peak stack. Absolute losses0 vs predecessor and installed;
+O0/O1/O2 objects unchanged. G462 exact462, canonical DAS16/16,
+V202/V203 observer16/16, V206 SC parameter direct replay8/8 (128 marked
+intervals/384 requests; exact image/object/map identities), reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Cumulative84 changed Os objects, -308 words/
+-4981504510 ticks nofold, -4981485700 legacy, unchanged stack.
+Relative Os gaps27/256,62/63 words. DI Roots generic base71 four and
+base72 six/seven, PDP6 both zero. Os31 stack deficits/38 summed words;
+equal-size admissible speed deficits40/38, stack conflicts10 both modes.
+Relative O2 gaps unchanged27/256, genuine Os gains only.
+Evidence HOME/tmp/gcc-os-parameter-load-coordinate.miU2cDl0;
+manifest SHA256 e21ff39ebab8dd4272650d0c3c621aac1fedfd3f01e20ac9997ce535897fb6e9;
+cc1 SHA256 28ee7ba891293727377955565374978d46f9c202ca679e4f19f446e2b32aef76.
+Next: remaining DI Roots generic register and selector costs, SF
+Parameter and QI Array stack pressure. No install/commit/push.
+Independent KCC/cross-CPU and direct physical traces of V199/V196/V204
+remain open. V206 replay covers SC parameter, not all affected paths.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os volatile parameter coordinate reuse (qualified candidate)
+
+Extend the existing Os parameter pair coordinate reuse to volatile
+memory-home parameters. The quotient pseudo is consumed directly by
+the address addition; parameter base and residual remain available.
+Only the existing nonvolatile admission restriction is removed;
+retain short addressing, pair width, store and PARM_DECL guards.
+No change to the physical transfer implementation or its volatility.
+DI Roots qualified loses the extra MOVE before ADD in all four profiles.
+Four SC parameter profiles also improve; four Parameter Pair objects
+change with identical measured costs (retain general admission).
+Focused256 EXACT40/REUSED204/PASS12. H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED480/PASS12. Delta -8 words/-156540 ticks nofold,
+-8/-161055 legacy, unchanged peak stack. Absolute losses0 against
+predecessor and installed baseline; O0/O1/O2 objects unchanged.
+G462 exact462, canonical DAS12/12, V202/V203 observer16/16, reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Additionally replayed unchanged historical
+V206 observer and inspect routine on exact matrix-bound SC parameter
+images, verifying object/image/map hashes. Eight control/candidate
+profiles pass,128 marked intervals/384 requests. Initial Python import
+path error corrected before execution; no change to inspection logic.
+Cumulative84 changed Os objects, -292 words/-4980736634 ticks nofold,
+-4980719419 legacy, unchanged stack. Relative Os gaps29/256,68/69 words;
+DI Roots generic base71 six and base72 eight/nine, PDP6 both zero.
+Os31 stack deficits/38 summed words; equal-size admissible speed
+deficits38/36, stack conflicts10 both modes. O2 relative gaps unchanged27.
+Evidence HOME/tmp/gcc-os-volatile-parameter-coordinate.VdJsihwS;
+manifest SHA256 561721ef4bbd3fd004e7a97e4ea9a89cbbebec0d66c3f8a8bfd7c7efae18f433;
+cc1 SHA256 33c7b3ba3b78b66a8ed576b558190231444e85dbab9a862e0368893fae8b9746.
+Next: generic DI Roots remaining register allocation and loop selector
+sharing; inspect main against O2 without repeating rejected direct
+coordinate changes. Private candidate, no install/commit/push.
+Independent KCC/cross-CPU and direct physical traces of V199/V196
+remain open. V206 replay covers SC parameter, not all affected paths.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os raw integer pair dead mask (qualified candidate)
+
+Direct raw72 named pair load probes with odd/unproven-even displacement
+remain unprofitable: gcc-os-raw-pair-coordinate.t6fkucT7 adds three
+words and252957 ticks per two DI Roots profiles; symbolic effective
+address variant gcc-os-raw-symbolic-coordinate.KPjL9ltt adds two words
+and178372 ticks each. Both focused256 semantic passes, reject costs.
+The symbolic variant duplicates the native9 selector in main where
+the original Os path shares it across adjacent accesses.
+Instead consume the dead trailing mask directly as the AND destination
+in the existing indexed nonvolatile raw pair preserving store. Broad
+probe gcc-os-pair-dead-mask.KswIDP7Y passes256 semantics but produces
+six floating-pair size/time regressions; reject. Restrict to Os raw72
+late-tail integer schedule, nonzero store; keep floating early-tail
+schedule and volatile transactions unchanged. Replace MOVE plus AND
+with one memory AND; preserve read/write order and width.
+Focused256 EXACT40/REUSED214/PASS2; two DI Roots raw72 profiles
+each save one word and15370 ticks nofold, no stack change. H1024
+nofold EXACT532/REUSED492, legacy EXACT532/REUSED490/PASS2.
+Delta -2 words/-30740 ticks nofold, -2/-26476 legacy. Absolute
+losses0 against predecessor and installed baseline, O0/O1/O2 objects
+unchanged. G462 exact462, canonical DAS2/2, existing Os V202/V203
+observer16/16, reload8/8, V373 expected negative8 and corrected8,
+shared-return8/8, immediate checks8/8, pointer subtraction48/48,
+sibling replay36 paired profiles/144 executions identical.
+Cumulative84 changed Os objects, -284 words/-4980580094 ticks
+nofold, -4980558364 legacy, no stack change. Relative Os gaps29/256,
+70/71 words. DI Roots gaps generic base71 seven words, base72 nine
+nofold/ten legacy, both PDP6 profiles zero. Correct previous mistaken
+attribution of all DI Roots gaps to raw72. Os31 stack deficits/38
+summed words; equal-size admissible speed deficits38/36, stack
+conflicts10 both modes. O2 relative gaps unchanged27/256.
+Evidence HOME/tmp/gcc-os-integer-pair-dead-mask.n6bs4RbT;
+manifest SHA256 d983d803a29c9ef5df386ef77f6b2cd3b6f861575c9f951ec91beb26a02e9278;
+cc1 SHA256 91ea1cc2d24a4bf27c7cb7b7aa2602643f3767999a47b75b0137ddbf9b7039b4.
+Next: generic base71/base72 DI Roots selector sharing and stack costs;
+do not repeat unrestricted direct coordinate expansion. No install,
+commit or push. Independent KCC/cross-CPU and direct physical traces
+of changed V199 accesses remain open; observer covers V202/V203 only.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os parameter pair coordinate reuse (qualified candidate)
+
+DI Roots parameter/qualified analysis shows redundant copying of the
+word-addressed by-value parameter base before adding the dead quotient.
+First probe gcc-os-parameter-pair-tail.Zxmnb05j enabled early trailing
+limb calculation only for raw72 parameter stores. Focused256 semantic
+passes but two DI Roots timing losses of4700 ticks, no size gain; reject.
+Instead reuse the existing quotient pseudo as the effective address
+accumulator with gen_addsi3 (words, words, addr) in the existing
+physical-coordinate expansion for short nonvolatile Os parameter pair
+stores. Keep original base and byte residual available; no change to
+memory access order or width. Focused256 EXACT40/REUSED208/PASS8.
+Four DI Roots profiles improve by one word each; four Parameter Pair
+objects change with identical measured costs (retain general rule).
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED484/PASS8.
+Delta -4 words/-75176 ticks nofold, -4/-74210 legacy, unchanged stack.
+Zero absolute losses against predecessor and installed baseline.
+O0/O1/O2 objects unchanged. G462 exact462, canonical DAS8/8,
+Os V202/V203 observer16/16, reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative84 changed Os objects (including four cost-neutral changes),
+-282 words/-4980549354 ticks nofold, -4980531888 legacy, no stack change.
+Os relative size gaps29/256,71/72 words. DI Roots17 words in nofold,
+generic base71 seven and base72 ten; SF Parameter14 words. Os31 stack deficits/38 summed words;
+equal-size admissible speed deficits38/36, stack conflicts10 both modes.
+O2 relative timing gaps27/256 and2614864648 ticks, genuine Os gains only.
+Evidence HOME/tmp/gcc-os-parameter-coordinate.rXS3ZsS7;
+manifest SHA256 264010b0fda7ffd3530ed5c58f780e0d9dd3c1221f6113dc841975818691e8b0;
+cc1 SHA256 9dea3d10e1d3292c2a674f473c8c38915406735a8725587a3b4483dfd2e57386.
+Next: raw72 DI Roots remaining pair store pressure and branch costs;
+inspect repeated index computations in main. No install/commit/push.
+Independent KCC/cross-CPU and direct physical traces of changed pair
+accesses remain open; current observer covers V202/V203 only.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os scalar store and two-use selector pressure (qualified candidate)
+
+Resume SF Parameter physical word-store candidate from floating pair
+tail baseline. RTL analysis HOME/tmp/gcc-os-sf-pressure-analysis.D9gYOULP
+shows PRE removes two complete symbolic native9 selectors in roots and
+extends the result across calls. Existing size profitability analysis
+already counts deletions and calls. Broad rejection of call-crossing
+symbolic selectors (gcc-os-scalar-pointer-pressure.cAUkLKeC) restores
+SF stack but increases DI Roots by22 words per profile and raises time.
+Reject broad rule. DI analysis gcc-os-di-selector-analysis.NFuotg5K
+shows three deletions in roots and two in loop-containing main.
+Limit the existing PRE cost filter to exactly two deletions in a
+loop-free function with a call crossing and UNSPEC_SYMBOLIC_NATIVE9_V1622.
+Compute loop presence once in pre_size_filter; reuse existing worklist,
+no additional liveness allocation. Combined with earlier named scalar
+store expansion, all four SF Parameter profiles save one word and
+438525 ticks each, same peak stack as qualified predecessor. DI Roots
+objects unchanged. The earlier 16-word saving per SF profile is largely
+offset by recomputation; do not claim that full saving survives.
+Focused256 EXACT40/REUSED212/PASS4. H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED488/PASS4. Delta -4 words/-1754100 ticks/0 stack
+both modes. Absolute losses0 vs predecessor and installed baseline.
+O0/O1/O2 unchanged. G462 exact462, canonical DAS4/4, Os V202/V203
+observer16/16, reload8/8, V373 expected negative8 and corrected8,
+shared-return8/8, immediate checks8/8, pointer subtraction48/48,
+sibling replay36 paired profiles/144 executions identical.
+Cumulative80 changed Os objects, -278 words/-4980474178 ticks nofold,
+-4980457678 ticks legacy, no stack change. Relative Os gaps29/256,
+73/74 words; SF Parameter14 words and DI Roots19 words remain in
+nofold. Os31 stack deficits/38 summed words; equal-size admissible
+speed deficits38/36, stack conflicts10 both modes. O2 relative timing
+gaps27/256 and2614864648 ticks, genuine Os gains only.
+Evidence HOME/tmp/gcc-os-two-use-selector-pressure.LHUkcZch;
+manifest SHA256 04e285fef3b072cae3165734ffb75c14da3f4b40afe0e71e5e42a7e1f21db9b5;
+cc1 SHA256 69039f889c0e7c05c2f10f8218406d0ad6c8e2504326e4d0741ee23a820f0bc2.
+Next: DI Roots parameter/qualified/main coordinate and register costs;
+improve SF reuse without carrying multiple derived values across calls.
+Private staged candidate, no install/commit/push. Independent KCC,
+cross-CPU and direct physical traces of changed SF accesses remain open.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os floating pair tail lifetime (qualified candidate)
+
+Reuse the O2 early trailing-limb calculation in the existing indexed
+nonvolatile packed pair store for DFmode and SCmode at Os. Pass the
+schedule decision from the existing mode-aware access helper into the
+physical word helper; keep integer pair scheduling unchanged. Preserve
+aligned branch, zero-store path and original memory access order. Initial
+trial gcc-os-pair-tail-lifetime.ipoYSXXw was intended as generic-only,
+but its speed predicate is false for every Os target, so it actually
+tested broad Os admission. Focused256 semantic passes, four DI Roots
+absolute timing losses and two size losses; reject. Mode-based refinement
+restores all four DI objects; no CPU-specific exception needed.
+Focused256 EXACT40/REUSED192/PASS24 vs predecessor. 24 changed Os
+profiles, 16 smaller and eight equal size faster: -24 words/-3549058
+ticks/0 stack in both modes. H1024 nofold EXACT532/REUSED492, legacy
+EXACT532/REUSED468/PASS24. Zero absolute losses against predecessor
+and installed baseline; O0/O1/O2 objects unchanged. G462 exact462,
+canonical DAS24/24, Os V202/V203 observer16/16 (256 intervals/792 requests),
+reload8/8, V373 expected negative8 and corrected8, shared-return8/8,
+immediate checks8/8, pointer subtraction48/48, sibling replay36 paired
+profiles/144 executions identical. Cumulative76 changed Os objects,
+-274 words/-4978720078 ticks nofold/-4978703578 legacy, no stack change.
+Os relative size gaps29/256,75/76 words. O2 relative timing gaps27/256,
+2614864648 ticks; genuine Os improvements only. Equal-size speed Os
+slower with admissible stack38/36 profiles (8263570/4278682 ticks),
+10 stack conflicts (4026202 ticks). Os31 stack deficits/38 summed words
+in both modes. All absolute gates passed in measured corpus.
+Evidence HOME/tmp/gcc-os-float-pair-tail.oHQrBVOI; manifest SHA256
+f6be68af4cc8c28ee86c84e995914f724b77795a9455096767cbcbae8e291267;
+cc1 SHA256 eb839eeb53eeba9fb27393c5d09f9d4577ba07a42b1dd921c3be69101fc2e1bb.
+Two additional independent probes not adopted:
+- gcc-os-cheap-pre-carrier.yo4bZXrA: reuse existing O2 cheap PRE carrier
+  filter after Os size filter. All256 objects identical; unnecessary.
+- gcc-os-named-scalar-store.pLyXUvl5 (on floating-tail candidate): use
+  existing physical full-word store instead of four byte deposits for
+  dynamic nonvolatile named array roots. All256 semantic passes; four
+  SF Parameter profiles each -16 words/-1995450 ticks/+1 peak stack.
+  Reject independently of size and speed because of Os stack gate.
+  Underlying transfer is profitable, but allocator/lifetime cost must
+  be fixed. Main SF size gap is roots (repeated address construction),
+  not plain parameter function. Investigate reuse and call-crossing
+  carrier pressure, not blanket removal of byte deposits.
+No install, commit or push. Independent KCC/cross-CPU and additional
+direct physical traces remain open; current observer covers V202/V203.
+Permanent optimization documentation deferred until Os completion.
+
+## 2026-12-14 - GCC Os even named pair coordinates (qualified candidate)
+
+Starting from qualified gcc-os-dead-update-index.4xsTYf5B, admit the
+existing direct physical pair-load coordinate path for nonvolatile named
+word-addressed roots when the dynamic byte displacement is proved even.
+Retain all existing alignment, width, root, no-store and short-address
+guards, and prior native71/raw72 direct-symbol admission. Initial trial
+had one extra closing parenthesis; corrected before measurement.
+Focused256 EXACT40/REUSED152/PASS64 against installed baseline. Twelve
+additional changed Os profiles (Mixed Pair, Mixed Pair Words, Parameter
+Pair), -138 words/-86407604 ticks/0 stack vs preceding candidate. Zero
+absolute losses in focused nofold. Cumulative -250 words/-4975171020
+ticks/0 stack vs installed. Relative Os gaps32/256,82 words (Mixed Pair
+Words eliminated; Mixed Pair retains4 and Parameter Pair5 words).
+Relative O2 timing gaps27/256,2612254009 ticks due to actual Os gains.
+Equal-size speed and stack diagnostics remain36 admissible faster O2
+profiles,10 stack conflicts,31 Os profiles with higher stack than O2
+(38 summed words). Evidence HOME/tmp/gcc-os-even-named-pair.VVa0v0eu.
+Full H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED480/PASS12.
+Delta -138 words/-86407604 ticks in both modes, no stack change.
+Cumulative64 changed Os objects since installed, -250 words and
+-4975171020 ticks nofold/-4975154520 legacy. Zero absolute losses against
+predecessor and installed baseline. O0/O1/O2 objects unchanged. G462
+exact462, canonical DAS12/12, Os V202/V203 observer16/16 (256 intervals,
+792 requests), reload8/8, V373 expected negative8 and corrected8,
+shared-return8/8, immediate checks8/8, pointer subtraction48/48,
+sibling replay36 paired profiles/144 executions identical. Legacy Os
+32 deficits/83 words, equal-size speed34 admissible/10 stack conflicts.
+Both modes Os31 stack deficits/38 summed words. Manifest SHA256
+814cc8d1a9c4161cbc2a965b1a118c647bfcf56c0a3b3059e943d98eef2ddefe;
+cc1 SHA256 f7adcdb0d4e952971b3beabbb47db77222b805019af79d48d29a6828152842ab.
+Next: DI Roots and SF Parameter size/stack opportunities; then equal-size
+Parameter Array timing and stack improvements. Independent KCC/cross-CPU
+and direct physical traces of V195/V196 and other outstanding paths
+remain open. No install, commit or push. Permanent optimization
+documentation deferred until Os campaign completion.
+
+## 2026-12-14 - GCC Os dead update index (qualified candidate)
+
+Start the next Os round from installed compiler commit431089a8. Reuse
+the qualified O2 dead-update-index fold in the existing Os reorg loop;
+no new optimization mechanism or verification scheme. Focused256 nofold
+EXACT40/REUSED160/PASS56, zero absolute losses against installed base.
+56 changed Os objects across14 fixture families, each -2 resident words;
+total -112 words/-4888763416 ticks/0 peak stack change. Relative Os
+deficits improve53->38, word gap178->149. New relative O2 timing gaps
+24/256 (2568281381 ticks) solely from genuine Os gains; do not inflate
+or slow Os. Equal-size speed diagnostics:24 equal time,36 Os slower
+without an O2 stack increase (7748742 ticks),10 Os slower with an O2
+stack increase (4026202 ticks). Evidence
+HOME/tmp/gcc-os-dead-update-index.4xsTYf5B (build, focused report,
+source overlay, command). Full H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED436/PASS56; legacy -112 words/-4888746916 ticks.
+No absolute losses, O0/O1/O2 objects unchanged. G462 exact462, canonical
+DAS56/56, Os V202/V203 observer16/16 (256 intervals/792 requests),
+reload8/8, V373 expected negative8 and corrected8, shared return8/8,
+immediate checks8/8, pointer subtraction48/48, sibling replay36 paired
+profiles/144 executions identical. Legacy Os38 deficits/150 words;
+equal-size speed34 admissible/10 stack conflicts. In both modes Os31
+profiles have higher peak stack than O2 (38 summed words).
+Manifest SHA256 b07541b4e517e152cf3242e0c69ff1055e76137880c69eb597b2c3604303032c;
+cc1 SHA256 96ae717b48833f1e690c2291141d5c7358be76b3ac99aa736c64bebcafe9ffaa.
+Independent KCC/cross-CPU and other direct physical accesses remain open.
+Candidate not installed, committed or pushed. Installed O2/Os
+consolidation431089a8 remains the baseline.
+
+## 2026-12-14 - GCC O2 completed, committed, pushed and installed
+
+Final local skip-pair fold admits a shared sibling call at O2, without
+changing Os admission or block layout. Focused256 EXACT20/REUSED232/PASS4;
+four Stack Pointer Insert profiles each save two words and100 ticks,
+unchanged stack. H1024 nofold EXACT532/REUSED492, legacy EXACT532/
+REUSED488/PASS4. Zero absolute losses against predecessor and previous
+installed base. G462 exact462, canonical DAS4/4, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since previous installed:142 changed objects, nofold
+-1150 words/-5070078802 ticks/-20 summed peak stack; legacy
+-1155/-5070224190/-20. Relative O2 timing deficits0/256 both modes.
+Os cumulative84 changed, -326 words/-98815180 ticks nofold,
+-324/-98918170 legacy, no stack change. Relative Os size deficits53/256,
+178/179 words. Absolute failures0. O2 optimization objective complete.
+User authorizes release. Commit431089a80f22923a6864af655b54e6add4a9d361
+pushed to remote master and verified. Seven committed files byte-identical
+to qualified overlays. Exact qualified cc1 installed atomically at
+PDP10_PREFIX/lib/gcc-lib/pdp10-dec-none/3.2/cc1; O2/Os driver smoke PASS.
+Previous binary backed up. Isolated release worktree preserves concurrent
+dirty GCC source-name cleanup; original local master remains f2ce65ff,
+remote master431089a8. Reconcile local changes before moving that checkout.
+Evidence HOME/tmp/gcc-o2-local-tail-check-pair.B9YU0VI4; manifest SHA256
+c609bf6c421c4840b124ff48b0d9cb2c94f142f005255b5fa85eca4fa0eb222c;
+installed cc1 SHA256 f9c50a0bbb874759c71bea47817942fd77f43b9c54a5ec2602cda2fe97aa0f55.
+Independent KCC/cross-CPU, outstanding direct physical accesses and clean
+full-build production qualification remain open. No runtime changes.
+Updated completed O2 documentation and policy. Os and O2 prefer faster
+qualified variants at equal resident size; Os also prefers lower peak
+stack, including at equal timing, and must not increase stack for speed.
+Existing absolute gates remain independent. New Os baseline is installed
+431089a8. Equal-size O2/Os diagnostics nofold:24 equal time,30 Os slower
+without an O2 stack increase (5734970 ticks),14 Os slower with an O2
+stack increase (43059812 ticks); legacy24/28/14,1750082/43059812 ticks.
+Continue Os with lower RAM and stack priority; no rank inflation.
+
+## 2026-12-14 - GCC O2 terminal error-call check pair (private candidate)
+
+Union Identifier residual: existing error-call chain layout requires
+three remaining checks, so the final pair is separated by greedy block
+placement. Admit a two-check suffix only when the common continuation
+returns directly to EXIT. Retain all existing error block, ordinary
+call, edge and contiguous check conditions; do not override measured
+branch probabilities. No change to the checks or their memory accesses.
+Focused256 EXACT20/REUSED232/PASS4; four Union Identifier O2 profiles
+each save one word and4755 ticks, no stack change. H1024 nofold EXACT532/
+REUSED492, legacy EXACT532/REUSED488/PASS4. Delta -4 words/-19020 ticks
+both modes. Zero absolute losses against predecessor and installed
+baseline; O0/O1/Os objects unchanged. G462 exact462, canonical DAS4/4,
+observer16/16 (256 intervals/792 requests), reload8/8, V373 expected
+negative8 and corrected8, shared-return8/8, immediate checks8/8,
+pointer subtraction48/48, sibling replay36 paired profiles/144 executions
+identical. Cumulative O2 since installed:142 changed objects, nofold
+-1142 words/-5070078402 ticks/-20 summed peak stack; legacy
+-1147/-5070223790/-20. Relative O2 deficits4/256 and400 ticks both modes,
+all Stack Pointer Insert (100 ticks per profile); Union Identifier
+eliminated. Relative Os deficits unchanged53/256,178/179 words.
+Absolute failures0. Remaining stack-pointer gap has equal executed
+instruction count and differing register/address-dependent costs;
+do not sacrifice RAM or execution time to improve diagnostic rank.
+Evidence HOME/tmp/gcc-o2-terminal-error-call.bMhpd0ke; manifest SHA256
+2f055c5d7e3f7972ce698ffdedbaecaf775dda16c3637b235623bb57508be5eb;
+cc1 SHA256 1171dfbad4d0c0f4e20806371e560d6bd73b3c52584ca7349b3116172095d17b.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and direct physical traces of changed accesses remain open;
+existing observer covers V202/V203 only. Permanent optimization
+documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 cheap PRE carrier pressure (private candidate)
+
+Packed QI Array update residual: PRE retains left-half extraction, low
+two-bit index mask and arithmetic word quotient across the same CFG
+join. Their combined live ranges require a saved accumulator. Recompute
+single-deletion halfword extracts at joins when there is no edge
+insertion. Also recompute the mask and quotient when both complementary
+index expressions and a halfword extraction are redundant at the same
+join. Reuse existing PRE maps; no new liveness analysis or pseudo regs.
+Halfword-only trial gcc-o2-pre-halfword-lifetime.foxeptNU passes256,
+improves eight profiles but leaves the QI saved AC. Broader mask/shift
+trial gcc-o2-pre-index-lifetime.XOurhPpz passes256 semantics but causes
+four Indexed Bitfield Words timing losses of177610 ticks each; reject.
+Refined condition restores those objects, eliminates QI saved AC.
+Focused256 EXACT20/REUSED232/PASS4; eight changed O2 objects (QI Array
+four and DI Roots four), -18 words/-406820 ticks/-8 summed stack nofold,
+-18/-405622/-8 legacy. H1024 nofold EXACT532/REUSED488/PASS4,
+legacy EXACT532/REUSED484/PASS8. Zero absolute losses against predecessor
+and installed baseline; O0/O1/Os objects unchanged. G462 exact462,
+canonical DAS8/8, observer16/16 (256 intervals/792 requests), reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Cumulative O2 since installed:142 changed
+objects, nofold -1138 words/-5070059382 ticks/-20 summed peak stack;
+legacy -1143/-5070204770/-20. Relative O2 deficits8/256,19420 ticks
+both modes: Union Identifier19020, Stack Pointer Insert400. QI Array
+eliminated. Os relative deficits53/256,178/179 words; four new relative
+deficits solely from O2 gains. Absolute failures0. Rank diagnostic.
+Evidence HOME/tmp/gcc-o2-pre-carrier-pressure.koho0Awc; manifest SHA256
+dfe02f6174e1ecf7f1400a9bb63e98478ccac4f9de0bb2a88bd9376808babffb;
+cc1 SHA256 b8e59d7ab12f4668dac1d57b67e0726f6c890420ecb1f732a4f4a606871b76cb.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and direct physical traces of changed accesses remain open;
+existing observer covers V202/V203 only. Permanent optimization
+documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 destructive selector byte successor reuse (private candidate)
+
+Record Byte Position residual: the existing local byte successor fold
+accepts only the non-destructive symbolic native9 origin V1622. The
+native O2 origin is V1744, with identical pointer output and a clobbered
+index. Admit V1744 at O2, retaining the existing complete origin,
+ordinary deposit, adjacency, carrier and dead-register checks. Reuse
+the previously calculated adjacent pointer; eliminate one HRRI and
+one IBP in the repeated address calculation. Os admission unchanged.
+Initial diagnostic compile omitted testkit common include path; corrected
+before RTL analysis. Focused256 EXACT20/REUSED234/PASS2. Two native
+Record Byte Position objects save four words and80346 ticks in each
+assembler mode, no stack change. H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED490/PASS2. Zero absolute losses against predecessor
+and installed baseline. O0/O1/Os objects unchanged. G462 exact462,
+canonical DAS2/2, observer16/16 (256 intervals/792 requests), reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Cumulative O2 since installed:138 changed
+objects, nofold -1120 words/-5069652562 ticks/-12 summed peak stack;
+legacy -1125/-5069799148/-12. O2 relative deficits12/256 and81128 ticks
+both modes. Remaining QI Array61708 (O1 reference, not Os), Union
+Identifier19020, Stack Pointer Insert400. Os relative deficits unchanged
+49/256,164/165 words. Absolute failures0. QI Array O2 update has an extra
+saved AC and longer live residuals compared with O1; examine allocation
+and cheap rematerialization rather than repeat the object-neutral
+call-result chain layout experiment. Rank remains diagnostic.
+Evidence HOME/tmp/gcc-o2-byte-successor-origin.EBBvM9rj; manifest SHA256
+7d971680b082ffef7a0f1e0936695bcd499216c6246f7ededb8b11dcdaec7930;
+cc1 SHA256 85174a5282ed20503be00631fd118090b0b58bc27fa2613c4a60d9ab193d6545.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and direct physical traces of changed accesses remain open;
+existing observer covers V202/V203 only. Permanent optimization
+documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 direct stack parameter compare (private candidate)
+
+Stack Pointer Insert residual: a zero-argument sibling transfer causes
+GCC to purge incoming argument equivalences and unchanging flags despite
+not writing the incoming argument slots. Preserve those flags only when
+every retained sibling alternative consists of one direct argument-free
+call with no setup instructions or implicit argument use, on short Type166
+O2 with incoming arguments and no pretend argument area. Two isolated
+trials (gcc-o2-tail-argument-equivalence.fmo07Ff6 and
+gcc-o2-tail-argument-stability.1oKVZjZP) pass focused256 but change only
+register allocation without measured gain. Combined with a local reorg
+fold of a dead SI stack parameter load into an existing EQ/NE CAM compare
+after one independent nonvolatile HI load. Retain the narrow read;
+exclude volatile/side-effecting accesses, register overlap, packed byte
+parameter representation and non-call exceptions. Use existing RTL
+recognition, death note and change validation machinery.
+Focused256 passes; four Stack Pointer Insert profiles each save one word
+and15690 ticks, unchanged peak stack. H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED488/PASS4. Delta -4 words/-62760 ticks both modes,
+zero absolute losses against predecessor and installed baseline.
+O0/O1/Os objects unchanged. G462 exact462, canonical DAS4/4, observer
+16/16 (256 intervals/792 requests), reload8/8, V373 expected negative8
+and corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:136 changed objects, nofold -1116 words/
+-5069572216 ticks/-12 summed peak stack; legacy -1121/-5069718802/-12.
+O2 relative deficits14/256, 123664 ticks both modes: QI Array61708,
+Record Byte Position42536, Union Identifier19020, Stack Pointer Insert400.
+Os relative deficits unchanged49/256,164/165 words. Absolute failures0.
+Evidence HOME/tmp/gcc-o2-stack-narrow-compare.L5eI3JOs; manifest SHA256
+00659d3b0a49b1a2d0c823af70cd0fa200f50633af64ef0a3d0768d032877a19;
+cc1 SHA256 52f6161780013be09f51119f8673fbaf916ce6463eb88b8676fd9a6eceebe05b.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and direct physical access qualification including changed
+stack reads remain open; existing observer covers V202/V203 only.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 residual check-chain experiments (not adopted)
+
+Starting from gcc-o2-selector-read-region.eNbcOgeS, investigated the
+Stack Pointer Insert and Packed QI Array relative timing deficits.
+All four focused256 experiments passed semantic tests, but none improved
+the measured absolute objectives without a loss. Evidence under HOME/tmp:
+- gcc-o2-tail-check-layout.SzBEWOZ8: preserve original contiguous
+  check/sibling-call layout; four Stack Pointer Insert profiles each
+  +1 word/+495 ticks/0 stack. Reject.
+- gcc-o2-call-result-chain.jIcIeJBq: recognize homogeneous direct call
+  result check chains in the existing forward-error layout rule; eight
+  changed objects (QI Array and Packed Pointer Words), all metrics
+  identical. Do not retain object-neutral added complexity.
+- gcc-o2-tail-check-pair.4cEyN1m4: combine contiguous tail-check layout
+  with existing immediate check pair fold for sibling transfers; four
+  Stack Pointer Insert profiles each -2 words/+140 ticks/0 stack.
+  Reject by independent absolute timing gate.
+- gcc-o2-shared-tail-cost.qch1BugT: retain ordinary call for a shared
+  zero-argument tail call with at least four comparison predecessors,
+  incoming arguments and no outgoing area; four Stack Pointer Insert
+  profiles each +6 words/+37660 ticks/0 stack. Reject.
+No adopted change and no full qualification of rejected trials. Keep
+the previous candidate and its manifest unchanged. Relative deficits
+14/256, 186424 ticks both modes, Os49/256 (164/165 words); absolute
+failures0 on the accepted candidate. Stack Pointer Insert residual
+includes three extra expected-argument loads per execution of the
+fixture; inspect safe existing memory-compare folding and allocation
+before further layout changes. QI Array remains diagnostic. No rank
+inflation, install, commit or push.
+
+## 2026-12-14 - GCC O2 selector reuse across a scalar read (private candidate)
+
+DI Roots residual: duplicate native9 symbolic pointer computation in
+the final loop, separated by an ordinary byte read and comparison.
+Extend the existing bounded local selector reuse in loop-containing
+functions to two occurrences when the use block has the defining block
+as its sole fallthrough predecessor and the intervening region has one
+nonvolatile QImode register load and no other memory reference or call.
+Retain the existing all-path availability, register overlap, and RTL
+validation checks. The existing three-selector rule and loop-free
+admission remain unchanged. This restriction avoids the broader
+previous two-selector experiment's measured stack regressions.
+Focused256 EXACT20/REUSED234/PASS2; two native DI Roots objects save
+12 words/1056237 ticks nofold, 12 words/1058013 ticks legacy, no stack
+change. H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED490/PASS2.
+Zero absolute losses against predecessor and installed base; O0/O1/Os
+objects unchanged. G462 exact462, canonical DAS2/2, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:132 changed objects, nofold -1112 words/
+-5069509456 ticks/-12 summed peak stack; legacy -1117/-5069656042/-12.
+Relative O2 deficits14/256, 186424 ticks in both modes; DI Roots eliminated.
+Relative Os deficits unchanged49/256,164/165 words. Absolute failures0.
+Remaining Stack Pointer Insert63160, QI Array61708, Record Byte
+Position42536, Union Identifier19020 ticks. Rank remains diagnostic.
+Evidence HOME/tmp/gcc-o2-selector-read-region.eNbcOgeS; manifest SHA256
+c939237ecc1dcd2e2f5a53ec6c013d08f7d484dd4a09eec042840e950e215e3e;
+cc1 SHA256 84b6445dceaed4970f64637b8ff024398b11633b3fa7a33d8dce2b6cdec5d04f.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding direct physical-access qualification remain
+open; existing observer covers V202/V203 only. Permanent optimization
+documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 generic volatile parameter pair shifts (private candidate)
+
+Mixed Stride residual is confined to the generic CPU cost model. Reuse
+existing V2247 shared crossing reads for volatile word-sized parameter
+fields with proven even byte displacement and two identical physical
+word coordinates, and select the existing raw pair LSHC implementation
+for generic O2. Native speed and Os admission unchanged. Shared scalar
+reads alone cost7780 ticks per Mixed Stride profile despite saving two
+words (HOME/tmp/gcc-o2-crossing-parameter.832sgG23); direct symbolic record
+origins add eight words per profile, read-only origins add three words
+(HOME/tmp/gcc-o2-symbolic-record-origin.M7oI1fxc and
+HOME/tmp/gcc-o2-symbolic-record-load.ro6kECFS). Reject all three variants
+under absolute policy. Combined pair shift improves four generic O2
+profiles (Mixed Stride and SF Parameter, both ABIs), -22 words/-853162
+ticks/0 stack in both modes. Focused256 EXACT20/REUSED232/PASS4;
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4.
+Zero absolute losses against predecessor and installed base; O0/O1/Os
+objects unchanged. G462 exact462, canonical DAS4/4, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:132 changed objects, nofold -1100 words/
+-5068453219 ticks/-12 summed peak stack; legacy -1105/-5068598029/-12.
+Relative O2 deficits16/256, 638361 ticks nofold/641154 legacy; Mixed
+Stride eliminated. Relative Os deficits49/256,164/165 words, two newly
+introduced solely by O2 gains. Absolute failures0. Remaining nofold
+DI Roots451937, stack pointer insert63160, QI array61708, record byte
+position42536, union identifier19020 ticks. Rank remains diagnostic.
+Evidence HOME/tmp/gcc-o2-crossing-parameter-pair.leB9QKER; manifest SHA256
+a8df99efc03b7ae84f89407e00b3d41604bce5ef9aefac658c1799cfde3e5527;
+cc1 SHA256 06ab33d507d702e535455a3483594dff686b89612db9ef7f15caab0188247846.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and direct physical traces of V193/V197 and other outstanding
+paths remain open; the existing observer covers V202/V203 only.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 packed pointer origins and error-call chains (private candidate)
+
+Extend the existing Os fixed nonvolatile halfword-crossing static packed
+pointer EXPAND_SUM load to O2, preserving the physical join and all
+existing root, width and alignment guards. Focused256 passes, four
+Union Identifier objects -36 words/-158164 ticks/0 stack. An initial
+nonreturning error-chain layout trial was object-neutral: the fixture's
+abort call has an ordinary return edge. Do not assume noreturn. Preserve
+the compact forward check chain when its shared error block has a
+constant setup, one store, a terminating ordinary call and a fallthrough
+to the same continuation as the last successful comparison. No measured
+branch probabilities overridden. Combined focused256 passes, four
+changed O2 objects, -40 words/-176824 ticks in both modes, no stack change.
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4.
+Zero absolute losses against predecessor and installed base; O0/O1/Os
+objects unchanged. G462 exact462, canonical DAS4/4, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:132 changed objects, nofold -1078 words/
+-5067600057 ticks/-12 summed peak stack; legacy -1083/-5067744867/-12.
+O2 relative deficits18/256, 816263 ticks nofold/819056 legacy; Union
+Identifier reduced from195844 to19020 ticks. Mixed Stride unchanged.
+Os relative deficits unchanged47/256,152/153 words. Absolute failures0.
+Remaining nofold DI Roots451937, mixed stride177902, stack pointer
+insert63160, QI array61708, record byte position42536, union identifier
+19020 ticks. Keep rank diagnostic.
+Evidence HOME/tmp/gcc-o2-error-call-chain.MnqN1vUB; manifest SHA256
+40ffe482e1b7481026d6a8304782e0fbfe27740fbfe74d8bb4c1a6c70efdb66a;
+cc1 SHA256 1a4bcb1c955f178c58955cb4f5e7d7bec92476779302afa1ffec71a1dafc2e0a.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding physical-access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 shared return constant across independent load (private candidate)
+
+Scalar Store residual: reload/scheduling places an independent scalar
+load between the redundant return constant and its comparison. Extend
+the existing shared-return fold at O2 to look past one recognized
+single-word register load with no side effects or overlap with the
+result register. Keep the load unchanged, retain existing liveness,
+edge and comparison checks, and leave Os admission unchanged. Initial
+build used unavailable MEM_P macro; corrected to GET_CODE == MEM.
+Focused256 passes, eight changed O2 objects (Scalar Store four and
+Packed Element Address four), -20 words/-1966610 ticks in both modes,
+zero stack change. H1024 nofold EXACT532/REUSED492, legacy EXACT532/
+REUSED484/PASS8. Zero absolute losses vs predecessor and installed base;
+O0/O1/Os objects unchanged. G462 exact462, canonical DAS8/8, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:128 changed objects, nofold -1038 words/
+-5067423233 ticks/-12 summed peak stack; legacy -1043/-5067568043/-12.
+Relative O2 deficits18/256, 993087 ticks nofold/995880 legacy; Scalar
+Store and Packed Element Address eliminated. Os relative deficits47/256,
+152/153 words; four newly introduced solely by O2 gains. Absolute
+failures0. Remaining nofold DI Roots451937, union identifier195844,
+mixed stride177902, stack pointer insert63160, QI array61708,
+record byte position42536 ticks. Keep rank diagnostic.
+Evidence HOME/tmp/gcc-o2-return-load.taC4VpX4; manifest SHA256
+6f850b116cf864cfc9c6dc31f9b5d5c47db757317f14fc36cd7ae100f032c344;
+cc1 SHA256 62fc1e6fbc7d3310ac411327e9742128a44289c5da9aa134d457d075964cce08.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding physical-access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 compact leaf return layout (private candidate)
+
+Packed Union Width residual: guessed early-return probabilities move
+short leaf check failure arms ahead of the useful calculation, adding
+compensating jumps or duplicated return instructions. Preserve original
+forward CFG order for three-block conditional result or five-block
+two-check shared error result with one-word assignment and common
+return. No calls, back/complex edges or measured branch probabilities;
+reuse existing CFG layout and comparison checks. O2 only, short Type166.
+Focused256 passes, twelve changed objects: four Union Width profiles
+improve, eight volatile array/parameter profiles change only layout with
+identical size, ticks and peak stack. Initial probe reference environment
+error corrected before measurement. H1024 nofold EXACT532/REUSED492,
+legacy EXACT532/REUSED480/PASS12. Delta -4 words/-558720 ticks nofold,
+-8/-753240 legacy, zero stack change. No absolute losses vs predecessor
+or installed baseline; all O0/O1/Os objects unchanged. G462 exact462,
+canonical DAS12/12, observer16/16 (256 intervals/792 requests), reload8/8,
+V373 expected negative8 and corrected8, shared-return8/8, immediate
+checks8/8, pointer subtraction48/48, sibling replay36 paired profiles/
+144 executions identical. Cumulative O2 since installed:128 changed
+objects, nofold -1018 words/-5065456623 ticks/-12 summed peak stack;
+legacy -1023/-5065601433/-12. O2 relative deficits24/256 both modes,
+1274021 ticks nofold/1276814 legacy; Union Width eliminated. Os relative
+deficits unchanged43/256,148/149 words. Absolute failures0. Remaining
+largest DI Roots451937, scalar store204160, union identifier195844 ticks
+(nofold). Evidence HOME/tmp/gcc-o2-small-return-chain.J8Z8OtpI;
+manifest SHA256 e6d2e4f8742985972e9d81c05176779c6045aea985d8ac32c0dcdccd668dc5f8;
+cc1 SHA256 6fe12ec082fde638eed1e983c8333bf6bc4e93f2725ab70a377fc3883bff5174.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding physical-access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 zero pair stores and repeated loop selectors (private candidate)
+
+Extend the existing nonvolatile indexed all-zero DI pair store fold
+to O2 without changing its alignment guard or preserving memory accesses.
+Focused256 passes, four DI Roots objects save20 words/358590 ticks,
+no stack change. Broad admission of the existing local native9 selector
+reuse to functions containing loops saves instructions but increases peak
+stack and causes SF losses; reject. Require a third identical selector
+available from the same original definition in a bounded call-free region
+before extending pointer lifetime in loop-containing functions. Validate
+both replacements together using existing affine availability proof;
+loop-free admission unchanged. Factor matching and forward search into
+reusable helpers. Refactored focused256 exactly reproduces measured
+objects and metrics of the narrower experiment. Initial reference path
+environment error corrected before testing; no compiler failure.
+Combined18 changed O2 objects, -136 words/-14909968 ticks nofold,
+-136/-14909770 legacy, no stack change. H1024 nofold EXACT532/REUSED476/
+PASS16, legacy EXACT532/REUSED474/PASS18. Zero absolute losses against
+predecessor and installed baseline; all O0/O1/Os objects unchanged.
+G462 exact462, canonical DAS18/18, observer16/16 (256 intervals/792
+requests), reload8/8, V373 expected negative8 and corrected8, shared
+return8/8, immediate checks8/8, pointer subtraction48/48, sibling
+replay36 paired profiles/144 executions identical. Cumulative O2 since
+installed:128 changed objects, nofold -1014 words/-5064897903 ticks/-12
+summed peak stack; legacy -1015/-5064848193/-12. O2 relative deficits28/256,
+1498021 ticks nofold/1723294 legacy; complex words eliminated, DI Roots
+remaining451937 ticks nofold. Os relative size deficits43/256,148/149
+words; two newly introduced by O2 gains. Absolute failures0. Next targets
+DI Roots, union width, scalar store, union identifier, mixed stride.
+Evidence HOME/tmp/gcc-o2-loop-selector-shared.hBPcAqzu; manifest SHA256
+ebdded7e6294f5541b615ffc367eb1c286516a31c95d2f8087a725c1121f1a30;
+cc1 SHA256 0d61499909a945c3e425752a3e28c42d6f750d2fbe8ed2b6b933c14f6be98f26.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding physical-access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 balanced comparison diamond layout (private candidate)
+
+AC0 crossword residual is primarily extra control transfers (108 more
+JRST per native71 profile), not repeated rematerialization. Preserve the
+original compact CFG order when a balanced comparison diamond checks the
+same register against distinct constants with a shared failure result,
+uniform incoming guessed failure probabilities, at least four failure
+predecessors and a terminal one-word failure assignment skippable by the
+last equality comparison. Reject complex edges; leave measured branch
+probabilities and all other optimization levels unchanged. Reuse existing
+CFG layout machinery; no new verification scheme. Focused256 passes,
+four changed O2 objects (AC0 crossword both CPUs/ABIs), -24 words,
+-2007080 ticks nofold / -2074680 legacy, no stack change. H1024 nofold
+EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4. Zero absolute losses
+vs predecessor and installed base; O0/O1/Os objects unchanged. G462
+exact462, canonical DAS4/4, observer16/16 (256 intervals/792 requests),
+reload8/8, V373 expected negative8 and corrected8, shared-return8/8,
+immediate checks8/8, pointer subtraction48/48, sibling replay36 paired
+profiles/144 executions identical. Cumulative O2 since installed:128
+changed objects, nofold -878 words/-5049987935 ticks/-12 summed peak
+stack; legacy -879/-5049938423/-12. O2 relative deficits30/256,
+2348893 ticks nofold/2572803 legacy; AC0 crossword eliminated. Os relative
+size deficits41/256,94/95 words; four newly introduced solely by O2 gains.
+Absolute failures0. Largest remaining O2 gap DI Roots860407 ticks,
+complex words442402, union width224000 (nofold). Preserve absolute gates.
+Evidence HOME/tmp/gcc-o2-compare-diamond.ypmNyZAZ; manifest SHA256
+f180ba9f92ab11fd3d0d30995da01301d45aa4320d1516bf33ad018db4e3066f;
+cc1 SHA256 2427e98543e22770e4df7bde2944c18b4d01c787785a20a79d1b3ee9685d9dcc.
+Private staged candidate; no installation, commit or push. Independent
+KCC/cross-CPU and outstanding physical-access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 local symbolic selector reuse (private candidate)
+
+Packed DI Roots native repeatedly constructs identical symbolic native9
+pointers. First experiment exposed repeated selectors to ordinary GCSE
+(HOME/tmp/gcc-o2-repeated-selector.p5kZ8BsA); 256 focused profiles pass,
+four improved size/time but three increase peak stack by one word.
+Reject this broader lifetime extension. Instead reuse existing affine
+availability walk for identical destructive selectors in loop-free
+native nonleaf functions, bounded local search, no intervening call,
+all incoming paths reach the original definition, unchanged input/result,
+distinct source/result registers, validated RTL copy. No new memory
+operations or verification scheme. Explicit overlap guard reproduces
+all256 objects/metrics of narrower experiment exactly.
+Four improved O2 profiles (V199 DI Roots and V197 SF Parameter, native
+both ABIs), -52 words/-3104390 ticks nofold / -3105452 legacy, no stack
+change. H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4.
+No absolute losses vs predecessor or installed base; O0/O1/Os objects
+unchanged. G462 exact462, canonical DAS4/4, observer16/16 (256 intervals,
+792 requests), reload8/8 (renamed runner tests/validation/gcc-frame-address-reload/run.sh;
+initial obsolete path failed, rerun passed), V373 expected negative8
+and corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:126 changed objects, nofold -854 words/
+-5047980855 ticks/-12 summed peak stack; legacy -855/-5047863743/-12.
+Relative O2 deficits34/256, 4037853 ticks nofold/4281443 legacy;
+SF Parameter deficits eliminated; DI Roots reduced to860407 ticks.
+Os relative size deficits unchanged37/256,86/87 words. Absolute failures0.
+Next targets AC0 crossword1688960, DI Roots860407, complex words442402
+(nofold); keep rank diagnostic, avoid pressure regressions.
+Evidence HOME/tmp/gcc-o2-local-selector-checked.iqOylJA9; manifest SHA256
+4812aca107e4fca852ff12c2d89b91c512c1a6369739c0a97e250c8579a434f7;
+cc1 SHA256 83304bec14b8d273371d2b740e68616e485a00757cf8afa538777a81c7d84c64.
+No live install, compiler commit or push. Independent KCC/cross-CPU
+and outstanding direct physical access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 shared return constants (private candidate)
+
+Reexamined native AC0 crossword RTL: the shared product is allocated to
+AC10 and remains shared through reload. The other products compute the
+distinct index 1-i; the earlier rematerialization diagnosis was wrong.
+Instead reuse the existing qualified Os shared-return-constant fold
+before speed-oriented CFG layout on short Type166 O2. Retain the same
+two-register comparison, cold-edge, common-return and fresh liveness
+checks. No new verification mechanism. Focused256 passes,64 changed
+O2 profiles, -168 words/-17064320 ticks in both assembler modes,
+no stack change. H1024 nofold EXACT532/REUSED492, legacy EXACT532/
+REUSED428/PASS64. No absolute losses vs predecessor or installed base;
+O0/O1/Os objects unchanged. G462 exact462, canonical DAS64/64,
+observer16/16 (256 intervals/792 requests), reload8/8, V373 expected
+negative8 and corrected8, shared-return8/8, immediate checks8/8,
+pointer subtraction48/48, sibling replay36 paired profiles/144
+executions identical. Cumulative O2 since installed:124 changed objects,
+nofold -802 words/-5044876465 ticks/-12 summed peak stack; legacy
+-803/-5044758291/-12. Relative O2 timing deficits36/256, 5652841
+ticks nofold/5897493 legacy. Os relative size deficits37/256, 86/87
+words, 16 newly introduced solely by O2 gains. Absolute failures0.
+Remaining largest O2 gaps: AC0 crossword1688960, packed DI roots1538167,
+SF parameter937228 (nofold). Investigate control flow or existing
+packed-access mechanisms rather than redundant native product reload.
+Evidence HOME/tmp/gcc-o2-shared-return.t2nZi0PY; manifest SHA256
+60fcd57193b71b245b140be11bf777e404c0169da81d27f8bb6b9a76d3e21c17;
+cc1 SHA256 3bdfcc4d2b194b5fba4506ad05862a91030990907c08e75137244fad1795c3e7.
+No live install, compiler commit or push. Independent KCC/cross-CPU
+and outstanding direct physical access qualification remain open.
+Permanent optimization documentation deferred until O2 completion.
+
+## 2026-12-14 - GCC O2 repeated nonleaf scalar products (private candidate)
+
+Extended existing complete-product GCSE admission to loop-free generic
+nonleaf functions; preserve existing exact modular REG_EQUAL checks,
+short shift/add coefficient restriction and ordinary GCSE availability
+and call-clobber analysis. Native and Os admission unchanged.
+AC0 crossword V186 and packed SF parameter V197 generic base profiles,
+both ABIs, four changed O2 objects. Nofold -34 words/-2207046 ticks,
+legacy -34/-2196306, peak stack unchanged. Focused256 PASS/EXACT/REUSED;
+H1024 nofold EXACT532/REUSED492, legacy EXACT532/REUSED488/PASS4.
+No absolute losses vs predecessor or installed baseline; all O0/O1/Os
+objects unchanged. G462 exact462, canonical DAS4/4, observer16/16
+(256 intervals/792 requests), reload8/8, V373 expected negative8 and
+corrected8, shared-return8/8, immediate checks8/8, pointer subtraction
+48/48, sibling replay36 paired profiles/144 executions identical.
+Cumulative O2 since installed:92 changed objects, nofold -634 words/
+-5027812145 ticks/-12 summed peak stack; legacy -635/-5027693971/-12.
+Relative O2 deficits42/256 remain, total8405643 ticks nofold/8650295
+legacy. Os relative size deficits21/256, 64/65 words, two newly introduced
+by real O2 savings, not absolute policy failures. AC0 crossword gap
+reduced from2938456 to1688960 ticks nofold; native unchanged. Native RTL
+already shares the complete product in GCSE and through local allocation;
+the repeated calculations return in global allocation/reload. Investigate
+rematerialization and register pressure before changing earlier passes.
+Evidence HOME/tmp/gcc-o2-nonleaf-product.2dvAQVc1; manifest SHA256
+2d94393da3f16c8a17e5168a9cf96ec01d56de13f89b07ad65d43b415aa5851c;
+cc1 SHA256 779cc1c93f91dce508a8d57b27125ba1fd2c0bd142133e14f3d0791bbc827591.
+No live install, compiler commit or push. Direct physical access evidence
+and independent KCC/cross-CPU qualification remain open; documentation
+deferred until campaign completion.
+
+## 2026-12-14 - GCC O2 volatile array and dead update index (private candidates)
+
+Completed legacy qualification of the dead-address-index candidate
+HOME/tmp/gcc-o2-dead-address-index.73R3kvV2. Both H1024 modes passed:
+nofold EXACT532/REUSED492, legacy EXACT532/REUSED436/PASS56.
+Postreload dead-index fold reuses the dying index AC for a commutative
+address ADD feeding a nonvolatile IORM/ANDCAM word update, instead of
+copying the base to another temporary. Require same-block adjacency,
+local death notes, distinct live operands and validated single-word
+instructions. All56 changed O2 profiles improve, -112 words,
+-4888506043 ticks nofold / -4888211655 legacy, no stack change.
+Canonical DAS56/56, G462 exact, observer16/16, address subtraction48/48,
+reload8/8, V373 expected negative8/corrected8, shared-return8/8,
+immediate-check-pair8/8, sibling replay36 paired profiles identical.
+Manifest SHA256 98db5422ee01164f2afbb35b3ef404d1ee43c6584b09de3605feda17fff5a035.
+
+Then reuse existing Os direct symbolic array EA and two-position
+crossing load raw-pair LSHC selection at O2 for volatile named arrays
+on short Type166. Preserve both physical reads and their order; retain
+Os admission unchanged. Eight changed O2 profiles: V188 volatile array
+and V194 mixed grid, -114 words/-52345716 ticks nofold,
+-116/-52556554 legacy, zero stack change. Focused256 passes; H1024
+nofold EXACT532/REUSED492, legacy EXACT532/REUSED484/PASS8. Zero
+absolute losses against predecessor and installed baseline. O0/O1/Os
+objects unchanged. G462 all462 exact to predecessor, canonical DAS8/8,
+observer16/16 (256 intervals/792 requests), reload8/8, V373 eight
+expected negative/eight corrected, shared-return8/8, immediate checks8/8,
+address subtraction48/48, sibling replay36 paired profiles/144 executions
+identical. Cumulative O2 since installed: 88 changed profiles,
+nofold -600 words/-5025605099 ticks/-12 summed peak stack words;
+legacy -601/-5025497665/-12. Os cumulative gains preserved.
+O2 relative timing deficits42/256, 9655139 ticks nofold/9889051 legacy;
+Os relative size19/256, 58/59 words, diagnostic only. Next largest
+O2 gap AC0 crossword2938456 ticks, followed by DI roots1538167 and
+scalar store1319280 (nofold). Investigate reusable address/scale or
+control-flow reductions, without forcing relative rank closure.
+Evidence HOME/tmp/gcc-o2-volatile-array.aWZLDHIn; manifest SHA256
+6407670c2158367e4c25396f41a01e5d7af9bfb517f64e5692572a92fef9734f;
+cc1 SHA256 b124e7db92013820473aa2f3e0288cbf032d242fd3a5f2078a0c7918f56de6a2.
+Direct physical traces of V188/V194 and earlier outstanding paths,
+independent KCC/cross-CPU gates and clean integration remain open.
+No live install, compiler commit or push. Permanent optimization
+documentation deferred until O2 campaign completion.
+
+## 2026-12-14 - GCC combined O2/Os baseline (private candidate)
+
+Reconciled the previous private O2 pair-load-origin candidate with the
+completed Os physical-load-copy candidate and its pointer subtraction
+correction. Three overlapping expr.c regions resolved, retaining Os
+zero-store and native71-only origin decisions and O2 raw pair store,
+raw72 result and direct origin decisions. Focused O2 256/256 matches
+previous qualified O2 objects. Initial probe reused wrong report path;
+corrected runner input before measurement. H1024 nofold EXACT532/
+REUSED474/PASS18; legacy EXACT532/REUSED470/PASS22. Both full matrices
+match the intended union exactly (object hash, size, timing, stack).
+O2 gains versus installed baseline: 40 changed objects, nofold
+-374 words/-84753340 ticks/-12 summed peak stack; legacy
+-373/-84729456/-12. Os retains 84 changes, nofold -326/-98815180/0,
+legacy -324/-98918170/0. O0/O1 unchanged; zero absolute losses.
+G462 all462 unchanged relative to Os predecessor; canonical DAS40/40;
+existing O2 observer16/16,256 intervals/792 requests; reload8/8;
+V373 eight expected negative/eight corrected passes; shared return8/8;
+immediate checks8/8; pointer subtraction48/48; sibling replay36 paired
+profiles/144 executions with identical objects and measurements.
+New relative ranks versus combined baseline: O2 timing74/256 deficits,
+2596153103 ticks nofold /2596387015 legacy. Os size16/256 deficits,
+51/52 words respectively, solely from real O2 improvements. Do not
+undo qualified gains to restore rank. Top timing gaps (nofold): packed
+pair access927385992, packed DI665254386, volatile pair369579774,
+mixed pair words349655254. In native71 PDP6 pair-access, JRST accounts
+for +325976880 ticks and +53778 executions vs Os; other opcodes offset
+part of this. The physical-reference insert loop has differing branch
+layout; investigate general CFG/skip improvements, not fixture-specific
+rewrites or blanket multiplication-cost changes. No new O2 mechanism
+in this step; qualified combined baseline for subsequent optimization.
+Evidence HOME/tmp/gcc-o2-combined-baseline.ljD0VdQx; manifest SHA256
+b2745ea0fdcfc25eb60c89de95451a4a3a382d96088282247e941c2d7be35314;
+cc1 SHA256 57b471c8dfce3a47cbc14b0c981a5e0d465d47fd7f837e9b84de2d3c5b18b4ca.
+Separate direct physical access qualification, independent KCC/cross-CPU
+gates and clean integration remain open. No live install, commit or push.
+
+## 2026-12-14 - GCC Os final relative size closure (private candidate)
+
+Integrated the independently diagnosed pointer subtraction fix from
+fold-const.c before further Os optimization. The source matches the
+tested heap-consolidation fix byte-for-byte. Its isolated combination
+with the mixed-grid candidate passes address subtraction48/48, both
+H1024 matrices unchanged, G462 unchanged, observer16/16.
+Then coalesce a dead physical-word load accumulator into the adjacent
+copy feeding a logical right shift, after reload, without changing
+the volatile MEM, access order or shift. Require same-block adjacency,
+dead source AC, legal validated replacement and unchanged load notes.
+V189 parameter array and V194 mixed byte: four profiles each, -8 words,
+-5916960 ticks nofold / -6019760 legacy, unchanged peak stack.
+H1024 nofold EXACT532/REUSED492; legacy EXACT532/REUSED484/PASS8.
+All O0/O1/O2 objects unchanged versus installed baseline in H;
+zero absolute losses. G462 all462 unchanged relative to predecessor;
+canonical DAS8/8; observer16/16,256 intervals/792 requests; reload8/8;
+V373 eight expected negative/eight corrected passes; shared-return8/8;
+immediate-check-pair8/8; address subtraction48/48 on final candidate;
+sibling replay36 paired profiles/144 executions, all objects and
+measurements identical. Relative size deficits now zero in both
+256-profile matrices. Reopened H Os cumulative84 changed profiles,
+nofold -326 words/-98815180 ticks, legacy -324/-98918170, no stack
+increase. Directed sibling gains remain separate from H totals.
+Optimization objective reached; private candidate only. Direct
+physical transaction evidence for changed scalar/array, packed pair,
+stack-slot and earlier access paths, independent KCC/cross-CPU gates,
+clean source integration and release decision remain open.
+Evidence HOME/tmp/gcc-os-physical-load-copy.1MzqOgQI, manifest SHA256
+458a14f8e6198185a8c843d4c5fb84fc7bebc3de59bce4eef8b5a1e8d11eb3e4;
+cc1 SHA256 197ca892b96d3e8b3347713d1a6288532488e5edf9d6a696ec191bf28ac96c4f.
+Pointer-only combination HOME/tmp/gcc-os-pointer-correctness.niWYdU8p.
+No live install, compiler commit or push; independent O2 untouched.
+
+## 2026-12-14 - GCC Os narrow volatile array symbolic origin (private candidate)
+
+Continued the selective sibling-call candidate. Extend the existing
+direct static symbolic origin admission for even-byte-coordinate
+packed scalar accesses to narrow volatile named array roots. Reuse
+native_record_mem and slice_address legality and byte-pointer checks;
+retain field positions, preserving stores, volatility and access order.
+Mixed-grid V194 saves9 words/15290080 ticks per profile; volatile-array
+V188 saves11 words/1015415 ticks per profile; four profiles each.
+Eight changed Os profiles, -80 words/-65221980 ticks, no stack change.
+H1024 nofold EXACT532/REUSED492; legacy EXACT532/REUSED484/PASS8.
+All O0/O1/O2 objects unchanged, zero absolute losses against predecessor
+and installed baseline. G462 all462 assemblies unchanged relative to
+sibling-frame-select (including the eight previously qualified split
+argument entries); canonical DAS8/8; observer16/16, 256 intervals/792
+requests; reload8/8, V373 eight expected negative and eight corrected
+passes, shared-return8/8, immediate-check-pair8/8. Replayed 36 paired
+sibling-call profiles (144 emulator executions); objects, size, timing
+and peak stack identical. Direct physical traces of changed V194/V188
+and prior access paths and cross-CPU/KCC production gates remain open.
+Cumulative reopened H Os: 76 changed profiles, nofold -318 words/
+-92898220 ticks, legacy -316/-92898410, stack unchanged. Remaining
+relative rank deficits: nofold2/256 (2 words, packed parameter array),
+legacy0/256. Relative ranks diagnostic only. Sibling directed gains
+remain separate from H totals.
+Evidence HOME/tmp/gcc-os-mixed-grid-origin.HBio5xMO, manifest SHA256
+4637c5842ba731b42b35eb833aae8c896090a9ae5347108f9236e7566276a275;
+cc1 SHA256 5d4eb13fe6e2d7cedc943574080da92b9bcdf78b70e2988b84cebbab88149a3e.
+No live install, compiler repo change, commit or push. Independent O2
+untouched. Next packed parameter array, then review Os closure gates.
+
+## 2026-12-14 - GCC Os sibling-call outgoing frame release (private candidate)
+
+The normal CALL_PLACEHOLDER alternative reserves outgoing argument
+space in current_function_outgoing_args_size even when discarded.
+Release that reservation before virtual register instantiation only
+after a retained sibling call and a scan proving the retained RTL
+does not use the area. Admit new short Type166 Os sibling calls with
+incoming stack arguments only if their normal alternative actually
+uses the outgoing area, the selected sibling alternative does not,
+and the rest of the function has no other ordinary call, outgoing
+reference, explicit stack pointer operation or opaque assembly.
+Existing legality, overlap and physical split-argument ownership
+checks remain intact; retain conservative treatment of exceptional,
+variadic, profiling, alloca and stack-checking cases. No O2 change.
+Unchanged six-argument forwarding now compiles to one JRST.
+Broad frame-release variant improved28/36 directed profiles but
+regressed the four H stack-pointer insertion cells (+5 words,
++15770 ticks each); rejected. Selective variant improves20/36,
+16 unchanged, no losses; -114 resident words/-22575084 ticks/-52
+summed peak stack words across directed profiles. Guard4/4 identical
+for ordinary+tail calls, multiple tail sites and opaque asm.
+Hosted split4/4 improved (-34 words/-397140 ticks/-4 stack words).
+All 44 paired profiles (176 independent emulator executions) pass.
+H1024 nofold and legacy each EXACT532/REUSED492, all objects and
+measurements unchanged versus immediate-check-pair. G462 454 exact,
+8 changed entries duplicate four split-wide hosted profiles; both
+canonical/nofold objects bound to the executed hosted images. Initial
+binding against freestanding objects failed because abort built-in
+semantics differ; replayed with hosted flags, all16 bindings match.
+Canonical directed48/48; observer16/16, 256 intervals/792 requests;
+reload8/8, V373 eight expected negative controls/eight corrected
+passes, shared-return8/8, immediate-check-pair8/8. No absolute losses.
+New guard and hosted replay options in existing testkit experiment.
+H cumulative Os unchanged: -238 words/-27676240 ticks nofold,
+-236/-27676430 legacy; relative deficits6/4 words. Directed results
+are separate, not added to H totals. No universal final size predictor.
+Evidence HOME/tmp/gcc-os-sibling-frame-select.2uW54IlN, manifest
+SHA256 66db43cab22af6f35b8455294fab84ed16328543801413901b88da4f5fddefc7;
+cc1 SHA256 b013e669d67a4fe6ebe3bbcd6062dfa930373309ba0f2e29f597072bd3d8b1c4.
+Rejected broad frame candidate HOME/tmp/gcc-os-sibling-frame.vj41vDI8.
+Retain selective candidate as next private baseline. Separate physical
+slot-write observation, earlier packed access and cross-CPU/KCC gates
+remain open. No live install, compiler repo change, commit or push.
+Independent O2 untouched. Next packed mixed grid, or further sibling
+argument relocation investigation if requested.
+
+## 2026-12-14 - GCC Os sibling-call cost experiment (diagnostic)
+
+Operator requested a cost-based alternative to the blanket incoming
+stack argument restriction. Used immediate-check-pair cc1 as control
+and relaxed only FUNCTION_OK_FOR_SIBCALL on the short Type 166 target,
+retaining the existing physical caller-owned slot, overlap, varargs
+and tail-position checks. Added independently linked shapes and
+measurement runner in daimos-testkit/tests/experiments/gcc-sibling-cost;
+also reused the split-wide regression. Both variants pass all 36
+profiles (base/pdp6, native71/raw72), each on AAP and SIMH. Whole
+resident images from the existing nofold assembler and Type 166
+profile parser: 24 improved, 8 identical, 4 absolute size losses.
+Per base/native71 profile: zero arguments -1 word/-456150 ticks/-1
+peak stack word; register-only permutation -1/-459770/-1; identical
+six-argument forwarding -5/-1663700/-2; stack swap -1/-454120/-2;
+mixed register/stack permutation +1/-154320/-2; changed stack values
+-3/-851846/-2. Growing outgoing stack and non-tail call unchanged.
+Split regression: native71 -4 words/-70650 ticks/-1 peak word;
+raw72 -7/-89740/-1. All four mixed permutation size losses reject the
+blanket relaxation. Raw executable RTL counts before reload cannot
+distinguish straight forwarding, swap and mixed permutation (all
+9 normal vs 8 sibling); diagnostic assembly identical for all nine
+native71 PDP6 test shapes. Do not select solely on raw RTL counts.
+A later cost decision or proven argument-placement cost model needs
+further work; no production selector implemented. Identical forwarding
+still has redundant stack allocation/deallocation, another opportunity.
+Evidence HOME/tmp/gcc-sibling-cost-6frjnpoq/report.json SHA256
+2e10d1cd864cbd13b0af3c887ea306a1bc3ef630664d122938bce1930dad8558;
+relaxed candidate HOME/tmp/gcc-os-sibling-cost.lmmyEhw5, diagnostic
+HOME/tmp/gcc-os-sibling-estimate.TjDwQZfv. No installation, compiler
+source changes, commit or push; testkit experiment uncommitted.
+No full-matrix sweep of the rejected relaxation. Original Os campaign
+continues from immediate-check-pair, independent O2 untouched.
+
+## 2026-12-14 - GCC Os immediate check pairs (private candidate)
+
+Continued the shared constant return candidate. The remaining stack
+pointer insertion gap was in callee checks, not pointer insertion.
+A prototyped zero-argument sibling-call exception alone regressed all
+four profiles (+1 word, +15610 ticks each). Combining it with terminal
+call placement saved one word per profile but still regressed time
+(+15630 ticks each). Both experiments rejected; sibling-call policy
+unchanged. Instead lower adjacent nonzero immediate NE comparisons
+sharing an ordinary call/return target into CAIN, CAIE, JRST with
+normal RTL labels, branch redirection and shortening. Preserve
+operand allocation and calling convention. Four changed Os profiles
+each save four resident words and 160 ticks; zero absolute losses,
+stack unchanged. H1024 nofold EXACT532/REUSED492; legacy
+EXACT532/REUSED488/PASS4. O0/O1/O2 objects unchanged. G462 all 462
+assemblies unchanged; canonical DAS4/4; reload8/8; V373 eight expected
+negative controls and eight corrected passes; existing physical
+observer16/16, 256 intervals/792 requests; shared return witness8/8.
+Added daimos-testkit/tests/validation/gcc-immediate-check-pair: all
+16 initial comparison combinations and later pointer/value failures,
+ordinary returning error callee, control and candidate each pass8/8.
+Separate physical observation of null-pointer short-circuit paths and
+earlier packed access changes remains open, as do cross-CPU/KCC gates.
+Cumulative reopened Os: 72 changed profiles; nofold -238 words,
+-27676240 ticks; legacy -236 words, -27676430 ticks; stack unchanged.
+Relative size deficit 4/256 (6 words) nofold, 2/256 (4 words) legacy.
+Remaining nofold: packed mixed grid4 and parameter array2.
+Evidence HOME/tmp/gcc-os-immediate-check-pair.ogj8MgFi, manifest SHA256
+39821b4fc9a30d3f4c0b776d03d4090506c8c64bb5dd2156a799625b65b88ac4;
+candidate cc1 SHA256
+ed75dae9eb8c725627bac454af6cd25751dc46933251511ab2bd236503215161.
+Rejected candidates HOME/tmp/gcc-os-noarg-sibling.aS8qcRwz and
+HOME/tmp/gcc-os-terminal-sibling.Pg8oZoDN. No compiler repository
+changes, commit, push or live installation; new testkit regression
+uncommitted. Independent O2 untouched.
+
+## 2026-12-14 - DSH wildcard budget and reader consolidation
+
+Resolved the previous KCC/AAP STEP_LIMIT report by running the same
+DXR in SIMH step mode. Both emulators stop at PC002104 after15M
+and PC001774 after30M, with CRT initial exit1. SIMH40M expires,
+50M reaches HALT exit0. AAP with 50M/360s reaches HALT after
+45407331 steps, exit0; all612 cases. Byte-identical KCC DXR SHA256
+4c83b6060894cf8d8e6f16d174ed7950086f02f1d981c47d5aa2663738216a52.
+KCC software byte-pointer adjustment makes DP oracle expensive.
+Not an established compiler/emulator defect. Canonical wildcard
+runner cap50M/360s only for KCC/AAP; no weakened result assertions.
+Host12192, GCC SIMH/AAP612 each, KCC SIMH612 and AAP612 PASS
+by component runs. Final shell syntax and Make dry-run PASS;
+entire wildcard matrix not repeated after the cap edit.
+
+Moved two shared-reader source/runner paths to canonical names;
+folded in existing counted wrapper tests and retained all shared/
+buffered cases. Added make test-daimos-text-shared-read. Actual
+text.c and text_direct.c with GCC/KCC SIMH/AAP eight combinations
+PASS; direct variant exercises its exported API, full also tests
+buffered and counted records. Retired six obsolete files after
+successful qualification: counted adapter, two old composite
+runners, earlier wildcard C/runner pair, and untracked retired
+text assembly copy byte-identical to DAIMOS04c56fed and172e54c3.
+No separate archives; historical committed versions remain.
+No surviving references in tracked/untracked executable inputs
+across testkit and eight companion repositories before deletion;
+postflight testkit scan clean. make check34, dispatcher25/71,
+git diff --check PASS. Testkit4496 ->4490, versioned4330 ->4322
+(two concurrent GCC regression files added since preceding round).
+Evidence HOME/tmp/dsh-reader-wildcard.gaFurG9O,
+HOME/tmp/dsh-wildcard.XF3E4q and HOME/tmp/text-shared-read.H832NJ.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+Next consolidate remaining native records, alias and heap fixtures.
+No production source change, compiler installation, fresh guest
+qualification, commit or push.
+
+## 2026-12-14 - GCC Os shared constant return (private candidate)
+
+Continued the constant-zero packed pair store candidate. A late CFG
+fold shares a single constant return assignment on failure edges of
+two-register EQ/NE checks. Require the exact assignment in an existing
+error block leading to the same epilogue, a non-complex taken edge,
+dead result AC on the success edge (fresh global liveness), and an
+unchanged comparison. Reuse GCC CFG redirection and liveness updates.
+The broader variant saved 324 words across 120 profiles but regressed
+two native71 packed-pair profiles by 1819860 ticks each; the timing
+breakdown was dominated by ADD differences after code placement changes.
+Retain the existing layout policy for single-register zero branches.
+Restricted candidate: 60 changed Os profiles, -180 resident words,
+-18068106 ticks nofold / -18115336 legacy, unchanged peak stack, zero
+absolute losses. Scalar store saves eight words in each of four profiles.
+H1024 nofold EXACT532/REUSED492; legacy EXACT532/REUSED432/PASS60.
+O0/O1/O2 objects unchanged. G462 all 462 assemblies unchanged;
+canonical DAS60/60; reload8/8; V373 eight expected negative controls
+and eight corrected passes; V202/V203 observer16/16, 256 intervals,
+792 requests. Added daimos-testkit/tests/validation/gcc-shared-return
+with success and all eight failure positions and an independent trace;
+control and candidate each pass8/8 on both integer ABIs and emulators.
+The runner initially omitted raw72 link selection; corrected and rerun.
+Failure paths can execute an additional jump, so measured improvement
+does not imply universal per-input timing dominance.
+Cumulative reopened Os: 68 changed profiles; nofold -222 words,
+-27675600 ticks; legacy -220 words, -27675790 ticks; stack unchanged.
+Relative size deficit 8/256 (10 words) nofold, 6/256 (8 words) legacy.
+Remaining nofold: stack pointer insert4, mixed grid4, parameter array2.
+Evidence HOME/tmp/gcc-os-shared-skip-return.IKwmQE1b, manifest SHA256
+3e9c20bcab0373461f6e182e57c4709761f0410bff9a7aa1a589c856a6dbc12b;
+candidate cc1 SHA256
+6fa88133b85617d7aff3a799cbec81f8726eba84c94880885493e36d1cfc9e53.
+Rejected broader candidate HOME/tmp/gcc-os-shared-return.9sUJrmFT.
+Earlier physical path and cross-CPU/KCC production gates remain open.
+No compiler repository changes, commit, push or live installation;
+new regression is uncommitted in testkit. Independent O2 untouched.
+
+## 2026-12-14 - DSH wildcard native matrix extension (open)
+
+Existing shared-text reader baseline GCC/KCC on SIMH/AAP PASS4/4.
+Canonical wildcard baseline host12192 and GCC SIMH612 PASS.
+Extended existing wildcard runner to both compilers and emulators:
+host12192, GCC SIMH/AAP612 each, KCC SIMH612 PASS.
+KCC AAP stops at STEP_LIMIT 15M PC002104, __test_exit still
+CRT initialization1, not a completed semantic mismatch. Exact
+same DXR as KCC SIMH (SHA256
+4c83b6060894cf8d8e6f16d174ed7950086f02f1d981c47d5aa2663738216a52).
+30M diagnostic stops PC001774 with same initial exit value.
+No HALT, no proven compiler or emulator defect yet; investigate
+actual instruction execution/progress, not further blind limit
+increases. Expanded make target currently fails on KCC AAP.
+Combined reader migration/deletion tool operation was blocked;
+no reader consolidation or file deletions performed. Existing
+reader full/buffered/counting and current minimal direct-only
+implementation need separate retained tests. Old composite and
+oracle fixtures kept. No new archive, no new verification scheme.
+make check34, dispatcher25 suites/71 fixtures, diff check PASS.
+Evidence HOME/tmp/dsh-reader-wildcard.gaFurG9O and
+HOME/tmp/dsh-wildcard.XF3E4q. Installed compiler hashes unchanged.
+Testkit TODO updated; broader documentation deferred until
+consolidation completes. No production source changes, live
+install, commit or push.
+
+## 2026-12-14 - GCC Os constant-zero packed pair stores (private candidate)
+
+Continued the native71 direct pair-load candidate. For a compile-time
+zero DI value in a nonvolatile indexed short-address pair store, retain
+the aligned/crossing paths and boundary masks but omit the physical
+pair and trailing-limb shifts. Both integer ABIs benefit. Four packed
+DI roots profiles each save five resident words; nofold -363830 ticks,
+legacy -366210 ticks in aggregate, no stack change. H1024 nofold
+EXACT532/REUSED492; legacy EXACT532/REUSED488/PASS4. All O0/O1/O2
+objects unchanged; no absolute losses against predecessor or installed
+baseline. G462 462 assemblies unchanged, canonical DAS4/4, reload8/8,
+V373 eight expected negative controls and eight corrected passes;
+existing V202/V203 physical observer16/16, 256 intervals/792 requests.
+Separate direct observation of the changed zero-pair stores remains
+open, as do earlier physical and cross-CPU/KCC production gates.
+Cumulative reopened Os campaign: 12 changed profiles, nofold -42 words,
+-9607494 ticks; legacy -40 words, -9560454 ticks; stack unchanged.
+Remaining relative size deficits 12/256 (14 words) nofold, 10/256
+(12 words) legacy; packed DI roots deficit eliminated. Relative ranks
+are diagnostic only. Next scalar store and stack pointer insertion.
+Evidence HOME/tmp/gcc-os-zero-pair-store.bU3dDVXN, manifest SHA256
+eb939c94c8872b1b5de461ec9e60d5f888de46b969f8d78492e401f20b9620f2;
+candidate cc1 SHA256
+a831a980c0620ca1c5a142b88d87ef6b1ed6e7c120386255384a3d4952769072.
+No compiler repository changes, commit, push or live installation.
+Independent O2 candidate and ongoing source consolidation untouched.
+
+## 2026-12-14 - DSH native SIXBIT and packed-append consolidation
+
+Canonicalized four source/runner paths and added existing component
+suites as test-daimos-dsh-native-s6 and test-daimos-dsh-packed-append.
+Native SIXBIT baseline and renamed suite: GCC/KCC, portable reference
+and native assembly, SIMH/AAP, eight combinations PASS each time.
+Packed append newer fixture baseline host/GCC SIMH PASS; restored
+native KCC coverage from superseded earlier runner. All 4355
+length pairs per each of three append interfaces pass host reference,
+GCC and KCC native SIMH, including guard, padding, metadata,
+truncation and invalid-input checks. Retired two obsolete tracked
+older append files only after successful KCC parity. No separate
+source archive per operator deletion policy; prior working edits
+in superseded files are discarded. Tracked/untracked executable
+references checked in testkit and eight companion repositories.
+make check34 and dispatcher25 suites/71 fixtures PASS.
+Testkit files4496 -> 4494, versioned4336 -> 4330.
+Evidence HOME/tmp/dsh-native-s6-consolidation.xhtZJF32,
+path list and logs only. Installed KCC and cc1 hashes unchanged
+during this round (cc1 a6665954, concurrent earlier Os integration).
+README/TODO and pdp10-doc USER/DSH.MD updated.
+Next reconcile native text/wildcard composite and shared reader
+tests, retaining distinct AAP coverage. No new verification scheme,
+production source change, fresh guest boot, install, commit or push.
+
+## 2026-12-14 - GCC Os direct packed pair load (private candidate)
+
+Reopened Os from installed master f2ce65ff. Reused the O2 direct
+symbolic indexed origin mechanism for short-address native71 pair
+loads. The unrestricted variant passed all 256 semantic profiles
+but regressed two raw72 DI timing profiles (+4240404 ticks each);
+it was rejected. The native71-only variant has eight changed Os
+objects, no absolute per-profile losses, and O0/O1/O2 objects
+unchanged in both assembler modes. Nofold: -22 resident words,
+-9243664 ticks; legacy: -20 words, -9194244 ticks; stack unchanged.
+H1024 nofold EXACT532/REUSED492; legacy EXACT532/REUSED484/PASS8.
+G462 462 assemblies unchanged; canonical DAS 8/8; reload8/8;
+V373 eight expected negative controls and eight corrected passes.
+Existing V202/V203 physical observer 16/16, 256 marked intervals,
+792 requests. Relative Os gap remains 19/17 words (13/11 profiles),
+diagnostic only under the existing policy. Other physical path
+observations and independent KCC/cross-CPU qualification remain open.
+Evidence HOME/tmp/gcc-os-native-pair-load.swRZdsMS, manifest SHA256
+dceb43f06a98b28361d1823a148bec7b718cca3abac7fcdca9f87b39abd4d722;
+candidate cc1 SHA256
+9b288f99f0e63fa3bcb6aed58287be719e0bc59eb04c07be16cdc967d72e640e.
+Rejected unrestricted candidate HOME/tmp/gcc-os-pair-load-origin.ZeghnRvq.
+No compiler repository changes, commit, push or installation; the
+concurrent source-name cleanup and newer private O2 candidate are
+untouched. Next analyze the remaining Os deficits independently.
+
+## 2026-12-14 - PURE/MM and native codec diagnostic consolidation
+
+Operator explicitly changes consolidation to deletion, not separate
+archives. Deleted the three previously created DSH early/later and
+PURE/MM diagnostic campaign archives and their duplicate manifests
+after checking retained active paths. All retired paths tracked;
+300 of the 497 earlier removed working files differed from their
+committed historical contents. Those obsolete working changes are
+discarded, not preserved in Git history by this operation. Historical
+committed sources and measurement docs remain. No new archives.
+Evidence lists and test logs (not campaign source snapshots) remain
+under HOME/tmp/pure-mm-campaigns.QkjvVnKm.
+
+PURE/MM/Swap diagnostic group: 237 inputs classified, 100 removed
+(42 early PURE diagnostics,58 MM/Swap trace and observation files),
+137 retained for dependencies or independent fault/lifecycle coverage.
+K05-K09 acceptance, RAW PURE and active MM/Swap tests preserved.
+Five native target pre/post statuses identical: swap result and
+PURE disk reload PASS; descriptor capacity, exhaustion class and
+no-partner swap harness FAIL before and after deletion.
+Fixed two existing MM harness defects: standalone capacity fixture
+provides zero current process slot, exhaustion fixture includes the
+actual mm_lower_bound leaf. Both now PASS, including two exhaustion
+negative controls. No-partner fixture remains stale: renamed reclaim
+anchor plus changed retry selector contract require proper port.
+No production source change.
+
+Native grouped-codec experiments: directly deleted 263 tracked
+obsolete files (33 directories/262 files plus V1350 computed-name
+baseline runner). Retained 61 files in six old families needed by
+independent toolchain/codec tests or shared CRT. Scanned tracked and
+untracked executable references in testkit and eight companion
+repositories, including computed baseline names. No surviving
+references to removed families. No new archive.
+Current block-codec host reference PASS before/after, 26 real boot
+DXRs, DSH, eight stress streams,77191 words and seven malformed
+streams. Native six low-core exact decodes/five malformed, VFS
+eight valid/nine malformed, five full DXRs and stack canary
+52 words high-water PASS before/after. First native attempt used
+minimal release without swap-mres.dxr; repeated with complete
+earlier ABI-consolidation build, no omitted case.
+make check34 and dispatcher25 suites/71 fixtures PASS.
+Testkit files4859 -> 4496, versioned4699 -> 4336.
+Grouped removals cumulative760. README/TODO, pdp10-doc USER/DSH.MD
+and STATUS/SCOPE.MD updated to reflect deletion policy, superseding
+earlier archive availability statements below. No fresh full guest
+regression, compiler changes, live install, commit or push.
+
+## 2026-12-14 - DSH later campaign group archival
+
+Second grouped testkit consolidation: 102 later private campaign
+files (2026-12-09/10) and two obsolete V218 host fixture files.
+Retired 71 historical paths including superseded optimization
+generators, candidate adapters and the obsolete pull-parser
+transformation chain. Retained 33 test/diagnostic/heap-model
+or dependency inputs. Current independent parser and other
+reference fixtures retained. Reviewed remaining computed-name
+references and scanned tracked/untracked executable inputs in
+testkit and eight companion repositories: no surviving literal
+references to removed paths. Complete 104-file working snapshot
+byte/mode verified in private
+HOME/git/daimos-testkit-archives/dsh-later-campaigns.tar.gz
+and dsh-later-campaigns.tsv. Archive 92387 bytes SHA256
+77341c2716d896d1bda0893a5a85ce4ca014fd229037856b855581cabb5c4be0.
+Logs/path lists HOME/tmp/dsh-later-campaigns.0Gxhs4aR.
+All nine current DSH component Make tests PASS, including
+337100 parser input cases and native GCC/SIMH wildcard612.
+make check34 and dispatcher25 suites/71 fixtures PASS.
+Testkit files4930 -> 4859, versioned4770 -> 4699.
+Total two grouped archival rounds397 removed.
+Concurrent independent GCC Os integration documented below:
+master f2ce65ff, installed cc1 SHA256
+a6665954573c2e2388d4a01bdd6ad90e73d3244654978d7836efc47d1d780d3f
+at postflight (previous 2fd4e998). The private prefix resolves the
+live compiler; no frozen compiler identity asserted for the whole
+round. No toolchain change made by this consolidation.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+Next classify PURE/MM/Swap lifecycle and campaign families;
+do not retire active RAW/PURE, swap or MM refusal coverage.
+No historical campaign replay, fresh guest release regression,
+production source change, live installation, commit or push.
+
+## 2026-12-14 - DSH early campaign group archival
+
+First larger testkit consolidation batch authorized by operator.
+Analyzed 281 early 2026-12-07/08 private experiment files and
+118 files in 22 frozen replay directories (399 total).
+Retained 73 standalone test/fixture/dependency files, including
+four additional concrete source inputs identified by inspecting
+six computed-name consumers. Archived remaining 326 active
+paths, including all 22 early frozen replay directories.
+Scanned tracked/untracked executable inputs in testkit and eight
+companion repositories for literal dependencies, plus reviewed
+surviving computed-name references. No surviving literal
+executable references to removed campaign files found.
+All 399 tracked working files preserved with byte and mode
+verification, including uncommitted changes, in private
+HOME/git/daimos-testkit-archives/dsh-early-campaigns.tar.gz
+and dsh-early-campaigns.tsv. Base testkit HEAD
+66c7828c6b7ce3cfe0b96a5484cdb1cfc540b9c4.
+Archive 1674901 bytes SHA256
+e78079e22a00bf55fe16e9ae631fb7d8735d856626cd52f1525a198dfb87bbf6.
+Archive not in active Git tree. Historical measurement reports
+retained. Replay requires matching historical external inputs
+and toolchains; not rerun. Independent legacy fixture families
+with active consumers remain. Current nine canonical DSH targets
+(scope cleanup, job progress, RUN, FDs, profile, parser oracle,
+grammar, wildcard including GCC/SIMH612, uppercase literals)
+PASS. make check34 and dispatcher25 suites/71 fixtures PASS.
+Testkit files5256 -> 4930, versioned5096 -> 4770.
+Logs/path lists HOME/tmp/dsh-campaign-consolidation.rNpuLPHe.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+No fresh native guest release regression, production source
+change, live installation, commit or push.
+
+## 2026-12-14 - DSH scope cleanup and WAIT lifecycle consolidation
+
+Ported V210 exact PID cleanup and common WAIT fixtures to the
+current helper functions, actual syscall constants and structure
+definitions. Fixed initial extraction selecting a forward
+declaration rather than the definition. Eight scoped cleanup and
+eight WAIT cases PASS in each host profile. Ported V237 lifecycle
+matrix to current counted labels and job continuation helper.
+All 1153 cases match the historical reference trace in each
+profile, including syscall order and normalized published state.
+Three archived V237 baseline/candidate trace pairs byte-identical
+to current minimal output before normalization (raw SHA256
+c2a7df6143e11d47ddb090d4b22689869d8de1f484c22fcb1ed7322e134b52a4).
+Canonical reference copied from archived baseline, not current
+candidate; trailing spaces and historical footer label normalized.
+TRAP interruption injected by inherited fixture, not live support.
+Retired ten files: four superseded host C/runner pairs and two
+documented rejected job-progress/job-slot experiment generators.
+Five current unversioned files (two C/runner pairs and reference).
+Byte-verified archive and logs HOME/tmp/dsh-scope-consolidation.VS7ZLFUK.
+No surviving executable references after scanning testkit and eight
+companion repositories. Canonical Make targets
+test-daimos-dsh-scope-cleanup and test-daimos-dsh-job-progress PASS.
+make check and dispatcher25 suites/71 fixtures PASS.
+Testkit files5261 -> 5256, versioned5106 -> 5096.
+README and pdp10-doc USER/DSH.MD updated.
+Nested background-job probes retained: minimal rejects those
+operations; standard qualification separate. Existing four-job
+policy mismatch and blocked-EOF analysis unchanged. No native
+or live guest run this round, no production changes, installation,
+commit or push.
+
+## 2026-12-14 - DSH LOCAL, redirect and cursor consolidation
+
+Retired eight superseded probe/native-test/runner files and renamed
+nine current paths. Restored three distinct SOURCE/script status
+checks from the earlier LOCAL collection. LOCAL33, redirect20 and
+cursor26 probe formats PASS. Old shared-offset refusal expectations
+superseded by integrated explicit cursor support; cursor SET builtin
+witness replaced with GETOPTS following approved SET removal.
+Redirect and cursor share the same witness builder and keep separate
+probe criteria. Both guest runner syntax checks PASS, neither guest
+suite was executed in this round. LOCAL33/33 and orderly HALT PASS
+on isolated previous 96K PDP-6 minimal release; D6FS CLEAN seq3
+(179196 blocks,808 FCBs), original CLEAN seq1. No fresh guest build.
+Ported native LOCAL frame/descriptor fixture to current pointer-slot
+restore, frame initialization, name predicate and split SIXBIT
+sources; GCC/PDP-6 SIMH and AAP PASS. Earlier compact-layout and KCC
+comparison not rerun. Preserved original files and logs in
+HOME/tmp/dsh-local-redir.fCabsbXT. No surviving executable references
+to removed/renamed paths; companion repository inputs checked.
+make check and dispatcher25 suites/71 fixtures PASS.
+Testkit files5269 -> 5261, versioned5123 -> 5106.
+README and pdp10-doc USER/DSH.MD updated.
+Remaining native scope cleanup, guest redirection/cursor execution,
+four-job policy mismatch and blocked-EOF analysis open.
+No production source changes, installation, commit or push.
+
+## 2026-12-14 - DSH remaining duplicate validation probes
+
+Retired six obsolete GETOPTS/READ/background-worker/COMMAND/EXEC
+collections and the superseded V118 EXEC runner. Renamed five
+current collections and the V202 EXEC runner; adjusted the separate
+V211 extended PATH runner. Corrected two duplicate READ probe IDs.
+All retained guest command, control-character and matching bytes
+verified unchanged against the archive. All 95 probe formats PASS.
+GETOPTS 19/19 and orderly HALT PASS on an isolated previous 96K
+PDP-6 minimal release image, D6FS CLEAN seq3 (179196 blocks,
+808 FCBs); original media CLEAN seq1. No fresh image build.
+READ, background-worker, COMMAND and EXEC format checks only;
+LOCAL and redirection variants have distinct cases and remain.
+make check and dispatcher25 suites/71 fixtures PASS.
+Tracked/untracked dependency scan across testkit and eight
+companion repositories passed. Original byte-exact archive,
+guest logs/report and disk checks in
+HOME/tmp/dsh-probe-retire.sNTgqsn9.
+Testkit files5276 -> 5269, versioned5136 -> 5123.
+The earlier language-probe consolidation (39/39 release guest
+checks) is separately documented below. Four-job policy mismatch
+and blocked-EOF analysis remain open; no policy relaxation.
+Updated README and pdp10-doc USER/DSH.MD.
+No production changes, live install, commit or push.
+
+## 2026-12-14 - DSH current language probe consolidation
+
+Migrated 34 SET assignments in active conformance and nine in
+variable-heap probes to approved NAME=VALUE syntax; all existing
+result criteria unchanged. Removed five superseded builtin,
+profile, pipe and parameter probe collections, renamed four
+current collections without version suffixes. Preserved empty and
+nonempty assignment checks and UNSET arity from older builtin
+suite. All six affected collections (203 probes) format PASS.
+Scanned testkit and eight companion repositories, tracked and
+untracked inputs; no surviving executable references to old names.
+Original probe archive HOME/tmp/dsh-probe-consolidation.zimzypdJ.
+
+Isolated prior release 96K PDP-6 SIMH minimal guest: variable-heap
+7/7, failed-launch/reap3/3, minimal profile17/17, pipe isolation
+11/11, orderly HALT PASS (39/39 total). No zombie in PS and next
+pipeline succeeds. D6FS isolated media CLEAN seq3, 179196 blocks,
+808 FCBs; original release media remains CLEAN seq1. Private relays
+and media used, no new guest image build. Report guest-report.md
+and logs in the above evidence directory. Full conformance and
+standard builtin/parameter, SOURCE and argument-frame probes not
+run. Old four-job resource contract still FAIL: current source2,
+expected4. V220 approval was explicitly minimal-candidate scope;
+standard policy unchanged in its documented decision. No silent
+resource-contract relaxation. Current-source boot and blocked-EOF
+analysis still open. make check and dispatcher25 suites/71 fixtures
+PASS; git diff --check PASS. Testkit files5281 -> 5276, versioned
+5145 -> 5136. Updated README/TODO and pdp10-doc USER/DSH.MD.
+No production source changes, installation, commit or push.
+
+## 2026-12-14 - DSH historical profile and scratch consolidation
+
+Retired 18 superseded files: six profile C/runner pairs, V228
+profile and V202 RUN fixtures, two older snapshot reference
+headers, and completed V262 scratch campaign generator/adapter.
+Current independent copy-out reference and canonical profile/RUN
+tests retain admission, payload, allocation/refusal and FD
+coverage. Historical SET assertions refer to the explicitly
+removed V206 builtin, not a current language requirement.
+The selected 40-word RUN scratch and 192-word packet limit
+are unchanged. Historical measurements and all 22 frozen replay
+directories retained; retired V262 campaign requires historical
+sources to reproduce. No historical measurement rerun.
+Scanned tracked and untracked source inputs in testkit and eight
+companion repositories: no surviving executable references.
+Archived and byte-verified retired files under
+HOME/tmp/dsh-profile-retire.746SXdDa.
+Canonical profile both profiles and RUN/EXEC all three configurations
+PASS before/after; 4225 length pairs (3847 accepted), 1404
+path/FD/ABI and 208 caller-owned argument cases per configuration.
+make check and dispatcher25 suites/71 fixtures PASS.
+Testkit files 5299 -> 5281, versioned 5163 -> 5145.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+Live guest pipeline and blocked-EOF analysis remain open.
+No production source changes, installation, commit or push.
+
+## 2026-12-14 - DSH worker-pipe fixture consolidation
+
+Ported V229 worker launch/refusal matrix to current
+dsh_capture_subst and dsh_exec_background_group in the existing
+FD ownership fixture, reusing FILE allocation/rollback model.
+72 cases per profile plus full FILE tables PASS, both standalone
+and via make test-daimos-dsh-fds. Actual packet FD maps, success,
+RUN refusal, retained descriptor ownership on injected CLOSE
+refusals, group transfer failure and exact cancel/WAIT exercised.
+Host I/O is synchronous, not a blocking scheduler model; retained
+capture writer is represented by injected read error. Investigate
+possible blocking EOF after retained writer CLOSE refusal; the
+kernel pipe_close_ref normally refuses last-reference MM release
+rather than the synthetic early refusal injected here. No actual
+guest deadlock established and no production code changed.
+Removed two superseded V229 host files, no surviving executable
+references; prior work archived privately under
+HOME/tmp/dsh-worker-consolidation.0HnPM2bn. Canonicalized three
+pipeline failed-launch probe identifiers without changing commands
+or match criteria; format PASS, guest not run. Existing independent
+pipeline and native FD witnesses retained. make check and dispatcher
+25 suites/71 fixtures PASS. Testkit files 5301 -> 5299, versioned
+5165 -> 5163. README/TODO and pdp10-doc USER/DSH.MD updated.
+Remaining historical profile/replay consolidation, live pipeline
+and guest qualification open. No commit, push or live install.
+
+## 2026-12-14 - PDP-6/KA10 testkit harness preflight
+
+Old workdir and existing local patch preserved in
+HOME/tmp/pdp10-testkit-clean.JzoGluHk. Current matrix plan: 95233
+cells (SIMH 63016, AAP 13556, PCjs 18661), no full execution.
+Private canonical runtime prefix from runtime-naming.M5EcVpdt
+used for diagnostics; shared installed tools not replaced.
+Fixed stale stdlib fixture names and native DAS overlay test ID.
+Runner accounting, stdlib isolation, compiler dispatcher and
+ICE-only accounting PASS. Manual aggregate dispatch now enforces
+the existing reviewed root manifest before launching any child;
+positive and four negative controls PASS, actual registry drift
+still correctly fails (1004 manual rows versus 52 reviewed).
+Fixed registered KCC heap test's missing default workdir.
+Matrix smoke 12/12 and mixed semantic/codegen/negative 48/48 PASS
+on PDP-6 and KA10 across SIMH, AAP and PCjs; restart skips 12/12.
+GCC divider 1200 direct helper calls across four CPUs PASS;
+KCC PDP-6 heap opt/noopt on SIMH/AAP and archive extraction
+including missing-heap negative link PASS. Raw p10run ownership
+85/85 classified, zero issues, after review of 14 naming diffs
+and two existing isolated callers. Retired 38 unused old DAS
+optimizer checker scripts; retained their DXR/DOBJ assembly inputs
+and one historical hash consumer. Canonical noopt oracle 264 PASS
+before and after. Fixture integrity 1967 scripts/2728 C sources
+PASS. Script ownership 895 -> 854 issues (427 unconnected roots),
+inventory still 50 unowned sources; previous cross-repo boundary
+audit 35 problems remains open. No policy waiver, live install,
+commit or push. Evidence HOME/tmp/pdp10-harness.wszogB8N.
+
+## 2026-12-14 - DSH RUN/EXEC, FD and worker snapshot tests
+
+Current host RUN/EXEC fixture uses production synchronous request
+builder, explicit counted path records, current raw SIXBIT path
+view and shared host SIXBIT reference. 4225 length pairs (3847
+accepted), 1404 path/FD/ABI comparisons and 208 caller-owned
+argument guard/success/refusal cases PASS in standard profile
+with/without completion and minimal profile. Exact request
+allocation/free, short capacities, absent standard FDs, 192-word
+admission and refusal preserved. Retired direct-reuse growth
+and PATH caching expectations are not current contracts.
+Current FD ownership fixture uses actual node descriptor
+installation/restoration: all eight standard-stream configurations
+and existing rollback, close refusal, full table tests PASS in
+both profiles. Current profile fixture now includes V228 complete
+worker header/prefix/footer and failed RUN/PID/allocation checks;
+both profiles PASS. New canonical Make entry points
+test-daimos-dsh-run-packed, test-daimos-dsh-fds,
+test-daimos-dsh-profile all PASS. Removed ten superseded host
+fixtures/runners, retained V202/V228 C files for replay and V229
+worker-pipe cases pending port to current capture/group paths.
+No surviving executable references to removed names in scanned
+testkit; companion tracked sources checked. Prior contents saved
+privately under HOME/tmp/dsh-run-consolidation.nI7R3ZDQ.
+Testkit files 5307 -> 5301; versioned 5175 -> 5165.
+make check and dispatcher25 suites/71 fixtures PASS.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+No production source changes, live guest pipeline/reap tests,
+commit, push or live install.
+
+## 2026-12-14 - DSH history, editor and profile consolidation
+
+Current DSH EDCORE input10/10, VI history/search/undo19/19,
+history cache/eviction and history record/outcome/prefix/pressure
+host tests PASS. Ported variable-view and completion mock APIs,
+linked existing portable SIXBIT slice/copy/text references.
+The input fixture models completion responses, not semantic
+completion. The current snapshot/profile fixture PASS for standard
+30/30 and minimal13/30 payload words, including existing writer
+bounds, vector truncation, unpack, FD masks and RUN admission
+assertions. Replaced the obsolete copy-out accessor and flat lexer
+interfaces. Independent current reference serializer writes length
+fields explicitly instead of host structure type punning; historical
+reference headers retained for replay consumers. The production
+dsh_store_function comparison uses the explicit unsigned conversion
+already implied by C's usual arithmetic conversions, removing the
+signedness warning without changing the comparison semantics.
+EDCORE line host and KCC/GCC on PDP-6 SIMH/AAP PASS; packed exhaustive
+host and KCC/GCC on PDP-6 SIMH PASS, both before and after canonical
+renaming. Final packed scratch-name and history output-label cleanup
+only; shell syntax checked. Removed 11 obsolete EDCORE line/packed
+files after checking coverage and source dependencies; renamed eight
+current EDCORE/history files. Added current snapshot reference
+header; testkit paths 5317 -> 5307, versioned 5194 -> 5175.
+No remaining executable references to retired names. Preserved
+prior contents privately in HOME/tmp/dsh-editor-consolidation.HygWNAvZ.
+make check and dispatcher25 suites/71 fixtures PASS. Historical
+profile variants and FD ownership fixtures still open, as are
+full native DSH integration and live guest qualification.
+README/TODO and pdp10-doc USER/DSH.MD updated.
+No commit, push or live install.
+
+## 2026-12-14 - DSH exhaustive current parser oracle
+
+Ported V218 differential matrix to production pull lexer and
+reader parser, with independent indexed lexer, AST parser and
+postfix encoder retained. All 168550 input cases in each profile
+PASS through test-daimos-dsh-parser-oracle (337100 total).
+Minimal/standard parser inputs 93158/93765, nonempty refusals
+58883/59490; 25013 nonempty word-identical trees, 9262 empty
+inputs and 51938 relocated subtrees/333221 negative validation
+checks each. The 8118 former successful empty AST nodes account
+for the difference from 33131 historical parsed cases (also
+8118 fewer relocated subtrees and 32472 negative checks).
+Current empty input emits no tree or allocation. Historical
+synthetic token caps are applied outside the pull lexer; 4545/4555
+legacy cap-before-lex versus character/append-error precedence
+differences reported, not equal error codes. Old lexer diagnostic
+offset and fixed flat-parser short-buffer APIs no longer tested.
+Modeled multiline heap peaks 382 relocated/197 in-place words,
+21/1 allocs, 21 grow calls each. Not actual native RAM.
+Removed six obsolete V198/V216/V217 C/runner files after confirming
+identical input matrix and no external source consumers. Renamed
+two shared reference files and indexed lexer reference symbol;
+updated historical V218 replay consumers, retained their old
+fixture because still referenced, syntax checked but not replayed.
+Testkit files 5321 -> 5317, versioned paths 5202 -> 5194.
+Prior uncommitted retired files archived under
+HOME/tmp/dsh-parser-oracle.CiupQV1R. make check and dispatcher
+25 suites/71 fixtures PASS. Existing dsh_store_function signedness
+warning remains. README/TODO and pdp10-doc USER/DSH.MD updated.
+No production changes, native parser or guest boot qualification,
+commit, push or live install.
+
+## 2026-12-14 - DSH current grammar and obsolete parser experiments
+
+Removed three obsolete files: rejected V241 parser-lifetime
+generator and superseded V197 postfix comparison C/runner.
+The enhanced V198 comparison and independent lexer/postfix oracles
+remain; the exhaustive differential suite still needs a current
+interface port. No executable references to the retired files
+in the scanned testkit and companion repository sources.
+Preserved prior work under HOME/tmp/dsh-parser-consolidation.lsCH3ByO.
+Ported existing focused grammar fixture to current pull lexer,
+reader parser and actual postfix validator with the existing
+guarded heap model (in-place growth and relocation). All 24
+keyword inputs, 19 escaped keywords, 21 original grammar inputs,
+continuation, argument count and syntax refusal checks PASS.
+The retired AST source emitter and null-pointer keyword accessor
+checks are not current contracts. Original balanced but empty FOR
+body now correctly rejected by the full grammar; completed FOR
+body passes. Unmatched DONE/FI tested in reader mode, as the
+original block-depth test intended. Single-line mode has a distinct
+admission path; no production parser change. Initial fixture
+linkage errors corrected; existing production dsh_store_function
+signedness warning remains. Current standard-profile host test
+and new make test-daimos-dsh-grammar entry point PASS; no native
+parser or guest qualification. make check and dispatcher
+25 suites/71 fixtures PASS. Testkit files 5324 -> 5321,
+versioned paths 5205 -> 5202. README/TODO and pdp10-doc USER/DSH.MD
+updated. No commit, push or live install.
+
+## 2026-12-14 - Retired DSH optimization experiments
+
+Removed 15 obsolete experiment files: 12 rejected candidate
+generators and three V95 unselected patch/rationale files.
+Preserved prior uncommitted contents privately under
+HOME/tmp/dsh-experiment-retire.mkNJOkv8. Retained the dependent
+frozen replay chains, current implementation and useful independent
+component tests. The six rejected optimization directions V225,
+V226, V227, V229, V230 and V231 plus V266 and the unselected
+single-job variant no longer have candidate generators in the tree.
+Ported the existing V230 wildcard oracle to current production
+matcher with original range offsets and quote masks, preserving
+all test vectors. Replaced its two old files with unversioned
+tests/validation/daimos-dsh-wildcard.{c,sh}; canonical Make target
+test-daimos-dsh-wildcard. Host12192/12192 and GCC/PDP-6 SIMH
+612/612 PASS via script and Make target. Initial edit generator
+failed on a nested here-document delimiter; corrected before
+writing sources. make check and dispatcher25 suites/71 fixtures
+PASS; no remaining executable references to the 17 retired paths.
+Testkit files 5339 -> 5324, versioned 5222 -> 5205.
+Updated testkit README and pdp10-doc USER/DSH.MD and V95
+historical reference. No new guest boot or production changes.
+No commit, push or live install.
+
+## 2026-12-13 - DSH testkit generations and current host fixtures
+
+Retired 15 obsolete files: seven superseded C/runner pairs
+(history VI, grammar, EDCORE input, parameter, positional,
+snapshot profile, prompt) and old V264 expansion runner.
+Preserved prior uncommitted contents privately under
+HOME/tmp/testkit-dsh.NCgsvlMM. Renamed 23 files and three Make
+targets, including six active guest probe sets. One shared host
+SIXBIT reference translation unit extracted from the existing
+packed RUN test; the historical V202 fixture remains intact for
+replay. Current parameter test uses production pull lexer;
+positional fixture uses identity without the removed arg0 alias.
+Linked current SIXBIT text and existing portable copy/slice
+references. Standard parameter25/25, minimal12/12, prompt18 plus
+PWD and positional both profiles PASS. Literal5/5, probe format
+146/146, make check and dispatcher25 suites/71 fixtures PASS.
+Shell syntax and no retired executable references PASS.
+No new guest qualification. Existing retained grammar/profile
+tests fail obsolete AST and variable accessor APIs; history,
+editor and FD ownership fixtures still need porting. Old resource
+test requires four job entries, current source has two; not
+relaxed pending scope reconciliation. No production source
+changes. Testkit files 5353 -> 5339, versioned paths 5260 -> 5222.
+Updated testkit README/TODO and pdp10-doc USER/DSH.MD.
+No commit, push or live install.
+
+## 2026-12-13 - Retired PURE diagnostics and native block decoder tests
+
+Removed 20 obsolete historical PACKED capacity diagnostic files
+in five groups and five old D6LZ36 native/Stage-1 decoder files.
+Preserved uncommitted contents privately under
+HOME/tmp/testkit-pure-retire.CEfx7G49. No remaining source refs
+to the retired groups/targets. Retained the older D6LZ compressed
+EXEC producer, host DXR wrapper and TSFS lifecycle tests pending
+port to the current block codec; do not silently drop coverage.
+Canonical test-daimos-swap-reload uses unversioned script,
+assembly and 12 local labels; native PDP-6 PASS before/after.
+Existing native block core/VFS tests now use the canonical decoder
+symbols and five current linked full DXRs (KCORE/KINIT, MONITORFS,
+SWAP and DSK MRES). Low core: six exact decodes, five malformed
+rejections PASS. VFS: eight valid/refill, nine malformed, five
+full DXRs and stack canary PASS (052 octal words). Initial old
+symbol and removed MRES corpus errors corrected. Current release
+selection PASS. Replaced obsolete D6LZ decoder Make entry points
+with test-d6codec-native; new aggregate recipe dry-run PASS,
+component commands executed separately. Historical stage1
+eight-word saving comparison excluded from this entry point.
+Existing stage1-size test FAIL: DSK 373 vs old 352-word cap,
+not relaxed. No new cold boot or hardware qualification.
+Baseline no-mutable-compression and PURE MM geometry/arena
+tests fail on obsolete EXEC argument count and header include;
+retained pending port. make check and dispatcher PASS.
+Testkit files 5378 -> 5353; versioned 5287 -> 5260.
+Updated testkit README/TODO and pdp10-doc STATUS/SCOPE.MD.
+Installed KCC unchanged. Installed cc1 now has the separately
+documented GCC O2 integration hash 2fd4e9988aad0a75103ff5479b4a106d74b5483f910276694a4fbb7f42b2fbf0;
+this increment did not install or restore any compiler.
+No commit, push or live install by this increment.
+
+## 2026-12-13 - Testkit retirement and system test naming
+
+Removed 91 obsolete testkit files: 20 PACKED process prototype
+tests, 41 retired bitmap RAM codec and D6LZ36 comparison files,
+28 unused host codec research files, one duplicate VFS assembly
+check and one subsumed D6FS multimember runner. No remaining
+source references to removed directories in the testkit. Existing
+uncommitted contents of deleted files backed up outside the tree
+under HOME/tmp/testkit-retire.lqOCuc1d. Committed history in Git.
+No production kernel deletion; historical untracked PACKED source
+prototypes remain outside the productive build.
+Kept current block-codec reference dependency chain, RAW PURE,
+disk swap and unrelated packed text tests. Five VFS directories
+(seven files), two current block-codec reference files and five
+D6FS HDD files renamed; current codec Make target is
+test-d6codec-host-reference. D6FS multimember replacement retains
+the entire old runner plus nine installed guest commands; current
+artifact paths are kinit.block.words and *.block.dxr. The D6FS
+guest suites still require actual boot qualification.
+
+Seven VFS groups PASS (four host tests and three assembly checks);
+current D6 block codec reference PASS before and after rename:
+26 previously built boot DXRs, DSH, eight stress streams, 77175
+source words and seven malformed/trailing stream rejections.
+make check PASS (34 commands); native dispatcher verification PASS
+(25 suites, 71 fixtures); D6FS probe format PASS (16 probes), shell
+syntax and existing payload path checks PASS. No guest execution.
+Existing MM host test fails with removed mm.c, obsolete DXR header
+constants and mismatched file_close_all signature. Do not delete
+its coverage without a replacement. F07 injector repair still open.
+Testkit total paths 5469 -> 5378; versioned 5392 -> 5287.
+Updated testkit README/TODO and pdp10-doc STATUS/SCOPE.MD.
+No commit, push or live install.
+
+## 2026-12-13 - DAIMOS testkit central regression naming
+
+Renamed 31 central runner, relay, harness, matrix and direct test
+files and all 18 development-versioned targets in the 32-row
+acceptance matrix. Updated 205 consumers and three native-toolchain
+Make entry points. Kept distinct SIMH basic, prompt/media and
+timeout-snapshot harness behaviors. Retired the smaller overlapping
+native dispatcher test after retaining its invalid selector cases.
+Native registry IDs, 25 suite paths and 71 migration fixtures remain
+unchanged. Existing checkpoint and log locations retained; no new
+verification scheme and no migration of historical passes.
+
+Baseline and candidate make check PASS; 32 regression status rows
+identical with empty private checkpoint states. Native dispatcher
+offline verification PASS, list output byte-identical. Changed
+shell/Python source syntax checks PASS, PTY and TCP relays built.
+DSH image provenance, F07 PI map, provider snapshot and slot-0 wait
+report tests PASS. F07 provider order test FAIL: existing injector
+expects proc_sleep_ticks followed by hrrz 1,1; current source no
+longer matches. Test body unchanged by rename. D6FS high-FCB owner
+test initially failed with mixed installed writer and current checker;
+fresh matched host tools PASS (260 file nodes, owner IDs above 255).
+No full regression or guest boot run. Testkit census 5470 -> 5469
+files, 5424 -> 5392 versioned paths; remaining historical and active
+tests require semantic grouping. See testkit README and matrix,
+pdp10-doc/STATUS/SCOPE.MD. Evidence HOME/tmp/testkit-naming.xM9WCQTC.
+No commit, push or live installation.
+
+## 2026-12-13 - Devspace and AAP naming (preceding increment)
+
+Renamed 17 Devspace files, two directories and five host test files.
+Seven active profiles discovered with identical metadata apart from
+names; three disabled profiles preserved. Three queue and three
+offline browser tests PASS. Native 23-tool host test PASS after
+updating obsolete two-word DXRINFO fixture to three-word header.
+Pinned worker source eb1ecec968475c4ad6b095abb563b449b2a7c3cc
+requires historical check-kcore-32k-v1.sh; corrected reference.
+Worker prefixes, manifest and browser state locations retained.
+No worker or provider dispatch. AAP headless source/build mismatch
+fixed; optional build.sh --panel installs pdp6-aap-panel and
+four/eight DECtape configs under share/pdp6-aap. Headless remains
+pdp6-aap. Private builds, install, headless launch/quit and DAIMOS
+AAP Makefile dry-run PASS; no interactive guest boot.
+Current docs DEVSPACE-BROWSER-BRIDGE.MD, DEVSPACE-PI-PROVIDERS.MD
+and PDP6-AAP-EMU.MD in pdp10-doc. Evidence
+HOME/tmp/devspace-naming.3ZKLOcqQ.
+
+## 2026-12-13 - P10PERF and KS10 RTL naming consolidation
+
+Renamed all 63 remaining versioned daimos-tools source/reference
+paths, two directories and 20 RTL stem/module mappings. Canonical
+KA10/KI10/KA10 floating models are the previously active latest
+implementations; source extractor, DSKFA, sequencer and reference
+data use functional names. Retained earlier narrower coverage,
+known extraction limitations and intermediate RTL stages as
+explicit functional regression variants, not new canonical models.
+Current KS10 MOS/refresh model retains qualified v10 behavior;
+the later abort-admission experiment remains separate. No timing
+constant, wire/schema version or historical fingerprint changed
+by policy. Content-derived model IDs naturally change when source
+bytes or the generated binary change. New timing baselines required.
+Synchronized 40 P10PERF testkit scripts and dynamic module lists.
+
+From pinned clean upstream KS10FPGA 38fed42bc5022ee71c938351676807a2800fe7d2,
+both current and experimental RTL preparation reproduced their
+65-file pre-rename trees after module-name normalization.
+Found retained private Verilator 5.054 and Icarus toolchain.
+Canonical RTL engine rebuilt with obj/Vtb, crom.dat, drom.dat;
+existing batch and report comparison regression PASS. Ten existing
+source/nominal/MOS/sequencer/reference suites PASS (17278 MOS
+schedules); eleven RTL module tests PASS, including separate abort
+admission tests. Three initial module tests failed on dynamically
+constructed old filenames, corrected and rerun. Original DSKFA
+listing extraction and 250 loop layouts/correction arithmetic PASS.
+Private install-built, reference lookup and uninstall PASS.
+Current daimos-tools working source: 141 paths, zero development
+versioned paths by scan. No RTL abort experiment promotion, full
+DSKFA/guest matrix rerun, physical calibration or DAIMOS boot.
+Historical timing variants not yet deduplicated; testkit script
+filenames and historic replay/analysis references still to consolidate.
+No commit, push or live install. Evidence HOME/tmp/p10perf-naming.G0fu00rD.
+Current docs TOOLCHAIN/P10PERF.MD, P10PERF-KS10-RTL-BATCH.MD and
+P10RUN-EMULATOR-BACKENDS.MD in pdp10-doc.
+
+## 2026-12-13 - host tools and emulator adapter naming consolidation
+
+Renamed 16 primary batch adapter source/header/build files and the
+batch directory in daimos-tools. Canonical commands: pdp6-aap-batch,
+p10run-js, kn10-ks-batch, kn10-ks-its-batch, kn10-kl-perf,
+kn10-ks-perf, ts10-ks-batch, p10perf-ks10-rtl-batch.
+Both p10run sources identical; request/output leaf names now
+NAME-batch.txt and NAME-backend.stderr. Actual batch wire and timing
+schema versions unchanged. Source-derived timing model IDs can change
+with renamed headers; historical fingerprints not rewritten.
+Native standalone object names and eight header guards cleaned.
+DAS source names already canonical; ignore new build-native directory
+and retain ignore for existing historical generated build artifacts.
+19 current testkit backend/profiling/installation scripts synchronized.
+
+Fresh integrated and standalone host builds, DAS host executables,
+standalone private install and all three native tool DXRs PASS.
+Rebuilt AAP, KLH10 KS/ITS/KL and KS observer, TS10 from existing
+source trees; private prefix only. Current backend regression PASS
+(88 PASS lines, including negative controls); AAP aggregate and
+KL/KS observer tests PASS. Shared install/ownership/uninstall PASS.
+No RTL model rebuild, full native DAS overlay rebuild or DAIMOS
+live boot in this increment. Older timing models and RTL preparation
+remain (63 versioned paths in standalone tools). Interactive AAP boot
+default still refers to old config path; not qualified here.
+Historical testkit audits/replay paths remain. Deploy runner and
+adapters as a matched set; no compatibility aliases. No production
+installation, commit or push. Current paths documented in
+pdp10-doc/TOOLCHAIN/P10RUN-EMULATOR-BACKENDS.MD.
+Evidence HOME/tmp/backend-naming.ciMy3cDa.
+
+## 2026-12-13 - GCC compiler naming consolidation
+
+Working tree based on local master 1dba590d; production V2214 and
+independent optimization candidates not promoted or overwritten.
+Renamed 34 compiler/runtime/header/install paths and 310 development
+identifiers in 59 files, including machine description, RTL passes,
+cost macros and compiler-wide hooks. Preserve numeric values,
+upstream version names, vector modes and ABI identities. Type 166
+price groups now have functional names; native, portable and nonbare
+D-format samples remain distinct. Identical MOVEI price deduplicated.
+Retained old unoptimized and defective narrow samples as reference,
+not selected by the current compiler. Fixed ignore rules hiding
+nine previously renamed freestanding source build scripts.
+Synchronized existing cost-model fixture and 16 scalar header
+generators; all 16 generator checks PASS. Other historical floating
+price/optimization replay scripts still need coordinated cleanup.
+
+Private source-matched baseline and candidate cc1/xgcc builds PASS.
+204 assembly identities (17 existing fixtures, four portable/native
+71/72-bit profiles, O0/O2/Os). UCN fixture required its declared
+strict C99 options; both first GNU99 attempts failed, corrected
+12/12 identities. Existing cost model test: 262144 carry witnesses,
+1048576 additional carry checks, 12159 memory scenarios PASS.
+Libgcc rebuilt all four multilib archives after enabling multilib
+in the copied configuration and regenerating its derived build rules.
+No full guest matrix or install qualification. Installed GCC driver
+and cc1 hashes unchanged (V2214). No commit, push or live install.
+Current naming policy documented in pdp10-doc/TOOLCHAIN/GCC-CLEANUP.MD.
+Evidence HOME/tmp/gcc-naming.8VoAIZpk.
+
+## 2026-12-13 - shared freestanding runtime naming consolidation
+
+KCC: renamed 32 runtime/header source paths, 136 runtime identifiers,
+common archives, freestanding targets and native bootstrap artifacts.
+GCC freestanding: 11 versioned source/header/build-script paths renamed,
+four header guards cleaned. STDIO buffer/integer/float and DAIMOS
+console remain separate profiles; compiler-specific va_list and raw72
+ABIs retained. Public raw-byte, heap, stdio sink and KCC D-format
+helper names are unversioned; no compatibility aliases. GCC and KCC
+must deploy a matching compiler/runtime set. Both p10run copies and
+DAIMOS native KCC source stager synchronized. Corrected 105 stale
+guest header prerequisite occurrences in KCC daimos.mk.
+
+Private KCC host and all eight freestanding archives PASS; GCC native
+freestanding stdio/math and raw72 archives built with installed GCC.
+Full KCC native build, all five dxrcheck, private bootstrap installation
+and final DAIMOS source staging PASS. Against the preceding private
+native KCC build, KOPT image -4 words, others unchanged, all BSS
+unchanged. No full GCC rebuild or native self-host qualification.
+Private runtime prefix only; installed host KCC SHA256 unchanged
+200f6bff1112e9f0758c176aab97a47f712870fd003722c7291481a4a9629050.
+
+41 direct pdp10-testkit source/runner consumers and 13 daimos-testkit
+script consumers synchronized; profile-dependent names updated.
+Ten existing focused suites PASS: common/split build and two-view
+install, GCC and KCC math archive extraction, GCC stdio archive,
+packed-byte widths and BLT, float stdio archive, D-float rational ABI
+(1281 cases per CPU), GCC and KCC heap. Additional GCC console
+archive link and DAIMOS console ABI (8 CPU/mode cases) PASS.
+Source selection controls PASS. Older testkit audit/replay consumers
+remain: broad selected pattern scan finds 460 tracked source/script
+paths in pdp10-testkit, including fixture filenames and historical
+comparisons. Not all are active library dependencies. Do not mix
+old checkpoint fingerprints with new runtime names.
+
+Canonical current names documented in TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD;
+historical evidence preserved. Zero versioned file paths in KCC
+working source and GCC freestanding subtree under scan pattern.
+No commit, push or live installation. No full DAIMOS boot/image
+qualification in this increment. Evidence:
+HOME/tmp/runtime-naming.M5EcVpdt.
+
+## 2026-12-13 - KCC compiler naming consolidation
+
+Removed 544 version-tagged lexical identifiers in 76 KCC files,
+including compiler internals, header guards, split-phase options and
+DAIMOS native launch helpers. Resolved distinct escape/late-pass guards
+and shared predicate/function name collisions by semantic names.
+Renamed five native phase object/assembly families (parse/backend/gen
+bootstrap, parse/gen chain) in hosted and guest build rules. No stream
+version or numeric format changes. Retained actual Unix SYS_V7, indexed
+node/type union members, and exported double-float runtime ABI pending
+the coordinated shared library cleanup. Current testkit phase graph,
+host personality and parse-launch fixtures synchronized and PASS.
+Eight pdp10-testkit files and one daimos-testkit file updated; older
+source-comparison diagnostic/merge and historical build replay runners
+still need source-matched archival or consolidation, not aliases.
+
+Private hosted KCC and four split-phase executables build PASS.
+Existing consolidation regression: 17 assembly identities against
+pre-change phase executables, 10 generated-program guest executions,
+12 malformed records rejected. PDP-6/KA10/KI10/KS10. Seven selected
+native runtime objects compile/assemble, complete native build PASS,
+all five DXRs pass dxrcheck. Compared to installed native images,
+KPARSE image -8 words, KGEN -5, others unchanged; BSS unchanged.
+This size comparison is against the installed release, not a fresh
+source-matched native baseline. No live native self-host qualification.
+Installed host compiler SHA256 remains
+200f6bff1112e9f0758c176aab97a47f712870fd003722c7291481a4a9629050.
+Canonical generated names documented in pdp10-doc KCC-NATIVE-SOURCE.MD.
+32 versioned runtime/header source paths remain; shared freestanding
+archives and exported runtime names also have GCC/testkit consumers.
+No commit, push or installation. Evidence HOME/tmp/kcc-naming.xgwhVtQx.
+
+## 2026-12-13 - shared ABI naming consolidation
+
+Nine RUN/EXEC/TSFS macro names synchronized across DAIMOS, KCC, DAS,
+daimos-tools and daimos-testkit (230 files). KCC runtime also uses
+the existing struct sys_exec_args instead of obsolete sys_exec_v1.
+No serialized values or ABI layouts changed; no compatibility aliases.
+No old identifiers remain in the scanned active source; two retired
+DSH fixture headers deliberately retain their historical source.
+
+Fresh host tools, PDP-6 GCC full and KA10 GCC lowmem/minimal INIT
+images PASS. All common DXR paths compared byte-identical with the
+previous naming consolidation build (220 PDP-6, 208 KA10); seven
+paths on each side per CPU not matched by name. Fixed KCORE endpoints
+unchanged 022677/022717. D6FS CLEAN. Existing native EXEC rollback
+8/8 PASS. KCC driver and three chain variants compile and assemble;
+DAS resident/setup compile, standalone TSFS checker builds and its
+two source copies agree. Two older DSH host suites fail due to obsolete
+internal signatures; testkit-wide qualification remains open.
+KCC make unexpectedly relinked installed host binary during the first
+attempt; restored exact previously qualified binary from build/kcc
+with manifest SHA256 200f6bff1112e9f0758c176aab97a47f712870fd003722c7291481a4a9629050.
+No candidate installed or promoted. No live boot, commit or push.
+Evidence HOME/tmp/daimos-abi-consolidation.Y2q7mYI8.
+Remaining runtime naming, backend protocol/paths, Devspace and testkit
+consolidation are open.
+
+## 2026-12-13 - DAIMOS internal naming consolidation
+
+Working-tree continuation of the existing filename cleanup. Removed
+105 distinct versioned internal identifiers across 66 files, including
+header guards, VFS policy and slab functions, DSH parser functions,
+KCORE/libc assembler labels and generated INIT names. Corrected the
+generated INIT header reference, the worker KCORE checker path and
+SWAP/PURE MRES object names. No versioned compatibility aliases added.
+Existing testkit VFS mount policy and slab tests renamed and both PASS;
+ten current-source MRES test script references synchronized, syntax
+checked only. Frozen historical build readers left unchanged.
+
+Fresh host-tools build and PDP-6 GCC full / KA10 GCC lowmem disk images
+PASS; minimal DSH, full INIT, plus KA10 minimal INIT image PASS.
+Fixed KCORE end addresses 022677 and 022717 octal respectively, equal
+to the recorded previous boot qualification. This is build evidence,
+not new physical or live boot qualification. No new verification policy.
+Remaining shared RUN/EXEC/TSFS macro names require coordinated testkit
+and external consumer cleanup; preserve serialized version values.
+Devspace profiles, remaining external tools and historical test trees
+not yet consolidated. No commit/push/install. Build logs:
+HOME/tmp/daimos-consolidation.M35i3Dyw.
+
+## 2026-12-13 - restored native named volatile same-word field loads V2271
+
+Restore the remaining V2165 named volatile same-word load admission
+for native O2, retaining the existing same-word proof and MD pattern.
+H1024 nofold and legacy each PASS, 2 changed exclusively native O2
+Mixed Grid objects. Nofold -26 words/-59907512 ticks/-6 summed stack;
+legacy -24 words/-59755812 ticks/-6 summed stack. Zero absolute losses.
+G462 exact versus V2269; canonical replay4/4; V373 and V2214 reload PASS.
+All16 existing V202/V203 transaction objects identical, inherited
+observer evidence; no fresh Mixed Grid-specific ordered observation.
+O2 rank58/256, positive gap15839864 nofold/16162779 legacy unchanged.
+Os ranks diagnostic only. V2269 and V2271 improvements retained.
+Operator requests finishing O2 before a separate Os campaign. O2
+not yet rank-closed. Largest remaining: AC0 Crossword2441380,
+Parameter Pair2105078, Scalar Store1736960, Volatile Array1638650,
+DI Roots1623868, Union Root1492322, Union Width1409504 ticks.
+Independent KCC comparison and broader CPU qualification remain open.
+Production V2214 unchanged, no commit/push/install.
+Candidate SHA256 9cac27acacae1cd5e1010e95ede4c71bc9c1d2c15d2686fd5c0b295ad8a04911.
+
+## 2026-12-13 - restored volatile scalar parameter stores V2269
+
+Admit previously withheld volatile scalar parameter coordinate stores.
+H1024 nofold and legacy each PASS, 8 changed objects (4 O2,4 Os),
+-140 resident words/-18398572 ticks/unchanged summed stack per mode.
+O2 subset -76/-10124352/0. Os subset -64/-8274220/0. Zero absolute
+losses. O2 rank58/256, positive gap15839864 nofold/16162779 legacy.
+Os rank30/256 nofold,28/256 legacy, diagnostic only. G462 exact versus
+V2268, canonical replay16/16, V373 and V2214 reload PASS. Existing
+V202/V203 transaction fixtures all16 objects exact; inherited observer
+qualification, not fresh parameter-specific physical observation.
+O2 work remains priority; no separate Os optimization campaign yet.
+Independent KCC comparison and broader CPU qualification remain open.
+Production V2214 unchanged, no commit/push/install.
+Candidate SHA256 8decad13bbb9873cf9831ad05be3e8e353a88f8f6d1f427af3fab60212fcceb6.
+
+## 2026-12-13 - restored signed pair stores and named scalar loads V2268
+
+Combine V2265 (historical V2067 ordinary signed pair-store residual)
+and V2267 (historical V2090 named dynamic scalar loads) on V2264.
+V2267 selected over V2266 for smaller resident size. H1024 nofold and
+legacy PASS: 40 changed O2 objects, -252 resident words, unchanged
+stack, -124715206 nofold ticks/-124716131 legacy ticks. Zero absolute
+losses. Nofold 544 EXACT/480 REUSED; legacy 544 EXACT/440 REUSED/40 PASS.
+O2 rank58/256, positive gap15839864 nofold/16162779 legacy. Os rank
+30/256 nofold,28/256 legacy: diagnostics only, not rejection gates.
+G462 unchanged from V2264; canonical DAS/DLINK/AAP/SIMH replay80/80,
+V373 and V2214 reload PASS. Existing V202/V203 frozen observer32/32,
+512 intervals/1584 ordered requests. No new verification policy.
+V2269 separately restores volatile scalar parameter stores: O2/256 PASS,
+4 additional objects -76/-10124352/0 versus V2268. Full qualification
+pending (including Os). V2270 broad named scalar stores: 12 absolute
+losses +166/+48729054/0 versus V2268; not adopted.
+Historical audit remains incomplete. Independent KCC and broader CPU
+qualification remain open. Production V2214 unchanged, no commit/push.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2268/cc1,
+loop-profitability-v2268.patch, matrix-full-v2268/report.json,
+matrix-legacy-v2268/report.json, canonical-replay-v2268/report.json.
+Candidate SHA256 bf7cf3998d4f1083415c0936b2a15ba228ecffcf4284bfad78e2598481033599.
+
+## 2026-12-13 - retrospective GCC O2 admission audit V2267
+
+Operator requested re-evaluation of previously discarded O2 improvements
+under clarified rank policy. V2264 is the fully qualified private base.
+Five recent restrictions restored in V2264 (V2235, V2238, V2255, V2259,
+V2261), not discarded on new relative Os ranks. The old V2053 signed
+wide-store admission is represented by V2235; generic ordinary scalar
+parameter stores V2196 are represented by V2259; full by-value pair
+coordinate admission V2031/V2032 is revisited by V2238. Compare exact
+remaining guards before claiming complete historical coverage.
+
+New independent O2-only probes on V2264:
+V2265 ports V2067 ordinary signed pair-store residual; V2266 ports V2092
+named union scalar loads while preserving the existing store path;
+V2267 ports V2090 named dynamic scalar loads, preserving existing stores.
+V2265: 28 O2 changes, -102/-11177268/0 resident words/ticks/stack, O2 rank60, gap18544532, zero absolute losses.
+V2266: 8 O2 changes, -104/-165385370/0 resident words/ticks/stack, O2 rank62, gap18900118, zero absolute losses.
+V2267: 12 O2 changes, -150/-113537938/0 resident words/ticks/stack, O2 rank60, gap16195450, zero absolute losses.
+All 256 O2 profiles per probe pass. V2265 changed cells do not overlap
+V2266 or V2267. The latter two overlap eight SF cells, where V2267 saves
+three additional words each but V2266 is faster; do not sum overlapping
+gains. V2267 has lower aggregate resident size than V2266 and is the
+preferred size-first starting point for the combined probe, subject to
+full absolute and correctness qualification. Keep both source variants.
+No combined candidate or H1024/legacy/G/physical qualification yet for
+V2265-V2267. Production remains V2214.
+
+Remaining historical audit: V2090 dynamic scalar store, V2096 union
+shared selection and its interaction with V2107 (previous absolute
+losses), V2190/V2196 volatile store restrictions, V2165 named volatile
+load versus later V2173/V2175, V2203 shared load and V2204 combined byte
+admission (mainly Os), and earlier TODO/manifests for any other withheld
+rank-only gains. V2224/V2242 already incorporated with Os improvements
+in V2228/V2247; do not roll back those successful Os changes. V2068 and
+V2003 were incorporated after Os reclosure, not lost. V2149 and other
+variants with actual losses remain separate profitability/bug work.
+No claim of exhaustive historical audit. Source evidence in
+HOME/tmp/gcc-os-di-reclosure-v2023.QVesT0Tw and current work directory.
+
+## 2026-12-13 - GCC relative-rank policy clarification and restored optimizations V2264
+
+Operator clarification: relative Os/O2 ranks are diagnostics only, not
+candidate rejection gates. Keep independently qualified improvements even
+if another level becomes relatively worse; optimize that level separately.
+Never inflate or slow code to close a ranking. Absolute per-profile RAM,
+timing, stack, semantic and applicable physical transaction gates remain.
+Policy documented in pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#os-symbol-scale.
+
+Revisit V2235 signed native71 wide stores, V2238 volatile parameter
+pair stores, V2255 nonvolatile call-free inner-loop product sharing,
+V2259 generic nonvolatile scalar parameter stores, V2261 halfword join.
+All five had zero absolute losses in their original O2 matrices, but
+were restricted for Os relative size closure. V2263 restores V2255,
+V2259 and V2261 on V2262, O2/256 PASS, 16 changed, -90/-8050542/0.
+V2264 restores V2235/V2238 as well. Both H1024 matrices PASS versus
+V2262: 24 O2 changes, -250 resident words/-2 summed stack peaks,
+-26758882 nofold ticks/-26765573 legacy ticks. No absolute regressions.
+Each 544 EXACT/24 PASS/456 REUSED. O2 rank62/256; positive gap18900118
+nofold,19227415 legacy. Os rank12/256 (68 words) nofold,10/256 (66 words)
+legacy; these are separate size optimization tasks, not failures.
+G462:460 identical assemblies, two packed-pointer changes bound to
+identical source and object hashes in H. Fresh canonical DAS/DLINK/AAP/SIMH
+replay48/48; V373 and V2214 correctness regressions PASS. Historical
+hash-verified V202/V203 observer32 PASS,512 intervals,1584 ordered
+requests. No new verification scheme. Independent KCC, parameter-specific
+ordered physical observations and general CPU qualification remain open.
+Production V2214 unchanged, no commit/push/install.
+Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2264/cc1,
+loop-profitability-v2264.patch, matrix-full-v2264/report.json,
+matrix-legacy-v2264/report.json, canonical-replay-v2264/report.json,
+packed-observer-frozen-v2264/report.json. Candidate SHA256 f6fa98cf848031876743453805f69ed9f63104dca73d1774fd176da9c3bbfe59.
+
+## 2026-12-13 - GCC physical halfword clear O2 V2262 (private candidate)
+
+V2258 SFmode selector change is object-neutral because ordinary packed
+SF accesses pass raw SI representation. V2259 generic nonvolatile
+parameter scalar stores improve two SF profiles but open two 16-word
+Os deficits; not adopted. V2260 enabled halfword join and clear in
+expr.c without matching MD conditions: 20 compile failures. V2261
+corrects both MD recognition conditions and regenerates recog/attrtab:
+28 O2 profiles improve but four union identifier Os deficits of four
+words appear. V2262 enables only the existing exact physical halfword
+clear operation (V928) at O2, keeps the join Os-only, regenerates both
+recognizer and attribute tables. H1024 nofold and legacy each PASS:
+24 changed exclusively O2, -44 resident words/-8 summed stack peaks,
+-13555592 nofold ticks/-13473504 legacy ticks. No absolute regressions.
+O1/Os rank0/256, O2 rank62/256; positive gap19516878 nofold,19844175
+legacy. Nofold544 EXACT/16 PASS/464 REUSED; legacy544 EXACT/24 PASS/
+456 REUSED. G462:460 identical assemblies, two packed pointer words
+lowering changes with identical source and new object hashes to the
+qualified H cells (both architectures, native71). Fresh canonical
+DAS/DLINK/AAP/SIMH replay48/48 (24 pairs), exact candidate objects,
+V373 eight corrected and eight expected negatives, V2214 eight frame
+reload cases PASS. No new ordered physical transaction observation;
+independent KCC comparison and broader CPU qualification remain open.
+Production V2214 unchanged, no commit/push/install. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2262/cc1,
+loop-profitability-v2262.patch, matrix-full-v2262/report.json,
+matrix-legacy-v2262/report.json, canonical-replay-v2262/report.json.
+Candidate SHA256 fe34314c7d9cfa59dcfee54700cc2d75773b3c668bbf0af5de250e81b9c73098.
+
+## 2026-12-13 - GCC native packed field-store PRE profitability V2257 (private candidate)
+
+V2254 extends early complete-product recognition to call-free inner
+loops in larger functions. Mixed Byte gains stack/time/size losses;
+Mixed Stride gains size losses; Parameter Array improves. V2255 limits
+the extension to nonvolatile call-free inner loops of nonleaf functions:
+two native Parameter Array objects save seven words and1223034 ticks
+each, unchanged stack, but two relative one-word Os deficits appear.
+V2256 distinguishes the recognized V793 two-position field-store RMW
+operand from an independent volatile load for PRE profitability only.
+Both native Mixed Stride ranks close. V2257 retains just this distinction
+on V2253, not the V2255 extension. No change to GCSE legality or actual
+volatile operation semantics. Empirical profitability qualification.
+H1024 nofold and legacy each PASS vs V2253: two changed exclusively O2,
+-8 resident words/-8283712 ticks/unchanged summed stack peaks per mode.
+Zero absolute regressions. O1/Os rank0/256, O2 rank62/256; positive gap
+20542508 nofold,20885125 legacy. Nofold548 EXACT/476 REUSED; legacy548
+EXACT/2 PASS/474 REUSED. G462 exact assemblies vs V2253. Fresh canonical
+DAS/DLINK/AAP/SIMH replay4/4 (2 pairs), V373 eight corrected and eight
+expected negatives, V2214 eight frame reload cases PASS. Candidate replay
+hashes equal full V2257 objects. No new ordered physical transaction
+observer, independent KCC comparison or broader CPU qualification.
+Production V2214 unchanged, no commit/push/install. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2257/cc1,
+loop-profitability-v2257.patch, matrix-full-v2257/report.json,
+matrix-legacy-v2257/report.json, canonical-replay-v2257/report.json.
+Candidate SHA256 4e019052846c21381a06145e9cd1094b9afb63d9ea11ee261765c0b816e44d7d.
+
+## 2026-12-13 - GCC loop-local early product sharing and crossing loads V2253 (private candidate)
+
+V2248 extends the two-position native volatile parameter byte load:
+four O2 profiles gain size/time but each adds one stack word. V2249
+adds early complete-product recognition in native single-loop leaf
+functions: parameter arrays add two stack words. V2250 tests early
+recognition alone, saving fourteen words and2843971 ticks per parameter
+array but adding one stack word. Reject these variants. V2251 admits
+V2247 shared crossing parameter reads in native O2, improving four
+profiles (Mixed Stride and SF Parameter). V2252 limits early product
+recognition in native single-loop leaf functions to instructions inside
+the loop notes, avoiding long-lived products across the loop; both
+native parameter-array profiles save ten words and3109037 ticks with
+unchanged stack and close their O2 ranks. V2253 combines V2251/V2252.
+H1024 nofold and legacy each PASS vs V2247: six changed exclusively O2,
+-32 resident words/-6286304 ticks/unchanged summed stack peaks per mode.
+Zero absolute regressions. O1/Os rank0/256, O2 rank64/256; positive gap
+27119170 nofold,27461787 legacy. Nofold548 EXACT/476 REUSED; legacy548
+EXACT/6 PASS/470 REUSED. G462 exact assemblies vs V2247. Fresh canonical
+DAS/DLINK/AAP/SIMH replay12/12 (6 pairs), V373 eight corrected and eight
+expected negatives, V2214 eight frame reload cases PASS. Candidate
+replay object hashes equal combined V2253 objects. Profitability
+restriction empirically qualified; no new verification policy or new
+parameter-specific ordered physical observation. Independent KCC and
+broader CPU qualification remain open. Production V2214 unchanged;
+no commit/push/install. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2253/cc1,
+loop-profitability-v2253.patch, matrix-full-v2253/report.json,
+matrix-legacy-v2253/report.json, canonical-replay-v2253/report.json.
+Candidate SHA256 898d26a7dbc2a094fda722d8376a5972adf177fd16c32efa30386d936d4480a1.
+
+## 2026-12-13 - GCC early generic product sharing and crossing parameter loads V2247 (private candidate)
+
+V2242 extends V2229 pre-GCSE recovery to the generic O2 DI low-word
+copy with exact repeated short modular REG_EQUAL product. Two generic
+Mixed Stride O2 profiles each save eight words and1372642 ticks, but
+two relative Os deficits of two words appear. V2243 late Os recovery
+in loop-free leaf functions is neutral. V2244/V2245 early symbolic
+word origin changes produce eight SF size losses; reject. V2246 shares
+identical two-word reads across the two positions of a full-word crossing
+integer field; four Mixed Stride Os profiles save ten words but lose
+511380 ticks each, four volatile array profiles improve. V2247 restricts
+the shared read to by-value parameter roots. Both positions read the
+same two words in the same order, then shift and combine. Four Mixed
+Stride Os profiles each save three words and160635 ticks, no stack loss.
+Root-specific profitability is empirical. Both H1024 nofold and legacy
+PASS vs V2241: six changed objects (2 O2,4 Os), -28 resident words,
+-3387824 ticks, unchanged summed stack peaks per mode. Zero absolute
+regressions. Os/O1 rank0/256; O2 rank66/256, positive gap31597204 nofold,
+32650475 legacy. Nofold548 EXACT/476 REUSED, legacy548 EXACT/6 PASS/470
+REUSED. G462 exact assemblies vs V2241. Fresh canonical DAS/DLINK/AAP/SIMH
+replay12/12 (6 pairs), V373 eight corrected and eight expected negatives,
+V2214 eight frame reload cases PASS. No new parameter-specific ordered
+physical observation; independent KCC and general CPU qualification open.
+Production V2214 unchanged, no commit/push/install. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2247/cc1,
+loop-profitability-v2247.patch, matrix-full-v2247/report.json,
+matrix-legacy-v2247/report.json, canonical-replay-v2247/report.json.
+Candidate SHA256 f59e154fb8504ab255c4d6549157dc05ad2dc1fed50f813393c8ef44f3359e94.
+
+## 2026-12-13 - GCC nonleaf short modular product V2241 (private candidate)
+
+V2240 relaxes the repeated-product guard for short exact SI modular
+products recovered from the DI low word. AC0 Crossword generic O2
+improves, but eight leaf-profile size/time losses appear. V2241 retains
+the prior leaf and size-mode thresholds and admits isolated short
+products in nonleaf speed functions. Four changed O2 objects, two
+AC0 Crossword improvements and two metric-neutral SF Parameter changes.
+The nonleaf profitability restriction is empirical. H1024 nofold and
+legacy each PASS versus V2239: -12 resident words, -2695992 nofold ticks,
+-2675416 legacy ticks, -2 summed stack peaks each mode. Zero absolute
+regressions. O1/Os rank0/256, O2 rank68/256; positive gap33366418 nofold,
+34419689 legacy. Each matrix548 EXACT/472 REUSED/4 PASS. G462 exact
+assemblies versus V2239. Fresh canonical DAS/DLINK/AAP/SIMH replay8/8
+(4 pairs), V373 eight corrected and eight expected negatives, V2214
+eight reload cases PASS. No new ordered physical observation, independent
+KCC comparison or general CPU qualification. Production V2214 unchanged;
+no commit/push/install. Evidence HOME/tmp/gcc-o2-residual-20261212-v2215.5jHmevMY; candidate-v2241/cc1,
+loop-profitability-v2241.patch, matrix-full-v2241/report.json,
+matrix-legacy-v2241/report.json, canonical-replay-v2241/report.json.
+Candidate SHA256 e102b5ee8c124c8b9dbf4c8f70bde65a9ba147884cc82e41924c7b7b86cf67e4.
+
 ## 2026-12-13 - DAIMOS main consolidation V2: boot qualification complete
 
 Consolidation commits pushed: DAIMOS ce28b815, daimos-tools 97e9a96,
@@ -403,7 +5201,7 @@ rebuilds reproduce all four qualified hashes. V28 pair census111
 plain images, only expected images match. Extra4096 owner-associated
 transient remains unattributed; instruction samples exclude kernel
 and device time. Evidence HOME/tmp/stream-opt-v20261212-3.eJ573U;
-pdp10-doc/USER/COMPACT-STREAM-UTILITIES-20261212-V3.MD. Per-utility
+pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#compact-shared-stream-implementation. Per-utility
 optimization complete on the matched 96KW fixture. No install or commit.
 
 ## 2026-12-12 - CMP native word comparison V20261212-2
@@ -431,7 +5229,7 @@ Owner-associated peak2376/7496/8520; extra4096 on candidates not
 attributed to private CMP RAM. Counts exclude kernel/device time.
 Evidence HOME/tmp/cmp-v20261212-1.xH8JNZ, final guest
 edcore-dsh-live-v4-gcc-off.SIWFSZ. Documentation
-pdp10-doc/USER/CMP-NATIVE-WORDS-20261212-V2.MD. Per-utility review
+pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#cmp-word-comparison-and-qualification. Per-utility review
 complete on tested fixture. No kernel/Policy changes, production
 installation or commit; system release acceptance remains separate.
 
@@ -473,7 +5271,7 @@ kernel, Policy, installed simulator or executables in this profile.
 CAT per-utility review complete for tested fixture. Release install and
 system acceptance remain separate. Evidence HOME/tmp/cat-profile-v20261212-2.MoAI70,
 edcore-dsh-live-v4-gcc-off.q6LVkU; documentation
-pdp10-doc/USER/CAT-NATIVE-STREAM-20261212-V2.MD. No commit.
+pdp10-doc/USER/COMPACT-STREAM-UTILITIES.MD#cat-stream-implementation-and-qualification. No commit.
 
 ## 2026-12-12 - CAT native word/S6REC utility V20261212-1
 
@@ -2405,7 +7203,7 @@ named6/17. Limit100 per site16/38 words,150 hits,projected10239
 12KW peak target not met. Observer exit coverage incomplete; no
 invalid heap/BRK/stack markers observed. No cold-list approval or
 JRST link. DB V77 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DSH-SUFFIX-PROFILE-20261211-V77.MD.
+P10FOLD-DSH.MD#p10super-p10fold-dsh-suffix-profile-20261211-v77.
 
 ## 2026-12-11 - P10SUPER/P10FOLD JRST plan extension V76b
 
@@ -2417,7 +7215,7 @@ JRST fixture PDP-6/KA10 2/2 PASS, strip fallback PASS, V1277 and
 V36 native2/2 PASS. V73 FOLD-only image10277/map byte-identical.
 No DSH JRST admission or link, no installed tools changed. DB V76
 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-JRST-PLAN-20261211-V76.MD.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-jrst-plan-20261211-v76.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DSH suffix target V75
 
@@ -2427,7 +7225,7 @@ weighted k3 bound13 implies at least13 JRST sites for38 saved words.
 ->10239. Both report-only. No approved cold list, and P10FOLD1 lacks
 retained-JRST support. Policy decision pending, no new verifier/link.
 DB V75 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DSH-SUFFIX-TARGET-20261211-V75.MD.
+P10FOLD-DSH.MD#p10super-p10fold-dsh-suffix-target-20261211-v75.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DSH V363 rebase V73
 
@@ -2439,7 +7237,7 @@ and layout PASS, six native focused tests PASS. 37 words to <=10240.
 Recomputed suffix26/59 report-only, projected10218; cold Policy
 unchanged. V363 observed peak VM13312, 12KW peak not accepted; V73
 not full guest or peak qualified. DB V73 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-DSH-V363-20261211-V73.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-DSH.MD#p10super-p10fold-dsh-v363-20261211-v73.
 No production changes or checkpoint modification.
 
 ## 2026-12-11 - P10SUPER/P10FOLD extended DSH literals V72
@@ -2452,7 +7250,7 @@ literal/byte-pointer fixture tests PASS. No full guest/peak or
 consumer function qualification. Recomputed suffix26/59 report-only,
 projected10249, cold Policy unchanged. Need68 to <=10240. DB V72
 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DSH-LITERALS-20261211-V72.MD.
+P10FOLD-DSH.MD#p10super-p10fold-dsh-literals-20261211-v72.
 No production changes or integration.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DSH literal pool V71c
@@ -2466,7 +7264,7 @@ PASS, four standalone native getopt tests PASS. Recomputed suffix
 exact26 sites/59 net words report-only, cold Policy unchanged.
 77 words to <=10240. No full guest/peak qualification or production
 changes. DB V71 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DSH-LITERALS-20261211-V71.MD.
+P10FOLD-DSH.MD#p10super-p10fold-dsh-literals-20261211-v71.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DSH suffix and peepholes V70
 
@@ -2478,7 +7276,7 @@ DXR10341->10339 BSS830, fold41 unchanged. Four DXRCHECK and layout
 checks PASS; eight standalone native append/getopt regression runs
 PASS. No full guest/peak qualification, no new verifier or production
 changes. Need99 further words to <=10240. DB V70 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-DSH-SUFFIX-20261211-V70.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-DSH.MD#p10super-p10fold-dsh-suffix-20261211-v70.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DSH V359 census V69
 
@@ -2490,7 +7288,7 @@ and existing startup layout conditions PASS. P10SUPER score0,
 three advisory peephole words, no transformations. Need101 more words
 to <=10240 image. No new DSH native runs/source change or integration.
 DB V69 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DSH-V359-20261211-V69.MD.
+P10FOLD-DSH.MD#p10super-p10fold-dsh-v359-20261211-v69.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native alternative scoring V68
 
@@ -2502,7 +7300,7 @@ in all three programs; discard958/frame20. Reference/discard/offset
 PDP-6/KA10 6/6 PASS incl targeted partial-read/archive tests.
 No peak RAM, timing or full native folded-tool qualification.
 DB V68 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-NATIVE-ALTERNATIVES-20261211-V68.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-native-alternatives-20261211-v68.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD fold-aware scoring V67
@@ -2513,7 +7311,7 @@ ABI. V65 cmpdf2 net -1 in all384 paired contexts, V66 net +1;
 other marginal gains unchanged. Best plans/images/maps reproduce
 V66 exact links, two DXRCHECK PASS, no new native run or size gain.
 No new Policy or automatic rewrite. DB V67 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-ALTERNATIVE-SCORE-20261211-V67.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-alternative-score-20261211-v67.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD combined Libgcc V66
@@ -2526,7 +7324,7 @@ greedy, 20 DXRCHECK and24 exact-image native PDP-6/KA10 runs PASS.
 No Base combined link, timing, exhaustive flag or production
 qualification. No new Policy or automatic rewrite. DB V66 integrity
 ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-LIBGCC-COMBINED-20261211-V66.MD.
+P10FOLD-LIBGCC.MD#p10super-p10fold-libgcc-combined-20261211-v66.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD Libgcc conversion compaction V65
@@ -2537,7 +7335,7 @@ Six DXRCHECK and eight exact-image PDP-6/KA10 native tests PASS.
 No Base link, combined V63/V64/V65 image, timing or exhaustive flag
 qualification. No new Policy or automatic rewrite. DB V65 integrity
 ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-LIBGCC-COUNTERS-20261211-V65.MD.
+P10FOLD-LIBGCC.MD#p10super-p10fold-libgcc-counters-20261211-v65.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD Libgcc source-bound peepholes V64
@@ -2549,7 +7347,7 @@ exact-image native tests PASS. Wide rounding branch already optimized
 by DAS -F -C (79->78 / 75->74); as -c reproduces archive, separate
 unqualified assembler-option result. No new Policy or automatic rewrite.
 DB V64 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-LIBGCC-PEEPHOLES-20261211-V64.MD.
+P10FOLD-LIBGCC.MD#p10super-p10fold-libgcc-peepholes-20261211-v64.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD full Libgcc witness V63
@@ -2561,7 +7359,7 @@ both two words larger, same gains. BSS530. Archive/explicit reference
 images/maps identical;24 DXRCHECK and16 exact-image native tests PASS.
 Initial assembler-option mismatch recorded. No exhaustive arithmetic,
 full application or timing qualification. DB V63 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-LIBGCC-CONVERSIONS-20261211-V63.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-LIBGCC.MD#p10super-p10fold-libgcc-conversions-20261211-v63.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD multilib research V62
@@ -2573,7 +7371,7 @@ match. Arithmetic fixture base662->647, PDP-6 366->348, both ABIs;
 PDP-6 native71 gain beyond V61. Remaining14 words per archive not
 natively qualified; raw72 wide arithmetic not tested. No archive
 modification, new Policy or timing claim. DB V62 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-MULTILIB-20261211-V62.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-LIBGCC.MD#p10super-p10fold-multilib-20261211-v62.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD Libgcc research V61
@@ -2585,7 +7383,7 @@ reference identical; one18-word fold image366->348, BSS519 unchanged.
 Three DXRCHECK and four exact-image PDP-6/KA10 native runs PASS.
 No archive modification or new Policy; other candidates unqualified.
 DB V61 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-LIBGCC-20261211-V61.MD.
+P10FOLD-LIBGCC.MD#p10super-p10fold-libgcc-20261211-v61.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD DOBJ frame research V60
@@ -2597,7 +7395,7 @@ Nine DXRCHECK and six existing native PDP-6/KA10 DOBJ tests PASS.
 No new testkit files; V59 partial-read/archive tests still open.
 No full guest/timing qualification or shared epilogue implementation.
 DB V60 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-DOBJ-FRAME-20261211-V60.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-dobj-frame-20261211-v60.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD compiler and constant signatures V59
@@ -2610,7 +7408,7 @@ DARC2231->2208, DLINK5418->5369, OBJDUMP2710->2690; BSS unchanged.
 New targeted partial-read/archive fixture blocked, not run; no full
 tool execution or timing. No production flag changes. DB V59 integrity
 ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-COMPILER-MAGIC-20261211-V59.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-compiler-magic-20261211-v59.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD weighted suffix selection V58
@@ -2621,7 +7419,7 @@ word cost: DARC24/11 sites, DLINK64/21, OBJDUMP20/8. All complete;
 comparisons PASS. No approved cold list or retained-JRST link plan;
 report-only, no new linked saving or native qualification. Existing
 Policy unchanged. DB V58 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-WEIGHTED-SUFFIX-20261211-V58.MD.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-weighted-suffix-20261211-v58.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD optimized native refold V57
@@ -2633,7 +7431,7 @@ exact shared library native fixture PDP-6/KA10 6/6 PASS. V49 super
 scores zero. V45 suffix report upper bounds35/103/31 words, not
 qualified gains. No additional JRST admitted, full tool execution
 or peak RAM/timing claim. DB V57 integrity ok; docs pdp10-doc/
-TOOLCHAIN/P10SUPER-P10FOLD-REFOLD-NATIVE-20261211-V57.MD.
+TOOLCHAIN/P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-refold-native-20261211-v57.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native DLINK relocation V56
@@ -2645,7 +7443,7 @@ and four actual-source PDP-6/KA10 regression runs PASS; 672 halfword
 cases plus WORD36 and existing writer/predicate checks. No heap/record
 size increase, no new Policy or full native tool/timing qualification.
 Fixed-base variant separate. DB V56 integrity ok; docs pdp10-doc/
-TOOLCHAIN/P10SUPER-P10FOLD-DLINK-RELOCATION-20261211-V56.MD.
+TOOLCHAIN/P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-dlink-relocation-20261211-v56.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native DLINK fixed bitmap V55
@@ -2658,7 +7456,7 @@ heap payload (43-word code premium over compact). BSS73 unchanged.
 Six DXRCHECK and six focused native PDP-6/KA10 tests PASS, all512
 opcode comparisons included. No default selection, peak heap/timing,
 whole-tool or production qualification. DB V55 integrity ok; docs
-pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-DLINK-FIXED-20261211-V55.MD.
+pdp10-doc/TOOLCHAIN/P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-dlink-fixed-20261211-v55.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native DLINK bitmap V54
@@ -2670,7 +7468,7 @@ Stripped DXR5581->5528 image, BSS2803->73; dynamic exact output bitmap
 allocation additional. Five DXRCHECK and four actual-source writer
 PDP-6/KA10 tests PASS. Allocation stub, no peak heap/timing or whole-tool
 claim. Do not count compiler-reference difference. DB V54 integrity ok;
-docs pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-DLINK-BITMAP-20261211-V54.MD.
+docs pdp10-doc/TOOLCHAIN/P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-dlink-bitmap-20261211-v54.
 Integration deferred; no production edits or DSH guest work.
 
 ## 2026-12-11 - P10SUPER/P10FOLD active toolchain research V53
@@ -2684,7 +7482,7 @@ Six current and seven legacy DXRCHECK PASS; current focused DOBJ1/3
 and metadata tests PDP-6/KA10 8/8 PASS. No whole-tool or peak heap
 qualification; do not add legacy gains. Integration deferred.
 DB V53 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-ACTIVE-TOOLCHAIN-20261211-V53.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-active-toolchain-20261211-v53.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native packing V52
 
@@ -2694,7 +7492,7 @@ helper +2 rejected. Stripped DARC/DLINK/OBJDUMP each -67 linked words,
 -208 since V50, BSS unchanged. Six DXRCHECK and four focused native
 PDP-6/KA10 runs PASS. No whole-tool execution, timing or peak RAM
 claim; integration deferred. DB V52 integrity ok. Docs pdp10-doc/
-TOOLCHAIN/P10SUPER-P10FOLD-NATIVE-PACK-20261211-V52.MD.
+TOOLCHAIN/P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-native-pack-20261211-v52.
 
 ## 2026-12-11 - P10SUPER/P10FOLD native string reuse V51
 
@@ -2705,7 +7503,7 @@ nd_read_name frame10->4 words. Native71 focused name/string fixture
 PDP-6/KA10 6/6 PASS. No integrated tool execution, timing or peak RAM
 claim. Integration deferred; no production edits or DSH work.
 DB V51 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-NATIVE-STRINGS-20261211-V51.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-native-strings-20261211-v51.
 
 ## 2026-12-11 - P10SUPER/P10FOLD zero and reuse research V50
 
@@ -2716,7 +7514,7 @@ nd_put_name reuse of u_puts:976->937 TEXT, DATA/BSS0; historical build
 not reproduced by current compiler/source. Eight focused native runs
 PDP-6/KA10 PASS. No full tool link, automatic rewrite, new Policy or
 production change. DB V50 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-ZERO-LIBRARY-REUSE-20261211-V50.MD.
+P10FOLD-NATIVE-TOOLCHAIN.MD#p10super-p10fold-zero-library-reuse-20261211-v50.
 
 ## 2026-12-11 - P10SUPER/P10FOLD shared branch analysis V49
 
@@ -2727,7 +7525,7 @@ Five-case branch fixture, native span V36 PDP-6/KA10, invalid span
 and V1277 plan fields PASS. No new size saving, rewriting or Policy
 admission. V48 sixteen-word object saving remains experimental.
 DB V49 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-SHARED-BRANCH-20261211-V49.MD. No install or merge.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-shared-branch-20261211-v49. No install or merge.
 
 ## 2026-12-11 - P10SUPER/P10FOLD branch selection V48
 
@@ -2739,7 +7537,7 @@ and focused FILE/root-write witnesses:16/16 PASS. Remaining fs_mres1
 and scheduler2 not applied. Scheduler diagnosis remains separate.
 No full linked image, automatic source rewrite or native boot claim.
 Research DB V48 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-BRANCH-SELECTION-20261211-V48.MD. No install or merge.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-branch-selection-20261211-v48. No install or merge.
 
 ## 2026-12-11 - P10SUPER/P10FOLD direct branch census V47
 
@@ -2750,7 +7548,7 @@ V46 final MM refusal witness reference/candidate PDP-6/KA10 4/4 PASS;
 versioned V443 inline/shared frame PASS, wrong POP rejected. No new
 Policy admission, linked kernel qualification, installation or merge.
 Research DB V47 integrity ok; docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-BRANCH-CENSUS-20261211-V47.MD.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-branch-census-20261211-v47.
 
 ## 2026-12-11 - P10SUPER/P10FOLD conditional suffix V46
 
@@ -2763,7 +7561,7 @@ callee case not explicitly witnessed in swap test; V443 VFS layout
 assertions need review. No linked kernel/MRES or full boot claim,
 no automated rewriting, production edits, install or merge.
 Research DB V46 integrity ok. Docs pdp10-doc/TOOLCHAIN/
-P10SUPER-P10FOLD-BRANCH-SUFFIX-20261211-V46.MD.
+P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-branch-suffix-20261211-v46.
 
 ## 2026-12-11 - P10SUPER/P10FOLD research V37-V45
 
@@ -2776,8 +7574,8 @@ fixture and V1277 plan fields PASS. V44 named ranges remain advisory.
 V45 suffix bounds after existing zero-cost folds: system-boot345,
 KCORE V35 72, no new actual link savings; prospective anchor conflicts,
 cold policy and computed-entry safety unresolved. No install or merge.
-Docs pdp10-doc/TOOLCHAIN/P10SUPER-P10FOLD-RESEARCH-20261211-V37-V44.MD
-and P10SUPER-P10FOLD-SUFFIX-20261211-V45.MD. Research DB V45 integrity ok.
+Docs pdp10-doc/TOOLCHAIN/P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-research-20261211-v37-v44
+and P10FOLD-SUFFIX-RESEARCH.MD#p10super-p10fold-suffix-20261211-v45. Research DB V45 integrity ok.
 
 ## 2026-12-11 - DSH sparse variable descriptors V383-V384
 
@@ -3341,7 +8139,7 @@ lower free min39, stack margin79, no invalid diagnostics. SHA256
 4da8917bd4db30a9a2c4c59e180df84d364cdde253cb82c8399fcd654b2e6876.
 Profile36 PASS then incomplete DCS input on bg-source-wait-02,
 BRK/VM12288/SP11879, no invalid diagnostics. Not fully qualified.
-Docs pdp10-doc/USER/DSH-ARGV-OWNERSHIP-20261211-V340-V342.MD.
+Docs pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#argv-ownership.
 V340-288 holds measured 12KW with better stack margin, V342-192
 misses by13 raw words. No reduced argument capacity, new ASM,
 kernel, toolchain, installation or merge. Full profiles, supported
@@ -3401,7 +8199,7 @@ kernel, compiler, installation or merge. Full depth, direct shell
 swap, DATA reachability, allocation refusal, intermittent WAIT/DCS
 stalls, full KCC/standard-111 and timing remain open.
 Research daimos-tools/research/p10super-v336-v337/.
-Docs pdp10-doc/USER/DSH-BOUNDED-COMPARES-JOB-DPB-20261211-V336-V337.MD.
+Docs pdp10-doc/USER/DSH-EXECUTOR-STATE.MD#bounded-compares-job-dpb.
 Testkit tests/experiments/daimos-dsh-job-fields-20261211-v337.sh.
 Evidence HOME/tmp/dsh-bounded-compare-20261211-v336.25mW9S and
 HOME/tmp/dsh-job-dpb-20261211-v337.Zt9xx9.
@@ -3592,7 +8390,7 @@ No new native ASM, resource limit, stack reserve, kernel or toolchain
 change, new verifier, install or merge. V303 source unchanged.
 Existing Policy and swap/reachability/full-depth/refusal/other-profile
 qualification open. Research daimos-tools/research/p10super-v315-v316/.
-Documentation pdp10-doc/USER/DSH-NESTED-ARGV-ARENA-20261210-V315-V316.MD.
+Documentation pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#nested-argv-arena.
 Evidence HOME/tmp/dsh-12kw-census-20261210-v315.ncrXi1 and
 HOME/tmp/dsh-argv-arena-20261210-v316.KBTI8T.
 
@@ -3694,7 +8492,7 @@ standard/KCC/overlay/physical/release qualification open. Existing
 Policy required before integration. No install or merge, source V303
 c6bb078f unchanged. Research data and replay sources in daimos-tools/
 research/p10super-v309-v310/. Documentation:
-pdp10-doc/USER/DSH-C-ARGV-BUFFER-20261210-V309-V310.MD.
+pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#c-argv-buffer.
 Evidence HOME/tmp/dsh-c-pressure-20261210-v309.5FC6FE and
 HOME/tmp/dsh-shared-argv-20261210-v310.gKLEsF.
 
@@ -3732,7 +8530,7 @@ before integration; full refusal, standard/KCC/overlay, physical and
 release acceptance open. No new verifier or kernel/compiler/linker
 change, install or merge. Research database and exact replay sources
 in daimos-tools/research/p10super-v306-v308/. Documentation:
-pdp10-doc/USER/DSH-CONTIGUOUS-HEAP-ARGV-20261210-V306-V308.MD.
+pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#contiguous-heap-argv.
 Evidence HOME/tmp/dsh-contiguous-20261210-v306.Xt8EsI,
 HOME/tmp/dsh-per-record-20261210-v307.B1laJm and
 HOME/tmp/dsh-inline-record-20261210-v308.QL5D0m.
@@ -5482,7 +10280,7 @@ experiments. Plateau counter0/2; list exhaustion is distinct
 from plateau rule. No further feature removal authorized.
 
 Testkit generator daimos-dsh-diagnostics-20261209-v235.py,
-adapted fixture daimos-dsh-diagnostics-20261209-v235.{c,sh}
+adapted fixture daimos-dsh-diagnostics.{c,sh} (historical V235)
 under tests/host, probes/daimos-dsh-diagnostics-20261209-v235.txt.
 Evidence HOME/tmp/dsh-diagnostics-v235.od4cJY,
 dsh-packed-output-v235.bOvPOW,dsh-packed-output-v235.Ch6Ab0,
@@ -7744,7 +12542,7 @@ in13 families. O1 lower KCC stack19. Full1024 GCC text scan:
 inc/dec+branch,1500 O1 carrier sequences. Static leads only,
 no semantic or size/time proof. All positive spans classified;
 V1038 installed unchanged. V1040 grouping corrected V1041.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-KCC-SEQUENCE-OPPORTUNITIES-20261210-V1043.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-KCC-COMPARISON.MD#kcc-sequence-opportunities.
 Manifest PDP6-GCC-PHASE-H-KCC-SEQUENCE-OPPORTUNITIES-20261210-V1043.json SHA256 e4f17b74e5174a2927bfd454d8904660cd44cbf0457e61be2bbeab92132fa0bd.
 
 ## 2026-12-10 - PDP6 GCC production V1038
@@ -7790,7 +12588,7 @@ smaller80/80; only base packed-volatile-array O1 +18 words.
 V1020 V899 fixture32 guest PASS,existing observer1792 intervals
 2520 requests PASS. V1019 not promoted; V1011 qualified private
 folds now have extra G transition evidence. V979 and DAS unchanged.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-EXTRA-NO-FOLD-20261210-V1021.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-QUALIFICATION.MD#extra-no-fold.
 Manifest PDP6-GCC-PHASE-H-VOLATILE-HALFWORD-STORES-20261210-V1021.json SHA256 85a19f5c0d8a84bdd22f5b0e7e0523ffc4f8affc94ac366580683e21661abe9c.
 
 ## 2026-12-10 - PDP6 GCC private halfword folds V1011
@@ -7819,7 +12617,7 @@ V1005 known native slot wrap:16 profiles,12160 case checks PASS,
 16 actual compact sequences in each O2/Os profile. V1003 isolated
 V986 halfword folds H1024 PASS,-252 words,104 smaller/faster,
 no absolute/rank regressions. Further production qualification
-open. V979 and installed DAS unchanged. See GCC-PDP6-PHASE-H-NO-FOLD-TRANSITION-20261210-V1006.MD.
+open. V979 and installed DAS unchanged. See GCC-PDP6-PHASE-H-QUALIFICATION.MD#no-fold-transition.
 Manifest PDP6-GCC-PHASE-H-NO-FOLD-TRANSITION-20261210-V1006.json SHA256 98c94eceadffea903a7c1dd75f8824490f5b19f11e359c4ccc6f44f9556ba4b6.
 
 ## 2026-12-10 - PDP6 GCC Phase H no-DAS-fold reference V991
@@ -7853,7 +12651,7 @@ V974128 prior guest PASS,1984 intervals PASS. V976 only cc1
 installed,116 exact postinstall,V9788 registered PASS. Runtime
 unchanged. V977 KCC spans729 GCC shorter/20 equal/65 KCC shorter.
 Commit d959effe9b51967822b41dd5981340a3caa67d2c, not pushed.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-SHORT-FOLDS-20261210-V979.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#short-folds.
 Manifest PDP6-GCC-PHASE-H-SHORT-FOLDS-20261210-V979.json SHA256 81cbc2d5a2eeb0586cd75ad4c1e221c283a7b2b99f22b8523c48494be5bd1beb.
 
 ## 2026-12-10 - PDP6 GCC Phase H stack slices V965
@@ -7869,7 +12667,7 @@ candidate/32 clean-build PASS; prior three fixtures96 PASS and
 1984 observed intervals. V963 installed only cc1,112 exact
 postinstall. V96432 guest/8 registered PASS. Runtime unchanged.
 Commit a37871430324b19b42e652fc1ae46c6df16eece3, not pushed.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-STACK-SLICES-20261210-V965.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#stack-slices.
 Manifest PDP6-GCC-PHASE-H-STACK-SLICES-20261210-V965.json SHA256 450a61125b76d942b4a38351f2a28306d3fa220bed11fc388ac6a6360fcec93f.
 
 ## 2026-12-10 - PDP6 GCC Phase H indexed speed V952
@@ -7885,7 +12683,7 @@ and12 dynamic volatile/SC profiles,192 intervals PASS. V950 installed
 cc1 only,70 exact postinstall. V951 96 guest PASS,24 registered PASS,
 1984 observed intervals/3400 requests and four actual counter spills.
 Runtime unchanged. Commit 0f2b9122706cfec039c6ab8f723c7cf689600973, not pushed.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-INDEXED-SPEED-20261210-V952.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#indexed-speed.
 Manifest PDP6-GCC-PHASE-H-INDEXED-SPEED-20261210-V952.json SHA256 218d54ce366bced3b26a96d6cafcef017da575f14d1c7ee80bd62783396769f5.
 
 ## 2026-12-10 - PDP6 GCC Phase H indexed speed candidates V944
@@ -7914,7 +12712,7 @@ only,24 postinstall exact, V938 registered8/8 PASS. Runtime unchanged.
 Commit 7bdcf819883905158fa33ab1a7080834914c7591, not pushed. V928 combined -1648 words, no absolute
 regression, grid Os816 vs O2 817; V929 isolated indexed+clear -100.
 Both retained but unpromoted due strict O2/Os rank deficits.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-CLEAR-HALFWORD-20261210-V939.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#clear-halfword.
 Manifest PDP6-GCC-PHASE-H-CLEAR-HALFWORD-20261210-V939.json SHA256 c60a83ad440c3ddfe1f22efb826ddc6dc2079a27b15e80309a2db9c4136e13c8.
 
 ## 2026-12-10 - PDP6 GCC Phase H forced-spill regression V924
@@ -7930,7 +12728,7 @@ all112 smaller/faster, no stack/time/size regression. Not installed:
 O2/Os strict ranks still regress (new addressed-stack ties and
 volatile-grid size deficits). Retained source patches and hashes in
 PDP6-GCC-PHASE-H-DOLOOP-PRESSURE-20261210-V924.json, SHA256 ce5a7be706465727a47f2af1a12df50780be14295eeb361334c8674b88cb8876.
-Completed spill test documented in pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-DOLOOP-SPILL-REGRESSION-20261210-V924.MD.
+Completed spill test documented in pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-CONTROL-AND-ALLOCATION.MD#doloop-spill-regression.
 
 ## 2026-12-10 - PDP6 GCC Phase H doloop spill V918
 
@@ -7943,7 +12741,7 @@ V916 1024 H and462 extra G objects exact. V917 installed cc1 only,
 16 postinstall exact and freestanding selector PASS; runtime unchanged.
 Commit b5f6f77947d5df4eff5e74a2a8af6ee484c16b95, not pushed. No independent V915 forced-spill guest
 or other CPU qualification. Phase H ranks unchanged and open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-DOLOOP-SPILL-20261210-V918.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-CONTROL-AND-ALLOCATION.MD#doloop-spill.
 Manifest PDP6-GCC-PHASE-H-DOLOOP-SPILL-20261210-V918.json SHA256 62aa2f6ccc820a6604a46afa09cb74026a9a6cfa446403b43d48b9ca8cf08e13.
 
 ## 2026-12-09 - PDP6 GCC Phase H volatile halfwords V910
@@ -7958,7 +12756,7 @@ each; existing V202 observer V902/V907 1792 intervals/3080 requests
 each PASS. V903 runtime/11 generated exact, V904 1024 H/V905 462 G
 exact. V908 installed with16 postinstall exact, V909 8 registered
 passes. Commit e48c69921bbae1031a518e3156097b4440c2e0e8, not pushed. No KA10 work.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-VOLATILE-HALFWORD-20261209-V910.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#volatile-halfword.
 Manifest PDP6-GCC-PHASE-H-VOLATILE-HALFWORD-20261209-V910.json SHA256 1acb4db524a2fb8b77cd3a76bae4dc6865e78377ece41280cefe11b103c6cf70.
 
 ## 2026-12-09 - PDP6 GCC Phase H indirect fullword V894
@@ -7971,7 +12769,7 @@ V886 runtime/11 generated exact; V888 1024 H and V889 462 G exact.
 V892 installed, 12 postinstall exact; V893 8 registered passes.
 Commit 99225f441e87e65627461c765c8e1c3b31149cd5, not pushed. Ranks unchanged. V890 inventory 73
 KCC shorter, KCC smaller5/stack19. V814 ties/remaining candidates open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-INDIRECT-FULLWORD-20261209-V894.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#indirect-fullword.
 Manifest PDP6-GCC-PHASE-H-INDIRECT-FULLWORD-20261209-V894.json SHA256 3514abf85a164bb435b454cf90119e1fafa5b5c90afa0038749d91aed2aff401.
 
 ## 2026-12-09 - PDP6 GCC Phase H integer record coordinates V883
@@ -7983,7 +12781,7 @@ generated exact; V876 1024 H and V877 462 G exact. V881 installed, 12
 postinstall exact; V882 8 registered passes. Commit c4baee45938bb1f473396da6944ae0205188210d, not pushed.
 Os ranks 202/34/20. KCC smaller5, 75 shorter labels. V863/V864/V869/V870
 rejected; V814 and indirect word origins open. Phase H not exhausted.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-INTEGER-RECORD-COORDINATE-20261209-V883.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#integer-record-coordinate.
 Manifest PDP6-GCC-PHASE-H-INTEGER-RECORD-COORDINATE-20261209-V883.json SHA256 daf1618b2d0209ecb1cd7748ebf9bf4e2b968dda3200090e557320c7ffa54be5.
 
 ## 2026-12-09 - PDP6 GCC Phase H symbolic byte advance V862
@@ -7996,7 +12794,7 @@ V854 runtime/11 generated exact; V857 1024 H, V858 462 G exact.
 V861 installed, 12 postinstall exact. Commit 8c067c840aa9196629ba4b7dbca871a4f749e038, not pushed.
 H ranks unchanged; V860 94 KCC shorter, check_2 265 vs326, KCC smaller10.
 V814 ties remain open; continue mixed-stride/param-array/mixed-align.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-SYMBOLIC-BYTE-ADVANCE-20261209-V862.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#symbolic-byte-advance.
 Manifest PDP6-GCC-PHASE-H-SYMBOLIC-BYTE-ADVANCE-20261209-V862.json SHA256 7d9eb24e7b8096711fc7ef817953c63df0d0e30d71736e5b745eb3a317331cec.
 
 ## 2026-12-09 - PDP6 GCC Phase H known packed origin V849
@@ -8010,7 +12808,7 @@ V845 installed, 12 postinstall exact; V846 8 registered passes.
 Commit 6684256da992dd6b2ac8d3ac5bf1cf4da5629b22, not pushed. Ranks unchanged. V847 inventory 97 KCC
 shorter, check_2 383 vs326. KCC unchanged. Continue constant pointer
 advance register pressure and V814 ties; mixed-stride still open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-KNOWN-PACKED-ORIGIN-20261209-V849.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#known-packed-origin.
 Manifest PDP6-GCC-PHASE-H-KNOWN-PACKED-ORIGIN-20261209-V849.json SHA256 0d01f1e39ec299f04f567bf612a096f9e2646e1862db4fd058e3e7253192b8e9.
 
 ## 2026-12-09 - PDP6 GCC Phase H selector mask V832
@@ -8026,7 +12824,7 @@ smaller/faster, -996/-1020 words vs V806, 8 extra changed each pass,
 32 guest passes each. Four new exact O2/Os ties; not promoted. V817
 focused only. Continue size rank fix and ac0-crossword/mixed-stride.
 KCC unchanged, V826 inventory 98 KCC shorter.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-SELECTOR-MASK-20261209-V832.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-ADDRESSING.MD#selector-mask.
 Manifest PDP6-GCC-PHASE-H-SELECTOR-MASK-20261209-V832.json SHA256 f673ba297d5f0aaa0294dc48fb16dca7388a81fad68b9cbac98da487fc6dfa3b.
 
 ## 2026-12-09 - PDP6 GCC Phase H packed even-slot skip V806
@@ -8041,7 +12839,7 @@ exact; V805 8 registered passes. Commit bf85b5ce637e89b42ef393f5fc56abded7e4c0a6
 H ranks unchanged 256/0/0, 92/12/152, 198/34/24. V797 inventory 98 KCC
 shorter, 694 GCC shorter, 22 ties. KCC smaller12, stack19, GCC O1 80/80
 faster. KCC unchanged. Next ac0-crossword/mixed-stride/stack-param.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PACKED-EVEN-SKIP-20261209-V806.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#packed-even-skip.
 Manifest PDP6-GCC-PHASE-H-PACKED-EVEN-SKIP-20261209-V806.json SHA256 9bb4ea1e4498d701a9955923de9897b8de967d8483f8e72d11a207e3925952d6.
 
 ## 2026-12-09 - PDP6 GCC Phase H packed aggregate address V791
@@ -8057,7 +12855,7 @@ Commit 93ae8955b1e2b24aa8e8e974fda6dd2d78f6f465, not pushed. KCC unchanged, V759
 H ranks O1 256/0/0, O2 92/12/152, Os 198/34/24. V782 combined
 coordinate candidate all tests pass, -4812 words vs V791, no absolute
 regression, but Os 194/34/28: not installed. Continue size rank fix.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PACKED-AGGREGATE-ADDRESS-20261209-V791.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#packed-aggregate-address.
 Manifest PDP6-GCC-PHASE-H-PACKED-AGGREGATE-ADDRESS-20261209-V791.json SHA256 3b8c22ec40370a6aa2bf67e6e2720445caef8e46a62ae388b3d8cec2de4efe4c.
 
 ## 2026-12-09 - PDP6 GCC Phase H full pointer SET V765
@@ -8069,7 +12867,7 @@ V755 462 extra G exact objects; V756 4094 selector checks; V757/V762
 V760 1024 H, V761 462 G exact. V763 installed, 16 postinstall exact.
 Commit 468901dc5c0394bb6fe90146816f39b81da12dc9, not pushed. KCC unchanged, V759 refreshed 814 label
 pairs, 110 KCC shorter; change 125 vs83. H ranks unchanged.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-POINTER-FULLSET-20261209-V765.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-POINTER-OPTIMIZATION.MD#phase-h-pointer-fullset.
 Manifest PDP6-GCC-PHASE-H-POINTER-FULLSET-20261209-V765.json SHA256 362e2384406d1c04e2020b7dd9f20241e2e6b547e7c6af92054d1e085485b164.
 
 ## 2026-12-09 - PDP6 GCC Phase H packed 16-bit slots V752
@@ -8083,7 +12881,7 @@ exact. V750 cc1 installed, 16 postinstall exact, V751 8 regular passes.
 Commit 8d01277522569b0e289a7fcef858d0ad621b5bbf, not pushed. KCC unchanged; GCC O1 80/80 faster,
 KCC smaller 14 vs16, stack19. H ranks unchanged. V725 O1 inventory
 needs refresh for changed family. Next shared pointer/edge byte masks.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PACKED16-SLOTS-20261209-V752.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#packed16-slots.
 Manifest PDP6-GCC-PHASE-H-PACKED16-SLOTS-20261209-V752.json SHA256 fe38b8ef18dfd5b9ec1b5e53ee5549932c2fad4e7cf989cfb4f27909ab0e96bc.
 
 ## 2026-12-09 - PDP6 GCC Phase H packed byte rotate V738
@@ -8099,7 +12897,7 @@ and volatile controls. V731 clean runtime/11 generated exact; V733
 V737 8 regular passes. Commit 23f6f37465d88586cf41a7bb503a1ea476b64c5d, not pushed.
 KCC unchanged, O1 inventory/ranks unchanged, Os param-array only 4
 words above KCC. H open. Next packed 16-bit slot access.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PACKED-BYTE-ROTATE-20261209-V738.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#packed-byte-rotate.
 Manifest PDP6-GCC-PHASE-H-PACKED-BYTE-ROTATE-20261209-V738.json SHA256 b6c746945717bf7c7768ff8478940f73b123ae6f5245ca0b98b788a5b6b0e463.
 
 ## 2026-12-09 - PDP6 GCC Phase H packed word roots V727
@@ -8116,7 +12914,7 @@ Commit 039a7b10b7f37e70e2eafe9cdc28aec4d260aa3b, not pushed. KCC unchanged, 80 c
 V725 KCC asm inventory 814 label pairs, 110 KCC shorter vs old132.
 H ranks O1 256/0/0, O2 92/12/152, Os 198/32/26. 32 ties, 54 small
 wins remain. Next native byte-slot and crossword store candidates.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PACKED-WORD-ROOT-20261209-V727.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#packed-word-root.
 Manifest PDP6-GCC-PHASE-H-PACKED-WORD-ROOT-20261209-V727.json SHA256 ba2f7604d42639c4b8409a235ddd635d5a124bedc390a46ec01e2c76b9cd4711.
 
 ## 2026-12-09 - PDP6 GCC Phase H signed halfword RTL V716
@@ -8129,7 +12927,7 @@ closed vs V688. V712 462 extra G exact; V711 runtime/11 generated exact;
 V713 1024 H, V714 462 G exact. V715 cc1 installed, 16 postinstall exact,
 freestanding selector PASS. Commit 884cde94cc587bf1fd58d94bd43fb946de5ce694, not pushed.
 KCC unchanged, 80 candidate O1 wins. Older volatile-grid trade-off open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-SIGNED-HALFWORD-RTL-20261209-V716.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#signed-halfword-rtl.
 Manifest PDP6-GCC-PHASE-H-SIGNED-HALFWORD-RTL-20261209-V716.json SHA256 734686eeadb0765cf0d3e01d19a5caae1cb4ac78a72627e2fbd9f5636f7029da.
 
 ## 2026-12-09 - PDP6 GCC Phase H halfword extension V708
@@ -8146,7 +12944,7 @@ V707 cc1 installed, 16 postinstall exact, freestanding selector PASS.
 Commit 1a5f5ad1f5cc55d4b620ce12447999fccffc5853, not pushed. KCC unchanged; 80 candidate O1 wins.
 H ranks unchanged Os 194/32/30, O2 92/12/152, O1 256/0/0. 32 ties and
 50 small wins open. Direct indirect-record word origin still unproved.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-HALFWORD-EXTENSION-20261209-V708.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#halfword-extension.
 Manifest PDP6-GCC-PHASE-H-HALFWORD-EXTENSION-20261209-V708.json SHA256 c61a8ac235add426c76a2ce69ee993c98dc8b111e2571dabbead935e9dad7e99.
 
 ## 2026-12-09 - PDP6 GCC Phase H isolated HI store timing V690
@@ -8160,7 +12958,7 @@ slot +36.17 to +37.50, constant +37.58 to +39.01. No stack increase;
 16 DPB/15 IBP unchanged. Slope includes common repeat control; paired
 deltas exact over both slope intervals. Os RAM-first trade-off quantified;
 O2 unrolled retained. V688 installed unchanged, KCC unchanged, H open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-HI-STORE-TIMING-20261209-V690.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#hi-store-timing.
 Manifest PDP6-GCC-PHASE-H-HI-STORE-TIMING-20261209-V690.json SHA256 7087c6f3891b2e11291be4ab1c57a9176da288f7704ba732fc6186e4451eac1f.
 
 ## 2026-12-09 - PDP6 GCC Phase H halfword dispatch V688
@@ -8177,7 +12975,7 @@ freestanding selector PASS. Commit fba7a727c5f7b5862b124076014f90ad206a72c4, not
 KCC unchanged; 80 candidate O1 wins, KCC smaller 16, lower stack 19.
 H ranks Os 194/32/30, O2 92/12/152, O1 256/0/0.
 32 ties, 50 small wins open. Os logical loop speed not separately priced.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-HI-DISPATCH-20261209-V688.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-PHYSICAL-ACCESS.MD#hi-dispatch.
 Manifest PDP6-GCC-PHASE-H-HI-DISPATCH-20261209-V688.json SHA256 d64074318115259dd48d656644b5b3233749925768a0e4b1e334379b5dc9ea67.
 
 ## 2026-12-09 - PDP6 GCC Phase H KCC-guided native18 V677
@@ -8195,7 +12993,7 @@ Commits 0a1372556ba42b545219965aee26846136506619 and a8f0672097095a8465d5df2d326
 KCC unchanged, 80 candidate O1 wins, KCC smaller 16 (was 18), lower
 stack 19. H ranks Os 190/36/30, O2 88/16/152, O1 256/0/0.
 36 ties and 50 small wins open. Continue KCC assembly-guided review.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-KCC-GUIDED-NATIVE18-20261209-V677.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-KCC-COMPARISON.MD#kcc-guided-native18.
 Manifest PDP6-GCC-PHASE-H-KCC-GUIDED-NATIVE18-20261209-V677.json SHA256 9d08f337ea9b435add52ed0f163cb7a0c6c9904acfe0099833c381dab9f6c891.
 
 ## 2026-12-09 - PDP6 GCC Phase H KCC compatibility V665
@@ -8264,7 +13062,7 @@ H rank Os 190/32/34, O2 92/12/152, O1 256/0/0. V636 140 weak cells
 in 36 families, 50 small wins, 32 ties unclassified. V627 HI shift
 cost ineffective (256 identical objects); V631 273 weak-family
 flag links show no common remedy. No global flag change. H open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-BYTEPOINTER-PRODUCTION-20261209-V638.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-POINTER-OPTIMIZATION.MD#phase-h-bytepointer-production.
 Manifest PDP6-GCC-PHASE-H-BYTEPOINTER-PRODUCTION-20261209-V638.json
 SHA256 a01d6463248fb627156850f2b58aae14a61abc71d0bee9887093f94f5e2c8bea.
 
@@ -8305,7 +13103,7 @@ tradcpp0 retained. Source commit fee1ce82c1ac3b7e0f7b9a2026af5a1b08a35d8c, not p
 V606 no common tested Os flag remedy for top four residual families.
 H rank counts unchanged from V602 candidate: Os 129/43/84, O2
 130/12/114 (better/equal/worse); O1/O0 256/0/0. H remains open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-EXPMED-PRODUCTION-20261209-V611.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-QUALIFICATION.MD#expmed-production.
 Manifest PDP6-GCC-PHASE-H-PRODUCTION-20261209-V611.json
 SHA256 68ffbf93a65df41a40a8c577fc5ba4f38f45a6d08f6b8f54ea393c07efe03775.
 
@@ -8352,7 +13150,7 @@ V590 exploratory 48 compile/link cases: all 16 combinations of
 re-enabling four suppressed Os flags on three largest retained
 size deficits fail to improve sizes; no candidate promoted.
 No new semantic faults, GCC V570 unchanged. No commits. H open.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-MATRIX-20261209-V591.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-QUALIFICATION.MD#matrix.
 Manifest PDP6-GCC-PHASE-H-MATRIX-20261209-V591.json
 SHA256 ba7131e8d1d379fba4055af13f87ef119bd4c276c4b62e279d1a96dadd0313f9.
 
@@ -8366,7 +13164,7 @@ for speed acceptance. V587 reuses 924 cells/256 matched groups,
 100 better/4 equal/72 worse; Os/all resident words 73 better/
 29 equal/74 worse. 80 incomplete groups. KCC and exact runtime
 timing, trivial classification remain open. No new guest run.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-BASELINE-20261209-V587.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-H-QUALIFICATION.MD#baseline.
 Manifest PDP6-GCC-PHASE-H-BASELINE-20261209-V587.json
 SHA256 88af72d57db1c12a07c1f5a855c68ed342cdfc3ca3230afef56284fe36927a49.
 
@@ -8381,7 +13179,7 @@ assemblies plus 12 reassembled identical objects, all 1386 exact
 target objects. V571 older comparison statuses do not indicate
 new V570 defects. G closed; H quality phase next; KA10 not started.
 Final cross-CPU release remains open. GCC V570 unchanged; no commit.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-FINAL-20261209-V586.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-QUALIFICATION.MD#final.
 Manifest PDP6-GCC-PHASE-G-FINAL-20261209-V586.json
 SHA256 d58018db75a135b61a335ed7a10a847b3f508fedc3c2f31fd9f8b8c6b0a8f2fc.
 
@@ -8432,7 +13230,7 @@ has one scalar timing state, not constant execution time in count.
 All seven conditional timing forms and four loop contracts now have
 bounded timing policies; unknown runtime operands retain GCC
 heuristics. V570 unchanged. No general source/G5-G7 acceptance.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-TIMING-POLICY-20261209-V580.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#timing-policy.
 Manifest PDP6-GCC-PHASE-G-TIMING-POLICY-20261209-V580.json
 SHA256 f160672ee580f20930375760cc474773594108a8946e4318afa419ea9b806b39.
 
@@ -8446,7 +13244,7 @@ seven V576 conditional timing forms retain explicit model limits
 (42 variable inner-index DPB and 28 two-bank SKIP semantic-only cases).
 No new compiler fault found. V570 unchanged. Bounded form/contract
 review completed; no promotion of exhaustive semantic or G5-G7 gates.
-See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-FORM-APPLICABILITY-20261209-V577.MD.
+See pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#form-applicability.
 Manifest PDP6-GCC-PHASE-G-STATIC-APPLICABILITY-20261209-V577.json
 SHA256 16bb748cd6ef19b9126a5b7c817218ba2c88fdff0a9e8828bbfb74add1c62011.
 
@@ -8531,7 +13329,7 @@ Remaining: finite policy applicability and G6/G7 acceptance using
 V572 source-impact evidence. No new full guest sweep or KA10.
 Manifest PDP6-GCC-PHASE-G-POLICY-CONSOLIDATION-UDIV-COST-20261209-V572.json
 (e14c16ca7660a7f74e2dce038b1317cec7ff52f73849eaf5bd61d15586a096d4).
-Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-POLICY-CONSOLIDATION-UDIV-COST-20261209-V572.MD.
+Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#policy-consolidation-udiv-cost.
 Testkit1560 scripts,zero ownership issues.
 
 ## 2026-12-09 - PDP6 GCC Phase G V561
@@ -8549,7 +13347,7 @@ contracts, context-specific EA/cost applicability including
 dynamic forms, G6/G7; no full qualification or KA10 transition.
 Manifest PDP6-GCC-PHASE-G-STATIC-FIELD-POLICY-20261209-V561.json
 (ff788ec534a0828c946b467117858161fc01c009afc18af756c2ffbf0f28fc44).
-Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-STATIC-FIELD-POLICY-20261209-V561.MD.
+Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#static-field-policy.
 1551 testkit scripts,zero ownership issues. No active batches.
 
 ## 2026-12-09 - Current userspace roadmap and documentation cleanup V14
@@ -8590,7 +13388,7 @@ and remaining static/context review and G6/G7 still open. No new
 compiler failure, no new guest sweep, no KA10 transition.
 Manifest PDP6-GCC-PHASE-G-DYNAMIC-FAMILY-REBIND-20261209-V557.json
 (3c24793519f54c7f63650ceedea9506a318c70160f45d0e81372a8a780a27c0f).
-Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-DYNAMIC-FAMILY-REBIND-20261209-V557.MD.
+Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-REQUALIFICATION.MD#phase-g-dynamic-family-rebind.
 Testkit1548 scripts,zero ownership issues. No active batches.
 
 ## 2026-12-09 - PDP6 GCC Phase G V550
@@ -8610,7 +13408,7 @@ historical/static rebind (V540 six exact profiles, intentionally
 stopped), G6/G7. No KA10, no new compiler defect, no active batches.
 Manifest PDP6-GCC-PHASE-G-CURRENT-FAMILY-PRODUCER-20261209-V550.json
 (e0b6b32ccc10973ec564efc75164ac4586d7b1596b2efa6168944df37c27d837).
-Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CURRENT-FAMILY-PRODUCER-20261209-V550.MD.
+Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-LOWERING-AND-PRODUCERS.MD#current-family-producer.
 Testkit1542 scripts, zero ownership issues.
 
 ## 2026-12-09 - PDP6 GCC Phase G5 V536
@@ -8628,14 +13426,14 @@ Remaining: V531 evidence rebind, applicable EA/cost policies, G6/G7.
 No full acceptance or KA10 transition.
 Manifest PDP6-GCC-PHASE-G-ABSOLUTE-BYTE-CONTEXT-20261209-V536.json
 (0f5100d3d709e58312a183c1fedc3d90488efb2ad8eb02b161213c2ea9738493).
-Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-ABSOLUTE-BYTE-CONTEXT-20261209-V536.MD.
+Documentation pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CONTEXT-AND-REQUESTS.MD#absolute-byte-context.
 Testkit 1531 scripts, zero ownership issues.
 
 ## 2026-12-09 - PDP6 GCC Phase G5 V524
 
 Installed V489 unchanged (5c706d2c). V521 remaining 908 producer profiles pass; V523 merges 16 V502 profiles, all924 current, 703420 annotations, 13568 derived/1404 scalar/297224 late events, 23 source-bound sites. V522 600 signed HI/store contexts, 328 groups/656 expected model outcomes including56 negatives, 12032 positive checks, 6016 intervals/29344 ordered data/pointer requests. V523 binds 283 semantic shared family references, all508 obligations retained; 2094 positive dynamic guest and1968 request contexts. No historical intermediate gap in existing observer scope. No acceptance flag promoted.
 
-Remaining: 120 typed signed constant contexts; BLT/extv/movdi/extract and remaining register/stack context joins; operand/EA/request/cost policy, G6/G7. No KA10. Manifest PDP6-GCC-PHASE-G-PRODUCER-CONTEXT-20261209-V524.json (453c4b604d21d49b730c906170b313f60a055974c7ea83d85d7d5775c4a2f7d6). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-PRODUCER-CONTEXT-20261209-V524.MD. Testkit1523 scripts, zero ownership issues.
+Remaining: 120 typed signed constant contexts; BLT/extv/movdi/extract and remaining register/stack context joins; operand/EA/request/cost policy, G6/G7. No KA10. Manifest PDP6-GCC-PHASE-G-PRODUCER-CONTEXT-20261209-V524.json (453c4b604d21d49b730c906170b313f60a055974c7ea83d85d7d5775c4a2f7d6). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CONTEXT-AND-REQUESTS.MD#producer-context. Testkit1523 scripts, zero ownership issues.
 
 ## 2026-12-09 - Signed SEQ V3 and DTFS MRES-only V127
 
@@ -8686,13 +13484,13 @@ recorded in TODO. No change to D6FS format or C locale semantics.
 
 Installed V489 unchanged (5c706d2c). V511 closed 68 exact natural-root cost words, 158 occurrences, 9792 timing samples and 6528 positive guest checks. V513 actual controlled AP elimination: all48 stack contexts, 144 cases, 160 groups/320 model outcomes, 8064 checks; ordered data/pointer requests and scratch peak/write counts. V514 1386 TUs, 963173 generator events, 16 changed cells, all ordinary/observer objects identical. V515/V517/V518 directed/ABI/optab passes. All104 generator roots current, 103 PDP6; DFSC KI10-only. V519: 508 obligations, 1516 positive guest contexts, 1368 ordered-request contexts, 634 model outcomes including34 expected negatives. Zero remaining V510 exact-word or stack gaps in bounded domains.
 
-Remaining: 908 historical intermediate producer profiles and per-context operand/EA/request/cost joins, G6/G7. No acceptance flag promoted, no KA10. Manifest PDP6-GCC-PHASE-G-CONTEXT-GAP-CLOSURE-20261209-V520.json (15b33df55c31d03ed13bb5a78ef221a40db9dfd3e80545dc9081a727ba920b0f). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CONTEXT-GAP-CLOSURE-20261209-V520.MD. Testkit1520 scripts, zero ownership issues.
+Remaining: 908 historical intermediate producer profiles and per-context operand/EA/request/cost joins, G6/G7. No acceptance flag promoted, no KA10. Manifest PDP6-GCC-PHASE-G-CONTEXT-GAP-CLOSURE-20261209-V520.json (15b33df55c31d03ed13bb5a78ef221a40db9dfd3e80545dc9081a727ba920b0f). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CONTEXT-AND-REQUESTS.MD#context-gap-closure. Testkit1520 scripts, zero ownership issues.
 
 ## 2026-12-09 - PDP6 GCC Phase G5 V510
 
 Installed V489 unchanged (5c706d2c). Current narrow/width and nine residual semantic paths rebound; 624 executable halfword contexts, 10944 watched intervals and 62208 ordered requests passed. Current 924 natural profiles, 703420 final annotations, 119955 final-boundary calls without length mismatch. All 508 obligations tracked; 1468 positive guest contexts and 1320 concrete request contexts. No acceptance flag promoted.
 
-Remaining: 68 exact indexed cost words (9 ADDM, 59 HLLM; 158 occurrences), 48 forced unresolved <ap> stack witnesses, current generator/remaining producer evidence and operand/EA/cost joins, G6/G7. No KA10 transition. Manifest PDP6-GCC-PHASE-G-CURRENT-CONTEXT-20261209-V510.json (b143c075c1b94ff254ac1d1b9aedd95b5d5cf40372abd2d72920662108e6343d). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CURRENT-CONTEXT-20261209-V510.MD. Testkit ownership 1512 scripts, zero issues.
+Remaining: 68 exact indexed cost words (9 ADDM, 59 HLLM; 158 occurrences), 48 forced unresolved <ap> stack witnesses, current generator/remaining producer evidence and operand/EA/cost joins, G6/G7. No KA10 transition. Manifest PDP6-GCC-PHASE-G-CURRENT-CONTEXT-20261209-V510.json (b143c075c1b94ff254ac1d1b9aedd95b5d5cf40372abd2d72920662108e6343d). Documentation in pdp10-doc TOOLCHAIN/GCC-PDP6-PHASE-G-CONTEXT-AND-REQUESTS.MD#current-context. Testkit ownership 1512 scripts, zero issues.
 
 ## 2026-12-09: PDP-6 GCC subreg/reload repair and promotion V481-V494
 
@@ -9539,7 +14337,7 @@ changed images/24 fresh dual-model PASS runs. All 130 lowerings pass.
 4306 artifact checks. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-CLEAN-CONTEXT-20261208-V364.json
 SHA256 32337c783672fbc4c05d3fdf545520fd2c59f9c73eaeb9de27b2f7e1d40d41e5.
-Completed report pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-CLEAN-CONTEXT-20261208-V364.MD.
+Completed report pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-QUALIFICATION.MD#clean-context.
 Evidence HOME/tmp/gcc-phase-g-clean-v361.qpFFtRxa; build/context/lowering
 processes exited. v363 length runner PID 25166 remains active,
 56 profiles (52 historical v349 plus four changed profile cells),
@@ -9649,7 +14447,7 @@ install. Installed checkpoint remains v351. 1398 testkit scripts,
 zero ownership issues. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-CLEAN-DELTA-20261208-V355.json
 SHA256 f6bf5922340d892625e555ca6cec2b533ff3897409fd1c834c50682305149d1f.
-Completed report pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-CLEAN-DELTA-20261208-V355.MD.
+Completed report pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-QUALIFICATION.MD#clean-delta.
 Evidence HOME/tmp/gcc-phase-g-clean-v354-r3.jcIErC48 and
 HOME/tmp/gcc-phase-g-request-delta-v355.NhdXhkiG. No active batch.
 Next: price 59 new keys via existing word/control/byte/shift/div oracles;
@@ -9673,7 +14471,7 @@ source merge, installation or reclassification. Private relink only.
 Manifest pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-POINTER-SIZE-20261208-V353.json.
 Completed report pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-POINTER-SIZE-20261208-V353.MD.
+GCC-PDP6-POINTER-OPTIMIZATION.MD#dynamic-word-sum-destination-selection.
 Evidence HOME/tmp/gcc-phase-g-pointer-size-v353.1cg6Bb9V.
 Successor clean build v354 above.
 
@@ -9693,7 +14491,7 @@ complete, full candidate qualification remains open.
 Manifest pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-POINTER-SIZE-20261208-V352.json.
 Completed report pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-POINTER-SIZE-20261208-V352.MD.
+GCC-PDP6-POINTER-OPTIMIZATION.MD#in-place-typed-pointer-residual-merge.
 Evidence HOME/tmp/gcc-phase-g-pointer-size-v352.kZLVhD3k.
 Both original PIDs exited. Successor v353 running above.
 
@@ -9715,7 +14513,7 @@ changes. 1394 scripts, zero ownership issues.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-PACKED-REQUESTS-20261208-V351.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-PACKED-REQUESTS-20261208-V351.MD.
+GCC-PDP6-PHASE-G-CONTEXT-AND-REQUESTS.MD#packed-requests.
 Evidence HOME/tmp/gcc-phase-g-packed-v351.wxGfrgXH.
 No active batch. Next: source-bound context/cost ledger joins and
 heap/stdio size investigation before G6/G7 acceptance.
@@ -9764,7 +14562,7 @@ file changes, no compiler or assembler defect. 1391 scripts, zero
 ownership issues. Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-NATURAL-LINKED-PRICE-20261208-V348.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-NATURAL-LINKED-PRICE-20261208-V348.MD.
+GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#natural-linked-price.
 Evidence HOME/tmp/gcc-phase-g-natural-forms-v348.fKJrPsn5.
 No active batch. Next: ordered request/context joins, emitted length
 qualification, heap/stdio size optimization, G6/G7 acceptance.
@@ -9787,7 +14585,7 @@ or assembler defect, no reclassification or installed file changes.
 1388 scripts, zero ownership issues. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-RUNTIME-LINKED-PRICE-20261208-V347.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-RUNTIME-LINKED-PRICE-20261208-V347.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#runtime-linked-price.
 Evidence HOME/tmp/gcc-phase-g-linked-v347.mgfqYRCJ.
 No active batch. Next: natural emitted forms and actual ordered request
 joins, remaining full context/cost and heap/stdio optimization.
@@ -9807,7 +14605,7 @@ or installed file changes. 1385 scripts, zero ownership issues.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-NATURAL-PRODUCER-20261208-V346.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-NATURAL-PRODUCER-20261208-V346.MD.
+GCC-PDP6-PHASE-G-LOWERING-AND-PRODUCERS.MD#natural-producer.
 Evidence HOME/tmp/gcc-phase-g-producer-v344.0xPaNWfV.
 No active batch at consolidation.
 
@@ -9827,7 +14625,7 @@ assembly/object/trace artifact without claiming a second execution.
 1385 scripts, zero ownership issues. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-RUNTIME-FORMS-20261208-V345.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-RUNTIME-FORMS-20261208-V345.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#runtime-forms.
 Evidence HOME/tmp/gcc-phase-g-form-v345.pFTwLBn2.
 Concurrent v344 replay was active at v345 completion; subsequently
 completed and consolidated in v346 above. No full semantic/context/cost
@@ -9848,7 +14646,7 @@ archive changes. All report/source/object/image/map/log hashes checked;
 1383 testkit scripts, zero ownership issues. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-RESIDUAL-20261208-V343.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-RESIDUAL-20261208-V343.MD.
+GCC-PDP6-PHASE-G-SEMANTIC-REPAIRS.MD#residual.
 Evidence HOME/tmp/gcc-phase-g-semantic-v343.JEhnGxRm.
 No active batch as of v343 completion.
 
@@ -9867,7 +14665,7 @@ failed series retried. No backend/tool/archive changes or reclassification.
 1382 scripts, zero ownership issues. Manifest:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-REMAINING-SEMANTIC-20261208-V342.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-REMAINING-SEMANTIC-20261208-V342.MD.
+GCC-PDP6-PHASE-G-SEMANTIC-REPAIRS.MD#remaining-semantic.
 Evidence HOME/tmp/gcc-phase-g-semantic-v342-r2.dCmO8k2F;
 initial HOME/tmp/gcc-phase-g-semantic-v342.sBJfZGia retained.
 PID 10647 exited; no active batch as of v342 completion.
@@ -9887,7 +14685,7 @@ file change or reclassification. 1381 scripts, zero ownership issues.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-NARROW-20261208-V341.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-NARROW-20261208-V341.MD.
+GCC-PDP6-PHASE-G-SEMANTIC-REPAIRS.MD#narrow.
 Evidence HOME/tmp/gcc-phase-g-narrow-v341-r3.UcnwWQ6a.
 Earlier attempts HOME/tmp/gcc-phase-g-narrow-v341.zITVUvU8 and
 HOME/tmp/gcc-phase-g-narrow-v341-r2.OFFGIEkX retained. No active batch.
@@ -9907,7 +14705,7 @@ still open. No new classification or installed file change.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-SEMANTIC-20261208-V340.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-SEMANTIC-20261208-V340.MD.
+GCC-PDP6-PHASE-G-SEMANTIC-REPAIRS.MD#semantic.
 Evidence HOME/tmp/gcc-phase-g-semantic-v340.10RVQ2ge.
 
 ## 2026-12-08: PDP-6 GCC Phase G host/halfword rebind v339
@@ -9935,7 +14733,7 @@ forms, G2/G5 contexts/requests/cost, G6/G7 open. No active batch.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-HOST-HALFWORD-20261208-V339.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-HOST-HALFWORD-20261208-V339.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#host-halfword.
 Evidence HOME/tmp/gcc-phase-g-tools-v339.W9BhqMhK.
 Old KCC backup kcc-install/kcc-before-v339 in evidence directory.
 
@@ -9961,7 +14759,7 @@ G2/G5 contexts/ordered requests/costs, G6/G7 open. No KA10 work.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-HOST-LINK-20261208-V338.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-HOST-LINK-20261208-V338.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#host-link.
 Evidence HOME/tmp/gcc-phase-g-tool-install-v338.gkrjXxhC;
 old executable backups in install/backup. Current tool identities in
 v338 manifest supersede prior DLINK/DARC hashes, not classifications.
@@ -9982,7 +14780,7 @@ Completed dynamic audit: 48 profiles, 5104 cases, 80 rejects.
 Reassemble all 136 object instances and relink 68 no-library guests
 with live DAS/DLINK, all exact; 136 retained model outcomes (28
 intentional negatives), 4164 positive checks. Completed report:
-pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-DYNAMIC-20261208-V336.MD.
+pdp10-doc/TOOLCHAIN/GCC-PDP6-PHASE-G-COST-AND-POLICY.MD#dynamic.
 Manifest: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-DYNAMIC-20261208-V336.json.
 1371 scripts, zero ownership issues. No installed file changes.
@@ -10008,7 +14806,7 @@ ordered request/cost evidence and G3/G6/G7 remain open. No KA10.
 Evidence: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-STATIC-20261208-V334.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-STATIC-20261208-V334.MD.
+GCC-PDP6-PHASE-G-LOWERING-AND-PRODUCERS.MD#static.
 
 ## 2026-12-08: PDP-6 GCC Phase G shared libc deployment v333
 
@@ -10033,7 +14831,7 @@ printer repairs. Source binding only, no semantic/cost closure.
 Evidence: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-DEPLOYMENT-20261208-V333.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-DEPLOYMENT-20261208-V333.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#deployment.
 
 ## 2026-12-08: PDP-6 GCC Phase G runtime build provenance v332
 
@@ -10052,7 +14850,7 @@ changes. Current-source deployment reconciliation and G2/G5 remain
 open, G6/G7 and KA10 gated. Evidence:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-BUILD-20261208-V332.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-BUILD-20261208-V332.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#build.
 
 ## 2026-12-08: PDP-6 GCC Phase G installed runtime rebind v331
 
@@ -10077,7 +14875,7 @@ classification remain, including smaller installed stdio archives.
 G2/G3/G5/G6/G7 open; no KA10. Evidence:
 pdp10-testkit/manifests/PDP6-GCC-PHASE-G-RUNTIME-20261208-V331.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-RUNTIME-20261208-V331.MD.
+GCC-PDP6-PHASE-G-RUNTIME-AND-DEPLOYMENT.MD#runtime.
 
 ## 2026-12-08: PDP-6 GCC Phase G consolidation v330
 
@@ -10100,7 +14898,7 @@ Smaller installed stdio archives retained; size regression open.
 No KA10 or full CPU sweep. Evidence: pdp10-testkit/manifests/
 PDP6-GCC-PHASE-G-CONSOLIDATION-20261208-V330.json.
 Completed report: pdp10-doc/TOOLCHAIN/
-GCC-PDP6-PHASE-G-CONSOLIDATION-20261208-V330.MD.
+GCC-PDP6-PHASE-G-QUALIFICATION.MD#consolidation.
 
 ## 2026-12-08: STDIO source consolidation v329
 
@@ -10125,7 +14923,7 @@ necessary; distinct libc ABI/OS contracts preserved.
 Next: reconcile current shared runtime installation and
 reduce formatter RAM, then retire redundant link profiles
 where proven safe. Phase G remains open, no KA10 work.
-See pdp10-doc/TOOLCHAIN/PDP10-STDIO-SOURCE-CONSOLIDATION-20261208-V329.MD.
+See pdp10-doc/TOOLCHAIN/PDP10-STDIO-IMPLEMENTATION.MD#source-consolidation.
 
 ## 2026-12-08: Obsolete-component cleanup v328
 
@@ -12266,7 +17064,7 @@ V110/V114 exact source controls and four frozen replay hashes PASS.
 Next qualify full suite/standard/tape and attack distinct ARGV/RUN
 lifetime; proposed9 KW initial floor requires964 more linked words.
 No reduced limits, stack reserve or kernel ABI; no install/commit/push.
-Report pdp10-doc/USER/DSH-EXPANSION-REUSE-20261208-V109-V114.MD.
+Report pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#expansion-reuse.
 Evidence HOME/tmp/dsh-v110-qualification.YPP5Z0,
 dsh-v114-qualification.dLG845,dsh-expansion-reuse-test-v114.azMYMW,
 dsh-v114-replay.cy0o_15x.
@@ -12519,7 +17317,7 @@ Other alias and shared slot trials larger. Evidence HOME/tmp/
 dsh-alias-v98.hWq1D2,dsh-alias-link-v98.z_sd81ua,
 dlink-strip-dsh-v76.07cyuk0l,dsh-alias-bound-v98b.i3bASG,
 dsh-v98-replay._gwkw1_s,dlink-strip-dsh-v76._81f1vyt.
-Report pdp10-doc/USER/DSH-ALIAS-PAIR-COMPACTION-20261208-V98.MD.
+Report pdp10-doc/USER/DSH-EXECUTOR-STATE.MD#alias-pair-compaction.
 Private alias pointers are opaque, production representation/types
 not integrated. V94-V98 uncommitted; no install. Standard/tape,
 pressure/high-water and native KCC compact shell still open.
@@ -13071,7 +17869,7 @@ Further consumers LOGIN, DLINK, LOGDRAIN need separate checks.
 Native library integrated; DSH candidate private, V54 accepted.
 No standard profile/full DSH guest or pressure tests in V74,
 no install or commit. Report pdp10-doc/USER/
-DAIMOS-LIBC-SIXBIT-UINT-20261207-V74.MD.
+DAIMOS-LIBC-SIXBIT.MD#parse-unsigned.
 Evidence HOME/tmp/dsh-libc-uint-v74.rewKVU,
 libc-s6-uint-tests-v74.f4O964, dsh-libc-uint-speed-v74.CxDCaA.
 
@@ -13108,7 +17906,7 @@ Evidence HOME/tmp/libc-strings-v73.mKxAGf,
 libc-native-strings-tests-v73.03ut8g,
 libc-strings-kcc-aap-v73.w06wVo,
 libc-string-speed-v73.E5Fnrq, libc-string-archive-v73.kR8Cya.
-Report pdp10-doc/USER/DAIMOS-LIBC-NATIVE-STRINGS-20261207-V73.MD.
+Report pdp10-doc/USER/DAIMOS-LIBC-STRINGS.MD#native-strings.
 
 ## 2026-12-07: raw SIXBIT range primitives v71/v72
 
@@ -13125,7 +17923,7 @@ Evidence HOME/tmp/libc-s6-range-v71.YocYQo,
 libc-s6-range-tests-v71.72qfIk, dsh-libc-range-link-v71.fSUQbC,
 dsh-libc-range-standard-v71.9aqHoV,
 dsh-libc-range-link-v72.faYEKP, dsh-libc-range-standard-v72.limPwj.
-Report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-RANGE-20261207-V71.MD.
+Report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT.MD#range.
 
 ## 2026-12-07: DSH bounded RUN and argument counters v70
 
@@ -13218,7 +18016,7 @@ byte append), FLECS CATSTR/CON (7-bit); ITS SOPEN pointer
 vector concatenates logically for parsing. No exact multiword
 SIXBIT separator-join found in targeted text search; TOPS
 checkouts lack unpacked assembly. Detailed source paths in
-pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-JOIN-20261207-V66.MD.
+pdp10-doc/USER/DAIMOS-LIBC-SIXBIT.MD#join.
 Evidence HOME/tmp/libc-s6-history-v67.hyJDu5 and
 libc-s6-join-tests-v67.ESB9nY. V66 DSH basis, V54 accepted,
 deficit1395 to10240 unchanged. No install or commit.
@@ -13254,7 +18052,7 @@ is complete; DSH use private until production qualification.
 Evidence HOME/tmp/libc-s6-join-v66.rZrXve,
 libc-s6-join-tests-v66.oa20D4, dsh-run-native-v66.7yGIYu,
 dsh-libc-join-link-v66.PBJLXU, dsh-libc-join-standard-v66.SXTaQk;
-report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT-JOIN-20261207-V66.MD.
+report pdp10-doc/USER/DAIMOS-LIBC-SIXBIT.MD#join.
 
 ## 2026-12-07: DSH native Environment and RUN encoding v65
 
@@ -14012,7 +18810,7 @@ roots remain. Live DAS/KCC, broader timing and G6/G7 open.
 Two final audits identical. No compiler change, install or commit.
 Next: remaining narrow semantic obligations, MOVHI priority and
 dynamic loadhi stack/code cost.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-NARROW-REBIND-20261207-V261.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#narrow-rebind.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V261.json.
 SHA256: a128524325bcd4b095853590a9c7b711cf634efb98832c52a3d557de60651986.
 source_complete=false, deployment_ready=false.
@@ -14144,7 +18942,7 @@ stalls/drops. PS logical sizes 14336/15360, not peak. Separate multi-job
 default BG, externally stopped device-blocked read, full pressure,
 DTFS/TSFS, deployment and remaining K01/GCC gates open. No install or
 commit. Evidence $HOME/tmp/dsh-conformance-v41.QDJhAs; documentation
-pdp10-doc/USER/DSH-CONFORMANCE-JOB-CONTROL-20261207-V42.MD.
+pdp10-doc/USER/DSH-EXECUTOR-STATE.MD#conformance-job-control.
 
 ## 2026-12-07: DCS TX readiness correction / DSH v40
 
@@ -14243,7 +19041,7 @@ witnesses and 86/283 reviewed semantic groups current.
 104 lowering roots, timing, live tools and G6/G7 remain.
 Two strengthened final audits byte-identical. No compiler change,
 installation or commit. Concurrent DSH work preserved.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-PRECISION-REBIND-20261207-V259.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#precision-rebind.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V259.json.
 SHA256: 5bf62ffa4e28faa1a547c7a424350f92b35b972d166c77d684e18da90ea6df7d.
 source_complete=false, deployment_ready=false.
@@ -14331,7 +19129,7 @@ parent continues. Initial probe syntax corrected; no compiler fault.
 No standard optional state, I/O trace/tape/physical/worst-case proof,
 boot packaging, install or commit. See pdp10-doc/USER/
 DSH-DYNAMIC-INTERACTIVE-20261207-V31.MD and TOOLCHAIN/
-DAS-DYNAMIC-WINDOW-20261207-V31.MD.
+DAS-OVERLAYS.MD#dynamic-window-and-chained-stream.
 
 ## 2026-12-07: PDP-6 GCC Boolean/halfword semantic ledger v257
 
@@ -14450,7 +19248,7 @@ regressions PASS. Historical v25 compaction removed from production.
 Two pages to runtime 12K on measured workloads; full peak/physical RAM,
 stack pressure, full pipeline/full-GCC/tape acceptance open. No new
 compiler fault, install or commit.
-See pdp10-doc/USER/DSH-DIRECT-PACKED-ARGV-20261207-V26.MD.
+See pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#direct-packed-argv.
 
 ## 2026-12-07: PDP-6 GCC complete v252 rebind / five pair witnesses v253
 
@@ -14466,7 +19264,7 @@ witnesses, 96 transaction bindings / 1536 intervals current.
 358/379 current candidate witnesses, 21 unwitnessed.
 283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
 live tools and G6/G7 open. No new compiler fault, install or commit.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-AND-PAIR-ARITHMETIC-20261207-V253.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#rebind-and-pair-arithmetic.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261207-V253.json.
 SHA256: 0e3329cb2b50eeff48329b48816e735fff8a464453bad05f3f1eab262b6add0f.
 source_complete=false, deployment_ready=false.
@@ -14487,7 +19285,7 @@ step-limit. Candidate 33/33 expansion + 19/19 positional DCS, matched
 candidate, no accepted total RAM gain; v24 baseline preserved.
 No new compiler
 fault, install or commit. See
-pdp10-doc/USER/DSH-COMPACT-ARGV-20261207-V25.MD.
+pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#compact-argv.
 
 ## 2026-12-07: PDP-6 GCC static rebind v251 / raw-pair XOR repair v252
 
@@ -14502,7 +19300,7 @@ across versions, 26 unwitnessed. Current v252 identity requires rebind
 of historical 352 and 2262-form/runtime/producer evidence.
 283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
 live tools and G6/G7 open. No natural failing C case, no install/commit.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-STATIC-REBIND-20261207-V251.MD,
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#static-rebind,
 GCC-PDP6-XORDISI-REPAIR-20261207-V252.MD.
 v251 manifest: pdp10-testkit/manifests/PDP6-GCC-STATIC-REBIND-FINAL-20261207-V251.json.
 SHA256: ef3a30c04c0d4294a8ce25cdf3bef877b6c09672012102c9c1c6b682b91f3549.
@@ -14550,7 +19348,7 @@ Host cleanup/prior regressions PASS. 33/33 expansion DCS each
 version and 10/10 background v23 PASS, all D6FS CLEAN. Runtime target
 still three APR pages away in this workload. No new compiler fault,
 bytecode, full pipeline/full-GCC/tape acceptance, install or commit.
-See pdp10-doc/USER/DSH-RESIDENT-CLEANUP-20261207-V23.MD.
+See pdp10-doc/USER/DSH-EXECUTOR-STATE.MD#resident-cleanup.
 
 ## 2026-12-07: PDP-6 GCC producer and partial static rebind v250
 
@@ -14565,7 +19363,7 @@ witnesses rebound, 159 older witnesses pending, 27 unwitnessed.
 283 semantic reviews, 121 dynamic and 104 lowering roots, timing,
 live tools and G6/G7 open. No new guest run, compiler change,
 installation or commit.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-PARTIAL-20261207-V250.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#producer-replay-and-partial-static-evidence.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-PARTIAL-20261207-V250.json.
 SHA256: ae3d5ec8b915ef8c61870e9c5ca73b63c3c9afdc5da481c0b104346f5d45f744.
 source_complete=false, deployment_ready=false.
@@ -14597,7 +19395,7 @@ producer traces exact. No new guest runs or compiler changes.
 ledger remain; 27 unwitnessed paths listed exactly. 283 semantic
 reviews, 121 dynamic and 104 lowering roots; timing, live tools and
 G6/G7 open. No install or commit.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-PARTIAL-20261207-V249.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#initial-partial-evidence-replay.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-PARTIAL-20261207-V249.json.
 SHA256: 678f463a4b7c86f22fd43e0877a75d0836fad46b4f8749cea5bb05f366a35206.
 source_complete=false, deployment_ready=false.
@@ -14721,7 +19519,7 @@ PDP-6 SIMH result checks pass; old compiler negative fails.
 Fixed-compiler V19 rebuild is byte-identical to tested pair.
 Source changes adopted; no full KCC requalification, commit,
 install, kernel/ABI change or TSFS/DTFS test.
-Documentation: pdp10-doc/TOOLCHAIN/DAS-SHARED-KEY-20261206-V19.MD
+Documentation: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#shared-key-and-stage-private-closure
 and KCC-TLZ-HOST-WIDTH-20261206-V1.MD.
 
 ## 2026-12-06: PDP-6 GCC control/stack contexts v245
@@ -14751,7 +19549,7 @@ Host possible uninitialized pipeline PID warning (empty argv path)
 tracked for pipeline qualification; no new compiler defect shown.
 No strict peak proof, bytecode, pipeline/full-GCC/tape acceptance,
 installation or commit. See
-pdp10-doc/USER/DSH-UNIFIED-EXPANSION-20261206-V17.MD.
+pdp10-doc/USER/DSH-ARGUMENT-OWNERSHIP.MD#unified-expansion.
 
 ## 2026-12-06: DSH evaluator tail transitions / quote preservation v16
 
@@ -14797,7 +19595,7 @@ Opcode DXR/DOBJ instructions 32223802 -> 32033619 (-0.59%);
 standard ten assemblies 35895566 -> 35553650 (-0.95%).
 Final regular pair exact; host unchanged. Strict 14K gate retained.
 No ABI, KCORE, TSFS/DTFS, commit or installation.
-Documentation: pdp10-doc/TOOLCHAIN/DAS-OPCODE-FAMILY-20261206-V18.MD.
+Documentation: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#opcode-family-decoder.
 
 ## 2026-12-06: DSH shared grammar / source emission v15
 
@@ -14875,7 +19673,7 @@ Final regular source rebuild byte-identical to qualified
 V17 pair, strict 14336 packer gate, V16 negative control
 refused. Host unchanged. No KCORE, ABI, stack, TSFS/DTFS
 or shared-prefix change. Not committed/installed.
-Documentation: pdp10-doc/TOOLCHAIN/DAS-SYMBOL-LEXER-20261206-V17.MD.
+Documentation: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#symbol-records-and-compact-lexer.
 
 ## 2026-12-06: DSH shared builtin classification v13
 
@@ -14923,7 +19721,7 @@ verified, 563 table entries / 475 strings, 924 annotated pairs exact.
 260/377 nonempty static templates witnessed, 117 unwitnessed.
 283 prior semantic reviews, 121 dynamic and 104 lowering roots open.
 Live tool/source reconciliation remains, no production install.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V241.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#single-word-division-literal-correction.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V241.json.
 SHA256: 4bc75a90fe0f6c27c366b54a9b50a542c7cbac9306bae23d4b5dc0df45010a89.
 source_complete=false, deployment_ready=false.
@@ -14940,7 +19738,7 @@ PASS. 19/19 and 39/39 DCS probes PASS, D6FS CLEAN twice. Fully occupied
 records cost 24 additional words before fragmentation; BRK failure
 policy unchanged. Pipeline/complete job control and tape acceptance
 remain open; no high-water proof. No install or commit. See
-pdp10-doc/USER/DSH-SPARSE-STATE-20261206-V12.MD.
+pdp10-doc/USER/DSH-EXECUTOR-STATE.MD#sparse-state.
 
 ## 2026-12-06: DSH exact token arenas and compact AST nodes v11
 
@@ -14993,7 +19791,7 @@ No TSFS/DTFS test or kernel changes; stable clean DAIMOS
 252 more logical words to next boundary with existing stack.
 Separate numeric parser build-only experiment saves 11 overlay
 words; not merged. Documentation:
-pdp10-doc/TOOLCHAIN/DAS-LITERAL-HEADER-20261206-V15.MD.
+pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#native-literal-header.
 
 ## 2026-12-06: PDP-6 GCC G2/G5 movement and arithmetic contexts v239
 
@@ -15070,7 +19868,7 @@ an output witness; 283 prior semantic context reviews, 121 dynamic
 and 104 lowering roots remain. Current KCC string recipe exact only;
 no full KCC or live DAS/DSH qualification. Concurrent DSH Makefile
 change recorded separately. No new guest or production install.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V237.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#indexed-ac0-and-sign-store-constraints.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V237.json.
 SHA256: 489f6e4e70d4c24535e4a19dd31c528088d3c948b1241e0284dee7742c75bd82.
 source_complete=false, deployment_ready=false.
@@ -15180,9 +19978,9 @@ startup base, VM floor, RUN/EXEC admission and failure semantics.
 Current 1024 unchanged. V11 remains normal while installed KCC
 old; corrected KCC source and V14 review patch preserved.
 No KCORE change, TSFS/DTFS test, shared install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-EXPRESSION-PARSER-20261206-V12.MD,
-DAS-COMPACT-FRAMES-20261206-V13.MD,
-DAS-SIXBIT-PATH-LIFETIME-20261206-V14.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#nonrecursive-expression-parser,
+DAS-NATIVE-MEMORY.MD#compact-native-state,
+DAS-NATIVE-MEMORY.MD#sixbit-paths-and-phase-buffers.
 
 ## 2026-12-06: PDP-6 GCC v233 evidence rebind v234
 
@@ -15194,7 +19992,7 @@ observations / 1536 intervals, 924 producer / 376 scalar cells,
 All current MD producer identities rebound; 283 unwitnessed static
 alternatives, 121 dynamic and 104 lowering roots remain. Frozen DAS
 V8/DSH source identities retained; no new guest or production install.
-Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-REBIND-20261206-V234.MD.
+Documentation: pdp10-doc/TOOLCHAIN/GCC-PDP6-EVIDENCE-REBIND.MD#instruction-length-correction.
 Manifest: pdp10-testkit/manifests/PDP6-GCC-REBIND-FINAL-20261206-V234.json.
 SHA256: d49a27bc4ff9fea98882da1fcfce9f99926ffd7fea8939c072375b8c1095d335.
 source_complete=false, deployment_ready=false.
@@ -15231,7 +20029,7 @@ Deep expression 18/18, independent 86-value arithmetic 2/2,
 installed regression 21/21, stress 63/63 PASS (final 104/104 total, 46 observed exits).
 FORWARD high-water 718 vs V11 772; deep expressions 568, mixed
 arithmetic 573. All recorded observers bad=0. V11 remains normal
-build pending coordinated KCC installation and V12 deployment. See DAS-EXPRESSION-PARSER-20261206-V12.MD.
+build pending coordinated KCC installation and V12 deployment. See DAS-NATIVE-MEMORY.MD#nonrecursive-expression-parser.
 768 reserve would leave 14521 logical, 185 above 14336 boundary.
 Startup ABI allows up to 762 words of argv/env data theoretically;
 verify actual admission and max valid inputs before smaller reserve.
@@ -15273,7 +20071,7 @@ unchanged 15K allocation gate. Not production. Hypothetical
 V11 with 768 stack logical 14361, 25 above 14336 boundary.
 Clean kernel plus prior packaging; no KCORE change, TSFS/DTFS
 test, commit or shared prefix install. Evidence:
-pdp10-doc/TOOLCHAIN/DAS-STACK-LIFETIME-20261206-V11.MD.
+pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#stack-lifetime-reduction.
 
 ## 2026-12-06: GCC PDP-6 static ordinary-word context extension (G2, v231)
 
@@ -15303,7 +20101,7 @@ Final native pair matches tested bytes. No TSFS/DTFS test.
 313 logical words to next allocation boundary. Investigate
 768 stack reservation separately; no global KCORE reduction.
 Clean kernel plus prior packaging, no commit/shared install.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-ITERATOR-BATCH-20261206-V10.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#prepared-iterator-values.
 
 ## 2026-12-06: GCC PDP-6 current MD and producer inventory (G2, v230)
 
@@ -15350,7 +20148,7 @@ reloads, still need 388 words to next RAM allocation step.
 Regular native pair byte-identical to tested V9; host unchanged.
 Clean 5ddb81d3 plus prior packaging, no TSFS/DTFS test, KCORE
 change, shared prefix install or commit. Evidence:
-pdp10-doc/TOOLCHAIN/DAS-MACRO-BATCH-20261206-V9.MD.
+pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#fused-macro-preparation.
 
 ## 2026-12-06: GCC PDP-6 extended provenance and V8 host equivalence (G5, v229)
 
@@ -15367,7 +20165,7 @@ binaries equal qualified V5; 16/16 fast checks, two exact host
 reports. Rebind V8 host sources; DSH Makefile frozen, native
 acceptance separate. All 2254 current bounded policies retained.
 Finite source coverage, G2/G5-G7 remain open. No new guest runs.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PROVENANCE-REBIND-20261206-V229.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#corrected-producer-and-staged-das-equivalence.
 Manifest: PDP6-GCC-PROVENANCE-REBIND-FINAL-20261206-V229.json.
 source_complete=false, deployment_ready=false.
 
@@ -15381,7 +20179,7 @@ failure controls verified. Two verifier reports bit-identical.
 All 2254 current bounded form policies retained. Producer provenance,
 finite source coverage and G2/G5-G7 remain open. Retain V5 host
 and DSH source snapshots. No new guest runs or production install.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-OBSERVER-REBIND-20261206-V228.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#synthetic-controls-and-transaction-replay.
 Manifest: PDP6-GCC-OBSERVER-REBIND-FINAL-20261206-V228.json.
 source_complete=false, deployment_ready=false.
 
@@ -15418,7 +20216,7 @@ V8 63/63 stress, 21/21 installed regression, 13/13 trace probes,
 uses DOVL02, manual updated. Clean 5ddb81d3 plus packaging only.
 No KCORE change, TSFS/DTFS test, commit or shared prefix install.
 Next: reduce cold calls, not just seeks. Evidence:
-pdp10-doc/TOOLCHAIN/DAS-OVERLAY-STREAM-20261206-V8.MD.
+pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#sequential-overlay-streaming.
 
 ## 2026-12-06: GCC PDP-6 runtime and current form rebind (G5, v226)
 
@@ -15432,7 +20230,7 @@ forms added. Current 2236/2254 bounded, 18 ordinary FP joins remain.
 Two form audit reports exact. Synthetic/observer/producer rebinds
 still open, retained V5 host/DAS and DSH snapshots. No new guest
 runs, compiler change or production installation.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-REBIND-20261206-V226.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#corrected-runtime-and-emitted-inventory.
 Manifest: PDP6-GCC-RUNTIME-REBIND-FINAL-20261206-V226.json.
 source_complete=false, deployment_ready=false.
 
@@ -15471,7 +20269,7 @@ reproduced correct oracle and reran guest. No shared prefix
 install; coordinate old host replacement with ongoing GCC work.
 Final V7 pair matches tested bytes. Clean 5ddb81d3 plus prior
 packaging; no KCORE change or commit. See
-pdp10-doc/TOOLCHAIN/DAS-COMPACT-FRAMES-20261206-V7.MD.
+pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#compact-expansion-frames-and-packed-record-reuse.
 
 User requirement: prefer sequential overlay processing and fewer
 bundle accesses, for sequential-media suitability and D6FS speed.
@@ -15507,7 +20305,7 @@ Production native pair byte-identical to tested pair; host DAS
 binary unchanged. 659 more logical words needed for 14336 user
 extent; no actual rounded RAM reduction yet. Clean 5ddb81d3 plus
 existing packaging change, SIMH/D6FS only. No commit or shared
-prefix install. Evidence: pdp10-doc/TOOLCHAIN/DAS-LIFETIME-REUSE-20261206-V6.MD.
+prefix install. Evidence: pdp10-doc/TOOLCHAIN/DAS-NATIVE-MEMORY.MD#phase-live-storage-reuse.
 
 ## 2026-12-06: GCC PDP-6 producer provenance and V5 host equivalence (G5, v223)
 
@@ -15523,7 +20321,7 @@ rebuilt binaries equal qualified V4; fast suite 16/16, two exact
 identity reports. Host DAS sources rebound, DSH Makefile still
 frozen, native acceptance separate. 112 form joins and finite
 source/policy coverage, G2/G5-G7 remain open. No new guest runs.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PROVENANCE-REBIND-20261206-V223.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#natural-producers-and-host-das-equivalence.
 Manifest: PDP6-GCC-PROVENANCE-REBIND-FINAL-20261206-V223.json.
 source_complete=false, deployment_ready=false.
 
@@ -15550,7 +20348,7 @@ read and four old wide failure results verified. Two final verifier
 reports identical. Five parallel DAS/DSH source changes frozen at
 exact published v221 identities; current V5 host not requalified.
 Producer provenance and 112 price joins, G2/G5-G7 remain open.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-OBSERVER-REBIND-20261206-V222.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#injection-and-marked-memory-requests.
 Manifest: PDP6-GCC-OBSERVER-REBIND-FINAL-20261206-V222.json.
 source_complete=false, deployment_ready=false.
 
@@ -15572,7 +20370,7 @@ Guest basis clean 5ddb81d3 plus packaging-only change; current
 DAIMOS has concurrent DSH work, not requalified here. TSFS/DTFS and
 MEMFS excluded by user. Host phase pair and explicit legacy native
 reference targets retained. No shared prefix installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-ACCEPTANCE-20261206-V5.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#overlay-acceptance.
 
 ## 2026-12-06: DSH DTFS/TSFS minimal profile and startup boundary v7
 
@@ -15617,7 +20415,7 @@ objects unchanged. 2253 current forms: 2141 retained bounded
 policies, 100 pending v219, 12 new. 112 joins open. Two final
 reports identical. No new guest runs, no install; native DAS
 separate. Synthetic and observer rebind, source coverage, G2/G5-G7
-remain open. Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-REBIND-20261206-V221.MD.
+remain open. Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#runtime-archives-and-host-das-equivalence.
 Manifest: PDP6-GCC-RUNTIME-REBIND-FINAL-20261206-V221.json.
 Prefix: HOME/tmp/gcc-runtime-v221.7VFGSCf8/prefix-v221.
 source_complete=false, deployment_ready=false.
@@ -15661,7 +20459,7 @@ comparisons, cleanup pass. Host configured and fast tests pass.
 TSFS/DTFS, simultaneous jobs, stack/physical V4 trace, fatal
 cleanup and performance open. Native STAT/OPEN is not atomic
 exclusive create. No KCORE change, install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-SCRATCH-20261206-V4.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#configurable-scratch-location.
 
 ## 2026-12-06: GCC PDP-6 floating evidence rebind (G5, v219)
 
@@ -15680,7 +20478,7 @@ through v205a; exact source cause unproven. Prioritize RAM regression
 investigation without reverting correctness fixes. Two audit reports
 identical. No compiler/assembler change, full sweep, install or commit.
 Native DAS separate; G2/G5-G7 remain open.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FLOATING-REBIND-20261206-V219.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-RUNTIME-AND-OBSERVER-QUALIFICATION.MD#floating-rebind.
 Manifest: PDP6-GCC-FLOATING-REBIND-FINAL-20261206-V219.json.
 source_complete=false, deployment_ready=false.
 
@@ -15699,7 +20497,7 @@ requalification complete; native overlay acceptance separate. Prior
 v217 evidence preserved, new private prefix HOME/tmp/gcc-das-host-v218.qWzTNH9h/prefix-v218.
 Native floating, remaining source families, outside-domain policy,
 G2/G5-G7 remain open. No guest sweep, install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-HOST-REQUALIFICATION-20261206-V218.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-QUALIFICATION.MD#host-requalification.
 Manifest: PDP6-GCC-DAS-HOST-REQUALIFICATION-FINAL-20261206-V218.json.
 source_complete=false, deployment_ready=false.
 
@@ -15738,7 +20536,7 @@ Default /TEMP is MEMFS, prior trace shows 1024-word scratch-related
 chunks; unrestricted physical 16K claim NOT accepted. Need disk
 scratch policy, worst-depth stack, shared/backing/fault attribution
 and performance. No KCORE/config/install/commit, dirty guest open.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-PHYSICAL-20261206-V3.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#physical-memory-and-user-budget.
 
 ## 2026-12-06: GCC PDP-6 consolidated price ledger (G5, v217 evidence)
 
@@ -15796,7 +20594,7 @@ Final repo build identical to guest-tested pair. Legacy DAS1 image
 +51 (16384, process 18247), direct image +55; not accepted as size
 improvements. Current dirty guest not qualified. No installation,
 KCORE change or commit. Next: physical/stack trace, reserve and speed.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-ASSEMBLER-20261206-V2.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#native-overlay-assembler.
 
 ## 2026-12-06: GCC PDP-6 stack instruction price join (G5, v215 evidence)
 
@@ -15835,7 +20633,7 @@ Packer correctly rejects layout 2322 words beyond capacity.
 Legacy DAS2 14095 image (-82), DAS1 still 18196 incl stack.
 No actual DAS overlay bundle, guest run, physical peak or deployment.
 Next: cold layout cut, safe continuation/restoration if needed.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-STAGE-PARTITION-20261206-V1.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#stage-partition.
 
 ## 2026-12-06: GCC PDP-6 BLT instruction price join (G5, v214 evidence)
 
@@ -15892,7 +20690,7 @@ word-file I/O passes STATUS:0, probe image/BSS/stack 804/7169/1024,
 Current dirty guest build blocked by DSH 036571 > 036000; gate
 unchanged. Actual DAS segmentation and physical 16K high-water
 remain open. No installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAY-LOADER-20261206-V1.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#initial-fixed-address-loader.
 
 ## 2026-12-06: GCC PDP-6 byte instruction price join (G5, v212a evidence)
 
@@ -15954,7 +20752,7 @@ edges; layout closure 14979 words, emission 12067, shared 7992.
 Naive complete-layout overlay exceeds 16K even before loader.
 Static data inventory recorded; dynamic lifetimes and physical
 peak open. No overlay loader, guest run, installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/DAS-SINGLE-IMAGE-OVERLAY-ANALYSIS-20261206-V1.MD.
+Evidence: pdp10-doc/TOOLCHAIN/DAS-OVERLAYS.MD#single-image-reference-and-region-analysis.
 
 ## 2026-12-06: GCC PDP-6 control instruction price join (G5, v210 evidence)
 
@@ -16093,7 +20891,7 @@ and six generated tables unchanged. Remaining static/parameter
 SCmode transaction variants, scalar metadata/frame, natural
 derived reachability, exact price joining and G2/G5-G7 open.
 No production install, commit or full cross-CPU sweep.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PRICE-20261206-V205A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-price.
 Manifest: PDP6-GCC-PACKED-PRICE-FINAL-20261206-V205A.json.
 Candidate: HOME/tmp/gcc-packed-sc-v205.BqNSuPN2/prefix-v205a.
 source_complete=false, deployment_ready=false.
@@ -16115,7 +20913,7 @@ provenance, scalar metadata/frame, derived reachability, exact
 pricing and G2/G5-G7 open. No fair RAM/speed comparison with
 incorrect baseline, full DAIMOS integration claim, production
 install, commit or full cross-CPU sweep.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ELEMENT-ADDRESS-20261206-V204C.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-element-address.
 Manifest: PDP6-GCC-PACKED-ELEMENT-FINAL-20261206-V204C.json.
 Candidate: HOME/tmp/gcc-packed-ctor-v204.pRbldIFR/prefix-v204c.
 source_complete=false, deployment_ready=false.
@@ -16137,7 +20935,7 @@ Remaining SCmode/pair and volatile families, scalar metadata/frame,
 derived reachability, exact pricing and G2/G5-G7 open.
 No fair RAM/speed comparison with incorrect baseline, production
 install, commit or full cross-CPU sweep. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-WIDE-FIELDS-20261206-V203A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-LAYOUT.MD#packed-wide-fields.
 Manifest: PDP6-GCC-PACKED-WIDE-FINAL-20261206-V203A.json.
 Candidate: HOME/tmp/gcc-packed-width-v203.iNo9d35x/prefix-v203a.
 source_complete=false, deployment_ready=false.
@@ -16227,7 +21025,7 @@ Remaining SCmode/pair and volatile families, natural late split/
 derived reachability, exact pricing and G2/G5-G7 open.
 No physical timing claim, production install, commit or full
 cross-CPU sweep. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SCALAR-TRANSACTIONS-20261206-V202A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-scalar-transactions.
 Manifest: PDP6-GCC-PACKED-SCALAR-FINAL-20261206-V202A.json.
 Candidate: HOME/tmp/gcc-packed-scalar-v202.KLHQL5us/prefix-v202a.
 source_complete=false, deployment_ready=false.
@@ -16245,7 +21043,7 @@ Exact price joining deferred for the reproduced compiler bug.
 Natural late split/derived producer reachability, remaining pair
 and volatile domains and G2/G5-G7 open. No RAM/speed claim,
 production install, commit or full cross-CPU sweep. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SYMBOL-20261206-V201A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-symbol.
 Manifest: PDP6-GCC-PACKED-SYMBOL-FINAL-20261206-V201A.json.
 Candidate: HOME/tmp/gcc-packed-symbol-v201.EWt3mEDi/prefix-v201a.
 source_complete=false, deployment_ready=false.
@@ -16265,7 +21063,7 @@ MD definitions changed, six generated tables reproduced, three changed.
 Symbolic selector control, exact price joining, remaining pair and
 volatile domains and G2/G5-G7 open. No RAM/speed claim, production
 install, commit or full cross-CPU sweep. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SPLIT-20261206-V200B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-split.
 Manifest: PDP6-GCC-PACKED-SPLIT-FINAL-20261206-V200B.json.
 Candidate: HOME/tmp/gcc-packed-split-v200.r7JJNpjJ/prefix-v200b.
 source_complete=false, deployment_ready=false.
@@ -16284,7 +21082,7 @@ generated tables identical. Mixed-stride SCmode, other pair layouts,
 dynamic volatile bus-level qualification, natural AC0/derived
 reachability and G2/G5-G7 open. No RAM/speed claim, production install,
 commit or full cross-CPU sweep. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-DI-20261206-V199B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-di.
 Manifest: PDP6-GCC-PACKED-DI-FINAL-20261206-V199B.json.
 Candidate: HOME/tmp/gcc-packed-di-v199.XueslEgu/prefix-v199b.
 source_complete=false, deployment_ready=false.
@@ -16303,7 +21101,7 @@ New O2 PDP-6 regression TEXT saves 61 words, DATA/BSS unchanged.
 Mixed-stride SCmode, other pair layouts, dynamic volatile bus-level
 qualification, natural AC0/derived reachability and G2/G5-G7 open.
 No production install, commit or full cross-CPU sweep.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PAIR-ACCESS-20261206-V198B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-pair-access.
 Manifest: PDP6-GCC-PACKED-PAIR-ACCESS-FINAL-20261206-V198B.json.
 Candidate: HOME/tmp/gcc-packed-pair-v198.FRBL3kd1/prefix-v198b.
 source_complete=false, deployment_ready=false.
@@ -16320,7 +21118,7 @@ and six generated compiler tables unchanged. Remaining packed pair
 modes, volatile transaction semantics, nested AC0/derived reachability
 and G2/G5-G7 open. No RAM/speed claim, full cross-CPU sweep, production
 install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-SF-20261206-V197B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-sf.
 Manifest: PDP6-GCC-PACKED-SF-FINAL-20261206-V197B.json.
 Candidate: HOME/tmp/gcc-packed-sf-v197.nauzWRgi/prefix-v197b.
 source_complete=false, deployment_ready=false.
@@ -16339,7 +21137,7 @@ access optimization, mixed-stride SCmode, other pair layouts,
 natural nested AC0 collision and derived reachability, remaining
 scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed change,
 full cross-CPU sweep, production install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-VOLATILE-PAIR-20261206-V196A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-volatile-pair.
 Manifest: PDP6-GCC-PACKED-VOLATILE-PAIR-FINAL-20261206-V196A.json.
 Candidate: HOME/tmp/gcc-task-g5-volatile-pair-v196.RCR84OqQ/prefix-v196a.
 source_complete=false, deployment_ready=false.
@@ -16357,7 +21155,7 @@ pair fields, natural nested AC0 collision and derived reachability,
 remaining scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed
 change, full cross-CPU sweep, production install or commit.
 DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-PAIR-20261206-V195B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-LAYOUT.MD#packed-mixed-pair.
 Manifest: PDP6-GCC-PACKED-MIXED-PAIR-FINAL-20261206-V195B.json.
 Candidate: HOME/tmp/gcc-task-g5-mixed-pair-v195.ygrXOtFC/prefix-v195b.
 source_complete=false, deployment_ready=false.
@@ -16375,7 +21173,7 @@ Mixed-stride pair fields, natural nested AC0 collision and derived
 reachability, remaining scalar/alias/pair and G2/G5-G7 open.
 No implementation change, runtime rebuild, measured RAM/speed,
 production install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-GRID-20261205-V194.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-LAYOUT.MD#packed-mixed-grid.
 Manifest: PDP6-GCC-PACKED-MIXED-GRID-FINAL-20261205-V194.json.
 Candidate: HOME/tmp/gcc-task-g5-mixed-stride-v193.D4Kn96qw/prefix-v193a.
 source_complete=false, deployment_ready=false.
@@ -16393,7 +21191,7 @@ remaining scalar/alias/pair and G2/G5-G7 open. Correct dynamic field
 code is longer than the old incorrect code; no measured RAM/speed
 improvement, full cross-CPU sweep, production install or commit.
 DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-MIXED-STRIDE-20261205-V193A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-LAYOUT.MD#packed-mixed-stride.
 Manifest: PDP6-GCC-PACKED-MIXED-STRIDE-FINAL-20261205-V193A.json.
 Candidate: HOME/tmp/gcc-task-g5-mixed-stride-v193.D4Kn96qw/prefix-v193a.
 source_complete=false, deployment_ready=false.
@@ -16410,7 +21208,7 @@ AC0 collision and derived-address reachability, remaining
 scalar/alias/pair and G2/G5-G7 open. No implementation change,
 runtime rebuild, measured RAM/speed change, install or commit.
 DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-UNION-20261205-V192.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-LAYOUT.MD#packed-union.
 Manifest: PDP6-GCC-PACKED-UNION-FINAL-20261205-V192.json.
 Candidate: HOME/tmp/gcc-task-g5-indirect-root-v191.xJho5gAd/prefix-v191a.
 source_complete=false, deployment_ready=false.
@@ -16427,7 +21225,7 @@ six tables unchanged. Natural nested split-store AC0 collision
 and derived-address reachability, remaining scalar/alias/pair
 and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
 sweep, production install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-INDIRECT-ROOT-20261205-V191A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-indirect-root.
 Manifest: PDP6-GCC-PACKED-INDIRECT-ROOT-FINAL-20261205-V191A.json.
 Candidate: HOME/tmp/gcc-task-g5-indirect-root-v191.xJho5gAd/prefix-v191a.
 source_complete=false, deployment_ready=false.
@@ -16445,7 +21243,7 @@ Natural nested split-store AC0 collision and derived-address
 reachability, remaining scalar/alias/pair and G2/G5-G7 open.
 No measured RAM/speed change, full cross-CPU sweep, production
 install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-NESTED-ROOT-20261205-V190A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-nested-root.
 Manifest: PDP6-GCC-PACKED-NESTED-ROOT-FINAL-20261205-V190A.json.
 Candidate: HOME/tmp/gcc-task-g5-nested-root-v190.89o7BPl1/prefix-v190a.
 source_complete=false, deployment_ready=false.
@@ -16463,7 +21261,7 @@ split-store AC0 collision and derived-address reachability,
 remaining scalar/alias/pair and G2/G5-G7 open. No measured RAM/speed
 change, full cross-CPU sweep, production install or commit.
 DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-PARAM-ARRAY-20261205-V189A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-param-array.
 Manifest: PDP6-GCC-PACKED-PARAM-ARRAY-FINAL-20261205-V189A.json.
 Candidate: HOME/tmp/gcc-task-g5-param-array-v189.cDz1WP8S/prefix-v189a.
 source_complete=false, deployment_ready=false.
@@ -16481,7 +21279,7 @@ two matching audits. Natural nested split-store AC0 collision
 and derived-address reachability, remaining scalar/alias/pair
 and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
 sweep, production install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-VOLATILE-ARRAY-20261205-V188A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ACCESS.MD#packed-volatile-array.
 Manifest: PDP6-GCC-PACKED-VOLATILE-ARRAY-FINAL-20261205-V188A.json.
 Candidate: HOME/tmp/gcc-task-g5-volatile-array-v188.nLJBW3G3/prefix-v188a.
 source_complete=false, deployment_ready=false.
@@ -16500,7 +21298,7 @@ two matching audits. Natural nested split-store AC0 collision
 and derived-address reachability, remaining scalar/alias/pair
 and G2/G5-G7 open. No measured RAM/speed change, full cross-CPU
 sweep, production install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-NAMED-20261205-V187C.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-PACKED-ADDRESSING.MD#packed-named.
 Manifest: PDP6-GCC-PACKED-NAMED-FINAL-20261205-V187C.json.
 Candidate: HOME/tmp/gcc-task-g5-split-v187.2h2wI2TG/prefix-v187c.
 source_complete=false, deployment_ready=false.
@@ -16597,7 +21395,7 @@ tables unchanged. Two matching audits. Remaining symbolic
 indexed/indirect and uncertain metadata domains, fallback
 reachability, other G2/G5-G7 open. No measured speed/RAM
 change, new v176a/v177 replay, install or commit. DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FIELD-INDEX-20261205-V181A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-EXPMED-AND-FIELD.MD#field-index.
 Manifest: PDP6-GCC-FIELD-INDEX-FINAL-20261205-V181A.json.
 Candidate: HOME/tmp/gcc-task-g5-field-index-v181.a5tnl84O/prefix-v181a.
 source_complete=false, deployment_ready=false.
@@ -16653,7 +21451,7 @@ indirect and uncertain-metadata pricing, general fallback
 provenance and other G2/G5-G7 open. No new v176a/v177 replay,
 measured speed/RAM change, installation or commit.
 DAS size deferred.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-FIELD-PRICE-20261205-V178A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-EXPMED-AND-FIELD.MD#field-price.
 Manifest: PDP6-GCC-FIELD-PRICE-FINAL-20261205-V178A.json.
 Candidate: HOME/tmp/gcc-task-g5-field-price-v178.nPdMOz2l/prefix-v178a.
 source_complete=false, deployment_ready=false.
@@ -16974,7 +21772,7 @@ and 20 archive hashes unchanged; two identical rebases.
 Native DLINK image 7050 (+3), BSS unchanged 2803.
 Final relocation inventory and G4-G7 open. DAS size work deferred.
 No production installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-DXR-LIMITS-20261205-V160A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-RELOCATIONS.MD#dxr-limits.
 Ledger: PDP6-GCC-DLINK-DXR-LIMITS-REBASE-20261205-V160A.json.
 source_complete=false, deployment_ready=false.
 
@@ -16989,7 +21787,7 @@ Prior host reference, PURE/WORD36, linker/archive replays pass.
 Two identical rebases. Native image 7047 (+161), BSS 2803 unchanged.
 Remaining optional image modes, relocation inventory and G4-G7 open.
 DAS size work deferred. No production installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-UUO-PAIRED-20261205-V159.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-PURE-AND-UUO.MD#uuo-paired.
 Ledger: PDP6-GCC-DLINK-UUO-PAIRED-REBASE-20261205-V159.json.
 source_complete=false, deployment_ready=false.
 
@@ -17004,7 +21802,7 @@ Resident DLINK image 6886 (+98), BSS unchanged 2803.
 G3c3c2b1 closed in bounded scope; paired halfword/veneer table,
 remaining optional modes, inventory and G4-G7 open.
 DAS size work deferred. No production installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-UUO-REFERENCES-20261205-V158.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-PURE-AND-UUO.MD#uuo-references.
 Ledger: PDP6-GCC-DLINK-UUO-REFERENCES-REBASE-20261205-V158.json.
 source_complete=false, deployment_ready=false.
 
@@ -17020,7 +21818,7 @@ Resident DLINK 6788 image words (+28), BSS unchanged 2803.
 DAS size work deferred. G3c3c2a closed in bounded scope; remaining
 optional image/UUO audit, inventory and G4-G7 open.
 No production installation or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-PURE-20261205-V157.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-PURE-AND-UUO.MD#pure.
 Ledger: PDP6-GCC-DLINK-PURE-REBASE-20261205-V157.json.
 source_complete=false, deployment_ready=false.
 
@@ -17035,7 +21833,7 @@ unchanged; two identical source-bound rebases. Native DLINK unchanged.
 DAS size optimization deferred. G3c3c1 closed in bounded scope.
 Optional image/UUO audit, remaining inventory and G4-G7 open.
 No production install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-ABSOLUTE-MAP-20261205-V156.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-RELOCATIONS.MD#absolute-map.
 Ledger: PDP6-GCC-DLINK-ABSOLUTE-MAP-REBASE-20261205-V156.json.
 source_complete=false, deployment_ready=false.
 
@@ -17049,7 +21847,7 @@ WORD36, DOBJ and archive tests pass. 1398 prior images, 72 GCC objects,
 Native DLINK image unchanged. DAS size optimization deferred.
 G3c3b closed in bounded scope; remaining output/relocation inventory
 and G4-G7 open. No production install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-FOLD-ADDEND-20261205-V155.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-RELOCATIONS.MD#fold-addend.
 Ledger: PDP6-GCC-DLINK-FOLD-ADDEND-REBASE-20261205-V155.json.
 source_complete=false, deployment_ready=false.
 
@@ -17066,7 +21864,7 @@ Native DLINK image 6760 (+29), BSS 2803, process 10587. DAS size
 work deferred. Booted native guest acceptance outstanding.
 G3c3a closed in bounded scope; remaining G3c3 and G4-G7 open.
 No production install or commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-WORD36-ABSOLUTE-20261205-V154.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-RELOCATIONS.MD#word36-absolute.
 Ledger: PDP6-GCC-DLINK-WORD36-ABSOLUTE-REBASE-20261205-V154.json.
 source_complete=false, deployment_ready=false.
 
@@ -17082,7 +21880,7 @@ deferred; native guest acceptance outstanding.
 G3c2c2 closed in bounded scope; multi-base deferred expressions
 replay at their assignment, not earlier layout. Remaining G3c/G4-G7
 open. No production install, commit or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-FORWARD-ASSIGNMENT-20261205-V153.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOCATIONS.MD#forward-assignment.
 Ledger: PDP6-GCC-DAS-FORWARD-ASSIGNMENT-REBASE-20261205-V153.json.
 source_complete=false, deployment_ready=false.
 
@@ -17096,7 +21894,7 @@ identical source-bound rebases. Native DAS1/DAS2 process 17710/15591
 words. Size optimization deferred, native guest acceptance outstanding.
 G3c2c1 closed; G3c2c2 forward local EQU still fails; G3c/G4-G7 open.
 No production install, commit or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-DIRECT-RH18-20261205-V152.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOCATIONS.MD#direct-rh18.
 Ledger: PDP6-GCC-DAS-DIRECT-RH18-REBASE-20261205-V152.json.
 source_complete=false, deployment_ready=false.
 
@@ -17113,7 +21911,7 @@ relaxation or native guest execution.
 G3c2b closed in bounded DOBJ scope. G3c2c next: direct DXR address
 overflow and forward local EQU classification; G3c/G4-G7 open.
 No production installation, commit or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOC-ADDENDS-20261205-V151.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOCATIONS.MD#reloc-addends.
 Ledger: PDP6-GCC-DAS-RELOC-REBASE-20261205-V151.json.
 source_complete=false, deployment_ready=false.
 
@@ -17128,7 +21926,7 @@ process savings 44/64 words; DAS1 17595, 1211 over 16K.
 G3c2b addend truncation and external EQU identity defects confirmed.
 Remaining G3c and G4-G7 open. No production install, commit or
 DAIMOS implementation change this step.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-DOT-SECTION-20261205-V150A.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-RELOCATIONS.MD#dot-section.
 Ledger: PDP6-GCC-DAS-DOT-REBASE-20261205-V150A.json.
 
 ## 2026-12-05: GCC PDP-6 DXR LH18 representability (G3c1, v149)
@@ -17143,7 +21941,7 @@ relocated GCC links pass. Native DLINK +4 image words, BSS unchanged;
 native guest execution outstanding. DAS1 native gate unchanged.
 G3c2 confirmed dot section identity defect: DATA .-1 wrongly binds
 TEXT. Remaining G3c and G4-G7 open. No production install/commit.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-LH18-20261205-V149.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DLINK-RELOCATIONS.MD#lh18.
 Ledger: PDP6-GCC-DLINK-LH18-REBASE-20261205-V149.json.
 
 ## 2026-12-05: GCC PDP-6 DAS mixed literal fields (G3b2c2, v148c)
@@ -17157,7 +21955,7 @@ and 20 archives unchanged. Native DAS1 +343, DAS2 +211 words
 vs v147e; DAS1 process 17639, 1255 over 16K. Gates unchanged.
 G3c relocation/link next; G4-G7 open. No production install or
 DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-MIXED-LITERALS-20261205-V148C.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-ENCODING.MD#mixed-literals.
 Ledger: PDP6-GCC-DAS-MIXED-REBASE-20261205-V148C.json.
 
 ## 2026-12-05: GCC PDP-6 DAS quoted boundaries (G3b2c1, v147e)
@@ -17172,7 +21970,7 @@ DAS2 +265 words vs v146b; DAS1 process 17296 (912 over 16K).
 Gates unchanged. G3b2c2 macro and mixed multiword field defects
 confirmed. G3c and G4-G7 open. No production install or DAIMOS
 implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-QUOTED-LITERALS-20261205-V147E.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-ENCODING.MD#quoted-literals.
 Ledger: PDP6-GCC-DAS-QUOTED-REBASE-20261205-V147E.json.
 
 ## 2026-12-05: GCC PDP-6 DAS mnemonic resolution (G3b2b, v146b)
@@ -17188,7 +21986,7 @@ Native DAS1 +105, DAS2 +42 words vs v145b, 283 image words saved
 vs initial v146. DAS1 process 16857, 473 over 16K. Gates unchanged.
 G3b2c quoted bracket scanning defects confirmed. G3c and G4-G7
 remain open. No production install or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-MNEMONICS-20261205-V146B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-ENCODING.MD#mnemonics.
 Ledger: PDP6-GCC-DAS-MNEMONIC-REBASE-20261205-V146B.json.
 
 ## 2026-12-05: GCC PDP-6 DAS operand encoding (G3b2a, v145b)
@@ -17203,7 +22001,7 @@ Native DAS1 +37, DAS2 -37 words vs v144; DAS1 process 16752,
 368 over 16K. Existing gates unchanged. G3b2b exact mnemonic and
 alias/literal resolution defects confirmed. G3c and G4-G7 open.
 No production install or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-OPERANDS-20261205-V145B.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-ENCODING.MD#operands.
 Ledger: PDP6-GCC-DAS-OPERAND-REBASE-20261205-V145B.json.
 
 ## 2026-12-05: GCC PDP-6 DAS strict-profile encoding (G3b1, v144)
@@ -17218,7 +22016,7 @@ unchanged; G3a replay passes. Native DAS2 saves three resident words,
 existing native size failures remain. G3b2 operand parsing defects
 confirmed; G3c relocation/link and G4-G7 open. No production install
 or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-BASE-ENCODING-20261205-V144.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-ENCODING.MD#base-encoding.
 Ledger: PDP6-GCC-DAS-ENCODING-REBASE-20261205-V144.json.
 
 ## 2026-12-05: GCC PDP-6 host DAS optimizer repair (G3a, v143)
@@ -17232,7 +22030,7 @@ rewrite families inventoried; existing DAS suites pass after stale
 layout oracle correction. G3b strict-base encoding/aliases next
 (confirmed acceptance defects); G3c relocation/link review, G4-G7
 remain open. No production install or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-OPTIMIZER-20261205-V143.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-DAS-QUALIFICATION.MD#optimizer.
 Ledger: PDP6-GCC-DAS-OPTIMIZER-INVENTORY-20261205-V143.json.
 
 ## 2026-12-05: GCC PDP-6 typed local pointer wrap repair (v142d)
@@ -17248,7 +22046,7 @@ raw ADJBP and optional archive replays pass. 568 definitions, 563 rows,
 carrier saves 88 resident words across archive instances vs v142c.
 G3 DAS/link transformations next; G4-G7 open. No production install
 or DAIMOS implementation change.
-Evidence: pdp10-doc/TOOLCHAIN/GCC-PDP6-TYPED-POINTER-WRAP-20261205-V142D.MD.
+Evidence: pdp10-doc/TOOLCHAIN/GCC-POINTER-SEMANTICS.MD#typed-pointer-wrap.
 Current ledger: PDP6-GCC-TYPED-WRAP-REBASE-20261205-V142D.json.
 
 ## 2026-12-05: GCC PDP-6 signed constant ADJBP count repair (v141a)
@@ -17766,7 +22564,7 @@ complete, 1109 pass, 58 compile-only, no failures. Full replay remains open.
 - Native DAS1 process 16727 words vs baseline 16635, DAS2 15122
   vs 15050; unchanged 16K/image gates not met. Native guest and
   physical EXEC peak open. Matched host pair staged, not installed.
-  See DAS-LONG-IDENTIFIERS-20261201-V1.MD in pdp10-doc.
+  See DAS-LONG-IDENTIFIERS.MD#symbol-length-repair-and-qualification in pdp10-doc.
 
 ## 2026-12-01: shared strict C99 test gate
 
@@ -18002,7 +22800,7 @@ KGEN 60641, KOPT 29798; unchanged BSS. Native linked/DXR validated,
 complete compiler execution and peak memory unverified.
 No full hosted libm or general runtime FP exception repair claimed.
 Host package installed only in prefix-v65w; shared v65q untouched.
-See pdp10-doc/TOOLCHAIN/KCC-FINITE-MATH-20261130-V65W.MD.
+See pdp10-doc/TOOLCHAIN/KCC-RUNTIME-AND-LINKAGE.MD#finite-math.
 Evidence: $HOME/tmp/kcc-finite-math-v65w.OtEhBymy/.
 
 ## 2026-11-30 v65v: noreturn and late static library linkage
@@ -18026,7 +22824,7 @@ cells. Native image+BSS words: KCC/KCPP 35314, KPARSE 62173 (+286),
 KGEN 60641 (+27), KOPT 29798 (+12), BSS unchanged. Native linked/
 DXR validated, not executed. Host staged only in prefix-v65v;
 shared v65q untouched. Size reduction remains suspended.
-See pdp10-doc/TOOLCHAIN/KCC-NORETURN-LINKAGE-20261130-V65V.MD.
+See pdp10-doc/TOOLCHAIN/KCC-RUNTIME-AND-LINKAGE.MD#noreturn-linkage.
 Evidence: $HOME/tmp/kcc-noreturn-v65v.LnbcA6pS/.
 
 ## 2026-11-30 v65t: GNU wide literal compatibility
@@ -18073,7 +22871,7 @@ KGEN 60614, KOPT 29786 (+104), BSS unchanged. Native linked and
 DXR-validated, not executed. Branch host prefix only; shared KCC
 installation remains v65q. Suspend size reduction; next compilation,
 then policy, then runtime. Retain the 56K target and producer ring 64.
-See pdp10-doc/TOOLCHAIN/KCC-GNU-STDIO-STREAMS-20261130-V65S.MD.
+See pdp10-doc/TOOLCHAIN/KCC-RUNTIME-AND-LINKAGE.MD#gnu-stdio-streams.
 Evidence: $HOME/tmp/kcc-stdio-v65s.MAiPr9xF/.
 
 ## 2026-11-30 v65h: KCC full-word symbolic initializer
@@ -18977,7 +23775,7 @@ PURE SHA256
 `55be5113d4d15fe5c4a44409dca22afd463c75f05f661b3f8f71451a057c577f`.
 Tests: `daimos-testkit/tests/validation/pure-k05-full-commit-v1903/`.
 Design: `design/kcore-k05-full-commit-v1903.md`.
-Permanent doc: `pdp10-doc/KERNEL/PURE-K05-FULL-COMMIT-V1903.MD`.
+Permanent doc: `pdp10-doc/KERNEL/PURE-OWNER-RECOVERY.MD#k05-full-commit`.
 Accepted private evidence:
 `$TMPDIR/daimos-k05-full-commit-v1903-physical-v3/`.
 
@@ -19126,7 +23924,7 @@ invocation, plus real console output and exit status. All work was
 test-side; there was no compiler, libc or kernel production change.
 DAIMOS argv is not a hosted char ** string vector, and GCC/KCC full
 object ABI interoperability and GCC BRK-backed malloc remain unproven.
-See ../pdp10-doc/TOOLCHAIN/GCC-DAIMOS-CONSOLE-ARGV-GUEST-20261123-V1822.MD.
+See ../pdp10-doc/TOOLCHAIN/GCC-DAIMOS-CONSOLE.MD#guest-and-abi.
 
 ## 2026-11-22 v1813: DAIMOS libc heap and printf guest verification
 
@@ -22148,7 +26946,7 @@ Implemented the agreed 8K-granularity process-slot policy in
 each completed additional 8K, capped at 64 from 256K upward.
 `PROC_MIN_SLOTS` is now eight so packed/storage validators
 accept valid small-system tables. Testkit
-`daimos-proc-slot-policy-v258.sh` passes all 8K boundaries,
+`daimos-proc-slot-policy.sh` passes all 8K boundaries,
 partial-bank rounding, and the upper cap. GCC lowmem disk
 permanent-size link PASS: KCORE+MRES 032544 octal (13668 words),
 PERMANENT_LAST 032623 octal (13715). No change to the
@@ -24252,3 +29050,1355 @@ to the optimized decoder.
 The branch is an integrated **checkpoint**, not a completed
 all-device, all-memory production release. Tests are in
 daimos-testkit tests/validation/d6codec-v1459-integration/.
+
+## 2026-12-13 - Production source consolidation V1 (local, qualified scope)
+
+36 obsolete comparison sources and three native C oracles relocated to
+versioned daimos-testkit fixtures; four unused experiments/scripts/patches
+removed. 178 active kernel/userland/host source files renamed to stable
+names, mirrored tools and callers updated. Common native SIXBIT paths for
+GCC/KCC; existing public ABI and installed artifact names retained.
+Fresh PDP-6 96KW and KA10 64KW builds PASS; DSH/CAT/CMP DXRs identical to
+52c8b0e6 release, low KCORE end unchanged; live 11/11 and 9/9, both D6FS
+CLEAN. KCC libc, native SIXBIT reference comparisons, DSH semantic host
+and source parity PASS. Historical test syntax checked, not all replayed.
+Remaining portable guarded C alternatives/old AST and independent tools
+need further review. No GCC changes or installation; no commit/push.
+Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD#initial-production-source-retirement-and-naming.
+Evidence HOME/tmp/source-cleanup-v20261213-1.fT3fAt.
+
+## 2026-12-13 - Production source consolidation V2 (local)
+
+Extract DSH native primitive C oracles and retire the unlinked AST parser
+into testkit fixtures; remove three unused layout transforms. Rename 26
+private KCC headers and four DAS sources; remove two unused KCC runtime
+sources and ten unreferenced full p10perf reader versions. Current p10perf
+source matches installed bytes. Preserve actual imported KS10 module chain,
+installed interfaces, and GCC development. Fresh PDP-6/KA10 images and
+live 11/11 + 9/9 PASS, both CLEAN seq3; DSH/CAT/CMP and DAS/DOVL02 unchanged
+bytewise, KCORE unchanged. Private KCC cross/runtime build and DAS native
+build PASS. Native/portable SIXBIT 8/8, V1746 native positive/negative,
+DSH semantic, p10perf aggregate and shared-source parity PASS. Historical
+V198 parser test fails on already-removed API; complete historical suite
+and native KCC selfhost not replayed. Remaining profile-specific C and
+DOVL01 test-reference mode require review. No commit/push/install.
+Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD#portable-primitives-and-toolchain-cleanup.
+Evidence HOME/tmp/source-cleanup-v20261213-2.FJdeSg.
+
+## 2026-12-13 - Production source consolidation V3 (local)
+
+DOVL02-only native DAS/DSH loader and packer; remove DOVL01 and
+DAS_OVL_STREAM_V2. Preserve chained DOVL02. Natural ID order by default.
+Migrate loader/child fixtures and 14 test defaults. Remove unused
+DSH pathname append C helper and asm alias. Native DAS/DOVL02 byte
+identical. Host loader/chain PASS; CPU 21/21, packer 7/7 negative PASS.
+PDP-6/KA10 fresh builds, live 11/11 + 9/9 PASS; both D6FS CLEAN seq3.
+DSH/CAT/CMP byte-identical, KCORE unchanged. Shared source parity PASS.
+GCC untouched; no install/commit/push. Historical parser tests, live
+libc alternatives and KS10 measurement preparation chain remain open.
+Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD#overlay-loader-retirement.
+Evidence HOME/tmp/source-cleanup-v20261213-3.14SpOx.
+
+## 2026-12-13 - Canonical production names (local)
+
+DOVL/DSHOVL/DSHINT and canonical SIXBIT DOVL magic; reject DOVL01/02.
+Rename internal symbols and remaining tracked DAIMOS operational files.
+DAIMOS lexical explicit revision tokens 1793 -> 3 (P10RUN protocol),
+versioned filenames 11 -> 0; DAS 64 -> 0 and 1 -> 0. Private KCC
+compiler and shared host symbol names canonical; five historical docs
+moved to pdp10-doc. Collisions resolved by semantics/local namespace.
+Fresh PDP-6/KA10 GCC builds and live 11/11 + 9/9 PASS, D6FS CLEAN;
+KCORE unchanged. PDP-6 DSH/CAT/CMP byte-identical to prior canonical
+name build. KCC cross/runtime, host parity, stack, semantic, SIXBIT,
+PROCINFO, overlay CPU21/21 and packer8/8 PASS. Final PDP-6 rebuild PASS.
+Preserve active GCC measurement/runtime interfaces and installation.
+Other generated names, distinct format identities, KCC runtime names
+and P10PERF models remain; complete historical test replay and edited
+emulator builds not qualified. No commit/push/install.
+Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD.
+Evidence HOME/tmp/canonical-symbols.NM4rwx.
+
+## 2026-12-13 - Canonical generated build names (local)
+
+84 generated-name mappings across boot/kernel/userland/stage1 and native
+DAS; canonical frame directories and install-built targets in DAIMOS,
+DAS, daimos-tools and KCC. Preserve configuration discriminants, phase
+ordinals, current installed tool/owner interfaces and GCC-shared runtime
+filenames. Fresh PDP-6/KA10 builds and live 11/11 + 9/9 PASS; D6FS CLEAN.
+DSH/CAT/CMP/DAS/DOVL byte-identical on both CPUs, KCORE unchanged.
+Stage1 5/5 builds, overlay CPU6/6, packer8/8, private-prefix installation
+and shared source parity PASS. 158 script syntax checks PASS. Historical
+suite and native KCC self-host not replayed. GCC untouched. No active
+install/commit/push. Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD.
+Evidence HOME/tmp/canonical-build-names.mCfA8S.
+
+## 2026-12-13 - Canonical tool interfaces and private phase names (local)
+
+SIXMD --descriptor/--bundle, /SYSTEM/MANUAL/COMPLETE and COMPLETE.bin;
+shorter packed path, unchanged metadata bytes. Canonical host/bootstrap
+owner markers in both source owners, existing installed prefix still
+requires coordinated migration before install/uninstall. DASLIN/DASCTX
+replace separate private DASIR1/3 identities; no object/archive changes.
+SIXMD descriptor/bundle native8/8, DSH semantic, DAS phase and rejection
+tests PASS. Standard completion bundle594 words built; full standard DSH
+boot not requalified. Fresh minimal PDP-6/KA10 builds, live11/11+9/9 PASS,
+D6FS CLEAN; DSH/CAT/CMP byte-identical, KCORE unchanged. Native DAS
+size unchanged, new manifest identity; native assemble/run smoke7/7,
+exit7, D6FS CLEAN seq5. Owner private-prefix install/uninstall and parity
+PASS. Active GCC and installed tools unchanged; no commit/push/install.
+Documentation: pdp10-doc/TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD.
+Evidence HOME/tmp/canonical-tool-interfaces.sDXglG.
+
+## 2026-12-13 - Canonical D6FS media names and explicit layout (local)
+
+D6FS magic with separate numeric field2, D6ROOT root layout, canonical
+BLOCKSET_LAYOUT_MAGIC. Remove implicit reserved layout inference; marker1
+required, explicit-zero valid. Kernel and both host source owners match.
+Host layout/superblock negative controls, AUXSTORE, maintenance, native
+multimount/reader-slab/remount and shared parity PASS. Fresh PDP-6/KA10
+GCC builds, live11/11+9/9 PASS, D6FS CLEAN seq3. Both superblock copies
+carry canonical magic; KCORE unchanged, DSH/CAT/CMP/DAS/DOVL byte exact.
+Old media and installed tools unchanged; coordinated fresh media/build
+required. Legacy swap-reservation migration and DTFS remain open, as do
+GCC-shared runtime/measurement and object format names. No active install,
+commit or push. Documentation: BOOT/DBOOT.MD, KERNEL/D6FS.MD and
+TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD in pdp10-doc.
+Evidence HOME/tmp/canonical-d6fs.Zrauka.
+
+## 2026-12-13 - Canonical DTFS identities and swap reservation (local)
+
+Retire D6SWAP migration; require nonzero explicit reservation for raw
+swap tail in host checker/library, matching kernel. DTID/DTVOL magic,
+mkdtfs --durable, canonical durable mount exclusivity source/symbol and
+header guards. Preserve separate schemas and current operator policy.
+Native MKFS unstamped identity remains pending trusted ID issuance;
+DTFS01 directory magic unchanged. Host maintenance and nine DTFS
+source-linked drivers PASS, admission28/12 and old magic/CLI rejection.
+Historical RO-only assertion updated to accepted current RW policy.
+PDP-6/KA10 fresh builds and 11/11+9/9 live PASS, D6FS CLEAN seq3, KCORE
+unchanged and DSH/CAT/CMP byte exact. Shared parity35+3 PASS. Full physical
+DTFS guest matrix not replayed. GCC and active tools/media unchanged;
+no commit/push/install. Documentation KERNEL/DECTAPE.MD, KERNEL/D6FS.MD,
+TOOLCHAIN/PRODUCTION-SOURCE-NAMES.MD. Evidence HOME/tmp/canonical-dtfs.S3M6HK.
+
+## 2026-12-13 - Common 36-bit volume-ID library (local)
+
+Accepted 26-bit UTC minutes since 2000, six-bit policy site, four-bit
+sequence, bijective scramble and eight-character Base32 plus CRC-4
+(XXXX-XXXX, excludes 0/O/1/I). Zero reserved. Shared libc allocation,
+calendar/packed UTC and codec archive members; zero permanent DATA/BSS,
+KCC TEXT101/309/323 words. Host and GCC/KCC x SIMH/AAP tests PASS;
+standalone libc archive build PASS. Persistent serialized policy issuer
+and actual filesystem producer/consumer format migration remain open.
+Existing 72-bit D6FS/DTFS/TSFS fields and native MKFS unchanged. No
+kernel syscall or active installation. Documentation KERNEL/VOLUME-ID.MD
+in pdp10-doc. Evidence HOME/tmp/volume-id.b84vgN and
+HOME/tmp/volume-id-test.V2mKcNLJ. No commit/push/install.
+
+## 2026-12-13 - Persistent volume-ID issuer (local)
+
+Native root-only /CONFIG/VOLUMEID two-word policy state (site,ticket),
+atomic VIDLOCK directory acquisition, synchronous D6FS write/close;
+FLOCK is process-local. No automatic issuer creation or stale unlock.
+Host adapter same logical state, atomic replacement and fsync. Separate
+native archive member TEXT142 DATA/BSS0; KCORE unchanged. Host eight
+concurrent processes plus next invocation, refusal/immutability PASS.
+Native fresh PDP-6 96KW GCC image, SCLK root-login --utc harness,
+independent processes/rollback/stale lock/cold restart 8/8 PASS, distinct
+IDs at identical minute, both D6FS CLEAN seq3/5. Standalone libc PASS.
+Actual formatter integration, production policy provisioning and D6FS,
+DTFS, TSFS one-word schema migration remain open. No new syscall, no
+physical torn-write or KA10 issuer live qualification. GCC unchanged,
+no commit/push/active install. Documentation KERNEL/VOLUME-ID.MD.
+Evidence HOME/tmp/volume-issuer.DXRcWY and
+HOME/tmp/volume-issuer-native.WAKFTMvo.
+
+## 2026-12-13 - Stateless volume-ID design (local)
+
+Supersedes both preceding volume-ID ticket and persistent issuer entries.
+Accepted 30-bit four-second UTC slots since 2000 plus six-bit policy site,
+unchanged bijective scramble and Base32/CRC-4. Policy permits one ID per
+site/slot and prevents clock rollback/snapshot reuse; no automatic check.
+Remove native/host persistent issuer sources, archive member and dedicated
+tests; remove issuer-only harness UTC option. No production state files
+or locks ever provisioned. Generator/calendar/codec TEXT57/321/323,
+DATA/BSS0; generator/calendar/issuer subtotal 552 -> 378 (-174 words).
+Host and GCC/KCC x SIMH/AAP PASS, 255 vectors, 27 date cases, standalone
+libc PASS. No kernel changes. Formatter and one-word media integration
+remain open; existing DTFS/D6FS/TSFS IDs unchanged. GCC unchanged during
+this pass. Documentation KERNEL/VOLUME-ID.MD. Evidence
+HOME/tmp/volume-id-stateless.IzbTrQLt and HOME/tmp/volume-id-test.uCnjuDKS.
+No active install, commit or push.
+
+
+## 2026-12-13 - GCC O2 signed physical pair-store residual (private)
+
+Installed baseline is consolidated commit 1dba590d (V2274), cc1 SHA256
+90d0bf0d8e4ede9def9aef35450b48dee710f389488a7889b58e428ed5c637a4.
+In expr.c form -9 times the proven 0..3 byte residual directly for
+byte-aligned dynamic physical two-word stores at O2, reusing the existing
+signed indexed-shift helper. Preserve the zero-residual path and ordered
+memory accesses. Reject the initial positive-then-negate probe: four
+DI Roots and two native SC Root profiles had absolute timing losses.
+Revised candidate H1024 nofold and legacy each PASS; 12 changed objects
+exclusively O2, -20 resident words, -863188/-858131 ticks, stack unchanged,
+zero absolute per-profile losses. O2 rank52/256, positive gap11784524
+nofold/12143265 legacy; relative ranks remain diagnostic. G462 exact
+assembly; canonical DAS 12/12 exact; reload 8/8 and V373 16/16 PASS.
+V202/V203 O2/Os fixtures all16 objects unchanged; no fresh physical
+observation of the changed pair families. Independent KCC and final
+cross-CPU qualification remain open. No policy change, install or commit.
+Candidate SHA256 d626fe84f21545dcb4405deac5fa9a564c02595f71f2b3c896aca3fb1a75f1f9.
+Evidence HOME/tmp/gcc-o2-signed-residual.V4tkUh2V (manifest.json, signed-residual.patch,
+cc1, both H1024 reports and regression logs). Continue O2 before Os.
+
+
+## 2026-12-13 - GCC O2 common physical crossing reads (private)
+
+Base private signed pair-store residual candidate d626fe84f21545dcb4405deac5fa9a564c02595f71f2b3c896aca3fb1a75f1f9.
+Equal-probability closed terminal diamond layout O2/256 PASS but 38
+absolute timing losses, +9512800 ticks, no RAM gain; reject. Reuse
+existing shared crossing-load expansion for named volatile arrays with
+proven two positions in the same word pair. Same two ordered reads,
+only count selection differs. Both H1024 modes PASS: 4
+changed O2 objects, nofold [-8, -9720, 0], legacy [-8, -9720, 0] words/ticks/stack.
+Zero absolute losses. Shared indexed shift-count probe saves 16 words
+but increases timing by 1568880 ticks in four profiles; reject.
+O2 rank 52/256; gap 11774804 nofold/12133545 legacy.
+Cumulative vs installed V2274: [-28, -872908, 0] nofold,
+[-28, -867851, 0] legacy, zero absolute losses. G462
+assembly exact; canonical DAS 4/4 exact; reload 8/8 and V373 16/16 PASS.
+All16 V202/V203 O2/Os fixture objects unchanged; fresh array-specific
+physical observation remains open, as do independent KCC and cross-CPU
+qualification. No policy change, install or commit.
+Candidate SHA256 5b523f2f7eeb8e697f24b59f9f60fb51397fc1a417d383d2e88da1607633a894.
+Evidence HOME/tmp/gcc-o2-shared-crossing-array.LgwRoHb0 (manifest.json, combined.patch).
+Rejected probes HOME/tmp/gcc-o2-diamond.T1HLeBYc and HOME/tmp/gcc-o2-crossing-count.mtqTorze.
+Continue O2 before Os.
+
+## 2026-12-13 - Native-only DTFS cleanup and qualification (local)
+
+Remove TENEX/ITS production recognition, formatting, directory, chain,
+resize branches and build guards; retire foreign-only test cases while
+preserving native and negative admission coverage. Remove obsolete DEEP
+probe mode; reuse one 128-word directory/RBN0 buffer. PDP-6 GCC
+DTFSPROBE image/BSS decimal 1711/301 ->1469/173 (-370 total);
+FSCK.DTFS/MOUNT.DTFS/MOUNT each -32 image words after initial removal,
+36 fewer source-level temporary RUN array words. KCORE end022677.
+15 source-linked regression drivers PASS. Full production tape-root
+Type-551 guest v1572 RW/DIRTY/CLEAN/RO and independent cold boot/readback
+PASS, physical record unchanged and only 12 changed bytes in first run;
+new native command smoke8/8 PASS, tape hash unchanged, D6FS CLEAN seq3.
+Disk/auto-selected disk root does not install DTFS, so attempted mount
+there was not a valid native runtime test. No physical hardware or KA10
+full DTFS live qualification. Current 72-bit identity/DTID/DTVOL/zero
+native format unchanged; coordinated 36-bit integration remains open.
+Docs KERNEL/DECTAPE.MD and manual pages updated. Evidence
+HOME/tmp/dtfs-native.ZGxx60fx, HOME/tmp/dtfs-native-qualification.gOKuodI3,
+HOME/tmp/daimos-dtfs-v2-operator-v1572.c27S3p. No commit/push/install.
+
+
+## 2026-12-13 - GCC O2 raw physical pair LSHC loads (private)
+
+Base private common crossing-read candidate 5b523f2f7eeb8e697f24b59f9f60fb51397fc1a417d383d2e88da1607633a894.
+Use existing raw LSHC for physical two-word loads under native71,
+ordinary DI left shift under raw72. Assemble the first two raw limbs
+in a pair register, read third word only on crossing path, shift the
+pair and merge the third-word fragment. No integer sign normalization.
+Both H1024 modes PASS: 52 changed O2 objects, nofold
+[-484, -186616579, 0], legacy [-486, -186663993, 0] words/ticks/stack. Zero absolute losses.
+O2 rank 46/256; gap 8011598 nofold/8374634 legacy.
+Cumulative vs installed V2274: [-512, -187489487, 0] nofold,
+[-514, -187531844, 0] legacy, zero absolute losses. G462
+assembly exact; canonical DAS 52/52 exact; reload 8/8 and V373 16/16 PASS.
+Existing frozen V202/V203 observer replay16/16 PASS, 256 marked intervals,
+792 ordered requests, bound to candidate/control accessor assemblies.
+Other family-specific physical observations, independent KCC and
+cross-CPU qualification remain open. No policy change, install or commit.
+Candidate SHA256 e9a000d3c9c6bdae8201c6018dd07c1b9b42c7e68c521f75a7d09d4c13706f7b.
+Evidence HOME/tmp/gcc-o2-raw-pair-load.LLnIdjY3 (manifest.json, combined.patch).
+Continue O2 before Os. Next examine union-root/union-width and scalar
+volatile-array residuals.
+
+
+## 2026-12-13 - GCC O2 wide raw pair loads and uniform terminal checks (private)
+
+Base private raw pair load candidate e9a000d3c9c6bdae8201c6018dd07c1b9b42c7e68c521f75a7d09d4c13706f7b.
+Share raw pair left-shift helper with dynamic 37..71-bit loads;
+keep third-word guard and arithmetic normalization. Wide-load O2/256
+PASS,12 changed,-434/-132079558/0 nofold, no absolute loss. Fresh
+V202/V203 physical observer16/16,256 intervals/792 requests PASS.
+Terminal result-chain layout preserves adjacent one-word Boolean
+assignment and common return. Broad rule had two Wide Grid71 time
+losses; reject. Require uniform estimated probability of all edges
+to the result block; do not override PGO. Refined rule O2/256 PASS,
+8 changed,-32/-1586920/0 nofold,zero absolute loss. This is a
+structural empirical profitability restriction, not a universal timing proof.
+Combined H1024 both modes PASS: 20 changed O2 objects,
+nofold [-466, -133666478, 0], legacy [-466, -132019108, 0] words/ticks/stack.
+Zero absolute losses. O2 rank 42/256; gap
+6589278 nofold/6952314 legacy. Cumulative vs installed
+V2274 [-978, -321155965, 0] nofold,
+[-980, -319550952, 0] legacy,zero absolute losses.
+G462 exact; canonical DAS20/20; reload8/8,V37316/16 PASS.
+All16 O2/Os transaction objects identical to freshly observed wide
+load candidate. Other family-specific observations, independent KCC
+and cross-CPU qualification remain open. No policy change/install/commit.
+Candidate SHA256 5bb2710d66edc184e8d62940945bcc53de94690dcb83d5f6a681d445891bc64d.
+Evidence HOME/tmp/gcc-o2-uniform-terminal.LsJy9gAG (manifest.json, combined.patch),
+HOME/tmp/gcc-o2-raw-wide-load.BNHnzGL7 (observer and wide-load evidence),
+rejected layout HOME/tmp/gcc-o2-union-layout.OhOVJMr1. Continue O2 before Os.
+
+## 2026-12-13 - DTFS mandatory one-word volume ID (local)
+
+Native directory magic DTFS, five-word DTVOL RBN0 (ID/check/state/seal),
+123 zero padding words. Reject DTFS01, DTID, 72-bit and unstamped media.
+Host mkdtfs -s SITE -o FILE, native MKFS.DTFS -S SITE DEVICE; explicit
+policy site, same stateless UTC library, native clear/directory/CLEAN
+three-write order and one buffer. DTFS_SITE required for new in-place
+secondary tape. Mount, read recovery, owned arm/verify/clean, unmount
+and PURE use one saved identity. No compatibility branch. Existing
+transaction/retention policy unchanged. Correct six unbalanced register
+restore sequences after initial UUO; raw SIMH/AAP tests PASS including
+128 corrupt words and I/O failures. Host/native format/probe PASS.
+Tape-root v1572 RW/DIRTY/CLEAN/RO and independent cold boot PASS,
+12 changed bytes, unchanged 36-bit CLEAN header. Final auto-root build
+with PURE/VFS guard corrections, native MKFS/FSCK 4/4 PASS, independent
+media comparison and D6FS CLEAN seq3. MRES resident2838->2699 (-139),
+package2995->2848 (-147); KCORE end022677 unchanged. Full tape-root
+matrix after final PURE/VFS guards, earlier source-linked 72-bit test
+migration (inventory remaining-format-tests.txt, includes negative
+cases), fault/replacement and PURE replay, KA10 live remain open.
+D6FS/TSFS 72-bit migration and display integration remain open.
+Docs KERNEL/DECTAPE.MD and VOLUME-ID.MD updated. GCC unchanged during
+pass; no install, commit or push. Evidence HOME/tmp/dtfs-volume-id.AyiWGGxR,
+HOME/tmp/dtfs-volume-record.0xFZ36VK, HOME/tmp/dtfs-format.g0x9TX58,
+HOME/tmp/daimos-dtfs-v2-operator-v1572.bGZOuS.
+
+
+## 2026-12-13 - GCC O2 local native9 byte-store pointer reuse (private)
+
+Base private uniform terminal-check candidate 5bb2710d66edc184e8d62940945bcc53de94690dcb83d5f6a681d445891bc64d.
+Broad destructive symbolic native9 pointer reuse changed26 O2 objects,
+-112/-11501415/+14 words/ticks/stack, with12 absolute losses; reject.
+Restrict reuse to self-loop scalar byte-store regions without reads
+or calls. Prove matching symbolic origin/table and original index,
+unchanged prior result, private input copy and same basic block. Retain
+cheap single-use byte-store immediates near their uses to avoid added
+AC pressure. Explicit basic-block boundary checks and no indirect
+address memory reads. Initial restricted O2/256 PASS; final H1024
+both modes PASS, 2 changed O2 objects, nofold [-24, -442352, 0],
+legacy [-24, -442352, 0] words/ticks/stack, no absolute loss. G462 exact;
+canonical DAS2/2; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os
+objects unchanged from observed candidate, both modes. O2 rank
+42/256; gap 6146926 nofold/6509962 legacy.
+Cumulative vs installed V2274 [-1002, -321598317, 0] nofold,
+[-1004, -319993304, 0] legacy, zero absolute losses.
+Union Root remains open. Restrictions empirically qualified, not a
+universal pressure proof. Fresh family-specific physical observations,
+independent KCC and cross-CPU qualification remain open. No policy
+change/install/commit. Candidate SHA256 9f21f0f1b0297867ae688c84486efad5c6b8d2cccdfa5def154498f2857c40dd.
+Evidence HOME/tmp/gcc-o2-byte-store.mvGPTBA1 (manifest.json, combined.patch), rejected
+broad probe HOME/tmp/gcc-o2-pointer-reuse.MIuaSuSI, initial restricted HOME/tmp/gcc-o2-byte-store-local.0RLmcKko.
+
+
+## 2026-12-13 - GCC O2 nested affine coordinate reuse (private)
+
+Base private local byte-store candidate 9f21f0f1b0297867ae688c84486efad5c6b8d2cccdfa5def154498f2857c40dd.
+Union Root native O2 computed an already available outer-loop affine
+coordinate again in its inner loop. Broad short MULT recognition and
+nested product exposure changed8 objects, -10/-1823984/+2, with6
+absolute losses; reject. Keep existing target recognition unchanged.
+Use exact REG_EQUAL modular word product and existing CFG/register-set
+checks to prove prior result available on every incoming path. Reverse
+walk scans full blocks on back edges, stops at definition, rejects
+modified inputs/results, calls, complex edges or exhausted budget.
+Broad direct reuse changed6 objects, -14/-1918616/0, with4 timing
+losses (DI/Pair Access); reject. Admit one matching nested occurrence
+per outer definition to avoid perturbing existing shared recurrences.
+O2/256 and H1024 both modes PASS, 2 changed O2 objects,
+nofold [-14, -1922308, 0], legacy [-14, -1922308, 0] words/ticks/stack. No losses.
+G462 exact; canonical DAS2/2; reload8/8,V37316/16 PASS. All16 V202/V203
+O2/Os transaction objects unchanged from observed candidate in both
+modes. O2 rank 40/256, gap 4654604 nofold/
+5017640 legacy. Cumulative vs installed V2274
+[-1016, -323520625, 0] nofold,
+[-1018, -321915612, 0] legacy, zero absolute losses.
+Union Root rank closed. Single-occurrence restriction is an empirical
+profitability choice, not a universal timing guarantee. Other physical
+observations, independent KCC and cross-CPU qualification remain open.
+No policy change/install/commit. Candidate SHA256 983ccb94a55d6bad6d3a96ea599a941eaf9fe4a9d47382cd99fec5ac7e6f3deb.
+Evidence HOME/tmp/gcc-o2-single-affine.o1dyqeUq (manifest.json, combined.patch), rejected
+probes HOME/tmp/gcc-o2-nested-product.H5oVIbgy, HOME/tmp/gcc-o2-affine-available.B8X2SEyZ. Continue O2 before Os.
+
+
+## 2026-12-13 - GCC O2 conditional volatile array deposits (private)
+
+Base private nested affine reuse candidate 983ccb94a55d6bad6d3a96ea599a941eaf9fe4a9d47382cd99fec5ac7e6f3deb.
+Reuse existing even-coordinate DPB skip pattern for named volatile
+array byte stores. Initial O2/256 PASS but4 stack losses,
+-32/-4224686/+4 words/ticks/stack. Extra saved AC from merged zero
+constants across calling outer loop. First lifetime probe omitted
+invocation (implementation error), objects unchanged from initial.
+Corrected general local deposit constant rule O2/256 PASS but4 Nested
+Root absolute losses; -20/-3789996/-4. Restrict root to conditional
+region with at least four static deposit uses, matched local constants
+with at least two uses, all uses local constant-slice deposits without
+intervening call. Retain straight-line deposit groups under old policy.
+Final O2/256 and H1024 both modes PASS, 4 changed O2
+objects, nofold [-24, -3933060, 0], legacy [-24, -3933060, 0] words/ticks/stack.
+Zero losses. G462 exact; canonical DAS4/4; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged from observed candidate in both
+modes. O2 rank 38/256, gap 3025674 nofold/
+3388710 legacy. Cumulative vs installed V2274
+[-1040, -327453685, 0] nofold,
+[-1042, -325848672, 0] legacy, zero absolute losses.
+Both generic Volatile Array O2 relative deficits closed. Conditional
+profitability is empirical, not a universal pressure proof. Fresh
+dynamic array physical observation, independent KCC and cross-CPU
+qualification remain open. No policy change/install/commit.
+Candidate SHA256 2324a907e3077eb4e78746d9bd468498eed27862778243adcadd1db14c2d0a85.
+Evidence HOME/tmp/gcc-o2-conditional-deposit.pQAgnnHo (manifest.json, combined.patch); rejected
+probes HOME/tmp/gcc-o2-array-skip-store.oCuVJxWH, HOME/tmp/gcc-o2-array-local-constant.dVLFNXta, HOME/tmp/gcc-o2-deposit-local.QiWBup0i.
+Continue O2 before Os. Next examine AC0 crossword and Mixed Align.
+
+
+## 2026-12-13 - GCC O2 indirect volatile native halfword loads (private)
+
+Base private conditional deposit candidate 2324a907e3077eb4e78746d9bd468498eed27862778243adcadd1db14c2d0a85.
+Reuse existing pdp10_volatile_halfword_v898 at O2 for non-declaration
+origins on local PDP-6, preserving native LDB and cross-word byte
+loads. Declaration-origin and store choices unchanged. O2/256 PASS,
+4 Mixed Align objects changed, -8/-652704/0 words/ticks/stack.
+Both H1024 modes PASS, nofold [-8, -652704, 0], legacy [-8, -652704, 0].
+No absolute losses. G462 exact; canonical DAS4/4; reload8/8,V37316/16
+PASS. All16 V202/V203 O2/Os objects unchanged in both modes.
+O2 rank 34/256, gap 2391410 nofold/
+2754446 legacy. Cumulative vs installed V2274
+[-1048, -328106389, 0] nofold,
+[-1050, -326501376, 0] legacy, zero absolute losses.
+Mixed Align relative deficits closed in nofold. Fresh V899 physical
+observer replay remains open (exact historical observer not located);
+dynamic array observation, independent KCC and cross-CPU checks also open.
+No policy change/install/commit. Candidate SHA256 04861ee7f00ad9448a7c9187e87f1f250f5d0ec59de9ca43b755d389310b70be.
+Evidence HOME/tmp/gcc-o2-indirect-halfword.04MOptkq (manifest.json, combined.patch).
+Next: AC0 Crossword; then Packed Named and Record Byte Position.
+
+
+## 2026-12-13 - GCC O2 postallocation even byte-pointer residuals (private)
+
+Base private indirect halfword candidate 04861ee7f00ad9448a7c9187e87f1f250f5d0ec59de9ca43b755d389310b70be.
+Early residual unrolling with local even-stride proof changed 14
+O2 objects, -112/-4076940/+8 words/ticks/stack but six absolute
+losses (four AC0 stack, two volatile pair time); reject. Instead
+reuse the final machine-dependent pass to recognize the guarded
+IBP/SOJN residual loop. Prove an AND 3 result is even from local
+full-word definitions; nonzero guard path has exactly two steps.
+Require single-use unpreserved loop and join labels, distinct
+carrier/counter, and dead counter on common exit before replacing
+SOJN with the second IBP. Keep allocation and pointer semantics.
+O2/256 PASS, 22 changed objects, nofold [0, -5070780, 0].
+H1024 both modes PASS, nofold [0, -5070780, 0], legacy [0, -5070780, 0];
+zero absolute losses. G462 exact; canonical DAS22/22; reload8/8,
+V37316/16 PASS. AC0 canonical dual AAP/SIMH8/8 PASS using existing
+upstream startup; initial V839 replay with crt0.s failed linking
+(undefined __test_exit), not a compiler semantic failure. All16
+V202/V203 O2/Os objects unchanged in both modes.
+O2 rank 32/256, gap 1643182 nofold/
+1985038 legacy. Cumulative vs installed V2274
+[-1048, -333177169, 0] nofold,
+[-1050, -331572156, 0] legacy, zero absolute losses.
+AC0 Crossword relative timing deficits closed in nofold. Fresh
+V899/dynamic array physical observations, independent KCC and
+cross-CPU qualification remain open. No policy change/install/commit.
+Candidate SHA256 6b0864b68c472155426609d3cd13f8488a4780b5a8fcc91e576a7954462b1910.
+Evidence HOME/tmp/gcc-o2-late-byte-residual.TZUKQgKX (manifest.json, combined.patch); rejected
+early probe HOME/tmp/gcc-o2-even-byte-residual.XmBEM7fF. Continue with Packed Named and
+Record Byte Position before Os.
+
+
+## 2026-12-13 - GCC O2 forward shared-result check chains (private)
+
+Base private postallocation even residual candidate 6b0864b68c472155426609d3cd13f8488a4780b5a8fcc91e576a7954462b1910.
+A contiguous chain of checks with uniform guessed failure-edge
+probabilities reaches a one-word constant result that jumps to a
+shared terminal epilogue. Preserving initial check order alone
+changed eight objects but had no metric effect; compensation jump
+moved to last comparison. Follow success edge at last comparison
+as well. Existing CFG machinery performs layout. Broad variant
+passed H1024 but changed eight G462 assemblies in residual372/373
+with calls in intermediate checks. Restrict to call-free intermediate
+check blocks, non-PGO O2, local PDP-6, forward contiguous chains
+with at least four predecessors and unvisited common return.
+Final O2/256 PASS, eight changed objects, nofold [0, -1034000, 0]
+(Packed Named four profiles -253800 ticks each, wide static bitfield
+four -4700 each). H1024 both modes PASS, nofold [0, -1034000, 0],
+legacy [-4, -1203456, 0]; zero absolute losses. G462 exact; canonical
+DAS8/8; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects
+unchanged in both modes. O2 rank 28/256, gap
+1135582 nofold/1307982 legacy. Cumulative vs installed
+V2274 [-1048, -334211169, 0] nofold,
+[-1054, -332775612, 0] legacy, zero absolute losses.
+Packed Named relative deficits closed in nofold. Separate generic
+scalar byte-store constant lifetime extension (recognize native9
+selector with scratch as well as destructive form) changed two
+Record Byte Position profiles: -4/+45730/-2 words/ticks/stack.
+Reject two timing losses under existing absolute policy.
+Layout profitability remains empirical. Fresh V899/dynamic array
+physical observations, independent KCC and cross-CPU qualification
+remain open. No policy change/install/commit.
+Candidate SHA256 0285d45aad01df1dc2baaf954fd20a47f07e5fc0e443517191814d7ab2d24b92.
+Evidence HOME/tmp/gcc-o2-forward-local-checks.qQu85gzC (manifest.json, combined.patch);
+neutral probe HOME/tmp/gcc-o2-forward-error-chain.GuVJczW8, broad probe HOME/tmp/gcc-o2-forward-success.Tm3YgtJs,
+rejected generic constant probe HOME/tmp/gcc-o2-generic-byte-store.dHTM0EbO.
+Next Record Byte Position and Union Width.
+
+
+## 2026-12-13 - GCC O2 symbolic byte successor reuse (private)
+
+Base private forward-local-check candidate 0285d45aad01df1dc2baaf954fd20a47f07e5fc0e443517191814d7ab2d24b92.
+Generic Record Byte Position repeats construction of adjacent byte
+pointers. Carrier-only postreload reuse O2/256 PASS, two objects
+-4/-77706/0 words/ticks/stack. This carrier is overwritten by the
+local-constant variant, which alone had -4/+45730/-2 and two timing
+losses. Instead use the first complete typed pointer as origin of
+the next typed advance. Match the complete carrier/merge sequence,
+prove identical original word adjustment, symbolic native9 object
+base, ordinary nonvolatile QI deposits and dead second carrier.
+Keep zero-Y carrier arithmetic, preserving local Y-wrap semantics.
+Combine with generic local byte-store constant rule. Final O2/256
+PASS, two changed objects, nofold [-8, -34616, -2], legacy [-8, -34616, -2].
+Prefer the extra RAM and stack saving over the faster carrier-only
+probe, relative to the same previous qualified baseline. H1024 both
+modes PASS, no absolute losses. G462 exact; canonical DAS2/2;
+reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects unchanged
+in both modes. O2 rank 28/256, gap 1135582
+nofold/1307982 legacy. Cumulative vs installed V2274
+[-1056, -334245785, -2] nofold,
+[-1062, -332810228, -2] legacy, zero absolute losses.
+Fresh physical successor and V899/dynamic array observations,
+independent KCC and cross-CPU qualification remain open. No policy
+change/install/commit. Candidate SHA256 62b7276f47f071f3ad510afb92a543b4089cab37709d74c0fa388246931de1fd.
+Evidence HOME/tmp/gcc-o2-byte-successor.Mxev3k6z (manifest.json, combined.patch);
+carrier-only probe HOME/tmp/gcc-o2-byte-carrier-reuse.vmLKnIpG, rejected constants alone
+HOME/tmp/gcc-o2-generic-byte-store.dHTM0EbO. Next Union Width and remaining byte position.
+
+
+## 2026-12-13 - GCC O2 direct word reload across calls (private)
+
+Base private symbolic successor candidate 62b7276f47f071f3ad510afb92a543b4089cab37709d74c0fa388246931de1fd.
+Union Width main retained a direct word load across a const call
+solely for the next argument. Reuse existing CSE expired-equivalence
+helper at const/pure calls for nonvolatile SI symbol loads whose
+original pseudo life ended before call. CSE-only probe preserves
+load in first pass but GCSE restores CSE; O2/256 object exact.
+Initial PRE filter requiring single available occurrence likewise
+object exact because expression has other available occurrences.
+Final PRE filter follows bounded unique forward predecessors to
+reaching computation, counts calls in actual endpoint/transit
+intervals, requires one deletion and no edge insertion. Existing
+PRE legality unchanged; reject cost of carrying direct reload across
+call. Native Union Width two O2 objects changed, one saved AC less.
+O2/256 PASS. H1024 both modes PASS, nofold [-2, -18784, -2], legacy
+[-2, -18784, -2] words/ticks/stack. No absolute losses. G462 exact;
+canonical DAS2/2; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os
+objects unchanged in both modes. O2 rank 28/256, gap
+1116798 nofold/1289198 legacy. Cumulative vs installed
+V2274 [-1058, -334264569, -4] nofold,
+[-1064, -332829012, -4] legacy, zero absolute losses.
+Concurrent GCC worktree edits untouched; combined patch checked
+against original source commit via isolated git index. No install,
+commit or policy change. Fresh physical successor, V899/dynamic
+array observations, KCC and cross-CPU qualification remain open.
+Candidate SHA256 a1af5e302164e592f08bfb511a5c59da292c810c5367efe4092c0b6333b47014. Evidence HOME/tmp/gcc-o2-call-load-linear.dkz72Y4G
+(manifest.json, combined.patch). Neutral probes HOME/tmp/gcc-o2-call-load-expiry.1PuPKYVU,
+HOME/tmp/gcc-o2-call-load-pre.tqBBmqhX. Next remaining Union Width/RH18.
+
+
+## 2026-12-13 - GCC O2 direct shared byte return (private)
+
+Base private call-load-linear candidate a1af5e302164e592f08bfb511a5c59da292c810c5367efe4092c0b6333b47014.
+RH18 getb cross-jump creates a shared AC4-to-AC1 copy.
+Late machine reorg matches bare scalar return with dead source AC,
+all incoming direct jumps counted by LABEL_NUSES, fallthrough and
+constant-address one-word physical byte loads. Validate destination
+changes as one group, preserve MEM operands and volatile accesses,
+remove shared copy. O2/256 PASS. Four RH18 objects changed,
+nofold [-4, -58678, 0], legacy [-4, -58678, 0] words/ticks/stack.
+H1024 both modes PASS, no absolute losses. G462 exact; DAS4/4;
+reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects unchanged
+in both modes. O2 rank 28/256, gap 1088768
+nofold/1261168 legacy. Cumulative vs installed V2274
+[-1062, -334323247, -4] nofold,
+[-1068, -332887690, -4] legacy, zero absolute losses.
+Initial build failed because concurrent source renames removed
+original header names. Rebuilt with git-archive snapshot of original
+source commit; concurrent worktree untouched. Patch checked with
+isolated original index. No install/commit/policy change.
+Fresh physical successor, V899/dynamic array observations, independent
+KCC and cross-CPU qualification remain open. Candidate SHA256
+1925c6fa822c0f8dd7ed476e15e2fd6e09bb8e50537b2863e5704da9be8ca4e2. Evidence HOME/tmp/gcc-o2-byte-return.nLy3lhvM (manifest.json,
+combined.patch); frozen original headers HOME/tmp/gcc-frozen-source.4kNIzzLw.
+Next generic RH18 loop body or remaining Union Width.
+
+
+## 2026-12-13 - GCC O2 small masked residual product (private)
+
+Base private direct byte-return candidate 1925c6fa822c0f8dd7ed476e15e2fd6e09bb8e50537b2863e5704da9be8ca4e2.
+Generic RH18 builds a full DI product for a two-bit selector.
+Before GCSE, recognize a scalar low-word SUBREG copy with sole
+exact modular MULT REG_EQUAL note and local full-word AND 3
+definition of input. Reuse existing recognized scalar shift/add
+product pattern via validate_change. No new pseudos, no global
+cost-model change. Existing DCE removes dead pair product.
+O2/256 PASS. Two generic RH18 objects changed, nofold [-8, -169346, -4],
+legacy [-8, -169346, -4] words/ticks/stack. Both H1024 modes PASS, no
+absolute losses. G462 exact; DAS2/2; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged in both modes.
+O2 rank 26/256, gap 1005772 nofold/
+1178172 legacy. Cumulative vs installed V2274
+[-1070, -334492593, -8] nofold,
+[-1076, -333057036, -8] legacy, zero absolute losses.
+Frozen original headers used, concurrent worktree untouched.
+Patch checked against original source commit in isolated index.
+No install/commit/policy change. Fresh physical successor,
+V899/dynamic array observations, independent KCC and cross-CPU
+qualification remain open. Candidate SHA256 cea7db59cefd31d11286e308f08d76c244edf26972e4b3552883935d9bd1eda2.
+Evidence HOME/tmp/gcc-o2-small-residual-product.bIZM1RJV (manifest.json, combined.patch).
+Next remaining Union Width and Stack Pointer Insert.
+
+
+## 2026-12-13 - GCC O2 redundant sign extension cancellation (private)
+
+Base private small masked residual candidate cea7db59cefd31d11286e308f08d76c244edf26972e4b3552883935d9bd1eda2.
+A recognized in-place sign extension followed by zero extension
+of the same or narrower payload in the same basic block is dead.
+Late machine reorg removes the first SET only when the AC and
+retained payload match and there is no intervening control-flow
+boundary. Existing known-zero optimization can then omit the
+remaining mask. No new instructions or registers.
+O2/256 PASS. Nofold 44 objects changed, [-264, -9370048, 0] words/ticks/stack.
+H1024 both modes PASS, legacy [-264, -10142760, 0], no absolute losses.
+G462 exact; DAS44/44; reload8/8,V37316/16 PASS. All16 V202/V203
+O2/Os objects unchanged in both modes. O2 rank 22/256,
+gap 750772 nofold/750772 legacy. Cumulative vs installed
+V2274 [-1334, -343862641, -8] nofold,
+[-1340, -343199796, -8] legacy, zero absolute losses.
+Union Width relative deficits closed in nofold. Frozen original
+headers used; concurrent worktree untouched. Patch checked against
+original source commit in isolated index. No install/commit/policy
+change. Fresh physical successor, V899/dynamic array observations,
+independent KCC and cross-CPU qualification remain open.
+Candidate SHA256 f5b148b450ab66d6672527c7b29d185426bdbe7e1f6da344cddf159096acfa83. Evidence HOME/tmp/gcc-o2-extension-cancel.0aicWIa8
+(manifest.json, combined.patch). Next Stack Pointer Insert and
+remaining generic Record Byte Position.
+
+
+## 2026-12-13 - GCC O2 dead native byte-index copy (private)
+
+Base private extension-cancel candidate f5b148b450ab66d6672527c7b29d185426bdbe7e1f6da344cddf159096acfa83.
+A native destructive selector may retain an adjacent private index
+copy after register allocation even though the original index AC
+dies at the copy. Match recognized destructive selector, require
+REG_DEAD and REG_UNUSED for the copied AC, REG_DEAD on original
+source at the same-block copy, distinct allocatable source, index
+and result ACs. Validate the existing destructive pattern with
+original source, update death/unused notes, clear old log links
+and remove copy. No new instructions or registers.
+O2/256 PASS. Ten objects changed, nofold [-14, -4650543, 0],
+legacy [-14, -4650303, 0] words/ticks/stack. H1024 both modes PASS,
+no absolute losses. G462 exact; DAS10/10; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged in both modes.
+O2 rank 22/256, gap 702782 nofold/
+702782 legacy. Cumulative vs installed V2274
+[-1348, -348513184, -8] nofold,
+[-1354, -347850099, -8] legacy, zero absolute losses.
+Stack Pointer Insert native profiles now match generic O2 timing;
+remaining relative deficit 62520 ticks over four profiles in nofold.
+Frozen original headers used, concurrent worktree untouched. Patch
+checked against original source commit in isolated index.
+No install/commit/policy change. Fresh physical successor,
+V899/dynamic array observations, independent KCC and cross-CPU
+qualification remain open. Candidate SHA256 8638964d04a84307c44adffd6d0b86fdb14c31905d4923d78da2dfcf2d855972.
+Evidence HOME/tmp/gcc-o2-dead-index-copy.D1yfMRVP (manifest.json, combined.patch).
+Next Packed QI Array or remaining generic byte-pointer computations.
+
+
+## 2026-12-13 - GCC O2 forward constant-result chains (private)
+
+Base private dead-index-copy candidate 8638964d04a84307c44adffd6d0b86fdb14c31905d4923d78da2dfcf2d855972.
+Generalize existing forward shared-result check chain from constant
+1 to any positive one-word constant result. Permit an already visited
+common epilogue, but require a single terminal edge to EXIT. Retain
+contiguous uniform-probability checks, call-free intermediate blocks,
+and non-PGO local O2 conditions. No new layout mechanism.
+O2/256 PASS. 36 objects changed, nofold [0, -188000, 0], legacy
+[0, -188000, 0] words/ticks/stack. H1024 both modes PASS, no absolute
+losses. DAS36/36; reload8/8,V37316/16 PASS. G462: 458 assembly exact,
+four lowering movement changes. Reassemble these with the frozen
+H1024 assembler in both modes: all control and candidate objects
+exactly match the corresponding measured H1024 objects (16 bindings).
+Use existing exact-object reuse policy. Separate historical V1069
+replay blocked by archive pin mismatch with installed prefix, then
+undefined __test_exit with pinned prefix; no separate replay PASS
+claimed. All16 V202/V203 O2/Os objects unchanged in both modes.
+O2 rank 18/256, gap 636982 nofold/
+636982 legacy. Cumulative vs installed V2274
+[-1348, -348701184, -8] nofold,
+[-1354, -348038099, -8] legacy, zero absolute losses.
+Volatile Indexed Bitfields relative timing deficits closed in nofold.
+Frozen original headers used, concurrent worktree untouched. Patch
+checked against original source commit in isolated index.
+No install/commit/policy change. Fresh physical successor,
+V899/dynamic array observations, independent KCC and cross-CPU
+qualification remain open. Candidate SHA256 77f13e7f3e7cdecc2e4a4b458d22c98bb7a713d8b56f71d5ccbbe2540531b414.
+Evidence HOME/tmp/gcc-o2-constant-result-chain.bUlm3462 (manifest.json, combined.patch).
+Next generic Record Byte Position and Stack Pointer Insert.
+
+
+## 2026-12-13 - GCC O2 read-only selector reuse across checks (private)
+
+Base private constant-result-chain candidate 77f13e7f3e7cdecc2e4a4b458d22c98bb7a713d8b56f71d5ccbbe2540531b414.
+Correction: the remaining Record Byte Position deficit was native
+PDP-6, not generic. Repeated destructive symbolic native9 selectors
+in read-only check chains recomputed an unchanged pointer. Reuse
+existing selector recognition across at most two unique forward
+fallthrough predecessors with a common failure edge, one ordinary
+QI load per check, no calls, stores or volatile memory, and unchanged
+index and result. Keep ordinary DCE and all physical target loads.
+O2/256 PASS. Twelve objects changed, nofold [-90, -76673278, -2], legacy
+[-90, -76673278, -2] words/ticks/stack. H1024 both modes PASS, no absolute
+losses. DAS12/12; reload8/8,V37316/16 PASS. G462 exact against prior
+qualified candidate (including inherited four object-equivalent
+movement bindings). All16 V202/V203 O2/Os objects unchanged in both
+modes. Record Byte Position relative timing deficits closed.
+O2 rank 16/256, gap 145624 nofold/
+145624 legacy. Cumulative vs installed V2274
+[-1438, -425374462, -10] nofold,
+[-1444, -424711377, -10] legacy, zero absolute losses.
+Frozen original headers used, concurrent worktree untouched. Patch
+checked against original source commit in isolated index.
+No install/commit/policy change. Fresh physical successor,
+V899/dynamic array observations, independent KCC and cross-CPU
+qualification remain open. Candidate SHA256 b56fe667bf7727763df0d9f23cb646285813cda83755382e957aee3caa557157.
+Evidence HOME/tmp/gcc-o2-read-selector-reuse.WQqu8CD3 (manifest.json, combined.patch).
+Next Stack Pointer Insert and Packed QI Array.
+
+
+## 2026-12-13 - GCC O2 both native halfword word-coordinate slots (private)
+
+Base private read-selector-reuse candidate b56fe667bf7727763df0d9f23cb646285813cda83755382e957aee3caa557157.
+Halfword Member Array emitted two identical HRLI instructions because
+the symbolic byte-pointer ADD output template installed P/S and the
+explicit restoration installed P/S again. Extend the existing proven
+symbolic word-coordinate adjustment from P=18,S=18 to both native
+halfword slots (P=18 or P=0, S=18), with unchanged local canonical
+origin checks. The word sum plus one HRLI retains the original Y-wrap
+semantics. No new late elimination rule.
+O2/256 PASS. Eight objects changed, nofold [-24, -58630752, 0], legacy
+[-24, -58630752, 0] words/ticks/stack. H1024 both modes PASS, no absolute
+losses. DAS8/8; reload8/8,V37316/16 PASS. G462 exact against prior
+qualified candidate (including inherited four object-equivalent
+movement bindings). All16 V202/V203 O2/Os objects unchanged in both
+modes. Halfword Member Array relative timing deficits closed.
+O2 rank 12/256, gap 126504 nofold/
+126504 legacy. Cumulative vs installed V2274
+[-1462, -484005214, -10] nofold,
+[-1468, -483342129, -10] legacy, zero absolute losses.
+Frozen original headers used, concurrent worktree untouched. Patch
+checked against original source commit in isolated index.
+No install/commit/policy change. Fresh applicable physical halfword
+qualification, successor, V899/dynamic array observations, independent
+KCC and cross-CPU qualification remain open. Candidate SHA256
+961841228b4b1b74446c825009a1da6eaf787f5532b0681ebae487cc90cc7587. Evidence HOME/tmp/gcc-o2-halfword-coordinate.Zxv4HOQd (manifest.json, combined.patch).
+Next Stack Pointer Insert, Packed QI Array and Indirect Record Index.
+
+
+## 2026-12-13 - GCC O2 campaign closure
+
+Final private candidate extends the existing forward constant-result
+chain layout rule to three incoming check edges rather than four.
+O2/256 PASS. 32 objects changed, nofold [-4, -281820, 0], legacy
+[-4, -281820, 0] words/ticks/stack. H1024 both modes PASS, no absolute
+losses. DAS32/32; reload8/8,V37316/16 PASS. G462 exact against prior
+qualified candidate (including inherited four object-equivalent
+movement bindings). All16 V202/V203 O2/Os objects unchanged in both
+modes. Indirect Record Index relative timing deficits closed.
+The user ended the O2 optimization campaign. Final relative O2 rank
+8/256, positive gap 124228 nofold and
+124228 legacy. Remaining Stack Pointer Insert and Packed QI
+Array ranks are diagnostics, not acceptance gates. Cumulative vs
+installed V2274 [-1466, -484287034, -10] nofold,
+[-1472, -483623949, -10] legacy, zero absolute losses.
+O0/O1/Os objects unchanged against V2274; Os size deficits
+108/256, 1075 words nofold;
+108/256, 1083 words legacy. Preserve all
+qualified O2 gains when subsequently investigating Os independently.
+Campaign closed, production integration not complete: no install,
+commit or policy change; concurrent worktree untouched. Fresh
+applicable physical halfword/successor qualification, V899/dynamic
+array observations, KCC and cross-CPU qualification remain open.
+Final candidate SHA256 2fd4e9988aad0a75103ff5479b4a106d74b5483f910276694a4fbb7f42b2fbf0. Evidence HOME/tmp/gcc-o2-short-result-chain.pH5X3oBw
+(manifest.json, combined.patch).
+
+
+## 2026-12-13 - GCC O2 commit, master merge, push and local installation
+
+Compiler commit 38f5c14b73125ff82871a9562dbcff87660d3aa4, fast-forward merged to master and pushed.
+All six committed compiler source files byte-identical to qualified
+O2 overlays. Concurrent source renames reconciled in the local working
+tree, not included in the commit. Installed exact qualified cc1
+2fd4e9988aad0a75103ff5479b4a106d74b5483f910276694a4fbb7f42b2fbf0 under PDP10_PREFIX. Previous cc1 preserved
+at /home/theseus/tmp/gcc-o2-integration.N2iajN4z/installed-before/cc1 (90d0bf0d8e4ede9def9aef35450b48dee710f389488a7889b58e428ed5c637a4).
+All 8904 other regular non-symlink prefix files
+unchanged. Installed reload8/8 and V37316/16 PASS. Integration evidence
+HOME/tmp/gcc-o2-integration.N2iajN4z (installation.json, source-binding.json,
+master-integration.json, regression logs). No full clean rebuild of the
+concurrently renamed tree. Applicable physical observations and KCC/CPU
+qualification remain open; local development installation is not full
+production release. No policy change.
+
+
+## 2026-12-13 - GCC Os raw wide-field load (private)
+
+Base installed O2 commit 38f5c14b73125ff82871a9562dbcff87660d3aa4,
+cc1 2fd4e9988aad0a75103ff5479b4a106d74b5483f910276694a4fbb7f42b2fbf0. Begin independent Os campaign.
+Enable existing raw paired-word load shift for dynamic indexed wide
+fields under Os as well as O2. Same physical words and guarded third
+word load; native71 raw LSHC, raw72 existing DI shift. No new lowering
+mechanism. Os/256 PASS. Twelve Os objects changed, nofold [-438, -133816640, 0],
+legacy [-438, -133816640, 0] words/ticks/stack. H1024 both modes PASS, no
+absolute losses. O0/O1/O2 objects identical in both modes. G462 exact
+against prior candidate; DAS12/12; reload8/8,V37316/16 PASS. Existing
+V202/V203 observer repeated at Os, control and candidate, 16/16 PASS,
+256 intervals/792 requests; exact nofold object bindings.
+Os size rank 100/256, gap 657 words nofold;
+102/256, gap 649 words legacy. O2 relative
+rank 8/256 nofold/8/256 legacy
+is diagnostic only; its objects and absolute performance unchanged.
+No install/commit/policy change; concurrent renamed worktree untouched.
+Previously open O2 physical halfword/successor, V899/dynamic-array,
+KCC and cross-CPU qualification remain open. Candidate SHA256
+97ad633c69312eddc909c78f6bab08b104b97269b715bbea9c80bd50d5544db0. Evidence HOME/tmp/gcc-os-raw-wide-load.kMK0l0Jy (manifest.json, combined.patch).
+Next: existing raw two-word pair load for Os and DI roots.
+
+
+## 2026-12-14 - GCC Os raw pair loads and direct raw72 DI result (private)
+
+Base private Os wide-load candidate 97ad633c69312eddc909c78f6bab08b104b97269b715bbea9c80bd50d5544db0. Enable existing
+raw paired-word lowering for indexed full two-word loads under Os.
+Initial broad trial saved 430 words but increased stack by one word
+in each of two raw72 DI Roots profiles; rejected. Correct by returning
+the already computed raw72 DImode pair directly when both limbs are
+its complete ordered SI subregs, rather than copying to another pair.
+No change to native71 result handling, other modes or O2.
+Os/256 PASS. 52 changed objects, nofold [-482, -197530607, 0], legacy
+[-486, -197643162, 0] words/ticks/stack. H1024 both modes PASS, no absolute
+losses. G462 exact; DAS52/52; reload8/8,V37316/16 PASS. Existing
+V202/V203 physical observer repeated at Os, control and candidate,
+16/16 PASS, 256 intervals/792 requests, exact nofold object bindings.
+O0/O1/O2 objects identical in both modes. Cumulative Os vs installed
+O2 baseline [-920, -331347247, 0] nofold and
+[-924, -331459802, 0] legacy over 64 changed Os objects.
+Os rank 80/256, gap 401 words nofold;
+82/256, gap 393 words legacy. O2 relative
+rank 12/256 nofold/12/256 legacy is
+diagnostic only; no O2 absolute change. No install/commit/policy
+change; concurrent renamed worktree untouched. Previously open O2
+physical halfword/successor, V899/dynamic-array, KCC and cross-CPU
+qualification remain open. Candidate SHA256 69e6037fe7dd14fc51426f3aefe036d532b8fd43f688e2b397cb4134ef14b485.
+Evidence HOME/tmp/gcc-os-direct-raw-pair.iZkvvok9 (manifest.json, combined.patch).
+Next: SF parameter and remaining scalar/DI root size deficits.
+
+
+## 2026-12-14 - GCC Os direct scalar parameter coordinates (private)
+
+Base private Os direct raw-pair candidate 69e6037fe7dd14fc51426f3aefe036d532b8fd43f688e2b397cb4134ef14b485.
+Admit full scalar-word loads at Os through the existing even-stride
+word-addressed parameter memory-home path. The current proof of word
+origin, aligned field, and even byte displacement remains unchanged.
+No new lowering or verification mechanism. Four SF Parameter objects
+changed, nofold [-36, -21364540, 0], legacy [-36, -21364540, 0] words/ticks/stack.
+Os/256 and H1024 both modes PASS, no absolute measured losses.
+Individual plain/qualified frame grows one word; measured peak stack
+unchanged. G462 exact; DAS4/4; reload8/8,V37316/16 PASS. All16 V202/V203
+O2/Os objects identical to previous in both modes; prior physical
+observer evidence retained by identity, not a fresh SF observation.
+SF-specific physical qualification remains open. O0/O1/O2 objects
+unchanged. Cumulative Os vs installed O2 baseline [-956, -352711787, 0]
+nofold/[-960, -352824342, 0] legacy over 68 changed Os objects.
+Os rank 80/256, gap 365 words nofold;
+82/256, gap 357 words legacy. O2 relative
+rank 12/256 nofold/12/256 legacy is
+diagnostic only; O2 absolute performance unchanged.
+No install/commit/policy change; concurrent renamed worktree untouched.
+Previously open O2 physical halfword/successor, V899/dynamic-array,
+KCC and cross-CPU qualification remain open. Candidate SHA256
+75549982f5c38ee20bb5c80baf61c3c5e156b3576ca5dd2d052c29dfacaeabea. Evidence HOME/tmp/gcc-os-param-coordinate.mX8yFfja (manifest.json, combined.patch).
+Next: redundant sign extensions and remaining named/DI root size gaps.
+
+
+## 2026-12-14 - GCC Os redundant sign extension cancellation (private)
+
+Base private Os scalar parameter candidate 75549982f5c38ee20bb5c80baf61c3c5e156b3576ca5dd2d052c29dfacaeabea.
+Reuse existing post-allocation O2 sign-extension cancellation at Os.
+Same-register adjacent recognized zero extension discards all bits
+modified by the prior sign extension, with existing width and shift
+bounds unchanged. No new memory access or verification mechanism.
+Os/256 and H1024 both modes PASS. 44 changed Os objects, nofold
+[-264, -9421007, 0], legacy [-264, -9327562, 0] words/ticks/stack. No absolute
+measured losses. G462 exact; DAS44/44; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged; prior physical evidence
+retained by identity. O0/O1/O2 objects unchanged. Named and Parameter
+Array relative size gaps closed in nofold. Cumulative Os vs installed
+O2 baseline [-1220, -362132794, 0] nofold/[-1224, -362151904, 0] legacy;
+100 changed Os objects nofold. Os rank
+50/256, gap 217 words nofold;
+48/256, gap 215 words legacy. O2 relative
+rank 16/256 nofold/16/256 legacy
+diagnostic only; O2 absolute performance unchanged. No installation,
+commit or policy change; concurrent renamed worktree untouched.
+SF-specific physical qualification, earlier O2 halfword/successor,
+V899/dynamic-array, KCC and cross-CPU qualification remain open.
+Candidate SHA256 c9cc08680fa5dbd456219544d43e2c3632c53faf6b69d66dcec6c1a5a6f48550. Evidence HOME/tmp/gcc-os-extension-cancel.jxmWdAwj
+(manifest.json, combined.patch). Next: signed pair-store residuals,
+SF and DI root size gaps.
+
+
+## 2026-12-14 - GCC Os signed pair-store residuals (private)
+
+Base private Os extension cancellation candidate c9cc08680fa5dbd456219544d43e2c3632c53faf6b69d66dcec6c1a5a6f48550.
+Admit existing O2 negative bit-displacement formation for byte-aligned
+pair stores and ordinary nonvolatile indirect pair stores at Os.
+Use the existing indexed shift counts and aligned path; no new lowering
+mechanism. Os/256 and H1024 both modes PASS. 32 changed Os objects,
+nofold [-132, -13256826, 0], legacy [-132, -13238502, 0] words/ticks/stack. No absolute
+measured losses. G462 exact; DAS32/32; reload8/8,V37316/16 PASS.
+Existing V202/V203 Os observer replayed, 16/16, 256 intervals/792 requests,
+exact nofold object bindings. All16 O2/Os transaction fixture objects
+unchanged in both modes; no separate physical observation of every changed
+pair-store family. O0/O1/O2 objects unchanged. Mixed Pair size gaps closed
+in nofold. Cumulative Os vs installed O2 baseline [-1352, -375389620, 0]
+nofold/[-1356, -375390406, 0] legacy over 100 changed
+Os objects. Os rank 40/256, gap 163 words nofold;
+38/256, gap 161 words legacy. O2 relative rank
+16/256 nofold/16/256 legacy diagnostic only.
+No installation, commit or policy change; concurrent renamed worktree
+untouched. Earlier physical qualification gaps and independent KCC/CPU
+qualification remain open. Candidate SHA256 23dc5883cb832fc04102831be744a7b22e942a3b7929d587541f0679e145c3ed. Evidence
+HOME/tmp/gcc-os-signed-residual.lZtt65vW (manifest.json, combined.patch). Next: direct scalar
+SF load/store coordinates, preserve existing physical access semantics.
+
+
+## 2026-12-14 - GCC Os volatile named scalar word coordinates (private)
+
+Base private Os signed pair residual candidate 23dc5883cb832fc04102831be744a7b22e942a3b7929d587541f0679e145c3ed.
+Admit volatile named even-byte-stride full scalar loads to the existing
+word-coordinate path at Os, with all word-home, stride and alignment
+proofs unchanged. Broad named-load trial regressed eight SF profiles;
+shared-read trial regressed sixteen profiles. Both rejected. Volatile
+only avoids disrupting nonvolatile pointer reuse and retains the
+existing scalar load sequence. Os/256 and H1024 both modes PASS.
+Four changed Os objects, nofold [-8, -7043640, 0], legacy [-8, -7043640, 0]
+words/ticks/stack. No measured absolute losses. G462 exact; DAS4/4;
+reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects unchanged in
+both modes; inherited physical observation only, no SF-specific replay.
+O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1360, -382433260, 0] nofold/[-1364, -382434046, 0] legacy over
+104 changed Os objects. Os rank 40/256,
+gap 155 words nofold; 38/256, gap
+153 words legacy. O2 relative rank remains diagnostic. No
+installation, commit or policy change; concurrent renamed worktree
+untouched. SF and previous physical qualification gaps and independent
+KCC/CPU qualification remain open. Candidate SHA256 06af656c8019578353e642350f40b81cc0f276a31a8e01e13624b978a2cb7513.
+Evidence HOME/tmp/gcc-os-volatile-scalar-coordinate.PmJVF3kT (manifest.json, combined.patch).
+Next: avoid duplicated named address computation at RTL lowering, or
+qualified scalar coordinate alternatives without time regressions.
+
+
+## 2026-12-14 - GCC Os narrow scalar symbolic effective addresses (private)
+
+Base private Os volatile scalar coordinate candidate 06af656c8019578353e642350f40b81cc0f276a31a8e01e13624b978a2cb7513.
+For narrow scalar fields use canonical register-plus-constant word
+effective addresses without materializing the symbolic base, through
+the existing checked slice-address helper. Exclude full-word fields
+where the broad trial generated extra distinct byte-pointer literals
+and eight SF size regressions. Narrow variant: four Mixed Byte objects,
+nofold [-12, -3080260, -4], legacy [-12, -3080260, -4] words/ticks/stack.
+Os/256 and H1024 both modes PASS, no measured absolute losses. G462
+exact; DAS4/4; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects
+unchanged in both modes; inherited observation only, no fresh mixed-byte
+physical replay. O0/O1/O2 objects unchanged. Cumulative Os vs installed
+O2 baseline [-1372, -385513520, -4] nofold/[-1376, -385514306, -4] legacy
+over 108 changed Os objects. Os rank
+40/256, gap 155 words nofold;
+38/256, gap 153 words legacy, unchanged
+relative gap because Mixed Byte was already size-optimal. Absolute gains
+retained per policy. No install, commit or policy change; concurrent
+renamed worktree untouched. SF, mixed-byte and previous physical gaps,
+independent KCC/CPU qualification remain open. Candidate SHA256
+fd0341064980faab1a528a9ba3877fc711de757ec16072cae59822ad86060628. Evidence HOME/tmp/gcc-os-narrow-symbolic-ea.ud5soLkf (manifest.json, combined.patch).
+Next: remaining SF scalar code size and Union Identifier, AC0 crossword.
+
+
+## 2026-12-14 - GCC Os late coordinate reductions (private)
+
+Base private Os narrow-symbolic-EA candidate fd0341064980faab1a528a9ba3877fc711de757ec16072cae59822ad86060628.
+Reuse existing O2 shift-difference folding, even-residual unrolling and
+dead index copy folding in the Os late reorg loop. Existing pattern,
+liveness and range restrictions retained; no new lowering mechanism.
+The shift EA encodes its constant displacement without a separate
+subtraction. Os/256 and H1024 both modes PASS, 40 changed Os objects,
+nofold [-36, -4758485876, 0], legacy [-36, -4758485876, 0] words/ticks/stack. No measured
+absolute losses. G462 exact; DAS40/40; reload8/8,V37316/16 PASS. Fresh
+V202/V203 Os observation 16/16 PASS, 256 intervals/792 requests,
+exact nofold object bindings to both H1024 matrices. All O0/O1/O2
+objects unchanged. Cumulative Os vs installed O2 baseline
+[-1408, -5143999396, -4] nofold/[-1412, -5144000182, -4] legacy over
+116 changed Os objects. Os rank 38/256,
+gap 145 words nofold; 36/256, gap
+143 words legacy. O2 relative rank remains diagnostic.
+No install, commit or policy change; concurrent renamed worktree
+untouched. Existing physical gaps including separate SF/AC0/mixed-byte
+and pair-store observation, independent KCC/CPU qualification remain
+open. Candidate SHA256 7271a801a02a0a6e85fcfa232538834abbf92940878801c082fc788d3408cc64. Evidence HOME/tmp/gcc-os-late-coordinate.0DZaljen
+(manifest.json, combined.patch). Next: Union Identifier redundant
+packed pointer load reconstruction, remaining SF and scalar size gaps.
+
+
+## 2026-12-14 - GCC Os packed pointer address-value expansion (private)
+
+Base private Os late-coordinate candidate 7271a801a02a0a6e85fcfa232538834abbf92940878801c082fc788d3408cc64.
+For EXPAND_SUM pointer-valued packed fields, reuse the existing scalar
+halfword join used for EXPAND_NORMAL. Restrict to TARGET_166 local Os,
+nonvolatile static/external VAR_DECL root, no dynamic offset, exact
+one-word field beginning at the halfword boundary. This makes the
+comparison and dereference share identical physical pointer expressions;
+existing CSE can propagate the known pointer on the equality path.
+Os/256 and H1024 both modes PASS, four Union Identifier Os objects
+changed, nofold [-60, -346244, 0], legacy [-60, -346244, 0] words/ticks/stack.
+No measured absolute losses. G462 exact; DAS4/4; reload8/8,V37316/16
+PASS. All16 V202/V203 O2/Os objects identical in both modes; inherited
+physical observation only. Union Identifier relative size gap closed.
+All O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1468, -5144345640, -4] nofold/[-1472, -5144346426, -4] legacy over
+120 changed Os objects. Os rank 34/256,
+gap 129 words nofold; 32/256, gap
+127 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched.
+Separate physical pointer, SF, AC0, mixed-byte and pair-store observation
+and earlier O2 physical gaps, independent KCC/CPU qualification remain
+open. Candidate SHA256 0713c1a5dd6710e9d2be326d7ebe4a7ac24f33039568a1bbc05246adb893c86a. Evidence HOME/tmp/gcc-os-packed-pointer-load.458JHQwm
+(manifest.json, combined.patch). Next: SF parameter shared coordinates,
+volatile array and remaining scalar/DI root size gaps.
+
+
+## 2026-12-14 - GCC Os shared volatile array word reads (private)
+
+Base private Os packed-pointer candidate 0713c1a5dd6710e9d2be326d7ebe4a7ac24f33039568a1bbc05246adb893c86a.
+Extend the existing two-position scalar shared-read path to volatile
+named arrays at Os. Both positions read the same two physical words
+in the same order. Initial shared-read trial and two direct-EA
+variants each saved four words per profile but increased ticks by 4455;
+rejected. Correct the earlier symbolic address materialization through
+the existing native record memory and direct slice helpers, explicitly
+requesting a direct origin only for the shared full-word volatile array
+load. Static/external declaration, constant address, alignment, legal
+EA and original two-position guards remain. Os/256 and H1024 both
+modes PASS, four changed Os objects, nofold [-4, -1369640, 0], legacy
+[-4, -1369640, 0] words/ticks/stack. No measured absolute losses. G462 exact;
+DAS4/4; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects identical
+in both modes; inherited observation only. Separate dynamic-array
+physical observation open. All O0/O1/O2 objects unchanged. Cumulative
+Os vs installed O2 baseline [-1472, -5145715280, -4] nofold/
+[-1476, -5145716066, -4] legacy over 120 changed
+Os objects. Os rank 34/256, gap 125 words
+nofold; 32/256, gap 123 words legacy. O2 rank
+remains diagnostic. No install, commit or policy change; concurrent
+renamed worktree untouched. Earlier physical gaps and independent
+KCC/CPU qualification remain open. Candidate SHA256 b8318decaa51f5b49c006179ffc41fd3e788c88d896c1ec6f5f91fb4ad4d6bb5.
+Evidence HOME/tmp/gcc-os-volatile-array-direct.hqfteFnd (manifest.json, combined.patch).
+Next: SF parameter generic cost model and remaining scalar size gaps.
+
+
+## 2026-12-14 - GCC Os shared scalar read selectors (private)
+
+Base private Os shared volatile array candidate b8318decaa51f5b49c006179ffc41fd3e788c88d896c1ec6f5f91fb4ad4d6bb5.
+Admit named nonvolatile even-byte-stride full scalar reads to the
+existing physical word-coordinate/residual path, retaining the two
+position path for volatile reads. The isolated trial regressed eight
+SF profiles because it lost byte selector sharing. Reuse the existing
+GCSE read-check-chain proof at Os, admitting the nondestructive native9
+selector with pseudo index and matching recognized pattern. Keep the
+existing bounded predecessor, common failure edge, no call/store/
+volatile, index and result availability checks; use ordinary DCE.
+Os/256 and H1024 both modes PASS, sixteen changed Os objects (eight
+improved, eight metric-neutral). Nofold [-68, -15899520, 0], legacy
+[-68, -15899520, 0] words/ticks/stack. No measured absolute losses. G462 exact;
+DAS16/16; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os objects
+unchanged in both modes; inherited observation only. Separate physical
+SF and mixed-pair observation remains open. All O0/O1/O2 objects
+unchanged. Packed SF relative size gap closed; SF Parameter generic
+remaining four words per ABI. Cumulative Os vs installed O2 baseline
+[-1540, -5161614800, -4] nofold/[-1544, -5161615586, -4] legacy over
+120 changed Os objects. Os rank 30/256,
+gap 87 words nofold; 28/256, gap
+85 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched. Earlier
+physical gaps and independent KCC/CPU qualification remain open.
+Candidate SHA256 578d78eb870acd1e42c5bb0b829c0e216b4280925b61a8f20a5ad5240e97c74e. Evidence HOME/tmp/gcc-os-shared-scalar-selector.TUIxJVDv
+(manifest.json, combined.patch). Next: remaining volatile SF/array
+size gaps, then AC0/DI root; consider campaign closure as returns diminish.
+
+
+## 2026-12-14 - GCC Os shared volatile union word reads (private)
+
+Base private Os shared scalar selector candidate 578d78eb870acd1e42c5bb0b829c0e216b4280925b61a8f20a5ad5240e97c74e.
+Extend the existing two-position shared scalar read and direct symbolic
+word origin to named UNION_TYPE roots at Os. Existing word origin,
+volatile, width and crossing-position checks remain unchanged. Two
+preliminary SFmode trials were object-identical because SF reads are
+lowered as SI bit patterns. The accepted variant reuses the same
+two physical word reads in the same order before selecting shifts.
+Os/256 and H1024 both modes PASS, four improved Os objects, nofold
+[-24, -6302960, 0], legacy [-24, -6302960, 0] words/ticks/stack. No measured
+absolute losses. G462 exact; DAS4/4; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged in both modes; inherited
+observation only. Separate physical SF-union observation remains open.
+All O0/O1/O2 objects unchanged. SF Volatile relative size gap closed.
+Cumulative Os vs installed O2 baseline [-1564, -5167917760, -4] nofold/
+[-1568, -5167918546, -4] legacy over 120 changed
+Os objects. Os rank 26/256, gap 67 words
+nofold; 24/256, gap 65 words legacy. O2 rank
+remains diagnostic. No install, commit or policy change; concurrent
+renamed worktree untouched. Earlier physical gaps and independent
+KCC/CPU qualification remain open. Candidate SHA256 4bcd6016a4461354654bb5e112658f0d306eb62022a0ceac5784932185e87271.
+Evidence HOME/tmp/gcc-os-volatile-union-shared.ZdWl9nt7 (manifest.json, combined.patch).
+Next: remaining volatile array, AC0 and DI root size gaps; assess closure.
+
+
+## 2026-12-14 - GCC Os late byte successor reuse (private)
+
+Base private Os shared volatile union candidate 4bcd6016a4461354654bb5e112658f0d306eb62022a0ceac5784932185e87271.
+Reuse existing O2 byte-successor and byte-return folds at Os, with
+unchanged liveness and pattern conditions. The four Record Byte
+Position profiles benefit from reusing the previous byte pointer
+position; no distinct byte-return improvement was observed.
+Os/256 and H1024 both modes PASS, four improved Os objects,
+nofold [-8, -160612, 0], legacy [-8, -160612, 0] words/ticks/stack. No measured
+absolute losses. G462 exact; DAS4/4; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged in both modes; inherited
+observation only. Separate byte successor wrap observation remains
+open. All O0/O1/O2 objects unchanged. Record Byte Position relative
+size gap closed. Cumulative Os vs installed O2 baseline
+[-1572, -5168078372, -4] nofold/[-1576, -5168079158, -4] legacy over
+124 changed Os objects. Os rank 24/256,
+gap 65 words nofold; 22/256, gap
+63 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched.
+Earlier physical gaps and independent KCC/CPU qualification remain
+open. Candidate SHA256 750d2dbc2e52d0e7abb3e1d921b4e2b9e89eec29f8bfe0451d7f84ade912bfc8. Evidence HOME/tmp/gcc-os-byte-successors.khMj8OqR
+(manifest.json, combined.patch). Next: remaining volatile array, AC0
+and DI root size gaps; assess closure.
+
+
+## 2026-12-14 - GCC Os complete index product reuse (private)
+
+Base private Os byte-successor candidate 750d2dbc2e52d0e7abb3e1d921b4e2b9e89eec29f8bfe0451d7f84ade912bfc8.
+Permit the existing complete-product GCSE rule in Os nonleaf functions
+without RTL loop notes, retaining its exact REG_EQUAL, coefficient
+and ordinary availability checks. Generic O2 and all other optimization
+levels unchanged. Four AC0 Crossword profiles save ten words each by
+sharing the complete index product instead of recomputing it from a
+saved partial product; stack unchanged. Os/256 and H1024 both modes
+PASS, nofold [-40, -3471616, 0], legacy [-40, -3427456, 0] words/ticks/stack. No measured
+absolute losses. G462 exact; DAS4/4; reload8/8,V37316/16 PASS.
+All16 V202/V203 O2/Os objects unchanged in both modes; inherited
+observation only. Separate AC0 pointer transaction and wrap observation
+remains open. AC0 relative size gap closed; DI Roots unchanged.
+All O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1612, -5171549988, -4] nofold/[-1616, -5171506614, -4] legacy over
+124 changed Os objects. Os rank 22/256,
+gap 53 words nofold; 20/256, gap
+51 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched. Earlier
+physical gaps and independent KCC/CPU qualification remain open.
+Candidate SHA256 367f4d9b8bab344f967fc2cbbf74335b481ab5ad83f952a3f9f06c0f69a1e14d. Evidence HOME/tmp/gcc-os-complete-product.iTFgOCHO
+(manifest.json, combined.patch). Next: DI Roots and Volatile Array;
+assess closure rather than require complete relative rank closure.
+
+
+## 2026-12-14 - GCC Os raw pair-store shift (private)
+
+Base private Os complete-product candidate 367f4d9b8bab344f967fc2cbbf74335b481ab5ad83f952a3f9f06c0f69a1e14d.
+A commutative address operand order trial was object-identical; rejected.
+Use the existing physical LSHC shift with a negative signed count
+for both leading deposit words of a nonvolatile indexed pair store.
+Native71 uses the raw UNSPEC shift, raw72 uses LSHC_right. Preserve
+original source limbs for the aligned path and trailing preserving
+store. The original boundary read/write order remains unchanged.
+Os/256 and H1024 both modes PASS, 28 improved Os objects,
+nofold [-208, -51320810, -4], legacy [-208, -51320964, -4] words/ticks/stack. No measured
+absolute losses. G462 exact; DAS28/28; reload8/8,V37316/16 PASS.
+Fresh V202/V203 Os observation 16/16, 256 intervals/792 requests,
+exact nofold object bindings; all16 O2/Os fixture objects unchanged
+in both modes. No separate physical observation of changed pair stores.
+O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1820, -5222870798, -8] nofold/[-1824, -5222827578, -8] legacy over
+124 changed Os objects. Os rank 19/256,
+gap 45 words nofold; 17/256, gap
+43 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched. Earlier
+physical gaps and independent KCC/CPU qualification remain open.
+Candidate SHA256 1594382be68872bea78040e7681a1f7a88c5c75f46520a7873c23d8dcf1f53c6. Evidence HOME/tmp/gcc-os-pair-store-shift.3JZSI8OQ
+(manifest.json, combined.patch). Next: volatile array and remaining
+small DI Roots/SF Parameter deficits; consider physical qualification
+and campaign closure instead of requiring full relative rank closure.
+
+
+## 2026-12-14 - GCC Os direct symbolic array stores (private)
+
+Base private Os raw pair-store candidate 1594382be68872bea78040e7681a1f7a88c5c75f46520a7873c23d8dcf1f53c6.
+Reuse direct symbolic indexed word origins for two-position volatile
+named ARRAY_TYPE full-word stores. Preserve shared origin for UNION_TYPE
+stores: the broad trial increased four SF Volatile profiles by one
+word each and was rejected. Existing alignment, residual, volatility
+and EA legality checks retained. No change to physical deposit order
+in generated assembly. Os/256 and H1024 both modes PASS, four improved
+Os objects, nofold [-16, -1326440, 0], legacy [-16, -1326440, 0] words/ticks/stack.
+No measured absolute losses. G462 exact; DAS4/4; reload8/8,V37316/16
+PASS. All16 V202/V203 O2/Os objects unchanged in both modes; inherited
+physical observation only. Separate physical array-store observation
+remains open, as do earlier pair-store and other physical gaps.
+All O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1836, -5224197238, -8] nofold/[-1840, -5224154018, -8] legacy over
+124 changed Os objects. Os rank 17/256,
+gap 29 words nofold; 15/256, gap
+27 words legacy. O2 rank remains diagnostic. No install,
+commit or policy change; concurrent renamed worktree untouched.
+Independent KCC/CPU qualification remains open. Candidate SHA256
+6bac1ec92fb1679b39ff66443c6ff5c54d63891fdb2299385b03bbf18bc2599c. Evidence HOME/tmp/gcc-os-named-array-store.Dr5E4SAm
+(manifest.json, combined.patch). Next: remaining small SF parameter
+and DI roots deficits; prioritize physical qualification and closure
+over forcing complete relative rank closure.
+
+
+## 2026-12-14 - GCC Os crossing scalar physical pair shift (private)
+
+Base private Os direct array-store candidate 6bac1ec92fb1679b39ff66443c6ff5c54d63891fdb2299385b03bbf18bc2599c.
+Reuse the existing physical pair shift for the two-position full-word
+crossing scalar load at Os. Both positions require the same two words
+in the same order. Select the positive shift count and return the high
+word of the shifted raw pair. Native71 uses the raw UNSPEC; raw72 uses
+the existing double-word shift. No new memory access or representation
+conversion is intended. Os/256 and H1024 both modes PASS, sixteen
+improved Os objects, nofold [-108, -21794096, 0], legacy [-108, -21794096, 0] words/ticks/stack.
+No measured absolute losses. G462 exact; DAS16/16; reload8/8,V37316/16
+PASS. All16 V202/V203 O2/Os objects unchanged in both modes; inherited
+physical observation only. Separate physical observation of the changed
+scalar loads remains open, as do earlier physical gaps.
+All O0/O1/O2 objects unchanged. Cumulative Os vs installed O2 baseline
+[-1944, -5245991334, -8] nofold/[-1948, -5245948114, -8] legacy over
+128 changed Os objects. Os rank 13/256,
+gap 19 words nofold; 11/256, gap
+17 words legacy. SF Parameter and Volatile Array size gaps
+closed. O2 rank remains diagnostic. No install, commit or policy
+change; concurrent renamed worktree untouched. Independent KCC/CPU
+qualification remains open. Candidate SHA256 a6665954573c2e2388d4a01bdd6ad90e73d3244654978d7836efc47d1d780d3f.
+Evidence HOME/tmp/gcc-os-crossing-scalar-shift.JmTl4fzm (manifest.json, combined.patch).
+Next: prioritize physical qualification and closure; DI Roots residual
+and other small rank deficits are diagnostics, not acceptance gates.
+
+
+## 2026-12-14 - GCC Os campaign closed; O2 resumed
+
+Os optimization closed by operator request. Final candidate source and
+exact binary integrated locally and pushed: master and os-optimization
+f2ce65ffb7ea600c16630b25a299ce9de7c85f01. Three source overlays byte-identical; concurrent rename
+changes preserved uncommitted. Installed cc1 a6665954573c2e2388d4a01bdd6ad90e73d3244654978d7836efc47d1d780d3f.
+Prior cc1 backed up at /home/theseus/tmp/gcc-os-integration.xeZi2gxL/installed-before/cc1; all 8904
+other regular prefix files unchanged. Post-install reload8/8 and
+V37316/16 PASS. H1024 both modes, G462, DAS and existing V202/V203
+evidence retained, not a full production qualification.
+Os cumulative nofold [-1944, -5245991334, -8], legacy [-1948, -5245948114, -8]
+words/ticks/stack, 128 improved objects, no measured
+absolute losses. Relative Os gaps 19/17 words,
+13/11 profiles. All other levels byte exact.
+Physical qualification gaps and independent KCC/CPU checks remain open;
+no policy changes. Evidence HOME/tmp/gcc-os-integration.xeZi2gxL; final candidate
+HOME/tmp/gcc-os-crossing-scalar-shift.JmTl4fzm. O2 reopened against the installed Os baseline:
+66/256 timing deficits, positive gap 2638024476 ticks
+nofold (2638204946 legacy), caused by absolute Os gains. First target
+packed pair access and DI, followed by mixed and volatile pair.
+
+
+## 2026-12-14 - GCC O2 direct raw72 pair result (private)
+
+Installed reference f2ce65ffb7ea600c16630b25a299ce9de7c85f01,
+cc1 a6665954573c2e2388d4a01bdd6ad90e73d3244654978d7836efc47d1d780d3f. Broad O2 nonvolatile raw pair-store LSHC
+trial saved 241 words but increased measured peak stack by one
+word in three DI Roots profiles; rejected. Instead remove the
+Os-only restriction from the existing raw72 DI result reuse proof.
+The two correctly ordered subregs already form the requested pair;
+no second pair allocation is required. O2/256 and H1024 both modes
+PASS, six improved O2 objects, nofold [-50, -19097246, 0], legacy
+[-50, -19098196, 0] words/ticks/stack. No measured absolute losses. All
+O0/O1/Os objects byte-identical. G462 exact; DAS6/6; reload8/8,
+V37316/16 PASS. Fresh V202/V203 O2 observation16/16,256 intervals/
+792 requests, exact nofold object bindings including both changed
+raw72 V202 objects. Prior physical gaps remain open, as do independent
+KCC/cross-CPU production checks. No install, commit or policy change.
+Relative O2 deficits 66/256, gap 2619370950 ticks
+nofold (2619549130 legacy); relative ranks diagnostic. Candidate
+SHA256 d00376b4232bddbd008cc57fe0a60b48fa8acb46b0d130a65925950102cd65ae. Evidence HOME/tmp/gcc-o2-direct-raw-pair.X6JVCHu7
+(manifest.json, combined.patch). Next: pair-store register lifetime
+pressure and shared named/indirect word-coordinate access.
+
+
+## 2026-12-14 - GCC O2 early pair-store tail (private)
+
+Base private O2 direct raw72 pair candidate d00376b4232bddbd008cc57fe0a60b48fa8acb46b0d130a65925950102cd65ae.
+Revisit rejected nonvolatile raw pair-store LSHC admission. Compute the
+trailing deposit value before copying the raw pair and shifting, rather
+than keeping the original low limb available for an extra use after
+the first two stores. Keep the existing alignment guard and preserving
+read/write sequence. Os retains the original late calculation. The
+previous peak-stack losses are eliminated; two DI Roots profiles save
+one stack word each. O2/256 and H1024 both modes PASS, 28 improved O2
+objects, nofold [-286, -42330940, -12], legacy [-287, -42353669, -12] words/ticks/stack.
+No measured absolute losses; all O0/O1/Os objects byte-identical.
+G462 exact; DAS28/28; reload8/8,V37316/16 PASS. All16 V202/V203 O2/Os
+objects identical in both modes, inherited physical observation only.
+Separate physical pair-store observation and previous physical gaps
+remain open; independent KCC/cross-CPU production checks remain open.
+Cumulative O2 vs installed reference [-336, -61428186, -12] nofold/
+[-337, -61451865, -12] legacy over 32 changed
+O2 objects. Relative O2 deficits 62/256, gap
+2598597761 ticks nofold (2598776963 legacy); relative ranks
+diagnostic. No installation, commit or policy change. Candidate
+SHA256 3d51e158e9c5b834d342b0f0d233e0d6378ca2744342210f8baa0abad562ca97. Evidence HOME/tmp/gcc-o2-pair-store-tail.9lCs5YVW
+(manifest.json, combined.patch). Next: shared word coordinates and
+call/loop register pressure in packed pair access and packed DI.
+
+
+## 2026-12-14 - GCC O2 direct symbolic pair-load origins (private)
+
+Base private O2 early pair-store tail candidate 3d51e158e9c5b834d342b0f0d233e0d6378ca2744342210f8baa0abad562ca97.
+Use existing direct symbolic word origins for named VAR_DECL full-pair
+loads under O2; retain the existing legality and byte-pointer checks,
+physical load order, and guarded third word. No new address mechanism.
+O2/256 and H1024 both modes PASS, 18 improved O2 objects, nofold
+[-38, -23325154, 0], legacy [-36, -23277591, 0] words/ticks/stack. No measured absolute
+losses; all O0/O1/Os objects byte-identical. G462 exact; DAS18/18;
+reload8/8,V37316/16 PASS. Fresh V202/V203 O2 observation 16/16,
+256 intervals/792 requests, exact nofold bindings including both
+changed base V202 objects. Other physical gaps remain open, as do
+independent KCC/cross-CPU production checks. Cumulative O2 vs installed
+reference [-374, -84753340, -12] nofold/[-373, -84729456, -12] legacy
+across 40 changed O2 objects. Relative O2 deficits
+62/256, gap 2579586353 ticks nofold (2579765555 legacy);
+relative ranks diagnostic. No install, commit or policy change.
+Candidate SHA256 2f434c58ca136e2c90e9391e85b2bd77320b7aaabe1aa5a3d4e86797374fef2a. Evidence HOME/tmp/gcc-o2-pair-load-origin.UwhZPO0v
+(manifest.json, combined.patch). Next: examine call/loop register pressure
+in Packed Pair Access and Packed DI; compare loop induction variables
+and Os/O2 RTL across calls rather than force relative rank closure.

@@ -7,4 +7,4 @@
 #define REPLACE edcore_a7_replace
 #define UNDO_SAVE edcore_a7_undo_save
 #define UNDO_RESTORE edcore_a7_undo_restore
-#include "edcore_packed_v171.inc"
+#include "edcore_packed.inc"

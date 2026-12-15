@@ -18,33 +18,33 @@
 ; the public mount field, so obtain the canonical mounted root before
 ; comparing backing owners. Zero means no published MEMFS mount.
 ; AC1..3 scratch; no I/O or scheduling.
-memfs_owner_root_v1938:
+memfs_owner_root:
         skipn   2,vfs_mount_root_base
         jrst    kret_zero
         move    3,vfs_mount_limit
         jumpe   3,kret_zero
-memfs_owner_root_scan_v1938:
+memfs_owner_root_scan:
         move    1,(2)
         ldb     0,[POINT 6,1,5]
         caie    0,4
-        jrst    memfs_owner_root_next_v1938
+        jrst    memfs_owner_root_next
         popj    17,
-memfs_owner_root_next_v1938:
+memfs_owner_root_next:
         aoj     2,
-        sojg    3,memfs_owner_root_scan_v1938
+        sojg    3,memfs_owner_root_scan
         jrst    kret_zero
 
 ; AC2 is the exact candidate vnode. Preserve the C request registers
 ; and return busy in AC0. Only the singleton can have VFS PURE owners.
-memfs_owner_guard_v1938:
+memfs_owner_guard:
         push    17,1
         push    17,2
         push    17,3
-        pushj   17,memfs_owner_root_v1938
-        jumpe   1,memfs_owner_guard_done_v1938
+        pushj   17,memfs_owner_root
+        jumpe   1,memfs_owner_guard_done
         hrr     1,-1(17)
         pushj   17,proc_swap_backing_busy
-memfs_owner_guard_done_v1938:
+memfs_owner_guard_done:
         move    0,1
         pop     17,3
         pop     17,2
@@ -115,11 +115,11 @@ memfs_read_return:
 ;     unsigned int off, const kword_t *buf, unsigned int nwords)
         .globl  memfs_write_words
         .globl  memfs_xip_admit
-        .globl  memfs_xip_safe_admit_v1468
+        .globl  memfs_xip_safe_admit
         .globl  memfs_xip_owns_base
         .globl  memfs_xip_unpin_base
 memfs_write_words:
-        pushj   17,memfs_owner_guard_v1938
+        pushj   17,memfs_owner_guard
         jumpn   0,kret_neg1
         add     17,[6,,6]
         movei   0,-5(17)
@@ -452,7 +452,7 @@ memfs_unlink:
         move    011,2                   ; parent slot
         move    013,1                   ; victim slot
         move    2,013                   ; guard the resolved child index
-        pushj   17,memfs_owner_guard_v1938
+        pushj   17,memfs_owner_guard
         jumpn   0,memfs_restore4_fail
         move    3,(010)
         addi    3,7                     ; slot 1
@@ -628,7 +628,7 @@ memfs_setattr:
 
         .globl  memfs_truncate_words
 memfs_truncate_words:
-        pushj   17,memfs_owner_guard_v1938
+        pushj   17,memfs_owner_guard
         jumpn   0,kret_neg1
         push    17,1                     ; fs
         push    17,0                     ; slot placeholder
@@ -854,7 +854,7 @@ clkbind_mfr1:
         pushj   17,memfs_snapshot_mount
         ; v1485: a corrupt snapshot must not retain the unpublished
         ; 01200-word namespace extent and a stale singleton record.
-        jumpn   1,memfs_mres_mount_cleanup_v1485
+        jumpn   1,memfs_mres_mount_cleanup
 
         push    17,[0]                  ; mounted-root scratch
         movei   6,(17)
@@ -868,7 +868,7 @@ clkbind_mfr1:
         sub     17,kconst_3_3
         jumpe   1,memfs_mres_mount_done
 
-memfs_mres_mount_cleanup_v1485:
+memfs_mres_mount_cleanup:
         ; Free the allocation before clearing its ownership record.
         ; On MM refusal retain the record rather than orphaning RAM.
         move    1,(17)
@@ -892,12 +892,12 @@ memfs_mres_mount_done:
 ; so no live vnode may retain storage after the allocations are returned.
 memfs_mres_prepare_unmount:
         push    17,1                    ; context across reference check
-        pushj   17,memfs_owner_root_v1938
-        jumpe   1,memfs_unmount_xip_v1938
+        pushj   17,memfs_owner_root
+        jumpe   1,memfs_unmount_xip
         ldb     1,[POINT 6,1,11]
         pushj   17,proc_swap_mount_busy
         jumpn   1,memfs_mres_unmount_pinned
-memfs_unmount_xip_v1938:
+memfs_unmount_xip:
         pushj   17,memfs_xip_any_pinned
         jumpn   1,memfs_mres_unmount_pinned
         pop     17,1
@@ -955,7 +955,7 @@ memfs_mres_reg_dispatch:
         cain    6,031                   ; pinned XIP physical-base query
         jrst    memfs_xip_owns_base
         cain    6,030                   ; strict raw XIP no-write admit
-        jrst    memfs_mres_xip_safe_admit_v1468
+        jrst    memfs_mres_xip_safe_admit
         caie    6,023                   ; 19 decimal: MEMFS_MOUNT
         jrst    memfs_mres_not_mount
         jrst    memfs_mres_mount
@@ -982,12 +982,12 @@ memfs_mres_xip_admit:
 
 ; Identical argument ABI to the format-only operation.  Certification
 ; belongs to MEMFS while its private MM pin and file contents are stable.
-memfs_mres_xip_safe_admit_v1468:
+memfs_mres_xip_safe_admit:
         move    4,3
         move    3,2
         move    2,1
         movei   1,memfs_mres_fs
-        jrst    memfs_xip_safe_admit_v1468
+        jrst    memfs_xip_safe_admit
 
 ; AC1=physical base. Return 1 if this XIP reference was released, 0 if
 ; not owned, -4 if an owned pin could not be released. The -1 result is

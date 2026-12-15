@@ -208,14 +208,14 @@ static int
 xargs_run_path(const kword_t *path, unsigned int argc, kword_t **argv,
     kword_t **envp)
 {
-        struct sys_run_v2 *run;
+        struct sys_run *run;
         kword_t status;
         unsigned int used;
         unsigned int envc;
         unsigned int i;
         int pid;
 
-        used = SYS_RUN_V2_FIXED_WORDS;
+        used = SYS_RUN_FIXED_WORDS;
         if (xargs_append_run(&used, path) != 0)
                 return XARGS_STATUS_ERROR;
         for (i = 0U; i < argc; ++i)
@@ -236,8 +236,8 @@ xargs_run_path(const kword_t *path, unsigned int argc, kword_t **argv,
         xargs_run[used++] = SYS_RUN_FD_MAP(0U, 0U);
         xargs_run[used++] = SYS_RUN_FD_MAP(1U, 1U);
         xargs_run[used++] = SYS_RUN_FD_MAP(2U, 2U);
-        run = (struct sys_run_v2 *)xargs_run;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2, used);
+        run = (struct sys_run *)xargs_run;
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION, used);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->pgrp = 0UL;
         run->fdmap_count = 3UL;

@@ -24,27 +24,27 @@
 #include "mm.h"
 #include "storage.h"
 #include "syscall.h"
-#include "proc_storage_map_v28.h"
+#include "proc_storage_map.h"
 
 /* Boot-time map allocation lives next to the existing per-slot swap records. */
-struct proc_storage_map_v28 proc_storage_runtime_v29;
+struct proc_storage_map proc_storage_runtime;
 
 
 struct proc_swap_record *proc_swap_records;
 kword_t proc_swap_blocks_used;
 
 /* The assembly swap transactions own mode publication under TRANSITION. */
-extern int proc_storage_publish_v30(unsigned int slot,
+extern int proc_storage_publish(unsigned int slot,
     unsigned int old_state, unsigned int new_state);
-extern int proc_storage_expect_v30(unsigned int slot, unsigned int mode);
-extern void proc_swap_storage_invariant_v30(void);
+extern int proc_storage_expect(unsigned int slot, unsigned int mode);
+extern void proc_swap_storage_invariant(void);
 
 /* One default-refusing KCORE trampoline, patched by KINIT to the
  * selected disk or RAW PURE MRES. AC1..3 use the existing C ABI.
  * A backend must verify its exact mode/owner and atomically publish
  * RESIDENT only after successfully releasing the physical backing.
  */
-extern int proc_swap_term_v1666(int slot, struct proc *p,
+extern int proc_swap_term(int slot, struct proc *p,
     kword_t backing);
 
 /** Release only validated nonresident disk backing, then clear ownership.
@@ -60,19 +60,19 @@ proc_swap_detach(int slot)
 
         p = &proc_table[slot];
         state = proc_swap_records[slot].state;
-        if (proc_storage_expect_v30((unsigned int)slot,
+        if (proc_storage_expect((unsigned int)slot,
             PROC_STORAGE_RESIDENT) != 0 &&
-            proc_swap_term_v1666(slot, p, state) != 0)
+            proc_swap_term(slot, p, state) != 0)
                 return -1;
         proc_swap_records[slot].state = 0UL;
         if (PROC_HAS_UAREA(p)) {
                 PROC_SWAP_BACKING_WORD(p) = 0UL;
-                PROC_CRED_WORD(p) &= ~PROC_SWAP_ID_MASK_V1924;
+                PROC_CRED_WORD(p) &= ~PROC_SWAP_ID_MASK;
         }
         /* A staged EXEC may already have its u-area: either way clear
          * the temporary SIDL-only mount bit when backing is detached. */
         if (PROC_STATE(p) == PROC_SIDL)
-                p->sched &= ~PROC_SWAP_STAGE_ID_MASK_V1924;
+                p->sched &= ~PROC_SWAP_STAGE_ID_MASK;
         return 0;
 }
 

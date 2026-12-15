@@ -65,8 +65,8 @@ module_fixed_bindings:
         .word   fs_dtfs_service_jump
         .word   sys_dtfs_mount_jump
         .word   fs_d6fs_service_jump
-        .word   sys_d6fs_rawread_jump_v20261210_16
-        .word   sys_d6fs_mount_jump_v20261210_16
+        .word   sys_d6fs_rawread_jump
+        .word   sys_d6fs_mount_jump
         .word   fs_tsfs_service_jump
         .word   memfs_reclaim_call
         .word   memfs_shutdown_call

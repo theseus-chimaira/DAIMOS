@@ -3,10 +3,9 @@
 
 #include "kcore.h"
 
-/* Historical on-disk DBOOT extension.  The D6FSR2 magic is retained so
- * existing disk images remain compatible; ownership now belongs to BLOCKSET. */
+/* Canonical DBOOT root-layout descriptor (SIXBIT D6ROOT). */
 #define BLOCKSET_BOOT_MEMBERS              4U
-#define BLOCKSET_LAYOUT_MAGIC_D6FSR2       0442654636222UL
+#define BLOCKSET_LAYOUT_MAGIC              0442662575764UL
 #define BLOCKSET_LAYOUT_MAGIC_WORD         006U
 #define BLOCKSET_LAYOUT_RANGE_WORD         007U
 #define BLOCKSET_LAYOUT_SUPER_A            010U

@@ -5,7 +5,7 @@
 ; cost.  The child u-area contains explicit descriptor inheritance state.
 ;
 ; C ABI entry:
-;   AC1 = physical address of struct sys_run_v2
+;   AC1 = physical address of struct sys_run
 ;   AC2 = user words available from AC1 through end of user extent
 ; Return AC1 = child PID/slot, or -1.
 
@@ -51,7 +51,7 @@
         .globl  exec_load_process
         .globl  mm_alloc_aligned
         .globl  fs_zero_words
-        .globl  file_commit_refs_v142
+        .globl  file_commit_refs
         .globl  proc_slot_discard
         .globl  proc_child_hierarchy
         .globl  proc_scope_id
@@ -146,9 +146,9 @@ proc_run_records_done:
         add     4,5(010)
         aoj     4,                     ; argc,,envc word
         skipn   5(010)
-         jrst    proc_run_stack_counted_v1
+         jrst    proc_run_stack_counted
         aoj     4,                     ; environment terminator
-proc_run_stack_counted_v1:
+proc_run_stack_counted:
         hrlm    4,(17)                 ; startup words,,records pointer
 
         ; Keep the highest slots available to UID 0 so an ordinary account
@@ -385,7 +385,7 @@ proc_run_map_done:
         trne    3,1
         jrst    proc_run_claimed_bad
         movei   1,PROC_FILE_TABLE_OFFSET(014)
-        pushj   17,file_commit_refs_v142
+        pushj   17,file_commit_refs
         movsi   4,PROC_SCHED_SRUN_LH
         movem   4,2(013)
         move    1,012
@@ -413,4 +413,4 @@ proc_run_bad:
         seto    1,
 proc_run_return:
         sub     17,kconst_1_1           ; discard records pointer
-        jrst    kret_restore6_v20261211_34
+        jrst    kret_restore6

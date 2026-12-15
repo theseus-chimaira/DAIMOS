@@ -2,8 +2,8 @@
 
 /* Small configuration readers need counted SIXBIT paths and direct
  * console output, but never a buffered S6REC output sink. */
-#ifndef U_LIBC_CONFIG_V20261211_1
-#ifdef U_LIBC_STREAM_V20261212_3
+#ifndef U_LIBC_CONFIG
+#ifdef U_LIBC_STREAM
 /* Stream commands buffer only diagnostics and short comparison reports.
  * 132 characters cover a full 102-character RUN argument plus labels.
  * Long data records are streamed separately. */
@@ -19,15 +19,15 @@ static unsigned int u_text_sink_chars;
 /* Optional allocation policy: the caller supplies the same word allocator
  * used for other transient objects. Keep the ordinary static sink for
  * other programs; never publish an attachment before storage exists. */
-#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
-extern kword_t *U_TEXT_SINK_ALLOC_V369(unsigned int);
-extern void U_TEXT_SINK_FREE_V369(kword_t *);
+#if defined(U_TEXT_SINK_ALLOC) && defined(U_TEXT_SINK_FREE)
+extern kword_t *U_TEXT_SINK_ALLOC(unsigned int);
+extern void U_TEXT_SINK_FREE(kword_t *);
 static kword_t *u_text_sink_record;
 #else
 static kword_t u_text_sink_record[U_TEXT_SINK_DATA_WORDS + 1U];
 #endif
 
-#ifndef U_LIBC_STREAM_V20261212_3
+#ifndef U_LIBC_STREAM
 int
 u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
 {
@@ -84,8 +84,8 @@ u_text_sink_attach(int fd)
 
         if (fd < 0 || u_text_sink_fd >= 0)
                 return -1;
-#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
-        u_text_sink_record = U_TEXT_SINK_ALLOC_V369(U_TEXT_SINK_DATA_WORDS + 1U);
+#if defined(U_TEXT_SINK_ALLOC) && defined(U_TEXT_SINK_FREE)
+        u_text_sink_record = U_TEXT_SINK_ALLOC(U_TEXT_SINK_DATA_WORDS + 1U);
         if (u_text_sink_record == 0)
                 return -2;
 #endif
@@ -96,7 +96,7 @@ u_text_sink_attach(int fd)
         return 0;
 }
 
-#ifndef U_LIBC_STREAM_V20261212_3
+#ifndef U_LIBC_STREAM
 int
 u_text_sink_flush(void)
 {
@@ -113,8 +113,8 @@ u_text_sink_detach(void)
                 return 0;
         rc = u_text_sink_emit(0);
         u_text_sink_fd = -1;
-#if defined(U_TEXT_SINK_ALLOC_V369) && defined(U_TEXT_SINK_FREE_V369)
-        U_TEXT_SINK_FREE_V369(u_text_sink_record);
+#if defined(U_TEXT_SINK_ALLOC) && defined(U_TEXT_SINK_FREE)
+        U_TEXT_SINK_FREE(u_text_sink_record);
         u_text_sink_record = 0;
 #endif
         return rc == 0 ? 0 : -1;
@@ -124,7 +124,7 @@ u_text_sink_detach(void)
 int
 u_putc(int fd, int ch)
 {
-#ifdef U_LIBC_CONFIG_V20261211_1
+#ifdef U_LIBC_CONFIG
         return dsys_writechar(fd, ch) == 0 ? 0 : 1;
 #else
         unsigned int slot;
@@ -165,7 +165,7 @@ u_crlf(int fd)
         return u_putc(fd, '\r') != 0 || u_putc(fd, '\n') != 0;
 }
 
-#if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG_V20261211_1)
+#if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG)
 int
 u_put_s6(int fd, const kword_t *s)
 {
@@ -187,7 +187,7 @@ u_put_s6(int fd, const kword_t *s)
 
 #endif
 
-#if !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG_V20261211_1)
+#if !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG)
 int
 u_put_uint(int fd, kword_t v)
 {
@@ -215,7 +215,7 @@ u_put_octal(int fd, kword_t v, unsigned int digits)
 #endif
 
 #ifndef U_LIBC_PACKED_ONLY
-#ifndef U_LIBC_CONFIG_V20261211_1
+#ifndef U_LIBC_CONFIG
 int
 u_s6_eq(const kword_t *s, const char *text)
 {
@@ -261,7 +261,7 @@ u_s6_pack(kword_t *dst, unsigned int words, const char *src)
 
 #endif
 
-#if !defined(U_LIBC_CONFIG_V20261211_1) && !defined(U_LIBC_STREAM_V20261212_3)
+#if !defined(U_LIBC_CONFIG) && !defined(U_LIBC_STREAM)
 int
 u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent)

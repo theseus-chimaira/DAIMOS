@@ -220,9 +220,9 @@ record_words(const kword_t *record)
 static int
 exec_shell(const kword_t *path, const kword_t *home, const char *name)
 {
-        kword_t block[SYS_EXEC_V1_FIXED_WORDS + 7U * U_PATH_WORDS];
+        kword_t block[SYS_EXEC_FIXED_WORDS + 7U * U_PATH_WORDS];
         kword_t record[U_PATH_WORDS];
-        struct sys_exec_v1 *exec;
+        struct sys_exec_args *exec;
         const char *path_env;
         unsigned int path_words;
         unsigned int words;
@@ -232,7 +232,7 @@ exec_shell(const kword_t *path, const kword_t *home, const char *name)
         path_words = record_words(path);
         if (path_words > U_PATH_WORDS)
                 return -1;
-        total = SYS_EXEC_V1_FIXED_WORDS;
+        total = SYS_EXEC_FIXED_WORDS;
         for (i = 0U; i < path_words; ++i)
                 block[total++] = path[i];
         for (i = 0U; i < path_words; ++i)
@@ -263,8 +263,8 @@ exec_shell(const kword_t *path, const kword_t *home, const char *name)
         APPEND_ENV_RECORD();
 #undef APPEND_ENV_RECORD
 
-        exec = (struct sys_exec_v1 *)block;
-        exec->version_words = SYS_RUN_HEADER(SYS_EXEC_VERSION_2, total);
+        exec = (struct sys_exec_args *)block;
+        exec->version_words = SYS_RUN_HEADER(SYS_EXEC_VERSION, total);
         exec->argc = 1UL;
         exec->envc = 5UL;
         return dsys_exec(exec);
@@ -299,8 +299,8 @@ static void
 login_unset_date(unsigned int uid)
 {
         kword_t path[U_PATH_WORDS];
-        kword_t block[SYS_RUN_V2_FIXED_WORDS + 2U * U_PATH_WORDS + 3U];
-        struct sys_run_v2 *run;
+        kword_t block[SYS_RUN_FIXED_WORDS + 2U * U_PATH_WORDS + 3U];
+        struct sys_run *run;
         kword_t status;
         unsigned int words;
         unsigned int i;
@@ -311,11 +311,11 @@ login_unset_date(unsigned int uid)
             u_s6_pack(path, U_PATH_WORDS, "/SYSTEM/EXEC/DATE") != 0)
                 return;
         words = 1U + ((unsigned int)path[0] + 5U) / 6U;
-        off = SYS_RUN_V2_FIXED_WORDS;
+        off = SYS_RUN_FIXED_WORDS;
         for (i = 0U; i < sizeof(block) / sizeof(block[0]); ++i)
                 block[i] = 0UL;
-        run = (struct sys_run_v2 *)block;
-        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION_2,
+        run = (struct sys_run *)block;
+        run->version_words = SYS_RUN_HEADER(SYS_RUN_VERSION,
             off + 2U * words + 3U);
         run->flags = SYS_RUN_PGRP_INHERIT;
         run->fdmap_count = 3UL;

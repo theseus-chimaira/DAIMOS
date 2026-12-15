@@ -11,13 +11,13 @@
 #include "mm.h"
 #include "blockset_mres.h"
 #include "bstore.h"
-#include "proc_storage_map_v28.h"
+#include "proc_storage_map.h"
 #include "bcache.h"
 
 #define PROC_SWAP_MM_OWNER 4U
 #define SWAP_PERSIST_MAGIC   055464663UL
 #define SWAP_PERSIST_VERSION 1UL
-#define MEMFS_SNAPSHOT_VERSION_V1480 2UL
+#define MEMFS_SNAPSHOT_VERSION 2UL
 
 static int
 proc_swap_reserve_persistent(kword_t blocks)
@@ -47,7 +47,7 @@ proc_swap_reserve_persistent(kword_t blocks)
          * MOUNTALL can restore the MEMFS namespace. */
         if (h[0] != SWAP_PERSIST_MAGIC ||
             (h[1] != SWAP_PERSIST_VERSION &&
-            h[1] != MEMFS_SNAPSHOT_VERSION_V1480))
+            h[1] != MEMFS_SNAPSHOT_VERSION))
                 return 0;
         if (h[2] >= blocks || h[3] == 0UL || h[3] > blocks - h[2] ||
             h[2] + h[3] != blocks)
@@ -72,7 +72,7 @@ proc_swap_boot_init(unsigned int slots)
         kword_t *wp;
         unsigned int bitmap_words;
 
-        if (proc_swap_records != 0 || proc_storage_runtime_v29.words != 0 ||
+        if (proc_swap_records != 0 || proc_storage_runtime.words != 0 ||
             slots == 0U || slots > PROC_MAX_SLOTS)
                 return -1;
         blocks = backstore_blocks;
@@ -84,7 +84,7 @@ proc_swap_boot_init(unsigned int slots)
         bitmap_words = blocks != 0UL ? backstore_bitmap_words(blocks) : 0U;
         words = (kword_t)slots * (kword_t)PROC_SWAP_RECORD_WORDS +
             (kword_t)bitmap_words +
-            (kword_t)PROC_STORAGE_MAP_WORDS_V28(slots);
+            (kword_t)PROC_STORAGE_MAP_WORDS(slots);
         if (mm_alloc(words, MM_TYPE_KERNEL_DYNAMIC, PROC_SWAP_MM_OWNER,
             MM_ALLOC_LOW, &base) != MM_OK)
                 return -1;
@@ -102,9 +102,9 @@ proc_swap_boot_init(unsigned int slots)
                 backstore_enabled = 0U;
         }
         /* KINIT zeroed the entire extent; initial mode is RESIDENT. */
-        proc_storage_runtime_v29.words =
+        proc_storage_runtime.words =
             wp + slots * PROC_SWAP_RECORD_WORDS + bitmap_words;
-        proc_storage_runtime_v29.slots = slots;
+        proc_storage_runtime.slots = slots;
         if (proc_swap_reserve_persistent(blocks) != 0)
                 return -1;
         proc_swap_blocks_used = 0UL;

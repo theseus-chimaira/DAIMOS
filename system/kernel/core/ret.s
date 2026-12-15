@@ -78,8 +78,8 @@ kret_neg5:
  * Call by JRST after dropping any locals above the contiguous saves.
  * AC0 scratch; AC1..AC7 and original return address unchanged.
  */
-        .globl  kret_restore7_v20261211_31
-kret_restore7_v20261211_31:
+        .globl  kret_restore7
+kret_restore7:
         movei   0,010
         hrli    0,-6(17)
         blt     0,016
@@ -89,8 +89,8 @@ kret_restore7_v20261211_31:
 /** Restore AC10..AC15 from the six words at the top of the frame.
  * Drop any local words first; AC0 scratch, original return unchanged.
  */
-        .globl  kret_restore6_v20261211_34
-kret_restore6_v20261211_34:
+        .globl  kret_restore6
+kret_restore6:
         movei   0,010
         hrli    0,-5(17)
         blt     0,015

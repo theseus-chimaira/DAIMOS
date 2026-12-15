@@ -59,14 +59,14 @@ unsigned int dsh_tok_kw(const struct dsh_token *t);
 void    dsh_token_clear(struct dsh_token *t);
 #define DSH_RECORD_TYPE(t) ((int)(((t)[0] >> DSH_RECORD_TYPE_SHIFT) & DSH_T_TYPE_MASK))
 #define DSH_RECORD_QUOTED(t) (((t)[0] & ((kword_t)DSH_T_QUOTED << DSH_RECORD_TYPE_SHIFT)) != 0UL)
-int dsh_lex_next_v216(const struct dsh_line *,unsigned int *,kword_t *);
+int dsh_lex_next(const struct dsh_line *,unsigned int *,kword_t *);
 unsigned int dsh_record_kw(const kword_t *t);
 /* NULL payload counts and validates, reporting exact payload words.
  * Fill mode emits consecutive relocatable records, no pointer index. */
-int dsh_lex_flat_v198(const struct dsh_line *line,
+int dsh_lex_flat(const struct dsh_line *line,
     unsigned int max_tokens, unsigned int *ntokens, int *errpos,
     kword_t *payload, unsigned int *words);
-#ifndef DSH_FLAT_LEX_ONLY_V198
+#ifndef DSH_FLAT_LEX_ONLY
 /* Indexed test/oracle view, not part of the production lexer. */
 /* NULL tokens counts and validates, reporting exact payload words.
  * Fill mode takes the exact-sized payload and token index. */

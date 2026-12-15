@@ -1083,10 +1083,51 @@ write_map(const kword_t *path)
         return rc;
 }
 
+/* An absolute symbol object is an ordinary zero-section DOBJ1.
+ * Unlike a SIXBIT text map, it preserves the full case-sensitive names.
+ * Linking it as an input object needs no new import format or parser.
+ * Only a fixed-base link may publish absolute section addresses. */
+static int
+write_symbol_object(const kword_t *path)
+{
+        kword_t h[5];
+        kword_t addr;
+        unsigned int i;
+        int relative;
+        int fd;
+        int rc;
+
+        fd = dsys_open((kword_t *)path,
+            SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC);
+        if (fd < 0)
+                return -1;
+        h[0] = nd_magic("DOBJ1 ");
+        h[1] = 0UL;
+        h[2] = nd_halves(0UL, nl_def_count);
+        h[3] = 0UL;
+        h[4] = 0UL;
+        rc = nd_write_exact(fd, h, 5U);
+        for (i = 0U; rc == 0 && i < nl_def_count; ++i) {
+                if (nl_defs[i].sec == ND_SEC_ABS)
+                        addr = nl_defs[i].value;
+                else if (def_address(i, &addr, &relative) != 0) {
+                        rc = -1;
+                        break;
+                }
+                rc = nd_write_symbol(fd, ND_SYM_DEF, ND_SEC_ABS,
+                    addr, def_name(i));
+        }
+        if (dsys_close(fd) != 0)
+                rc = -1;
+        if (rc != 0)
+                (void)dsys_unlink((kword_t *)path);
+        return rc;
+}
+
 static int
 usage(void)
 {
-        (void)u_puts(2, "USAGE: DLINK -O OUT.DXR [-M MAP] [-B OCTAL] [-S WORDS] [--PURE] [--RT-REQUIRED] [--DAIMOS-UUO-RELAX] INPUT.DOBJ|LIBRARY.DARC ...");
+        (void)u_puts(2, "USAGE: DLINK -O OUT.DXR [-M MAP] [-E SYMBOLS.DOBJ] [-B OCTAL] [-S WORDS] [--PURE] [--RT-REQUIRED] [--DAIMOS-UUO-RELAX] INPUT.DOBJ|LIBRARY.DARC ...");
         (void)u_crlf(2);
         return 1;
 }
@@ -1096,6 +1137,7 @@ main(int argc, kword_t **argv)
 {
         kword_t *out;
         kword_t *map;
+        kword_t *symbols;
         kword_t magic;
         kword_t h;
         unsigned int first;
@@ -1108,6 +1150,7 @@ main(int argc, kword_t **argv)
 
         out = 0;
         map = 0;
+        symbols = 0;
         nl_image_base = 0UL;
         nl_relax = 0;
         pure_request = 0;
@@ -1118,6 +1161,8 @@ main(int argc, kword_t **argv)
                         out = argv[first + 1U]; first += 2U;
                 } else if (u_s6_eq(argv[first], "-M") && first + 1U < (unsigned int)argc) {
                         map = argv[first + 1U]; first += 2U;
+                } else if (u_s6_eq(argv[first], "-E") && first + 1U < (unsigned int)argc) {
+                        symbols = argv[first + 1U]; first += 2U;
                 } else if (u_s6_eq(argv[first], "-B") && first + 1U < (unsigned int)argc) {
                         if (parse_number(argv[first + 1U], &nl_image_base, 8U) != 0)
                                 return usage();
@@ -1140,6 +1185,14 @@ main(int argc, kword_t **argv)
         }
         if (out == 0 || first >= (unsigned int)argc)
                 return usage();
+        if (symbols != 0) {
+                if (nl_image_base == 0UL || s6_same(out, symbols) ||
+                    (map != 0 && s6_same(map, symbols)))
+                        return usage();
+                for (i = first; i < (unsigned int)argc; ++i)
+                        if (s6_same(argv[i], symbols))
+                                return usage();
+        }
         for (i = first; i < (unsigned int)argc; ++i) {
                 fd = dsys_open(argv[i], SYS_O_RDONLY);
                 if (fd < 0 || nd_read_at(fd, 0UL, &magic, 1U) != 0) {
@@ -1177,6 +1230,13 @@ main(int argc, kword_t **argv)
         if (map != 0 && write_map(map) != 0) {
                 (void)dsys_unlink(out);
                 (void)diag_path("MAP WRITE FAILED", map);
+                return 1;
+        }
+        if (symbols != 0 && write_symbol_object(symbols) != 0) {
+                (void)dsys_unlink(out);
+                if (map != 0)
+                        (void)dsys_unlink(map);
+                (void)diag_path("SYMBOL OBJECT WRITE FAILED", symbols);
                 return 1;
         }
         /* Read back the header once so truncation/write failures cannot be

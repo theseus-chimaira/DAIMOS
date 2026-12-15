@@ -24,12 +24,12 @@
         .globl  proc_nice_current
         .globl  proc_session_teardown
         .globl  proc_exit_current
-        .globl  proc_fatal_close_current_v879
+        .globl  proc_fatal_close_current
         .globl  proc_run_block
         .globl  proc_wait_status
         .globl  proc_control
         .globl  proc_rt_control
-        .globl  proc_sleep_user_v130
+        .globl  proc_sleep_user
         .globl  proc_tty_output_route_get
         .globl  proc_tty_output_route_set
         .globl  proc_current_slot
@@ -40,7 +40,7 @@
         .globl  file_find
         .globl  file_node_from_fd
         .globl  exec_replace_current
-        .globl  file_close_mask_v117
+        .globl  file_close_mask
         .globl  proc_exec_enter
         .globl  wall_time36
         .globl  wall_clock_set
@@ -107,12 +107,12 @@ native_sys_mapped_return:
 %L66:
         push    17,1
         pushj   17,file_close_all
-        jumpe   1,native_sys_exit_close_ok_v868
+        jumpe   1,native_sys_exit_close_ok
         ; Failed SYNC leaves its FD live. EXIT must not discard the
         ; process u-area while that descriptor still owns resources.
         pop     17,2                   ; discard saved exit status
         jrst    kret_neg1
-native_sys_exit_close_ok_v868:
+native_sys_exit_close_ok:
         ; Session HUP can sleep while closing another member's FILEs.
         ; Perform it on the owner's private stack, BEFORE slot-zero EXIT.
         ; A failure leaves the current VM/stack intact and reports -1.
@@ -121,11 +121,11 @@ native_sys_exit_close_ok_v868:
         move    2,file_table
         move    2,-2(2)               ; PROC_FDCTL_OFFSET - FILE_TABLE_OFFSET
         pushj   17,proc_session_teardown
-        jumpn   1,native_sys_exit_hup_fail_v991
+        jumpn   1,native_sys_exit_hup_fail
         pop     17,1
         ; EXIT never returns through the dying process's u-area stack.
         jrst    proc_exit_current
-native_sys_exit_hup_fail_v991:
+native_sys_exit_hup_fail:
         pop     17,2                   ; discard saved exit status
         jrst    kret_neg1
 %L67:
@@ -148,11 +148,11 @@ native_sys_exit_hup_fail_v991:
         jrst    file_close
 %L75:
         movei   6,file_chdir
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L80:
         hrrz    2,2
         movei   6,file_getcwd
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L83:
         ; AC1 fd, AC2 buffer, AC3 word count.
         move    6,1
@@ -171,7 +171,7 @@ native_sys_exit_hup_fail_v991:
 native_sys_read_words_mapped:
         hrrz    7,7                    ; READ ignores the count LH
         movei   5,file_read_words
-        jrst    native_sys_word_map_v20261211_33
+        jrst    native_sys_word_map
 %L86:
         ; AC1 fd, AC2 buffer, AC3 word count.
         move    6,1
@@ -196,21 +196,21 @@ native_sys_write_words_mapped:
         tlne    7,1
         jrst    kret_neg1              ; modifier is pipe-only
         tlne    7,2
-        jrst    native_sys_record_map_v172
+        jrst    native_sys_record_map
         movei   5,file_write_words
-native_sys_word_map_v20261211_33:
+native_sys_word_map:
         move    1,2
         pushj   17,native_sys_map_one
-        jrst    native_sys_word_invoke_v20261211_33
+        jrst    native_sys_word_invoke
 ; Record append validates the complete bounded span, preserving its LH.
-native_sys_record_map_v172:
+native_sys_record_map:
         hrrz    5,7
         caile   5,037
         jrst    kret_neg1
         move    1,2
-        pushj   17,native_sys_map_span_v20261210_7
+        pushj   17,native_sys_map_span
         movei   5,file_write_words
-native_sys_word_invoke_v20261211_33:
+native_sys_word_invoke:
         jumpe   1,kret_neg1
         move    2,1
         hrrz    1,6
@@ -236,10 +236,10 @@ native_sys_write_words_zero:
 ; 21 words including the S6REC header.
 native_sys_tty_read_words:
         movei   5,025                  ; 21 staging words
-        jrst    native_sys_read_frame_v20261211_33
+        jrst    native_sys_read_frame
 native_sys_pipe_read_words:
         movei   5,010                  ; eight staging words
-native_sys_read_frame_v20261211_33:
+native_sys_read_frame:
         move    4,17                   ; original full pushdown pointer
         push    17,2                   ; logical user buffer
         push    17,6                   ; fd
@@ -335,50 +335,50 @@ native_sys_two_paths_bad:
 ; AC6 selects a fixed kernel leaf. The VM helpers preserve it. Mapping
 ; failure returns without a provider call; success releases the hold
 ; exactly once even when the provider returns an error.
-native_sys_map_call_v20261210_23:
+native_sys_map_call:
         pushj   17,native_sys_map_one
         jumpe   1,kret_neg1
-        jrst    native_sys_invoke_mapped_v20261210_23
-native_sys_map_pair_call_v20261210_23:
+        jrst    native_sys_invoke_mapped
+native_sys_map_pair_call:
         pushj   17,native_sys_two_paths
         jumpl   1,kret_neg1
-        jrst    native_sys_invoke_mapped_v20261210_23
-native_sys_map_second_call_v20261210_23:
+        jrst    native_sys_invoke_mapped
+native_sys_map_second_call:
         move    5,1
         move    1,2
         pushj   17,native_sys_map_one
         jumpe   1,kret_neg1
         move    2,1
         hrrz    1,5
-native_sys_invoke_mapped_v20261210_23:
+native_sys_invoke_mapped:
         pushj   17,(6)
         jrst    native_sys_mapped_return
 
 %L90:
         movei   6,file_stat_path
-        jrst    native_sys_map_pair_call_v20261210_23
+        jrst    native_sys_map_pair_call
 %L97:
         movei   6,file_readdir
-        jrst    native_sys_map_second_call_v20261210_23
+        jrst    native_sys_map_second_call
 %L102:
         hrrz    2,2
         movei   6,file_mkdir
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L107:
         movei   6,file_unlink
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L112:
         movei   6,file_rename
-        jrst    native_sys_map_pair_call_v20261210_23
+        jrst    native_sys_map_pair_call
 %L119:
         movei   6,file_truncate
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L124:
         movei   6,sys_procinfo
-        jrst    native_sys_map_second_call_v20261210_23
+        jrst    native_sys_map_second_call
 %L129:
         movei   6,sys_meminfo
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 %L134:
         hrrz    1,1
         pushj   17,file_readchar
@@ -417,7 +417,7 @@ native_sys_lookup_user_path:
 
 native_sys_chmod:
         push    17,2                    ; mode
-        pushj   17,native_sys_owned_path_v20261210_21
+        pushj   17,native_sys_owned_path
         pop     17,2
         jumpe   1,kret_neg1
         hrrz    2,2
@@ -425,15 +425,15 @@ native_sys_chmod:
 
 ; Resolve the user path and check ownership without retaining a user
 ; mapping across the provider stat. Return the exact vnode or zero.
-native_sys_owned_path_v20261210_21:
+native_sys_owned_path:
         pushj   17,native_sys_lookup_user_path
         jumpe   1,kret_zero
         push    17,1
         pushj   17,file_check_owner
-        jumpn   1,native_sys_owned_bad_v20261210_21
+        jumpn   1,native_sys_owned_bad
         pop     17,1
         popj    17,
-native_sys_owned_bad_v20261210_21:
+native_sys_owned_bad:
         pop     17,0
         jrst    kret_zero
 
@@ -465,7 +465,7 @@ native_sys_dup:
 
 native_sys_symlink:
         movei   6,file_symlink
-        jrst    native_sys_map_pair_call_v20261210_23
+        jrst    native_sys_map_pair_call
 
 native_sys_nice:
         ; UUO effective addresses are 18-bit.  NICE is the one current arg0
@@ -557,7 +557,7 @@ native_sys_clock_table_word:
         .word   native_sys_memfs_mount,,native_sys_storagectl
         .word   native_sys_ttyctl,,native_sys_fsinfo
         .word   native_sys_brk,,native_sys_d6fs_read_block
-        .word   native_sys_dtfs_recover_v1531,,native_sys_procctl
+        .word   native_sys_dtfs_recover,,native_sys_procctl
 
 ; Explicit destructive administration of a quarantined noncritical DTFS/D6FS.
 ; This is deliberately *not* the retired DTFS_FORMAT UUO: there is no
@@ -568,21 +568,21 @@ native_sys_clock_table_word:
 ; D6FS discard does not publish CLEAN or attempt repair.
 ; Only uid 0 may initiate the operation. Each target helper independently
 ; checks the published VFS slot and its sticky WRITE_UNCERTAIN flag.
-native_sys_dtfs_recover_v1531:
+native_sys_dtfs_recover:
         pushj   17,file_check_root
         jumpn   1,kret_neg1
         hrrz    1,3
         caie    2,1                     ; ABANDON_FD
-        jrst    native_sys_dtfs_recover_discard_v1531
-        jrst    file_dtfs_abandon_fd_v1531
-native_sys_dtfs_recover_discard_v1531:
+        jrst    native_sys_dtfs_recover_discard
+        jrst    file_dtfs_abandon_fd
+native_sys_dtfs_recover_discard:
         caie    2,2                     ; REPLACE_SLOT
         jrst    kret_neg1
-        jrst    vfs_dtfs_discard_slot_v1531
+        jrst    vfs_dtfs_discard_slot
 
-        .globl  sys_d6fs_rawread_jump_v20261210_16
+        .globl  sys_d6fs_rawread_jump
 native_sys_d6fs_read_block:
-sys_d6fs_rawread_jump_v20261210_16:
+sys_d6fs_rawread_jump:
         jrst    kret_neg1
 
 ; AC2 is zero to query, otherwise the requested logical break.  The VM helper
@@ -600,18 +600,18 @@ native_sys_settime_call:
 native_sys_brk:
         move    1,2
         pushj   17,vm_space_brk_current
-        .equ    PROC_OOM_BRK_ENABLED_V1000,1
-.if PROC_OOM_BRK_ENABLED_V1000
+        .equ    PROC_OOM_BRK_ENABLED,1
+.if PROC_OOM_BRK_ENABLED
         camn    1,[-1]
-        jrst    native_sys_brk_check_cause_v1000
+        jrst    native_sys_brk_check_cause
         popj    17,
-native_sys_brk_check_cause_v1000:
+native_sys_brk_check_cause:
         camn    2,[-1]
-        jrst    native_sys_brk_oom_v1000
+        jrst    native_sys_brk_oom
         popj    17,
-native_sys_brk_oom_v1000:
+native_sys_brk_oom:
         movei   1,1
-        jrst    proc_fatal_close_current_v879
+        jrst    proc_fatal_close_current
 .endif
         popj    17,
 
@@ -643,7 +643,7 @@ native_sys_fsinfo:
         ; A distinct count query avoids treating the first out-of-range slot
         ; as a provider failure, and preserves ordinary FSINFO error results.
         camn    2,[-1]
-        jrst    native_sys_fsinfo_capacity_v1492
+        jrst    native_sys_fsinfo_capacity
         ; Seven-word fixed frame:
         ;   user pointer, target vnode, mount id, provider, flags, total, used.
         ; Keeping the five public scalar fields contiguous permits one BLT
@@ -713,7 +713,7 @@ native_sys_fsinfo_done:
         sub     17,kconst_7_7
         popj    17,
 
-native_sys_fsinfo_capacity_v1492:
+native_sys_fsinfo_capacity:
         move    1,vfs_mount_limit
         jumpe   1,kret_neg1
         popj    17,
@@ -749,7 +749,7 @@ native_sys_mkfifo:
         move    1,2
         hrrz    2,3
         movei   6,file_mkfifo
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 
 
 ; Privileged LOGCTL: retain common authorization and status compatibility
@@ -765,14 +765,14 @@ native_sys_logctl:
         cain    2,3
         jrst    native_sys_logctl_mtc_status
         caige   2,4
-        jrst    sys_logstore_ops_v20261210_7
+        jrst    sys_logstore_ops
         caile   2,6
-        jrst    sys_logstore_ops_v20261210_7
-        .globl  sys_mtc_ops_v20261210_7
-sys_mtc_ops_v20261210_7:
+        jrst    sys_logstore_ops
+        .globl  sys_mtc_ops
+sys_mtc_ops:
         jrst    kret_neg1
-        .globl  sys_logstore_ops_v20261210_7
-sys_logstore_ops_v20261210_7:
+        .globl  sys_logstore_ops
+sys_logstore_ops:
         jrst    kret_neg1
 
 ; The historical STATUS ABI returns zero and stores the service result,
@@ -780,7 +780,7 @@ sys_logstore_ops_v20261210_7:
 native_sys_logctl_status:
         move    1,4
         movei   5,3
-        pushj   17,native_sys_map_span_v20261210_7
+        pushj   17,native_sys_map_span
         jumpe   1,kret_neg1
         move    6,1
         movei   5,1
@@ -812,8 +812,8 @@ sys_mtc_call_1:
 ; Map one positive, fixed-size span. AC1=user base, AC5=word count.
 ; AC6/7 and AC2 survive; success retains the mapping, failure returns
 ; zero after releasing it. No non-local stack unwind on bad pointers.
-        .globl  native_sys_map_span_v20261210_7
-native_sys_map_span_v20261210_7:
+        .globl  native_sys_map_span
+native_sys_map_span:
         pushj   17,native_sys_map_one
         jumpe   1,kret_zero
         move    0,1
@@ -839,9 +839,9 @@ native_sys_exec:
         ; version, counts, mask and complete stream before any commit.
         setz    5,
         caige   2,3
-        jrst    native_sys_exec_mask_v117
+        jrst    native_sys_exec_mask
         hlrz    5,1(1)
-native_sys_exec_mask_v117:
+native_sys_exec_mask:
         push    17,5
         ; Successful EXEC no longer needs the old saved user AC0..AC4.
         ; Use those five stable u-area words as the replacement startup
@@ -857,14 +857,14 @@ native_sys_exec_mask_v117:
         ; The old VM is gone, so keep the private kernel continuation
         ; until every FILE close succeeds. A rejected provider release
         ; must yield rather than strand the machine on the slot-0 stack.
-native_sys_exec_fatal_v117:
+native_sys_exec_fatal:
         movei   1,1
-        jrst    proc_fatal_close_current_v879
+        jrst    proc_fatal_close_current
 native_sys_exec_commit:
         ; Provider close can sleep, replacing the shared u-area AC save
         ; image. Copy the completed startup vector to the private stack
         ; only on this path, after the deep loader frame has unwound.
-        jumpe   2,native_sys_exec_enter_v117
+        jumpe   2,native_sys_exec_enter
         move    6,file_table
         subi    6,026
         push    17,(6)
@@ -874,19 +874,19 @@ native_sys_exec_commit:
         push    17,4(6)
         move    1,2
         pushj   17,vm_user_mapping_hold
-        pushj   17,file_close_mask_v117
+        pushj   17,file_close_mask
         pushj   17,vm_user_mapping_release
-        jumpn   1,native_sys_exec_close_fail_v120
+        jumpn   1,native_sys_exec_close_fail
         pop     17,5
         pop     17,4
         pop     17,3
         pop     17,2
         pop     17,1
         jrst    proc_exec_enter
-native_sys_exec_close_fail_v120:
+native_sys_exec_close_fail:
         sub     17,[5,,5]
-        jrst    native_sys_exec_fatal_v117
-native_sys_exec_enter_v117:
+        jrst    native_sys_exec_fatal
+native_sys_exec_enter:
         move    6,file_table
         subi    6,026
         move    1,(6)                  ; replacement entry
@@ -914,16 +914,16 @@ sys_dtc_write_block_jump:
 ; MEMFS mount-policy flags.  Allocation
 ; and filesystem-specific validation remain inside the MEMFS MRES.
 native_sys_memfs_mount:
-        movei   5,native_sys_memfs_mount_call_v20261210_21
-        jrst    native_sys_root_path_args_v20261210_21
-native_sys_memfs_mount_call_v20261210_21:
+        movei   5,native_sys_memfs_mount_call
+        jrst    native_sys_root_path_args
+native_sys_memfs_mount_call:
         movei   6,023                   ; FS_MRES_OP_MEMFS_MOUNT
         movei   7,4                     ; MEMFS_PROVIDER
         jrst    fs_provider_reg_call
 
-        .globl  sys_d6fs_mount_jump_v20261210_16
+        .globl  sys_d6fs_mount_jump
 native_sys_d6fs_mount:
-sys_d6fs_mount_jump_v20261210_16:
+sys_d6fs_mount_jump:
         jrst    kret_neg1
 
         .globl  fs_provider_reg_call
@@ -943,41 +943,41 @@ native_sys_chown:
         movei   5,vfs_chown
 ; Root-only pathname plus two full-width scalar arguments. AC5 is the
 ; selected kernel leaf; preserve it across mapping and pathname lookup.
-native_sys_root_path_args_v20261210_21:
+native_sys_root_path_args:
         push    17,5
         push    17,2
         push    17,3
         push    17,4
         pushj   17,file_check_root
-        jumpn   1,native_sys_root_path_bad_v20261210_21
+        jumpn   1,native_sys_root_path_bad
         move    1,-2(17)
         pushj   17,native_sys_lookup_user_path
-        jumpe   1,native_sys_root_path_bad_v20261210_21
+        jumpe   1,native_sys_root_path_bad
         move    2,-1(17)
         move    3,(17)
         sub     17,kconst_3_3
         pop     17,5
         jrst    (5)
-native_sys_root_path_bad_v20261210_21:
+native_sys_root_path_bad:
         sub     17,[4,,4]
         jrst    kret_neg1
 
 native_sys_rmdir:
         move    1,2
         movei   6,file_rmdir
-        jrst    native_sys_map_call_v20261210_23
+        jrst    native_sys_map_call
 
 native_sys_utime:
         push    17,3                    ; full-width TIME36
         move    1,2
-        pushj   17,native_sys_owned_path_v20261210_21
+        pushj   17,native_sys_owned_path
         pop     17,2
         jumpe   1,kret_neg1
         jrst    vfs_utime
 
 native_sys_sleep:
         hrrz    1,2
-        jrst    proc_sleep_user_v130
+        jrst    proc_sleep_user
 
 native_sys_rtctl:
         hrrz    1,2

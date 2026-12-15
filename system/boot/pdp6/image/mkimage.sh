@@ -57,7 +57,7 @@ image_end=$((0$(sym "$map" __kinit_image_end)))
 load_begin=$((0$(sym "$map" __kcore_load_begin)))
 load_end=$((0$(sym "$map" __kcore_load_end)))
 entry=$((0$(sym "$map" kinit_enter)))
-KCORE_BASE=$((0$(sym "$kcore_map" d6b_image_start_v1458)))
+KCORE_BASE=$((0$(sym "$kcore_map" d6b_image_start)))
 [ "$KCORE_BASE" -eq $((062)) ] || fail "invalid fixed decoder origin"
 kcore_init_end=$((0$(sym "$kcore_map" __kcore_low_init_end)))
 

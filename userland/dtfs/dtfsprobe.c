@@ -5,7 +5,6 @@
 int
 main(int argc, kword_t **argv)
 {
-        int deep;
         int type;
         int unit;
         unsigned int i;
@@ -14,7 +13,7 @@ main(int argc, kword_t **argv)
                 "/DEV/DTC4", "/DEV/DTC5", "/DEV/DTC6", "/DEV/DTC7"
         };
 
-        if (argc != 2 && argc != 3)
+        if (argc != 2)
                 return 1;
         unit = -1;
         for (i = 0U; i < 8U; ++i)
@@ -22,11 +21,9 @@ main(int argc, kword_t **argv)
                         unit = (int)i;
                         break;
                 }
-        if (unit < 0 ||
-            (argc == 3 && !u_s6_eq(argv[2], "DEEP")))
+        if (unit < 0)
                 return 1;
-        deep = argc == 3;
-        type = dtfs_probe_unit((unsigned int)unit, deep);
+        type = dtfs_probe_unit((unsigned int)unit);
         if (type < 0)
                 return 1;
         return type;

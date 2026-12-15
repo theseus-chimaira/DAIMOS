@@ -20,23 +20,7 @@ dtfs_resize:
 	cail 014,0
 	cail 014,0217100
 	jrst dtfs_r_80
-	move 1,-3(017)
-	pushj 17,dtfs_personality
-	.if DTFS_ENABLE_ITS
-	caie 1,020
-	jrst dtfs_r_84
-	move 1,-3(017)
-	move 2,014
-	movei 3,0
-	pushj 17,dtfs_its_resize
-	jrst dtfs_r_170
-	.endif
-dtfs_r_84:
-	movei 6,010
-	came 1,6
-	tdza 6,6
-	movei 6,1
-	movem 6,(017)
+	setzm (017)
 	move 6,-3(017)
 	hrrzm 6,-2(017)
 	move 1,6
@@ -96,8 +80,7 @@ dtfs_r_92:
 dtfs_r_104:
 	move 1,014
 	addi 1,1
-	move 2,(017)
-	movei 3,-4(017)
+	movei 2,-4(017)
 	pushj 17,dtfs_find_free_block
 	jumpn 1,dtfs_r_169
 	movei 010,-5(017)
@@ -127,7 +110,6 @@ dtfs_r_112:
 	pushj 17,dtfs_dtc_write
 	jumpn 1,dtfs_r_169
 	move 2,(010)
-	sub 2,(017)
 	move 3,-1(017)
 	pushj 17,dtfs_set_owner
 	jumpe 014,dtfs_r_116
@@ -215,7 +197,6 @@ dtfs_r_149:
 	jumpn 1,dtfs_r_169
 	ldb 010,[POINT 10,fs_block_workspace,17]
 	move 2,(011)
-	sub 2,(017)
 	movei 3,0
 	pushj 17,dtfs_set_owner
 	movem 010,(011)
@@ -243,8 +224,6 @@ dtfs_r_169:
 	seto 3,
 	jrst dtfs_r_80
 dtfs_r_124:
-	skipe (017)
-	jrst dtfs_r_158
 	move 1,-2(017)
 	move 2,016
 	pushj 17,dtfs_set_last_words

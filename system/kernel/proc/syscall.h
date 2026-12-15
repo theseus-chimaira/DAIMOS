@@ -86,9 +86,9 @@
  * native DTFS or D6FS mount, after all owners are released. No media
  * access or repair; a later MOUNT independently validates its medium.
  * Other providers and unpoisoned mounts always reject these commands. */
-#define SYS_EXT_DTFS_RECOVER_V1531 054U
-#define SYS_DTFS_DROP_FD_V1531       1U
-#define SYS_DTFS_REPLACE_SLOT_V1531  2U
+#define SYS_EXT_DTFS_RECOVER 054U
+#define SYS_DTFS_DROP_FD       1U
+#define SYS_DTFS_REPLACE_SLOT  2U
 
 #define SYS_FSINFO_PATH_WORDS      18U
 /* FSINFO AC2=-1 queries the boot-published mount-slot capacity.
@@ -276,9 +276,9 @@ struct sys_fsinfo {
  * tags timed waits, leaving a 17-bit modulo deadline (~36 minutes at 60 Hz). */
 #define SYS_SLEEP_TICKS_MAX       0377777U
 
-#define SYS_RUN_VERSION_2         2U
-#define SYS_RUN_V2_FIXED_WORDS    6U
-#define SYS_RUN_V2_MIN_WORDS      8U
+#define SYS_RUN_VERSION         2U
+#define SYS_RUN_FIXED_WORDS    6U
+#define SYS_RUN_MIN_WORDS      8U
 #define SYS_RUN_FD_MAX           16U
 /* RUN and EXEC share the same bounded startup-vector builder. */
 #define SYS_RUN_ARG_MAX          24U
@@ -297,13 +297,13 @@ struct sys_fsinfo {
         ((((kword_t)(version) & 0777777UL) << 18U) | \
         ((kword_t)(words) & 0777777UL))
 
-#define SYS_EXEC_V1_FIXED_WORDS   3U
-#define SYS_EXEC_V1_MIN_WORDS     5U
+#define SYS_EXEC_FIXED_WORDS   3U
+#define SYS_EXEC_MIN_WORDS     5U
 /* The LH of argc is a close-on-success mask (bits 0..15 select
  * FD 0..15). The remaining two LH bits must be zero. */
-#define SYS_EXEC_VERSION_2        2U
-#define SYS_EXEC_V2_FD_MASK       0177777UL
-#define SYS_EXEC_V2_ARGC(argc, close_mask) \
+#define SYS_EXEC_VERSION        2U
+#define SYS_EXEC_FD_MASK       0177777UL
+#define SYS_EXEC_ARGC(argc, close_mask) \
         (((kword_t)(close_mask) << 18U) | (kword_t)(argc))
 
 #define SYS_WAIT_NOHANG         0001U
@@ -331,8 +331,6 @@ struct sys_fsinfo {
 #define SYS_DTFS_CTL_CHECK   1U
 #define SYS_DTFS_TYPE_AUTO   0U
 #define SYS_DTFS_TYPE_NATIVE 010U
-#define SYS_DTFS_TYPE_TENEX  020U
-#define SYS_DTFS_TYPE_ITS    030U
 #define SYS_DTFS_TYPE_MASK   030U
 
 #define SYS_O_RDONLY         000000U
@@ -353,7 +351,7 @@ struct sys_fsinfo {
  * envc counted SIXBIT NAME=VALUE records, then fd mappings follow this
  * fixed header inline.  No user pointers are embedded in the launch block.
  */
-struct sys_run_v2 {
+struct sys_run {
         kword_t version_words;
         kword_t flags;
         kword_t pgrp;
@@ -364,7 +362,7 @@ struct sys_run_v2 {
 };
 
 /* EXEC layout: argc is mask,,count. */
-struct sys_exec_v1 {
+struct sys_exec_args {
         kword_t version_words;
         kword_t argc;
         kword_t envc;
@@ -391,7 +389,7 @@ struct sys_meminfo {
         kword_t file_slots_total;
 };
 
-int proc_run_block(const struct sys_run_v2 *args, unsigned int available_words);
+int proc_run_block(const struct sys_run *args, unsigned int available_words);
 int proc_wait_status(unsigned int selector, kword_t *statusp, unsigned int flags);
 int proc_control(unsigned int op, unsigned int arg);
 int sys_procinfo(unsigned int slot, struct sys_procinfo *info);

@@ -3,8 +3,8 @@
 BUILD_ROOT ?= $(CURDIR)/build
 PDP10_PREFIX ?= $(HOME)/cross
 TMPDIR ?= $(HOME)/tmp
-AAP_EMULATOR ?= pdp6-aap-v2
-AAP_CONFIG ?= /usr/local/share/pdp6-aap-v2/init-full-8dt-v2.ini
+AAP_EMULATOR ?= $(PDP10_PREFIX)/bin/pdp6-aap-panel
+AAP_CONFIG ?= $(PDP10_PREFIX)/share/pdp6-aap/init-full-8dt.ini
 AAP_ROOTSET ?= $(ROOTSET)
 SIMH_DCS0_PORT ?= 1101
 SIMH_GE0_PORT ?= 1201
@@ -43,7 +43,7 @@ aapboot: tools
 	$(MAKE) -C system/boot/pdp6 image BOOT=dtc ROOT=tape ROOTSET='$(AAP_ROOTSET)' \
 	    BUILD_ROOT='$(BUILD_ROOT)' PDP10_PREFIX='$(PDP10_PREFIX)' \
 	    HOST_TOOLS='$(BUILD_ROOT)/tools/host'
-	TMPDIR='$(TMPDIR)' scripts/aapboot-v1.sh \
+	TMPDIR='$(TMPDIR)' scripts/aapboot.sh \
 	    '$(BUILD_ROOT)/system/boot/pdp6' \
 	    '$(AAP_EMULATOR)' '$(AAP_CONFIG)' \
 	    '$(BUILD_ROOT)/tools/host/dta2dtr' '$(AAP_ROOTSET)'

@@ -7,8 +7,9 @@
  * encodes the BACKSTORE block span, with the original backing word retained
  * in the stable u-area. Complete sectors covered by PURE text may therefore
  * be reconstructed from the executable instead of consuming swap blocks.
- * This avoids a separate swap header and keeps per-process permanent RAM cost
- * to one word.
+ * This avoids a separate swap header and keeps the backing record to
+ * one word per configured slot. The separate packed storage-state map
+ * and any BACKSTORE bitmap must also be counted.
  */
 #ifndef DAIMON_PROC_SWAP_H
 #define DAIMON_PROC_SWAP_H
@@ -30,12 +31,12 @@
 #define PROC_SWAP_MOUNT_EXT_BIT   ((kword_t)1UL << 27U)
 /* Original provider, not a provider inferred from a later mount root.
  * Zero is invalid for a PURE record. Bits 28..30 are outside UID9. */
-#define PROC_SWAP_PROVIDER_SHIFT_V1924 28U
-#define PROC_SWAP_PROVIDER_MASK_V1924 ((kword_t)7UL << 28U)
-#define PROC_SWAP_ID_MASK_V1924 (PROC_SWAP_MOUNT_EXT_BIT | PROC_SWAP_PROVIDER_MASK_V1924)
-#define PROC_SWAP_STAGE_ID_MASK_V1924 035UL
-#define PROC_SWAP_ATTACH_PURE_V1976 1U
-#define PROC_SWAP_STAGE_PSHIFT_V1924 2U
+#define PROC_SWAP_PROVIDER_SHIFT 28U
+#define PROC_SWAP_PROVIDER_MASK ((kword_t)7UL << 28U)
+#define PROC_SWAP_ID_MASK (PROC_SWAP_MOUNT_EXT_BIT | PROC_SWAP_PROVIDER_MASK)
+#define PROC_SWAP_STAGE_ID_MASK 035UL
+#define PROC_SWAP_ATTACH_PURE 1U
+#define PROC_SWAP_STAGE_PSHIFT 2U
 
 /* Only while SIDL lacks its u-area, the otherwise unused scheduler RH bit 0
  * temporarily carries the fifth mount-slot bit until RUN publishes u-area.

@@ -3,12 +3,6 @@
 #include "fs_mres.h"
 #include "syscall.h"
 
-#ifndef DTFS_ENABLE_TENEX
-#define DTFS_ENABLE_TENEX 0
-#endif
-#ifndef DTFS_ENABLE_ITS
-#define DTFS_ENABLE_ITS 0
-#endif
 
 /* One directory and one transfer block are shared by every DTFS mount.
  * On the PDP-6 the directory cache is allocated from managed kernel memory
@@ -19,7 +13,7 @@ kword_t *dtfs_dir;
 unsigned int dtfs_cache_mount;
 /* DTFS/TSFS share the MM-backed per-mount media table. KINIT publishes the
  * pointer before either provider mounts a filesystem. Low half carries the
- * unit/personality and high half carries UID9,GID9. No static four-slot array
+ * unit and transaction flags and high half carries UID9,GID9. No static four-slot array
  * is retained in the optional DTFS MRES package. */
 extern kword_t dtfs_media_base;
 #define DTFS_MEDIA_WORDS ((kword_t *)(unsigned long)dtfs_media_base)
@@ -33,12 +27,8 @@ extern void dtfs_set_owner(unsigned int base, unsigned int index,
 
 int dtfs_chain_walk(unsigned int unit, unsigned int slot,
     unsigned int off, kword_t *buf, unsigned int nwords,
-    unsigned int mapoff, int writing);
+    int writing);
 
-extern unsigned int dtfs_personality(vnode_t node);
-#if !DTFS_ENABLE_TENEX && !DTFS_ENABLE_ITS
-#define dtfs_personality(node) 0U
-#endif
 
 unsigned int
 dtfs_unit(vnode_t node)
@@ -56,36 +46,13 @@ dtfs_commit(vnode_t node)
         unsigned int media;
 
         media = DTFS_MEDIA_WORDS[VFS_MOUNT_ID(node) - 1U];
-#if DTFS_ENABLE_ITS
-        return dtfs_dtc_write(media & DTFS_MEDIA_UNIT_MASK,
-            (media & DTFS_MEDIA_ITS) != 0U ? DTFS_ITS_DIR_BLOCK :
-            DTFS_DIR_BLOCK, dtfs_dir);
-#else
         return dtfs_dtc_write(media & DTFS_MEDIA_UNIT_MASK,
             DTFS_DIR_BLOCK, dtfs_dir);
-#endif
+
 }
 
 extern int dtfs_native_scan_slot(const struct vfs_name *name,
     unsigned int *slotp);
-
-/* Present TENEX/ITS NAME and EXT fields as one packed VFS NAME.EXT. */
-extern void dtfs_foreign_name(unsigned int slot, struct vfs_name *name,
-    int its);
-
-
-extern int dtfs_foreign_set_name(unsigned int slot,
-    const struct vfs_name *name, int its);
-
-
-#if !DTFS_ENABLE_TENEX && !DTFS_ENABLE_ITS
-#define dtfs_scan_slot(node, name, slotp) \
-        dtfs_native_scan_slot((name), (slotp))
-#else
-extern int dtfs_scan_slot(vnode_t node, const struct vfs_name *name,
-    unsigned int *slotp);
-
-#endif
 
 extern void dtfs_set_name(unsigned int slot, const struct vfs_name *name);
 
@@ -103,78 +70,11 @@ extern void dtfs_set_exec(unsigned int slot, int executable);
     (((kword_t)(next) << DTFS_NEXT_SHIFT) | \
     ((kword_t)(first) << DTFS_FIRST_SHIFT) | (kword_t)(count))
 
-#if DTFS_ENABLE_TENEX || DTFS_ENABLE_ITS
-#else
-#endif
 
 extern unsigned int dtfs_block_info(vnode_t node, unsigned int slot,
     unsigned int *firstp);
 
 extern unsigned int dtfs_size_words(vnode_t node, unsigned int slot);
-
-extern int dtfs_find_free_block(unsigned int start, int tenex,
-    unsigned int *blockp);
-
-#if DTFS_ENABLE_ITS
-static int
-dtfs_its_resize(vnode_t node, unsigned int words, int grow_only)
-{
-        unsigned int slot;
-        unsigned int owner;
-        int old_blocks;
-        int new_blocks;
-        unsigned int block;
-        unsigned int last;
-
-        slot = VFS_INDEX(node);
-        owner = slot + 1U;
-        if (words > DTFS_ITS_END_BLOCK * DTFS_BLOCK_WORDS)
-                return -1;
-        new_blocks = (int)((words + DTFS_BLOCK_WORDS - 1U) / DTFS_BLOCK_WORDS);
-        old_blocks = 0;
-        last = 0U;
-        for (block = 1U; block != DTFS_ITS_END_BLOCK + 1U; ++block)
-                if (dtfs_owner(DTFS_ITS_NAME_WORDS, block - 1U) == owner) {
-                        ++old_blocks;
-                        last = block;
-                        if (!grow_only && old_blocks > new_blocks)
-                                dtfs_set_owner(DTFS_ITS_NAME_WORDS, block - 1U,
-                                    DTFS_OWNER_FREE);
-                }
-        if (new_blocks <= old_blocks) {
-                if (grow_only || new_blocks == old_blocks)
-                        return 0;
-                goto commit;
-        }
-        {
-                unsigned int unit;
-
-                unit = dtfs_unit(node);
-                for (block = last + 1U; old_blocks != new_blocks; ++block) {
-                        if (block == DTFS_ITS_END_BLOCK + 1U) {
-                                dtfs_cache_mount = 0U;
-                                return -1;
-                        }
-                        if (dtfs_owner(DTFS_ITS_NAME_WORDS, block - 1U) != DTFS_OWNER_FREE)
-                                continue;
-                        fs_zero_block_workspace();
-                        if (dtfs_dtc_write(unit, block, dtfs_block) != 0) {
-                                dtfs_cache_mount = 0U;
-                                return -1;
-                        }
-                        dtfs_set_owner(DTFS_ITS_NAME_WORDS, block - 1U, owner);
-                        ++old_blocks;
-                }
-        }
-commit:
-        if (dtfs_commit(node) != 0) {
-                dtfs_cache_mount = 0U;
-                return -1;
-        }
-        return 0;
-}
-
-#endif
 
 extern int dtfs_resize(vnode_t node, unsigned int words);
 
@@ -193,15 +93,12 @@ dtfs_stat(vnode_t node, struct vfs_stat *st)
 {
         unsigned int slot;
         unsigned int words;
-        unsigned int personality;
 
         if (st == 0 || dtfs_load(node) != 0)
                 return -1;
-        personality = dtfs_personality(node);
         if (dtfs_is_root(node)) {
                 st->type = VFS_TYPE_DIR;
-                st->mode = (personality != 0U && vfs_readonly(node)) ?
-                    0555U : 0777U;
+                st->mode = 0777U;
                 st->reserved = 0;
                 st->size_words = 0;
                 dtfs_stat_owner(node, st);
@@ -210,22 +107,12 @@ dtfs_stat(vnode_t node, struct vfs_stat *st)
         if (!dtfs_is_file(node))
                 return -1;
         slot = VFS_INDEX(node);
-        if (personality == DTFS_MEDIA_ITS) {
-                if (slot >= DTFS_ITS_FILE_SLOTS ||
-                    (dtfs_dir[slot * 2U] == 0UL &&
-                    dtfs_dir[slot * 2U + 1U] == 0UL))
-                        return -1;
-                words = dtfs_block_info(node, slot, 0) * DTFS_BLOCK_WORDS;
-        } else {
-                if (slot >= DTFS_FILE_SLOTS || dtfs_dir[DTFS_NAME_BASE +
-                    (personality == DTFS_MEDIA_TENEX ? slot : slot * 2U)] == 0)
-                        return -1;
-                words = dtfs_size_words(node, slot);
-        }
+        if (slot >= DTFS_FILE_SLOTS ||
+            dtfs_dir[DTFS_NAME_BASE + slot * 2U] == 0UL)
+                return -1;
+        words = dtfs_size_words(node, slot);
         st->type = VFS_TYPE_REG;
-        st->mode = (personality != 0U && vfs_readonly(node)) ? 0444U :
-            (personality != 0U ? 0666U : 0666U |
-            ((dtfs_dir[slot] & 1UL) != 0 ? 0111U : 0U));
+        st->mode = 0666U | ((dtfs_dir[slot] & 1UL) != 0 ? 0111U : 0U);
         st->size_words = words;
         st->reserved = 0;
         dtfs_stat_owner(node, st);
@@ -256,34 +143,12 @@ dtfs_transfer_words(vnode_t node, unsigned int off, kword_t *buf,
 {
         unsigned int size;
         unsigned int need;
-        unsigned int personality;
         unsigned int slot;
-        unsigned int mapoff;
 
         if (!dtfs_is_file(node) || buf == 0 || dtfs_load(node) != 0)
                 return -1;
-        personality = dtfs_personality(node);
         slot = VFS_INDEX(node);
-        mapoff = personality == DTFS_MEDIA_TENEX ? 1U : 0U;
-#if DTFS_ENABLE_ITS
-        if (personality == DTFS_MEDIA_ITS) {
-                if (slot >= DTFS_ITS_FILE_SLOTS ||
-                    (dtfs_dir[slot * 2U] == 0UL &&
-                    dtfs_dir[slot * 2U + 1U] == 0UL))
-                        return -1;
-                if (nwords == 0U)
-                        return 0;
-                if (writing && dtfs_its_resize(node, off + nwords, 1) != 0)
-                        return -1;
-                mapoff = DTFS_ITS_NAME_WORDS;
-                goto transfer;
-        }
-#endif
         if (!writing) {
-                if (personality == DTFS_MEDIA_TENEX &&
-                    (slot >= DTFS_FILE_SLOTS ||
-                    dtfs_dir[DTFS_NAME_BASE + slot] == 0UL))
-                        return -1;
                 if (nwords == 0U)
                         return 0;
         } else {
@@ -294,11 +159,8 @@ dtfs_transfer_words(vnode_t node, unsigned int off, kword_t *buf,
                     dtfs_resize(node, need) != 0)
                         return -1;
         }
-#if DTFS_ENABLE_ITS
-transfer:
-#endif
         return dtfs_chain_walk(dtfs_unit(node), slot, off, buf,
-            nwords, mapoff, writing);
+            nwords, writing);
 }
 
 int

@@ -28,14 +28,14 @@
         .globl  exec_replace_current_lowmem
         .globl  mm_alloc
         .globl  mm_free
-        .globl  proc_swap_storage_invariant_v30
+        .globl  proc_swap_storage_invariant
         .globl  vm_space_destroy
         .globl  vm_space_startup
         .globl  vm_user_mapping_hold
         .globl  vm_user_mapping_release
         .globl  exec_load_process
-        .globl  proc_exec_hold_v1934
-        .globl  proc_exec_release_v1933
+        .globl  proc_exec_hold
+        .globl  proc_exec_release
         .globl  sixbit_record_words
         .globl  proc_current_slot
         .globl  proc_slot_ptr
@@ -163,9 +163,9 @@ exec_replace_validate_done:
         add     4,2
         aoj     4,
         skipn   1
-         jrst    exec_replace_stack_counted_v1
+         jrst    exec_replace_stack_counted
         aoj     4,
-exec_replace_stack_counted_v1:
+exec_replace_stack_counted:
         move    15,14
         hrl     15,4
 
@@ -189,7 +189,7 @@ exec_replace_stack_counted_v1:
         move    1,EXEC_R_OLD_SWAP(17)
         hlrz    2,(16)
         movei   3,EXEC_R_OLD_HOLD(17)
-        pushj   17,proc_exec_hold_v1934
+        pushj   17,proc_exec_hold
         jumpn   1,exec_replace_invalid
 
         move    1,(16)
@@ -213,7 +213,7 @@ exec_replace_stack_counted_v1:
         ; No staged image exists. The old permanent owner is intact.
         ; Destructive retry owns its own lifetime transaction.
         movei   1,EXEC_R_OLD_HOLD(17)
-        pushj   17,proc_exec_release_v1933
+        pushj   17,proc_exec_release
         move    1,10
         move    2,11
         hll     2,15                   ; startup words,,launch length
@@ -223,7 +223,7 @@ exec_replace_stack_counted_v1:
         jrst    exec_replace_return
 
 exec_replace_loaded:
-        jumpl   1,exec_replace_load_failed_v1719
+        jumpl   1,exec_replace_load_failed
         hlrz    4,1
         hrl     15,4                   ; span/2,,record pointer
         ; No yielding operation between loader return and the new
@@ -233,10 +233,10 @@ exec_replace_loaded:
         move    1,(1)
         hlrz    2,(16)
         movei   3,EXEC_R_NEW_HOLD(17)
-        pushj   17,proc_exec_hold_v1934
+        pushj   17,proc_exec_hold
         ; A successful attachment must have a valid backing identity.
         ; Losing it is an invariant failure, not a safe rollback.
-        jumpn   1,exec_replace_staged_invariant_v1719
+        jumpn   1,exec_replace_staged_invariant
         movei   1,EXEC_R_STAGED(17)
         move    2,15
         move    3,EXEC_R_COUNTS(17)
@@ -249,10 +249,10 @@ exec_replace_loaded:
         pushj   17,vm_space_destroy
         ; This is an unpublished, stack-owned image. Returning on refused
         ; teardown would lose the only descriptor identifying its MM owner.
-        jumpn   1,exec_replace_staged_invariant_v1719
+        jumpn   1,exec_replace_staged_invariant
         jrst    exec_replace_restore_fail
 
-exec_replace_load_failed_v1719:
+exec_replace_load_failed:
         ; exec_load_process normally destroys a partially loaded VM itself.
         ; Its destructor may have refused MM or backing release, however.
         ; Retry a remaining staged owner before the transient frame vanishes.
@@ -262,7 +262,7 @@ exec_replace_load_failed_v1719:
         movei   1,EXEC_R_STAGED(17)
         move    2,13
         pushj   17,vm_space_destroy
-        jumpn   1,exec_replace_staged_invariant_v1719
+        jumpn   1,exec_replace_staged_invariant
         jrst    exec_replace_restore_fail
 
 exec_replace_startup_ok:
@@ -302,7 +302,7 @@ exec_replace_startup_ok:
         move    4,EXEC_R_NEW_EXT(17)
         dpb     4,[POINT 5,PROC_CRED_OFFSET(3),8]
         pushj   17,vm_space_destroy
-        jumpn   1,exec_replace_staged_invariant_v1719
+        jumpn   1,exec_replace_staged_invariant
         jrst    exec_replace_restore_fail
 
 exec_replace_commit:
@@ -380,11 +380,11 @@ exec_replace_restore_swap:
         ; the caller must enter fatal process teardown, not resume the old PC.
         move    1,1(16)
         camn    1,[-1]
-        jrst    exec_replace_irreversible_v1719
+        jrst    exec_replace_irreversible
 exec_replace_invalid:
         seto    1,
         jrst    exec_replace_return
-exec_replace_irreversible_v1719:
+exec_replace_irreversible:
         hlrz    1,(16)
         move    2,PROC_FDCTL_OFFSET(1)
         andcmi  2,PROC_USER_MAP_BIT
@@ -395,9 +395,9 @@ exec_replace_return:
         ; permanent owner is restored/committed or the VM is gone.
         push    17,1
         movei   1,EXEC_R_NEW_HOLD-1(17)
-        pushj   17,proc_exec_release_v1933
+        pushj   17,proc_exec_release
         movei   1,EXEC_R_OLD_HOLD-1(17)
-        pushj   17,proc_exec_release_v1933
+        pushj   17,proc_exec_release
         pop     17,1
         movei   0,010
         hrli    0,EXEC_R_SAVE_FIRST(17)
@@ -405,7 +405,7 @@ exec_replace_return:
         sub     17,[EXEC_R_FRAME,,EXEC_R_FRAME]
         popj    17,
 
-exec_replace_staged_invariant_v1719:
+exec_replace_staged_invariant:
         ; Unlike a failed RUN, a staged EXEC has no permanent descriptor
         ; or slot-0 retry owner. Never return to user with this owner lost.
         halt    4
@@ -468,13 +468,13 @@ exec_replace_current_lowmem:
         ; and the caller must enter fatal EXIT rather than resume userspace.
         move    1,1(15)
         camn    1,[-1]
-        jrst    exec_lowmem_fatal_v1720
+        jrst    exec_lowmem_fatal_load
         ; The old VM and its original mapping hold are still owned.
         ; Ordinary EXEC failure may return through the original image.
         seto    16,
         jrst    exec_lowmem_free
 
-exec_lowmem_fatal_v1720:
+exec_lowmem_fatal_load:
         movni   16,2                    ; committed old VM, no user resume
         jrst    exec_lowmem_free
 
@@ -562,7 +562,7 @@ exec_lowmem_free:
         ; discard the only pointer with the transient EXEC stack frame.
         ; Stop rather than report success/fatal completion with orphaned
         ; physical RAM. Do not force unpin or invent a release.
-        jumpn   1,proc_swap_storage_invariant_v30
+        jumpn   1,proc_swap_storage_invariant
         came    16,[-1]                ; ordinary failure retains old map
         pushj   17,vm_user_mapping_release
         move    1,16
@@ -572,4 +572,4 @@ exec_lowmem_alloc_fail:
         seto    1,
 exec_lowmem_return:
         sub     17,kconst_2_2           ; drop two locals
-        jrst    kret_restore7_v20261211_31
+        jrst    kret_restore7

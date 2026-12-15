@@ -21,9 +21,9 @@
         .globl mach_return_to_kernel_request
         .globl exec_native_syscall
         .globl mach_kernel_sp
-        .globl mach_stack_state_v1
-        .globl proc_deferred_term_check_v926
-        .globl proc_fatal_close_current_v879
+        .globl mach_stack_state
+        .globl proc_deferred_term_check
+        .globl proc_fatal_close_current
         .globl file_table
 
         .ifdef DAIMOS_KA10
@@ -40,9 +40,9 @@ mach_unassigned_save:
         jrst .-1
 mach_unassigned_user:
         move 17,mach_kernel_sp
-        sos mach_stack_state_v1       ; physical stack now selected
+        sos mach_stack_state       ; physical stack now selected
         movei 1,0400001
-        jrst proc_fatal_close_current_v879
+        jrst proc_fatal_close_current
         .endif
 
 /** Saved PDP-6 hardware JSR return word for the current monitor UUO. */
@@ -66,7 +66,7 @@ mach_syscall:
         subi 5,040
         movem 17,mach_user_sp
         move 17,mach_kernel_sp
-        sos mach_stack_state_v1       ; clear logical ownership after switch
+        sos mach_stack_state       ; clear logical ownership after switch
         ; A malformed monitor trap must never index the packed native
         ; dispatcher outside its 040..077 opcode range.  In particular,
         ; opcode zero would otherwise use a negative table index and XCT
@@ -92,11 +92,11 @@ mach_syscall:
 
         ; The owner is about to leave its private executive context. Handle
         ; a deferred fatal event here, never on a foreign executive stack.
-        pushj 17,proc_deferred_term_check_v926
+        pushj 17,proc_deferred_term_check
 
         ; The private stack is empty at this boundary. Mark it logical
         ; before restoring AC17 so an intervening PI uses mach_kernel_sp.
-        aos mach_stack_state_v1
+        aos mach_stack_state
         move 17,mach_user_sp
         jrst 2,@mach_syscall_save
 
@@ -104,34 +104,34 @@ mach_syscall:
 ; private executive stack and file_table are installed; dispatch to the
 ; existing allocation-free private fatal-close/retry path. Priority is
 ; HUP > INT > TERM > PIPE. All pending fatal bits are consumed together.
-proc_deferred_term_check_v926:
+proc_deferred_term_check:
         push 17,2
         push 17,3
         skipn 2,file_table
-        jrst proc_deferred_term_return_v926
+        jrst proc_deferred_term_return
         ldb 3,[POINT 3,040(2),3]    ; owner CRED catch bits
         lsh 3,023                   ; align with FDCTL pending bitmap
         setca 3,
         and 3,-2(2)                 ; only uncaught events are fatal
         tlne 3,010
-        jrst proc_deferred_hup_v970
+        jrst proc_deferred_hup
         tlne 3,002
-        jrst proc_deferred_int_v970
+        jrst proc_deferred_int
         tlne 3,004
-        jrst proc_deferred_term_v970
+        jrst proc_deferred_term
         trnn 3,1
-        jrst proc_deferred_term_return_v926
+        jrst proc_deferred_term_return
         movei 1,0400007
-        jrst proc_deferred_commit_v970
-proc_deferred_hup_v970:
+        jrst proc_deferred_commit
+proc_deferred_hup:
         movei 1,0400002
-        jrst proc_deferred_commit_v970
-proc_deferred_int_v970:
+        jrst proc_deferred_commit
+proc_deferred_int:
         movei 1,0400000
-        jrst proc_deferred_commit_v970
-proc_deferred_term_v970:
+        jrst proc_deferred_commit
+proc_deferred_term:
         movei 1,0400001
-proc_deferred_commit_v970:
+proc_deferred_commit:
         ; Block foreign fatal delivery before consuming pending bits.
         movei 3,04
         iorm 3,-2(2)
@@ -141,8 +141,8 @@ proc_deferred_commit_v970:
         andcam 3,-2(2)
         pop 17,3
         pop 17,2
-        jrst proc_fatal_close_current_v879
-proc_deferred_term_return_v926:
+        jrst proc_fatal_close_current
+proc_deferred_term_return:
         pop 17,3
         pop 17,2
         popj 17,

@@ -68,7 +68,7 @@ extern kword_t vfs_mount_limit;
 /* Verify publication of a DTFS vnode owner against the live mount and
  * its transient exclusive-unmount barrier. Other provider vnodes pass.
  * This is a non-sleeping KCORE check immediately before publication. */
-int vfs_dtfs_owner_admit_v1562(vnode_t node);
+int vfs_dtfs_owner_admit(vnode_t node);
 #define VFS_ID_MASK          0777U
 #define VFS_OWNER_SHIFT      9U
 #define VFS_OWNER_PACK(uid, gid) \

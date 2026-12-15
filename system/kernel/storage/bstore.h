@@ -20,7 +20,7 @@ int backstore_extend(kword_t first, kword_t old_blocks,
     kword_t new_blocks);
 /* Existing owner verification is independent of enable-for-new-allocation.
  * Otherwise disabling swap would strand a sleeping disk-backed process. */
-int backstore_verify_allocated_v795(kword_t first, kword_t blocks);
+int backstore_verify_allocated(kword_t first, kword_t blocks);
 /* Return 0 only if the entire allocated span was released; -1 on refusal.
  * Legacy callers that ignored the old void result remain ABI-compatible. */
 int backstore_free(kword_t first, kword_t blocks);

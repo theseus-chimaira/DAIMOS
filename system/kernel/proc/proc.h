@@ -172,28 +172,28 @@
  * per-process or permanent resident storage is introduced. */
 #define PROC_FINALIZE_MARK            ((kword_t)1UL << 35U)
 #define PROC_FINALIZE_PREVM           ((kword_t)1UL << 33U)
-#define PROC_FINISH_RETRY_ARMED_V1763  ((kword_t)1UL << 32U)
-#define PROC_SWAP_RETRY_TAG_V1507     ((kword_t)1UL << 32U)
-#define PROC_PURE_FULL_ESCROW_V1917(source, target) \
-        (PROC_SWAP_RETRY_TAG_V1507 | (((source) >> 7U) << 18U) | (target))
-#define PROC_PURE_FULL_SOURCE_V1917(word) \
+#define PROC_FINISH_RETRY_ARMED  ((kword_t)1UL << 32U)
+#define PROC_SWAP_RETRY_TAG     ((kword_t)1UL << 32U)
+#define PROC_PURE_FULL_ESCROW(source, target) \
+        (PROC_SWAP_RETRY_TAG | (((source) >> 7U) << 18U) | (target))
+#define PROC_PURE_FULL_SOURCE(word) \
         ((((word) >> 18U) & 03777UL) << 7U)
 /* v1919: distinguish in-place transactions from a FULL rollback with
  * no scratch. Bits 29/30 are outside the aligned source and lifecycle
  * fields. They never denote a timer deadline or terminal owner. */
-#define PROC_PURE_DROP_TAG_V1919      ((kword_t)1UL << 29U)
-#define PROC_PURE_PREFIX_TAG_V1919    ((kword_t)1UL << 30U)
-#define PROC_PURE_KIND_MASK_V1919     \
-        (PROC_PURE_DROP_TAG_V1919 | PROC_PURE_PREFIX_TAG_V1919)
-#define PROC_PURE_INPLACE_ESCROW_V1919(source, kind) \
-        (PROC_PURE_FULL_ESCROW_V1917(source, 0UL) | (kind))
+#define PROC_PURE_DROP_TAG      ((kword_t)1UL << 29U)
+#define PROC_PURE_PREFIX_TAG    ((kword_t)1UL << 30U)
+#define PROC_PURE_KIND_MASK     \
+        (PROC_PURE_DROP_TAG | PROC_PURE_PREFIX_TAG)
+#define PROC_PURE_INPLACE_ESCROW(source, kind) \
+        (PROC_PURE_FULL_ESCROW(source, 0UL) | (kind))
 /* v1920: a terminal transaction uses bit31 and the same source
  * sector field, with FINALIZE status still in the RH. PREVM retains
  * this identity until the exact RAW range is proven absent. */
-#define PROC_PURE_TERM_TAG_V1920      ((kword_t)1UL << 31U)
-#define PROC_PURE_TERM_ESCROW_V1920(source) \
-        (PROC_PURE_TERM_TAG_V1920 | (((source) >> 7U) << 18U))
-#define PROC_SWAP_RETRY_TICKS_V1507   0100U
+#define PROC_PURE_TERM_TAG      ((kword_t)1UL << 31U)
+#define PROC_PURE_TERM_ESCROW(source) \
+        (PROC_PURE_TERM_TAG | (((source) >> 7U) << 18U))
+#define PROC_SWAP_RETRY_TICKS   0100U
 #define PROC_TIMER_TAG_RH            0400000UL
 #define PROC_TIMER_CLOCK_MASK         0377777UL
 #define PROC_STOP_MASK              03UL
@@ -240,8 +240,8 @@
 #define PROC_BRK_OFFSET          0507UL
 /* Initial VM floor is APR-aligned: its low ten bits hold half the
  * even-sized startup/stack span. Zero is reserved for stackless XIP. */
-#define PROC_BRK_FLOOR_V1(word) (((word) >> 18U) & 0776000UL)
-#define PROC_BRK_SPAN_V1(word) ((((word) >> 18U) & 01777UL) * 2UL)
+#define PROC_BRK_FLOOR(word) (((word) >> 18U) & 0776000UL)
+#define PROC_BRK_SPAN(word) ((((word) >> 18U) & 01777UL) * 2UL)
 /*
  * The PDP-6 PUSH instruction increments the kernel SP before storing.
  * With the SP based at PROC_USTACK_BASE, the last legal pushed word is
@@ -280,7 +280,7 @@ int proc_exit_finish(int status);
 /** Release one process slot and publish FREE or ZOMB terminal state. */
 int proc_finish_slot(unsigned int slot, unsigned int status);
 /* Owner-only EXIT after proc_current_slot has been cleared for idle teardown. */
-int proc_finish_slot_owner_v932(unsigned int slot, unsigned int status);
+int proc_finish_slot_owner(unsigned int slot, unsigned int status);
 /** Release one process's stable kernel u-area.
  * Return MM_OK on success/absence, MM_ERR_BUSY for a pinned extent, or
  * MM_ERR_INVAL for an invalid base/type/owner. Nonzero preserves its
@@ -298,7 +298,7 @@ int proc_tty_read_enter(void);
 int proc_tty_input(unsigned int tty, unsigned int ch);
 void proc_tty_line_reset(unsigned int tty);
 /* Preserve MM_ERR_BUSY (-5) versus MM_ERR_INVAL (-4) on rejected release. */
-int proc_tty_line_try_reset_v897(unsigned int tty);
+int proc_tty_line_try_reset(unsigned int tty);
 int proc_tty_mode_set(unsigned int tty, unsigned int mode);
 int proc_tty_output_route_get(unsigned int tty);
 int proc_tty_output_route_set(unsigned int tty, unsigned int sink);

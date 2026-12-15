@@ -167,6 +167,25 @@ nd_write_name(int fd, const char *name)
         return 0;
 }
 
+int
+nd_write_symbol(int fd, unsigned int kind, unsigned int sec,
+    kword_t value, const char *name)
+{
+        kword_t h[2];
+        unsigned int len;
+
+        len = nd_strlen(name);
+        if (len == 0U || len > ND_NAME_MAX || sec > ND_SEC_BSS ||
+            (kind != ND_SYM_DEF && kind != ND_SYM_UNDEF))
+                return -1;
+        h[0] = nd_halves(((kword_t)kind << 15) |
+            ((kword_t)sec << 12) | len, 0UL);
+        h[1] = value;
+        if (nd_write_exact(fd, h, 2U) != 0)
+                return -1;
+        return nd_write_name(fd, name);
+}
+
 /* Validate a DOBJ3 record without retaining any per-object version or
  * relocation array. Site ordering and overlap are checked by the parser. */
 static int

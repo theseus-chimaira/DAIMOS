@@ -159,20 +159,20 @@ dcs_putchar:
         .else
         andi 1,0377
         movei 4,0200000              ; bounded poll, as for CTY output
-dcs_putchar_try_v40:
+dcs_putchar_try:
         coni 0004,3
         cono 0004,01002              ; serialize the shared send selector
         cono 0304,0(2)
         conso 0304,0100              ; selected line accepts a byte
-        jrst dcs_putchar_stall_v40
+        jrst dcs_putchar_stall
         datao 0300,1
         trne 3,000002
         cono 0004,02002
         jrst kret_ok
-dcs_putchar_stall_v40:
+dcs_putchar_stall:
         trne 3,000002
         cono 0004,02002
-        sojg 4,dcs_putchar_try_v40
+        sojg 4,dcs_putchar_try
         jrst kret_neg2               ; never claim an unaccepted byte
         .endif
         jrst kret_ok

@@ -96,5 +96,5 @@ physical core size. DSK, DRM, DTC, MTC and PTR each pass native
 PDP-6 header-guard tests in 32K and 256K profiles; DTC and PTR
 also pass a 64K/custom-reserve profile. PTR rejects an oversized
 first tape segment before any data copy. All variants add zero BSS;
-see `design/d6codec-stage1-geometry-v1364.md` for measurements.
+see `pdp10-doc/KERNEL/D6CODEC-INTEGRATION.MD#stage-1-physical-geometry` for measurements.
 No production boot switch has occurred.

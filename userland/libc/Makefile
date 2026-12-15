@@ -16,22 +16,23 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 	-I$(LIBC_ROOT)/../../system/kernel/storage \
 	-I$(PDP10_PREFIX)/include
 
-ASM_SRCS = memcpy.s memmove.s memset-v1.s memcmp-v2.s strlen-v1.s strcmp-v1.s strncmp-v1.s syscall.s sprintf-v33.s dformat-f0-v33.s s6_join-v1.s s6_slice-v1.s s6_find-v1.s s6_uint-v1.s uint-s6-v1.s \
-	puts-v1.s put-s6-v1.s put-octal-v1.s put-uint-v1.s \
-	strcpy-v2.s strncpy-v2.s strcat-v2.s strncat-v2.s strchr-v1.s strrchr-v1.s strcspn-v1.s strtok-v1.s
-C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c s6_getopt-v1.c
-ASM_OBJS = $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
-	$(BUILD)/memset-v1.dobj $(BUILD)/memcmp-v2.dobj \
-	$(BUILD)/strlen-v1.dobj $(BUILD)/strcmp-v1.dobj \
-	$(BUILD)/strncmp-v1.dobj $(BUILD)/syscall.dobj \
-	$(BUILD)/sprintf-v33.dobj $(BUILD)/dformat-f0-v33.dobj \
-	$(BUILD)/s6_join-v1.dobj $(BUILD)/s6_slice-v1.dobj $(BUILD)/s6_find-v1.dobj $(BUILD)/s6_uint-v1.dobj $(BUILD)/uint-s6-v1.dobj \
-	$(BUILD)/puts-v1.dobj $(BUILD)/put-s6-v1.dobj $(BUILD)/put-octal-v1.dobj $(BUILD)/put-uint-v1.dobj \
-	$(BUILD)/strcpy-v2.dobj $(BUILD)/strncpy-v2.dobj $(BUILD)/strcat-v2.dobj $(BUILD)/strncat-v2.dobj \
-	$(BUILD)/strchr-v1.dobj $(BUILD)/strrchr-v1.dobj $(BUILD)/strcspn-v1.dobj $(BUILD)/strtok-v1.dobj
+ASM_SRCS = s6_getopt.s memcpy.s memmove.s memset.s memcmp.s strlen.s strcmp.s strncmp.s syscall.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
+	puts.s put-s6.s put-octal.s put-uint.s \
+	strcpy.s strncpy.s strcat.s strncat.s strchr.s strrchr.s strcspn.s strtok.s
+C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c volume_id.c volume_id_time.c volume_id_text.c
+ASM_OBJS = $(BUILD)/s6_getopt.dobj $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
+	$(BUILD)/memset.dobj $(BUILD)/memcmp.dobj \
+	$(BUILD)/strlen.dobj $(BUILD)/strcmp.dobj \
+	$(BUILD)/strncmp.dobj $(BUILD)/syscall.dobj \
+	$(BUILD)/sprintf.dobj $(BUILD)/dformat-f0.dobj \
+	$(BUILD)/s6_join.dobj $(BUILD)/s6_slice.dobj $(BUILD)/s6_find.dobj $(BUILD)/s6_uint.dobj $(BUILD)/uint-s6.dobj \
+	$(BUILD)/puts.dobj $(BUILD)/put-s6.dobj $(BUILD)/put-octal.dobj $(BUILD)/put-uint.dobj \
+	$(BUILD)/strcpy.dobj $(BUILD)/strncpy.dobj $(BUILD)/strcat.dobj $(BUILD)/strncat.dobj \
+	$(BUILD)/strchr.dobj $(BUILD)/strrchr.dobj $(BUILD)/strcspn.dobj $(BUILD)/strtok.dobj
 C_OBJS = $(BUILD)/stdlib.dobj \
 	$(BUILD)/printf.dobj \
-	$(BUILD)/stat_time.dobj $(BUILD)/process_ctype.dobj $(BUILD)/u.dobj $(BUILD)/s6_getopt-v1.dobj
+	$(BUILD)/stat_time.dobj $(BUILD)/process_ctype.dobj $(BUILD)/u.dobj $(BUILD)/volume_id.dobj \
+	$(BUILD)/volume_id_time.dobj $(BUILD)/volume_id_text.dobj
 OBJS = $(ASM_OBJS) $(C_OBJS)
 LIBC = $(BUILD)/libc.a
 
@@ -61,46 +62,49 @@ $(C_OBJS):
 
 $(BUILD)/memcpy.dobj: memcpy.s
 $(BUILD)/memmove.dobj: memmove.s
-$(BUILD)/memset-v1.dobj: memset-v1.s
-$(BUILD)/memcmp-v2.dobj: memcmp-v2.s
-$(BUILD)/strlen-v1.dobj: strlen-v1.s
-$(BUILD)/strcmp-v1.dobj: strcmp-v1.s
-$(BUILD)/strncmp-v1.dobj: strncmp-v1.s
+$(BUILD)/memset.dobj: memset.s
+$(BUILD)/memcmp.dobj: memcmp.s
+$(BUILD)/strlen.dobj: strlen.s
+$(BUILD)/strcmp.dobj: strcmp.s
+$(BUILD)/strncmp.dobj: strncmp.s
 $(BUILD)/syscall.dobj: syscall.s
-$(BUILD)/sprintf-v33.dobj: sprintf-v33.s
-$(BUILD)/dformat-f0-v33.dobj: dformat-f0-v33.s
-$(BUILD)/s6_join-v1.dobj: s6_join-v1.s
-$(BUILD)/s6_slice-v1.dobj: s6_slice-v1.s
-$(BUILD)/s6_find-v1.dobj: s6_find-v1.s
-$(BUILD)/s6_uint-v1.dobj: s6_uint-v1.s
-$(BUILD)/uint-s6-v1.dobj: uint-s6-v1.s
-$(BUILD)/puts-v1.dobj: puts-v1.s
-$(BUILD)/put-s6-v1.dobj: put-s6-v1.s
-$(BUILD)/put-octal-v1.dobj: put-octal-v1.s
-$(BUILD)/put-uint-v1.dobj: put-uint-v1.s
+$(BUILD)/sprintf.dobj: sprintf.s
+$(BUILD)/dformat-f0.dobj: dformat-f0.s
+$(BUILD)/s6_join.dobj: s6_join.s
+$(BUILD)/s6_slice.dobj: s6_slice.s
+$(BUILD)/s6_find.dobj: s6_find.s
+$(BUILD)/s6_uint.dobj: s6_uint.s
+$(BUILD)/uint-s6.dobj: uint-s6.s
+$(BUILD)/puts.dobj: puts.s
+$(BUILD)/put-s6.dobj: put-s6.s
+$(BUILD)/put-octal.dobj: put-octal.s
+$(BUILD)/put-uint.dobj: put-uint.s
 $(BUILD)/stdlib.dobj: stdlib.c
-$(BUILD)/strcpy-v2.dobj: strcpy-v2.s
-$(BUILD)/strncpy-v2.dobj: strncpy-v2.s
-$(BUILD)/strcat-v2.dobj: strcat-v2.s
-$(BUILD)/strncat-v2.dobj: strncat-v2.s
-$(BUILD)/strchr-v1.dobj: strchr-v1.s
-$(BUILD)/strrchr-v1.dobj: strrchr-v1.s
-$(BUILD)/strcspn-v1.dobj: strcspn-v1.s
-$(BUILD)/strtok-v1.dobj: strtok-v1.s
+$(BUILD)/strcpy.dobj: strcpy.s
+$(BUILD)/strncpy.dobj: strncpy.s
+$(BUILD)/strcat.dobj: strcat.s
+$(BUILD)/strncat.dobj: strncat.s
+$(BUILD)/strchr.dobj: strchr.s
+$(BUILD)/strrchr.dobj: strrchr.s
+$(BUILD)/strcspn.dobj: strcspn.s
+$(BUILD)/strtok.dobj: strtok.s
 $(BUILD)/printf.dobj: printf.c
 $(BUILD)/stat_time.dobj: stat_time.c
+$(BUILD)/volume_id.dobj: volume_id.c volume_id.h
+$(BUILD)/volume_id_time.dobj: volume_id_time.c volume_id.h
+$(BUILD)/volume_id_text.dobj: volume_id_text.c volume_id.h
 $(BUILD)/process_ctype.dobj: process_ctype.c
 $(BUILD)/u.dobj: u.c u.h Makefile
-$(BUILD)/s6_getopt-v1.dobj: s6_getopt-v1.c s6_getopt-v1.h
+$(BUILD)/s6_getopt.dobj: s6_getopt.s s6_getopt.h
 
 $(LIBC): $(OBJS)
 	"$(DARC)" -o "$@" $(OBJS)
 
 install: build
-	$(MAKE) install-built-v1
+	$(MAKE) install-built
 
-.PHONY: install-built-v1
-install-built-v1:
+.PHONY: install-built
+install-built:
 	mkdir -p "$(PDP10_PREFIX)/lib"
 	install -m 644 "$(LIBC)" "$(PDP10_PREFIX)/lib/libc.a"
 

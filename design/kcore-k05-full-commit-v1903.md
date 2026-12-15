@@ -76,7 +76,7 @@ missing real HALT. The primary source-linked physical verifier and
 all ten negative controls PASS.
 
 Testkit: `daimos-testkit/tests/validation/pure-k05-full-commit-v1903/`.
-Permanent documentation: `pdp10-doc/KERNEL/PURE-K05-FULL-COMMIT-V1903.MD`.
+Permanent documentation: `pdp10-doc/KERNEL/PURE-OWNER-RECOVERY.MD#k05-full-commit`.
 Accepted private simulator evidence:
 `$TMPDIR/daimos-k05-full-commit-v1903-physical-v3/`.
 

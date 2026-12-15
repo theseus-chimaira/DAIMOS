@@ -38,8 +38,8 @@ set_digit(kword_t *p, unsigned int i, unsigned int value)
     NATIVE_TOOL == NATIVE_PRIME || NATIVE_TOOL == NATIVE_BENCH || \
     NATIVE_TOOL == NATIVE_RAND || NATIVE_TOOL == NATIVE_SEQ || \
     NATIVE_TOOL == NATIVE_MKFIFO
-#include "s6-number-v20261212-1.h"
-#define number_from u_s6_number_v1
+#include "s6-number.h"
+#define number_from u_s6_number
 #define number(s,r,m,v) number_from((s),(r),(m),(v),0U)
 #endif
 

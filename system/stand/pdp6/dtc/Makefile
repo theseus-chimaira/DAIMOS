@@ -7,10 +7,10 @@ DAS ?= das
 DASFLAGS ?= -F
 DXRCONVERT ?= dxrconvert
 STAGE1 = ${PROJECT_ROOT}/system/stand/pdp6/dtc/stage1.s
-STAGE1_COMMON = ${PROJECT_ROOT}/system/stand/pdp6/common/block_decompressor_v1458.inc \
+STAGE1_COMMON = ${PROJECT_ROOT}/system/stand/pdp6/common/block_decompressor.inc \
 	${PROJECT_ROOT}/system/stand/pdp6/common/stage1-error.inc
-STAGE1_DXR = ${BUILD}/stage1-dtc-v1.dxr
-STAGE1_TAPE = ${BUILD}/stage1-dtc-v1.pt
+STAGE1_DXR = ${BUILD}/stage1-dtc.dxr
+STAGE1_TAPE = ${BUILD}/stage1-dtc.pt
 STAGE1_BASE = 060
 
 .PHONY: build clean

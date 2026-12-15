@@ -27,7 +27,7 @@ int dsys_dtfs_mount(kword_t *d, kword_t *p, unsigned int f);
 /* Root-only: drop one poisoned DTFS FILE, or retire an unowned poisoned
  * noncritical DTFS mount only after authenticating a different, valid
  * physical replacement tape. This does NOT repair the damaged original. */
-int dsys_dtfs_recover_v1531(unsigned int command, unsigned int fd_or_slot);
+int dsys_dtfs_recover(unsigned int command, unsigned int fd_or_slot);
 int dsys_unmount(kword_t *p);
 int dsys_flock(int fd, unsigned int op);
 int dsys_dup(int fd);
@@ -35,7 +35,7 @@ int dsys_dup2(int oldfd, int newfd);
 kword_t dsys_seek(int fd, kword_t offset, unsigned int whence);
 int dsys_symlink(kword_t *t, kword_t *p);
 int dsys_nice(int n);
-int dsys_run(struct sys_run_v2 *args);
+int dsys_run(struct sys_run *args);
 int dsys_wait(unsigned int selector, kword_t *status, unsigned int flags);
 int dsys_getpid(void);
 int dsys_procctl(unsigned int op, unsigned int arg);
@@ -48,7 +48,7 @@ int dsys_logctl(unsigned int op, kword_t arg, kword_t *buf);
 kword_t dsys_pipe(void);
 int dsys_mkfifo(kword_t *p, unsigned int mode);
 /* Common V1/V2 layout; V2 closes the selected descriptors only on commit. */
-int dsys_exec(struct sys_exec_v1 *args);
+int dsys_exec(struct sys_exec_args *args);
 kword_t dsys_gettime(void);
 int dsys_settime(kword_t value);
 int dsys_dtc_read_block(unsigned int unit, unsigned int block, kword_t *buf);

@@ -28,7 +28,7 @@
         .globl mfsdev_storage_errors
         .globl tape_pi_handler
         .globl tape_dct_handler
-        .globl tape_watchdog_tick_v1089
+        .globl tape_watchdog_tick
         .globl dtc_read_block
         .globl dtc_write_block
         .globl mtc_service
@@ -281,31 +281,31 @@ tape_transfer_wakeup:
  * the normal tape waiter; that caller, not the timer, unwinds its provider
  * stack and releases any filesystem lease. No FILE/MM reference is discarded.
  */
-tape_watchdog_tick_v1089:
+tape_watchdog_tick:
         move    1,storage_state
-        jumpge  1,tape_watchdog_return_v1089
+        jumpge  1,tape_watchdog_return
         trnn    1,2                   ; only tape states -1,-2,-5,-6
-        jrst    tape_watchdog_return_v1089
+        jrst    tape_watchdog_return
         sosg    dtc_search_retries
-        jrst    tape_watchdog_timeout_v1089
-tape_watchdog_return_v1089:
+        jrst    tape_watchdog_timeout
+tape_watchdog_return:
         popj    017,
-tape_watchdog_timeout_v1089:
+tape_watchdog_timeout:
         ; A higher-priority transfer completion may have arrived while
         ; PI6 was active. Do not fail an already completed owner.
         move    1,storage_state
-        jumpge  1,tape_watchdog_return_v1089
+        jumpge  1,tape_watchdog_return
         trnn    1,2
-        jrst    tape_watchdog_return_v1089
+        jrst    tape_watchdog_return
         andi    1,7
         caie    1,7                   ; DTC read -1
         cain    1,2                   ; DTC write -6
-        jrst    tape_watchdog_dtc_v1089
+        jrst    tape_watchdog_dtc
         aos     mfsdev_storage_errors+1 ; MTC read/write
-        jrst    tape_watchdog_fail_v1089
-tape_watchdog_dtc_v1089:
+        jrst    tape_watchdog_fail
+tape_watchdog_dtc:
         aos     mfsdev_storage_errors ; DTC read/write
-tape_watchdog_fail_v1089:
+tape_watchdog_fail:
         ; Stop hardware before making the original waiting stack runnable.
         ; Mark the transfer failed first so later PI3/PI5 cannot publish
         ; a successful completion after this timeout has committed.

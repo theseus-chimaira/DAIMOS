@@ -408,10 +408,10 @@ fail_decompress:
         jrst stage1_fail_b1
 
 stage1_handoff:
-        movei 01,d6b_image_start_v1458
+        movei 01,d6b_image_start
         hrl 01,01
-        hrri 01,d6b_low_base_v1458
-        blt 01,d6b_low_base_v1458+(d6b_image_end_v1458-d6b_image_start_v1458)-1
+        hrri 01,d6b_low_base
+        blt 01,d6b_low_base+(d6b_image_end-d6b_image_start)-1
 
         ; Expand the opaque boot image into its normal KINIT load address.
         movei 012,030000
@@ -421,7 +421,7 @@ stage1_handoff:
         move 04,compressed_words
         move 014,012                  ; output base for match validation
         setz 011,                      ; force first control-word load
-        pushj 017,d6b_low_base_v1458      ; execute installed low-core core
+        pushj 017,d6b_low_base      ; execute installed low-core core
         jumpn 00,fail_decompress
         jumpn 04,fail_decompress        ; exact compressed payload required
 
@@ -434,7 +434,7 @@ stage1_enter_kinit:
 
 daimon_magic: .word 0444151555756
         .include "../common/stage1-error.inc"
-        .include "../common/block_decompressor_v1458.inc"
+        .include "../common/block_decompressor.inc"
         .bss
 any_read_ok: .block 01
 current_unit: .block 01

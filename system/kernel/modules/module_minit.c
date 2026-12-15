@@ -40,7 +40,7 @@
 #include "auxstore.h"
 #include "logstore.h"
 #include "root_select.h"
-#if DAIMOS_SWAPLESS_ONLY_V1668 && \
+#if DAIMOS_SWAPLESS_ONLY && \
     (!DAIMOS_PURE_MRES_ENABLED || !KINIT_TAPE_BOOT || D6FS_FS_ENABLED)
 #error v1668_requires_pure_tsfs_only_kinit
 #endif
@@ -103,8 +103,8 @@ mfsdev_present_mark(unsigned int id)
 #define TTY_X_DPY_PUTCHAR_ADDR 10U
 #define TTY_X_TTYDPY_PUTCHAR   11U
 #define TTY_X_TTYDPY_GETCHAR   12U
-#define TTY_X_SYS_GETCHAR_V20261210_19 13U
-#define TTY_X_SYS_PUTCHAR_V20261210_19     14U
+#define TTY_X_SYS_GETCHAR 13U
+#define TTY_X_SYS_PUTCHAR     14U
 extern kword_t native_sys_getchar_policy;
 extern kword_t native_sys_putchar;
 #define WCNSLS_X_READ_WORDS     0U
@@ -116,9 +116,9 @@ extern kword_t native_sys_putchar;
 #define TAPE_X_DTC_WRITE_BLOCK   3U
 #define TAPE_X_DCT_HANDLER       4U
 #define TAPE_X_WATCHDOG          5U
-#define TAPE_X_SYS_READ_V20261210_7 6U
-#define TAPE_X_SYS_WRITE_V20261210_7 7U
-#define TAPE_X_SYS_MTC_V20261210_7 8U
+#define TAPE_X_SYS_READ 6U
+#define TAPE_X_SYS_WRITE 7U
+#define TAPE_X_SYS_MTC 8U
 #define DSK_X_HANDLER            0U
 #define DSK_X_READ_SECTOR        1U
 #define DSK_X_WRITE_SECTOR       2U
@@ -134,7 +134,7 @@ extern kword_t native_sys_putchar;
 #define LOGSTORE_X_READ_CALL      2U
 #define LOGSTORE_X_WRITE_JUMP     3U
 #define LOGSTORE_X_DIRECT_READ    4U
-#define LOGSTORE_X_SYS_OPS_V20261210_7 5U
+#define LOGSTORE_X_SYS_OPS 5U
 
 
 #define DRM_PROBE_PI              7U
@@ -188,8 +188,8 @@ extern kword_t sys_dtc_write_block_jump;
 /* Each direct PUSHJ is patched while KINIT is resident.  No runtime table. */
 extern kword_t sys_logstore_call_0, sys_logstore_call_1;
 extern kword_t sys_mtc_call_1;
-extern kword_t sys_logstore_ops_v20261210_7;
-extern kword_t sys_mtc_ops_v20261210_7;
+extern kword_t sys_logstore_ops;
+extern kword_t sys_mtc_ops;
 extern kword_t native_sys_putchar_call;
 extern kword_t tty_write_s6rec_call;
 extern kword_t tty_read_s6rec_call;
@@ -477,7 +477,7 @@ minit_export(kword_t name, unsigned int base, unsigned int index)
 
 /* Common binding leaf: validate the package export before patching. */
 static void
-minit_bind_v20261210_3(kword_t name, unsigned int base,
+minit_bind(kword_t name, unsigned int base,
     unsigned int index, kword_t *slot)
 {
         storage_patch_jump(slot, minit_export(name, base, index));
@@ -485,30 +485,30 @@ minit_bind_v20261210_3(kword_t name, unsigned int base,
 
 extern kword_t proc_swap_reclaim;
 extern kword_t proc_swap_service_one;
-extern kword_t proc_swap_term_v1666;
+extern kword_t proc_swap_term;
 extern kword_t backstore_bitmap_words;
 extern kword_t backstore_init;
 extern kword_t backstore_alloc;
 extern kword_t backstore_free;
-extern kword_t backstore_verify_allocated_v795;
-extern kword_t backstore_read_jump_v20261210_8;
-extern kword_t backstore_write_jump_v20261210_8;
+extern kword_t backstore_verify_allocated;
+extern kword_t backstore_read_jump;
+extern kword_t backstore_write_jump;
 #if DAIMOS_PURE_MRES_ENABLED && KINIT_TAPE_BOOT
 /* ROOT=auto may select TSFS at runtime despite D6FS being compiled.
  * Only a validated DTC root without BACKSTORE may select PURE.
  * The two packages are transient KINIT input; only one is installed.
  */
-extern const kword_t proc_pure_mres_package_v1612[];
+extern const kword_t proc_pure_mres_package[];
 #endif
 
 void
-proc_swap_minit_v481(void)
+proc_swap_minit(void)
 {
         kword_t name = (kword_t)SIXBIT("SWAP  ");
         unsigned int base;
         unsigned int root = root_select_class();
 
-#if DAIMOS_SWAPLESS_ONLY_V1668
+#if DAIMOS_SWAPLESS_ONLY
         /* This image physically has NO disk-swap candidate. Reject
          * unexpected root selection rather than relying on an
          * uninstalled module or continuing with an invalid policy.
@@ -538,7 +538,7 @@ proc_swap_minit_v481(void)
         if (auxstore_boot_discover() != 0 ||
             auxstore_backstore_blocks == 0UL) {
 #if DAIMOS_PURE_MRES_ENABLED
-                const kword_t *pure = proc_pure_mres_package_v1612;
+                const kword_t *pure = proc_pure_mres_package;
                 unsigned int reclaim, service, terminal;
 
                 if (mres_install(pure, &base) != 0)
@@ -550,7 +550,7 @@ proc_swap_minit_v481(void)
                         minit_fatal(name);
                 storage_patch_jump(&proc_swap_reclaim, reclaim);
                 storage_patch_jump(&proc_swap_service_one, service);
-                storage_patch_jump(&proc_swap_term_v1666,
+                storage_patch_jump(&proc_swap_term,
                     terminal);
                 /* Transient boot witness: an actual no-BACKSTORE
                  * installation, not merely a linkable PURE package.
@@ -559,7 +559,7 @@ proc_swap_minit_v481(void)
 #endif
                 return;
         }
-#if DAIMOS_SWAPLESS_ONLY_V1668
+#if DAIMOS_SWAPLESS_ONLY
         /* An actual AUXST1 BACKSTORE is incompatible with this image.
          * Never continue into a missing DISK MRES installation, nor
          * publish physical swap blocks for a nonexistent service.
@@ -586,19 +586,19 @@ proc_swap_minit_v481(void)
         if (root == KINIT_ROOT_DTC)
                 return;
 #endif
-#if !DAIMOS_SWAPLESS_ONLY_V1668
+#if !DAIMOS_SWAPLESS_ONLY
         base = minit_install(name);
 
-        minit_bind_v20261210_3(name, base, 0U, &proc_swap_reclaim);
-        minit_bind_v20261210_3(name, base, 1U, &proc_swap_service_one);
-        minit_bind_v20261210_3(name, base, 7U, &proc_swap_term_v1666);
-        minit_bind_v20261210_3(name, base, 2U, &backstore_bitmap_words);
-        minit_bind_v20261210_3(name, base, 3U, &backstore_init);
-        minit_bind_v20261210_3(name, base, 4U, &backstore_alloc);
-        minit_bind_v20261210_3(name, base, 5U, &backstore_free);
-        minit_bind_v20261210_3(name, base, 6U, &backstore_verify_allocated_v795);
-        minit_bind_v20261210_3(name, base, 8U, &backstore_read_jump_v20261210_8);
-        minit_bind_v20261210_3(name, base, 9U, &backstore_write_jump_v20261210_8);
+        minit_bind(name, base, 0U, &proc_swap_reclaim);
+        minit_bind(name, base, 1U, &proc_swap_service_one);
+        minit_bind(name, base, 7U, &proc_swap_term);
+        minit_bind(name, base, 2U, &backstore_bitmap_words);
+        minit_bind(name, base, 3U, &backstore_init);
+        minit_bind(name, base, 4U, &backstore_alloc);
+        minit_bind(name, base, 5U, &backstore_free);
+        minit_bind(name, base, 6U, &backstore_verify_allocated);
+        minit_bind(name, base, 8U, &backstore_read_jump);
+        minit_bind(name, base, 9U, &backstore_write_jump);
 #endif
 }
 
@@ -719,7 +719,7 @@ softclock_minit(void)
         minit_calendar_provider = minit_export(name, base, 0U);
         storage_patch_jump(&native_sys_clock_table_word,
             minit_calendar_provider);
-        minit_bind_v20261210_3(name, base, 1U, &native_sys_settime_call);
+        minit_bind(name, base, 1U, &native_sys_settime_call);
         minit_diag_ok(name);
 }
 
@@ -739,7 +739,7 @@ ptr_minit(void)
                 return;
         }
         base = minit_install(name);
-        minit_bind_v20261210_3(name, base, PTR_X_READ_WORDS, &ptr_read_words_call);
+        minit_bind(name, base, PTR_X_READ_WORDS, &ptr_read_words_call);
         mfsdev_present_mark(MONITORFS_DEV_PTR0);
         minit_ptr_cono(0);
         minit_diag_ok(name);
@@ -760,7 +760,7 @@ ptp_minit(void)
                 return;
         }
         base = minit_install(name);
-        minit_bind_v20261210_3(name, base, PTP_X_WRITE_WORDS, &ptp_write_words_call);
+        minit_bind(name, base, PTP_X_WRITE_WORDS, &ptp_write_words_call);
         mfsdev_present_mark(MONITORFS_DEV_PTP0);
         minit_ptp_cono(0);
         minit_diag_ok(name);
@@ -817,7 +817,7 @@ cr_minit(void)
                 return;
         }
         base = minit_install(name);
-        minit_bind_v20261210_3(name, base, CR_X_READ_WORDS, &cr_read_words_call);
+        minit_bind(name, base, CR_X_READ_WORDS, &cr_read_words_call);
         mfsdev_present_mark(MONITORFS_DEV_CR0);
         minit_cr_cono(CR_CO_CLR_DRDY | CR_CO_CLR_END_CARD |
             CR_CO_CLR_DATA_MISS);
@@ -846,7 +846,7 @@ cp_minit(void)
                 return;
         }
         base = minit_install(name);
-        minit_bind_v20261210_3(name, base, CP_X_WRITE_WORDS, &cp_write_words_call);
+        minit_bind(name, base, CP_X_WRITE_WORDS, &cp_write_words_call);
         mfsdev_present_mark(MONITORFS_DEV_CP0);
         minit_cp_cono(CP_CO_CLR_PUNCH);
         minit_diag_ok(name);
@@ -1008,7 +1008,7 @@ dpy_minit(void)
 /* Resolve every required export even when its optional service is absent.
  * This retains the original package ABI failure check and patch order. */
 static void
-minit_tty_bind_v20261210_1(unsigned int base, unsigned int index,
+minit_tty_bind(unsigned int base, unsigned int index,
     unsigned int target)
 {
         unsigned int address;
@@ -1049,13 +1049,13 @@ tty_minit(void)
         }
 
         base = minit_install(name);
-        minit_tty_bind_v20261210_1(base, TTY_X_CTY_PUTCHAR_ADDR, cty_putchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_DCS_PUTCHAR_ADDR, dcs_putchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_GE_PUTCHAR_ADDR, ge_putchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_CTY_GETCHAR_ADDR, cty_getchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_DCS_GETCHAR_ADDR, dcs_getchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_GE_GETCHAR_ADDR, ge_getchar);
-        minit_tty_bind_v20261210_1(base, TTY_X_DPY_PUTCHAR_ADDR, dpy_putchar);
+        minit_tty_bind(base, TTY_X_CTY_PUTCHAR_ADDR, cty_putchar);
+        minit_tty_bind(base, TTY_X_DCS_PUTCHAR_ADDR, dcs_putchar);
+        minit_tty_bind(base, TTY_X_GE_PUTCHAR_ADDR, ge_putchar);
+        minit_tty_bind(base, TTY_X_CTY_GETCHAR_ADDR, cty_getchar);
+        minit_tty_bind(base, TTY_X_DCS_GETCHAR_ADDR, dcs_getchar);
+        minit_tty_bind(base, TTY_X_GE_GETCHAR_ADDR, ge_getchar);
+        minit_tty_bind(base, TTY_X_DPY_PUTCHAR_ADDR, dpy_putchar);
 
         service = minit_export(name, base, TTY_X_PUTCHAR);
         storage_patch_jump(&native_sys_putchar_call, service);
@@ -1072,9 +1072,9 @@ tty_minit(void)
                 storage_patch_jump(&ttydpy_getchar_call, service);
                 mfsdev_present_mark(MONITORFS_DEV_TTYDPY0);
         }
-        minit_bind_v20261210_3(name, base, TTY_X_SYS_GETCHAR_V20261210_19,
+        minit_bind(name, base, TTY_X_SYS_GETCHAR,
             &native_sys_getchar_policy);
-        minit_bind_v20261210_3(name, base, TTY_X_SYS_PUTCHAR_V20261210_19,
+        minit_bind(name, base, TTY_X_SYS_PUTCHAR,
             &native_sys_putchar);
         mfsdev_present_mark(MONITORFS_DEV_TTY0);
         minit_diag_loaded(name);
@@ -1132,8 +1132,8 @@ wcnsls_minit(void)
                 return;
         }
         base = minit_install(name);
-        minit_bind_v20261210_3(name, base, WCNSLS_X_READ_WORDS, &wcnsls_read_words_call);
-        minit_bind_v20261210_3(name, base, WCNSLS_X_WRITE_WORDS, &wcnsls_write_words_call);
+        minit_bind(name, base, WCNSLS_X_READ_WORDS, &wcnsls_read_words_call);
+        minit_bind(name, base, WCNSLS_X_WRITE_WORDS, &wcnsls_write_words_call);
         mfsdev_present_mark(MONITORFS_DEV_WCNSLS);
         minit_wcnsls_banner();
         minit_diag_loaded(name);
@@ -1208,7 +1208,7 @@ storage_install(unsigned int kind, kword_t name)
         dct = minit_export(name, base, TAPE_X_DCT_HANDLER);
         storage_patch_jump(&storage_pi_tape_jump, pi);
         storage_patch_jump(&storage_dct_tape_jump, dct);
-        minit_bind_v20261210_3(name, base, TAPE_X_WATCHDOG, &storage_clock_tape_jump);
+        minit_bind(name, base, TAPE_X_WATCHDOG, &storage_clock_tape_jump);
         tape_mres_base = base;
         return base;
 }
@@ -1229,18 +1229,18 @@ storage_minit(unsigned int kind, kword_t name)
         if (kind == 0U) {
                 module_service_set(MODULE_SERVICE_DTC_READ_BLOCK,
                     minit_export(name, base, TAPE_X_DTC_READ_BLOCK));
-                minit_bind_v20261210_3(name, base, TAPE_X_SYS_READ_V20261210_7, &sys_dtc_read_block_jump);
+                minit_bind(name, base, TAPE_X_SYS_READ, &sys_dtc_read_block_jump);
                 module_service_set(MODULE_SERVICE_DTC_WRITE_BLOCK,
                     minit_export(name, base, TAPE_X_DTC_WRITE_BLOCK));
-                minit_bind_v20261210_3(name, base, TAPE_X_SYS_WRITE_V20261210_7, &sys_dtc_write_block_jump);
+                minit_bind(name, base, TAPE_X_SYS_WRITE, &sys_dtc_write_block_jump);
                 mfsdev_present_mark(MONITORFS_DEV_DTC0);
         } else if (kind == 1U) {
                 unsigned int mtc_service;
 
                 mtc_service = minit_export(name, base, TAPE_X_MTC_SERVICE);
                 storage_patch_jump(&sys_mtc_call_1, mtc_service);
-                minit_bind_v20261210_3(name, base, TAPE_X_SYS_MTC_V20261210_7,
-                    &sys_mtc_ops_v20261210_7);
+                minit_bind(name, base, TAPE_X_SYS_MTC,
+                    &sys_mtc_ops);
                 mfsdev_present_mark(MONITORFS_DEV_MTC0);
         } else {
                 {
@@ -1257,7 +1257,7 @@ storage_minit(unsigned int kind, kword_t name)
                             read_service);
                         module_service_set(MODULE_SERVICE_DSK_WRITE_SECTOR,
                             write_service);
-                        minit_bind_v20261210_3(name, base, DSK_X_WATCHDOG, &storage_clock_dsk_jump);
+                        minit_bind(name, base, DSK_X_WATCHDOG, &storage_clock_dsk_jump);
                         mfsdev_present_mark(MONITORFS_DEV_DSK0);
                 }
         }
@@ -1293,7 +1293,7 @@ drm236_minit(void)
         minit_register(name, DRM_NATIVE_PI_LEVEL, handler, 0U);
         storage_patch_jump(&drm236_read_call, read_service);
         storage_patch_jump(&drm236_write_jump, write_service);
-        minit_bind_v20261210_3(name, base, DRM_X_WATCHDOG, &storage_clock_drm_jump);
+        minit_bind(name, base, DRM_X_WATCHDOG, &storage_clock_drm_jump);
         module_service_set(MODULE_SERVICE_DRM_READ_BLOCK, read_service);
         module_service_set(MODULE_SERVICE_DRM_WRITE_BLOCK, write_service);
         mfsdev_present_mark(MONITORFS_DEV_DRM0);
@@ -1321,9 +1321,9 @@ memfs_minit(void)
 
                 service = minit_export(name, base, 0U);
                 storage_patch_jump(&fs_memfs_service_jump, service);
-                minit_bind_v20261210_3(name, base, 1U, &sys_memfs_usage_call);
-                minit_bind_v20261210_3(name, base, 2U, &memfs_reclaim_call);
-                minit_bind_v20261210_3(name, base, 3U, &memfs_shutdown_call);
+                minit_bind(name, base, 1U, &sys_memfs_usage_call);
+                minit_bind(name, base, 2U, &memfs_reclaim_call);
+                minit_bind(name, base, 3U, &memfs_shutdown_call);
         }
         minit_diag_loaded(name);
 }
@@ -1364,8 +1364,8 @@ dtfs_minit(void)
                 state_addr = minit_export(name, base, 2U);
                 storage_patch_module_jump(base,
                     (kword_t *)(unsigned long)state_addr, write_addr);
-                minit_bind_v20261210_3(name, base, 3U, &sys_dtfs_mount_jump);
-                minit_bind_v20261210_3(name, base, 4U, &fs_tsfs_service_jump);
+                minit_bind(name, base, 3U, &sys_dtfs_mount_jump);
+                minit_bind(name, base, 4U, &fs_tsfs_service_jump);
                 dtfs_runtime_dir_ptr = (kword_t *)(unsigned long)
                     minit_export(name, base, 5U);
                 *dtfs_runtime_dir_ptr = 0UL;
@@ -1460,7 +1460,7 @@ void
 auxstore_minit(void)
 {
         (void)auxstore_boot_discover();
-#if DAIMOS_SWAPLESS_ONLY_V1668
+#if DAIMOS_SWAPLESS_ONLY
         /* Full-profile AUXSTORE rediscovers for LOGSTORE setup. A
          * positive descriptor appearing on this later probe must
          * also fail closed before any backing is published.
@@ -1496,7 +1496,7 @@ logstore_minit(void)
 
         if (logstore_boot_blocks() < 3UL)
                 return;
-        if (logstore_recover(&recovered, kinit_block_scratch_v20261210_1) != 0) {
+        if (logstore_recover(&recovered, kinit_block_scratch) != 0) {
                 minit_diag_notok((kword_t)SIXBIT("LOGSTR"));
                 return;
         }
@@ -1570,8 +1570,8 @@ logstore_minit(void)
             LOGSTORE_X_WRITE_JUMP), write_addr);
         storage_patch_jump(&sys_logstore_call_0, service);
         storage_patch_jump(&sys_logstore_call_1, service);
-        minit_bind_v20261210_3(name, base, LOGSTORE_X_SYS_OPS_V20261210_7,
-            &sys_logstore_ops_v20261210_7);
+        minit_bind(name, base, LOGSTORE_X_SYS_OPS,
+            &sys_logstore_ops);
         minit_diag_loaded(name);
 }
 #endif
@@ -1828,14 +1828,14 @@ d6fs_minit(void)
                 unsigned int service;
 
                 service = minit_export(name, base, 0U);
-                extern kword_t sys_d6fs_rawread_jump_v20261210_16;
-                extern kword_t sys_d6fs_mount_jump_v20261210_16;
+                extern kword_t sys_d6fs_rawread_jump;
+                extern kword_t sys_d6fs_mount_jump;
 
                 storage_patch_jump(&fs_d6fs_service_jump, service);
-                minit_bind_v20261210_3(name, base, 19U,
-                    &sys_d6fs_rawread_jump_v20261210_16);
-                minit_bind_v20261210_3(name, base, 20U,
-                    &sys_d6fs_mount_jump_v20261210_16);
+                minit_bind(name, base, 19U,
+                    &sys_d6fs_rawread_jump);
+                minit_bind(name, base, 20U,
+                    &sys_d6fs_mount_jump);
                 mfsdev_present_mark(MONITORFS_DEV_D6SET0);
         }
         minit_diag_loaded(name);
@@ -1846,35 +1846,35 @@ d6fs_minit(void)
 void
 mfsdev_install_minit(void)
 {
-        extern kword_t mfsdev_lookup_entry_v16;
-        extern kword_t mfsdev_readdir_entry_v16;
-        extern kword_t mfsdev_stat_entry_v16;
-        extern kword_t mfsdev_readchar_entry_v16;
-        extern kword_t mfsproc_lookup_entry_v16;
-        extern kword_t mfsproc_readdir_entry_v16;
-        extern kword_t mfsproc_stat_entry_v16;
-        extern kword_t mfsproc_read_words_entry_v16;
-        extern kword_t mfs_parent_entry_v20261210_16;
-        extern kword_t mfs_parent_name_entry_v20261210_16;
-        extern kword_t mfs_lookup_overlay_entry_v20261210_16;
-        extern kword_t mfs_readdir_overlay_entry_v20261210_16;
-        extern kword_t mfs_teardown_entry_v20261210_24;
-        extern kword_t mfs_procinfo_entry_v20261211_32;
+        extern kword_t mfsdev_lookup_entry;
+        extern kword_t mfsdev_readdir_entry;
+        extern kword_t mfsdev_stat_entry;
+        extern kword_t mfsdev_readchar_entry;
+        extern kword_t mfsproc_lookup_entry;
+        extern kword_t mfsproc_readdir_entry;
+        extern kword_t mfsproc_stat_entry;
+        extern kword_t mfsproc_read_words_entry;
+        extern kword_t mfs_parent_entry;
+        extern kword_t mfs_parent_name_entry;
+        extern kword_t mfs_lookup_overlay_entry;
+        extern kword_t mfs_readdir_overlay_entry;
+        extern kword_t mfs_teardown_entry;
+        extern kword_t mfs_procinfo_entry;
         static kword_t *const slots[] = {
-                &mfsdev_lookup_entry_v16,
-                &mfsdev_readdir_entry_v16,
-                &mfsdev_stat_entry_v16,
-                &mfsdev_readchar_entry_v16,
-                &mfsproc_lookup_entry_v16,
-                &mfsproc_readdir_entry_v16,
-                &mfsproc_stat_entry_v16,
-                &mfsproc_read_words_entry_v16,
-                &mfs_parent_entry_v20261210_16,
-                &mfs_parent_name_entry_v20261210_16,
-                &mfs_lookup_overlay_entry_v20261210_16,
-                &mfs_readdir_overlay_entry_v20261210_16,
-                &mfs_teardown_entry_v20261210_24,
-                &mfs_procinfo_entry_v20261211_32,
+                &mfsdev_lookup_entry,
+                &mfsdev_readdir_entry,
+                &mfsdev_stat_entry,
+                &mfsdev_readchar_entry,
+                &mfsproc_lookup_entry,
+                &mfsproc_readdir_entry,
+                &mfsproc_stat_entry,
+                &mfsproc_read_words_entry,
+                &mfs_parent_entry,
+                &mfs_parent_name_entry,
+                &mfs_lookup_overlay_entry,
+                &mfs_readdir_overlay_entry,
+                &mfs_teardown_entry,
+                &mfs_procinfo_entry,
         };
         unsigned int base;
         unsigned int i;
@@ -1883,7 +1883,7 @@ mfsdev_install_minit(void)
         name = (kword_t)SIXBIT("MFS   ");
         base = minit_install(name);
         for (i = 0U; i < sizeof(slots) / sizeof(slots[0]); ++i)
-                minit_bind_v20261210_3(name, base, i, slots[i]);
+                minit_bind(name, base, i, slots[i]);
 }
 
 /** @brief Register MonitorFS device namespace after module services are known. */

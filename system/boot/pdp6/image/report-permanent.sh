@@ -46,7 +46,7 @@ origin=
 while read sym_name sym_value rest; do
         if [ "$sym_name" = "__kcore_low_end" ]; then
                 end=$sym_value
-        elif [ "$sym_name" = "d6b_image_start_v1458" ]; then
+        elif [ "$sym_name" = "d6b_image_start" ]; then
                 origin=$sym_value
         fi
 done < "$kmap"

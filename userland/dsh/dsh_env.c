@@ -1,9 +1,9 @@
 #include "dsh.h"
 
 int
-dsh_name_char_v269(int ch,int first)
+dsh_name_char(int ch,int first)
 {
-        return dsh_charclass_v234(ch)&(first?16:48);
+        return dsh_charclass(ch)&(first?16:48);
 }
 
 /* Borrow a canonical counted positional record. */
@@ -17,7 +17,7 @@ dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
 static int
 dsh_append_uint(struct dsh_s6 *out, unsigned int value)
 {
-#ifdef DSH_NATIVE_OUTPUT_V200
+#ifdef DSH_NATIVE_OUTPUT
         kword_t digits[3];
         u_uint_s6(digits,(kword_t)value);
         return dsh_s6_append_record(out,digits);
@@ -42,8 +42,8 @@ dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
     unsigned int first, unsigned int last, unsigned int *len)
 {
         struct dsh_s6 name;
-        if(dsh_copy_range_v200(&name,in+1U,first,last)) return 0;
-        return dsh_var_view_v209(st, &name, len);
+        if(dsh_copy_range(&name,in+1U,first,last)) return 0;
+        return dsh_var_view(st, &name, len);
 }
 
 #if !DSH_MINIMAL_PROFILE
@@ -124,7 +124,7 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
         value = dsh_var_get_range(st, in, first, last, &value_len);
         nonempty = value != 0 && value_len != 0U;
         if (nonempty && op != '+')
-                return dsh_s6_append_words_v209(out, value_len, value);
+                return dsh_s6_append_words(out, value_len, value);
         if (!nonempty && op == '+')
                 return 0;
         begin = out->len;
@@ -190,11 +190,11 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 }
                 begin = out->len;
                 ch = dsh_record_get(in, i);
-                if (dsh_charclass_v234(ch)&32) {
+                if (dsh_charclass(ch)&32) {
                         ++i;
                         n = (unsigned int)(ch - '0');
                         if (n == 0U) {
-#ifdef DSH_PACKED_STATE_V371
+#ifdef DSH_PACKED_STATE
                                 if (st->identity && dsh_s6_append_record(out, st->identity) != 0)
                                         return -1;
 #else
@@ -242,7 +242,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         int bracket=ch=='[';
                         if(bracket) ++i;
                         first=i;
-                        while(i<len && dsh_name_char_v269(dsh_record_get(in,i),i==first)) ++i;
+                        while(i<len && dsh_name_char(dsh_record_get(in,i),i==first)) ++i;
                         last=i;
                         if(bracket) {
                                 if(i==first || i>=len) return -1;
@@ -273,7 +273,7 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         goto mark_quotes;
                 }
                 value = dsh_var_get_range(st, in, first, last, &value_len);
-                if (value != 0 && dsh_s6_append_words_v209(out, value_len, value) != 0)
+                if (value != 0 && dsh_s6_append_words(out, value_len, value) != 0)
                         return -1;
 mark_quotes:
                 if (quoted && out_quote_mask != 0)
