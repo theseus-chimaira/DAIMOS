@@ -1,277 +1,35 @@
-# DAIMOS SIZE OPTIMIZATION WORKLIST
+# DAIMOS RAM and execution-cost policy
 
-Current scope (2026-12-11): the fixed KCORE size-only campaign is
-retired. Use the V35-P1 production baseline near 9.5 KW on PDP-6 and
-KA10; do not pursue 8K/9K. TODO.MD P6 owns final RAM accounting and
-kcore-todo.md owns functional work. The proposals and measurements
-below are historical unless a demonstrated functional defect requires
-revisiting them. Actual compiler, assembler and kernel
-bugs take priority. Grouped D6CODEC, restricted MEMFS XIP, P0-B/P1-C/P1-D,
-K01-K09 and the basic K17 milestone are accepted in their defined scopes.
-Do not reopen them without a demonstrated defect or new profile gate.
-RAW PURE remains default-OFF; mutable-memory compression is retired.
-Remaining RAW PURE and profile qualification is in the active backlogs. No compressed disk swap.
-Unified TSFS follows KCORE functional freeze and precedes 0.9; dynamic MRES
-unload/reload is post-1.0.
+The fixed-KCORE size-only campaign is closed. Retain the approximately
+9.5 KW production baseline; correctness and release qualification take
+priority. No 8K/9K gate, artificial padding, feature removal or forced
+MRES extraction. Existing independent architectural limits remain.
 
-Keep the PDP-6 APR 1024-word mapping granularity; software MM allocations
-are word-granular where appropriate. Optimize net linked and actual
-physical RAM, not object input size. Preserve ownership and protection.
-Use source-matched emulator/device-model tests, including the 32K
-kernel-only regression; full 32K ROOT/DSH remains a deferred goal.
-Physical hardware is not an acceptance requirement. Existing historical
-size figures below are candidate-selection data only, not current
-measurements. Reaudit against the final source and maps before acting.
-Completed/rejected optimization proposals belong in history.
+## Measure actual cost
 
-THE PRIMARY TARGET IS THE FULLY CONFIGURED PERMANENT PDP-6 IMAGE:
+Use identical source, compiler, linker, machine, RAM and feature profile
+when comparing alternatives. Report separately:
 
-    MULTI_LAST < 040000
+- Linked TEXT, DATA, BSS and fixed KCORE; selected MRES and combined
+  resident configuration, not all available packages.
+- Transient KINIT, boot stack and actual high-water/placement; process
+  u-area, APR alignment/rounding, private memory, heap and stack.
+- Actual free memory, largest extent, allocator overhead, fragmentation,
+  persistent and transient storage/cache ownership.
+- Native execution cost after RAM equivalence; disk size is secondary.
 
-LATEST FRESH V513 GCC LINKED MEASUREMENTS (NO SOURCE SHRINK CLAIMED):
+Prefer common code and data layout, elimination of dead state and
+unnecessary work, shared library leaves and safe source-level folding.
+Use the existing P10FOLD/DLINK relocation and control-flow safeguards.
+For possible P10OBJOPT changes, establish existing Policy applicability
+before adding verification. Do not exchange fixed RAM for greater
+configured or live RAM merely to improve a headline metric. Do not move
+mandatory EXEC/RUN or interrupt entry points into removable services.
 
-    PROFILE                   KCORE  PACKAGED KCORE+MRES  LAST SINGLE  LAST MULTI
-    32K LOWMEM TSFS/TAPE       8548             13463          13510     N/A
-    32K LOWMEM D6FS/DISK       8548             13539          13586    13619
-    256K FULL/AUTO GCC         8548             18271          18318    18351
-
-THE FULL/AUTO PERMANENT-SIZE GATE FAILS (SINGLE ROOT 1934 AND MULTI-ROOT
-1967 WORDS OVER OCTAL 040000 = 16384 DECIMAL). TAPE/DISK LOWMEM PASS
-THEIR PERMANENT ADDRESS-SPACE LIMIT WITH 2873/2797 WORDS FREE RESPECTIVELY.
-THESE PACKAGE COUNTS INCLUDE OPTIONAL MRES WHICH NEED NOT BE INSTALLED
-SIMULTANEOUSLY; THE COUNTS ARE NOT PHYSICAL PEAK RESIDENT RAM. A SEPARATE
-RUNTIME ALLOCATION/LOADED-MRES CENSUS IS OPEN IN TODO.MD.
-
-P0 PREREQUISITE (REVISED V522): THE GENERAL MM ALLOCATOR IS ALREADY
-EXACT-WORD-GRANULAR; THERE IS NO GLOBAL 512-WORD ALLOCATION QUANTUM
-TO LOWER. PDP-6 APR USER EXTENTS REQUIRE 02000 OCTAL (1024 DECIMAL)
-WORD ALIGNMENT. MEASURE ACTUAL PADDING, FRAGMENTATION, PLACEMENT,
-LIFETIME AND REALISTIC PROCESS WORKING SETS AFTER THE NEW FUNCTIONAL
-TRACKS STABILIZE. ACCEPT ONLY VERIFIED NET RAM SAVINGS, NOT FAKE
-512-WORD PROCESS MAPPINGS.
-
-HISTORICAL 2026-10-06 BASELINE AFTER THE REMOTE SHRINK SERIES, THE PDP-6
-MM/D6FS/MEMFS ASSEMBLY PASS, AND CORRECTED PERMANENT-MRES ACCOUNTING IS:
-
-    KCORE      022400   9472 WORDS
-    KCORE+MRES 040552  16746 WORDS
-    MULTI_ROOT 040613
-    MULTI_LAST 040672
-
-THE OCTOBER 6 IMAGE WAS 442 ADDRESS WORDS ABOVE 040000; THIS IS
-NOT THE PRESENT ACCEPTED CONFIGURATION.
-
-ACCEPTED V507 GCC PDP-6 LOWMEM TAPE LINK MEASURES KCORE 8548,
-TAPE KCORE+PACKAGED MRES 13463 WORDS (INCLUDING OPTIONAL DRM MRES 124).
-THE V508 FRESH LOWMEM DISK RESULT IS 13539 WORDS. THE V496
-TAPE/DISK FIGURES PREDATE OPTIONAL LOWMEM DRM AND ARE NOT CURRENT.
-THESE ARE DIFFERENT BUILD CONFIGURATIONS, NOT A VALID SHRINK DELTA.
-ACCOUNT FOR ACTUALLY INSTALLED MRES AND PERSISTENT MM ALLOCATIONS TOO.
-
-THE PREVIOUS REPORTER COUNTED ONLY MEMFS_RUNTIME FOR THE MEMFS PACKAGE AND
-OMITTED BADMAP.  THE INSTALLED MEMFS PACKAGE ALSO CONTAINS MEMFS_DATA AND
-MEMFS_SNAPSHOT; BADMAP IS A REAL RESIDENT MRES WHEN ENABLED.  THE REPORTER NOW
-COUNTS ALL OF THESE INSTALLED OBJECTS, SO PREVIOUS BELOW-LIMIT RESULTS ARE NOT
-COMPARABLE WITH THIS CORRECTED FULL-CONFIGURATION TOTAL.
-
-HISTORICAL MEMFS SHRINK PASS: EARLIER PACKAGE 1382 WORDS; CURRENT
-LOWMEM EXCLUDES MEMFS BY POLICY. DO NOT RESTART AUTOMATIC MEMFS LOADING.
-
-THE BCACHE CHANGE INTENTIONALLY SPENDS 21 PERMANENT WORDS TO REMOVE 130
-DYNAMIC CACHE WORDS.  THE RECLAIMABLE PRIVATE SLAB IS NOW 0201 OCTAL WORDS
-(129 DECIMAL), DOWN FROM 0403 OCTAL (259 DECIMAL), WHILE THE EXISTING
-FS_BLOCK_WORKSPACE SERVES AS CACHE SLOT 0.  THE NET ACTIVE-CACHE SAVING IS
-109 PHYSICAL RAM WORDS.
-
-SIZE WORK MUST NOT ADD HIDDEN PERMANENT RAM, GENERAL METADATA, OR A HOT-PATH
-INDIRECTION WHICH COSTS MORE THAN THE SAVING.  RAM USE IS THE PRIMARY
-OPTIMIZATION GOAL; EXECUTION SPEED IS ALMOST AS IMPORTANT.  KEEP TINY FIXED
-TABLES LINEAR UNLESS MEASUREMENT PROVES A BETTER REPRESENTATION.
-
-## 1. IMMEDIATE PERMANENT-IMAGE CANDIDATES
-
-## 2. DATA-LAYOUT AUDITS FOR PDP-6 INSTRUCTION COST
-
-REVIEW compact resident structures for layouts which reduce both storage and
-instruction count.  On PDP-6, a theoretically denser field can lose if every
-access needs extra shifts/masks.
-
-ACTIVE REVIEW TARGETS:
-
-- FILE descriptors.
-- storage requests.
-- small provider/device descriptors.
-- MonitorFS device metadata where address and flags can safely share a word or
-  halfword.
-
-PREFER layouts naturally accessed by HLRZ/HRRZ, DPB/LDB, or a single mask.
-
-### 2.1 KCORE ACCUMULATOR / REGISTER-LIVENESS AUDIT (2026-10-27)
-
-ACTIVE CANDIDATE; SOURCE-LEVEL CENSUS ONLY, NO CLAIMED RAM SAVING.
-
-THE PDP-6 HAS SIXTEEN ACCUMULATORS (OCTAL AC0..AC17). ALL ARE USED IN
-KCORE: AC17 IS THE PUSHDOWN POINTER; AC0..AC7 ARE GENERALLY CALLER-SCRATCH,
-AND AC10..AC16 ARE CALLEE-SAVED BY THE KERNEL C ABI. NO REGISTER IS
-GLOBALLY FREE. AC10..AC16 MUST NOT BE REUSED ACROSS CALLS WITHOUT THEIR
-REQUIRED PRESERVATION, AND INTERRUPT/CONTEXT-SWITCH STATE MUST REMAIN SOUND.
-
-A 2026-10-27 CENSUS OF THE 78 SYSTEM/KERNEL ASSEMBLY FILES COUNTED
-INSTRUCTIONS WITH AN EXPLICIT ACCUMULATOR AS FIRST OPERAND (NOT TOTAL
-READS, LIVE RANGES, OR LINKED INSTRUCTION COUNTS). SELECTED COUNTS:
-
-    AC1  3510       AC2  1633       AC3  1185       AC4  1236
-    AC5   846       AC6   731       AC7   480       AC0   600
-    AC10  276       AC11  322       AC12  277       AC13  238
-    AC14  203       AC15  184       AC16  146       AC17 2790
-
-CALLEE-SAVED FIRST-OPERAND SHARE: VFS 0.0%, SYSCALL DISPATCH 0.5%,
-MONITORFS RUNTIME 4.2%, FILE RUNTIME 5.5%, MEMFS RUNTIME 8.8%,
-D6FS RUNTIME 9.4%, DTFS RUNTIME 10.1%, TSFS RUNTIME 10.5%.
-THESE FIGURES INDICATE UNEVEN USAGE, NOT PROVEN FREE REGISTERS OR SAVINGS.
-HIGHER AC USE ALONE IS NOT AN OPTIMIZATION: ENTRY/EXIT SAVE COST MAY
-OUTWEIGH AVOIDED RELOADS, ESPECIALLY FOR SHORT LEAF ROUTINES.
-
-NEXT: TRACE COMPLETE FILE -> VFS -> PROVIDER AND SYSCALL CALL CHAINS.
-FOR EACH ROUTINE RECORD REGISTER LIVE-IN/LIVE-OUT, CLOBBERS, VALUES LIVE
-ACROSS CALLS, STACK SLOTS, SAVE/RESTORE TRAFFIC AND REPEATED RELOADS.
-COMPARE CURRENT ABI AGAINST A COMPACT INTERNAL REGISTER CONTRACT THAT
-REUSES ALREADY-LIVE VALUES OR REMOVES DUPLICATE MARSHALLING. ALSO REVIEW
-EXEC/VM/SWAP AS POSITIVE EXAMPLES OF LONG-LIVED CALLEE-SAVED STATE.
-
-ACCEPT ONLY MEASURED SHRINKAGE OF THE SAME FULLY LINKED/FOLDED KCORE
-AND PERMANENT IMAGE PROFILE, INCLUDING INSTALLED MRES AND PERSISTENT DATA.
-REGISTER RESIDENCY BY ITSELF DOES NOT SHRINK PERMANENT RAM; REMOVING
-INSTRUCTIONS, STATIC SPILL AREAS OR PERMANENT DATA CAN. REDUCED DYNAMIC
-STACK DEPTH IS A SEPARATE BENEFIT AND MUST BE MEASURED, NOT DOUBLE-COUNTED
-AS PERMANENT RAM SAVING. EXECUTION SPEED IS SECONDARY. PRESERVE THE
-DOCUMENTED ABI, PROVIDER REMOVABILITY, FILESYSTEM SEMANTICS AND INTERRUPT
-SAFETY; TEST IN DAIMOS-TESTKIT. REVERT EXPERIMENTS WITH NET RAM GROWTH.
-
-## 3. FINAL FOLDING / INITIALIZATION-TIME SPECIALIZATION
-
-### 3.1 CROSS-DOMAIN P10FOLD
-
-RUN THE FINAL CROSS-DOMAIN CENSUS ONLY AFTER SOURCE-LEVEL SHRINKING STABILIZES.
-THE CURRENT broad all-MRES-symbol experiment found about 46 words of possible
-one-JRST folds, which is only an upper bound because hot paths were deliberately
-not filtered.
-
-PROCEED ONLY IF A CONSERVATIVE COLD-SYMBOL SET STILL SAVES MORE THAN ABOUT 20
-PERMANENT WORDS AND KCORE DOES NOT GROW.
-
-P10FOLD CURRENTLY ANALYZES THESE CROSS-DOMAIN EXTERNAL-ANCHOR FOLDS BUT DOES
-NOT EMIT AN EXECUTABLE CROSS-DOMAIN FOLD PLAN.  IF THE CONSERVATIVE CENSUS
-STILL QUALIFIES, COMPLETE THAT TOOLING IN TOOLS/HOST RATHER THAN hand-coding
-ad-hoc DAIMOS trampolines.
-
-### 3.2 PATCH-TO-FOLD / BOOT-CONSTANT SPECIALIZATION
-
-FOR NEAR-DUPLICATE COLD ROUTINES WHICH DIFFER ONLY IN A FEW AC, EA, DEVICE,
-OR TARGET FIELDS, CONSIDER INITIALIZATION-TIME PATCHING SO ONE common body can
-serve multiple cases.
-
-USE THIS ONLY WHEN:
-
-- the differences are boot-constant or otherwise immutable while executing;
-- no runtime branch/dispatch cost is added to a hot path;
-- the final linked saving is material, preferably more than about 20 words;
-- patch sites and invariants are documented as part of the internal ABI.
-
-DO NOT introduce general runtime self-modification merely to make source look
-more uniform.
-
-## 4. FINAL IMAGE-ONLY DEAD-DATA AUDIT
-
-AFTER THE REMAINING SOURCE CHANGES, inspect the final KCORE/MRES maps for:
-
-- exported symbols no longer referenced after MRES linking;
-- runtime tables used only during KINIT/MINIT;
-- duplicated immutable metadata retained in more than one permanent domain;
-- alignment/padding or package descriptors which can be removed without
-  changing ABI or loader requirements.
-
-THIS AUDIT MUST USE THE FINAL LINKED IMAGE.  OBJECT-FILE SIZE ALONE IS NOT A
-VALID PERMANENT-SIZE RESULT.
-
-## 5. CURRENT ORDER
-
-1. DATA-LAYOUT AND MONITORFS METADATA AUDIT.
-2. FINAL CROSS-DOMAIN P10FOLD / PATCH-TO-FOLD CENSUS.
-3. FINAL LINKED-IMAGE DEAD-DATA AUDIT.
-
-CONTINUE THIS SWEEP UNTIL EVERY LIVE IDEA ABOVE HAS BEEN MEASURED AND EITHER
-LANDED OR REMOVED AS EXHAUSTED.  CROSSING 040000 IS A REQUIRED MILESTONE, NOT
-THE STOP CONDITION FOR THIS FINAL SWEEP.
-
-## 6. KCORE OBJECT AUDIT — ACTIVE AFTER V510 STORAGE VALIDATION (2026-10-27)
-
-V509-V510 ESTABLISHED THAT EXTRA D6FS SUPERBLOCK VALIDATION FOR RAW AUXST1
-IS UNNEEDED; ROOT VALIDATION EXISTS AND AUXST1 MAY BE UNFORMATTED.
-COMBINED-PROVIDER REGRESSIONS REMAIN A SEPARATE ACCEPTANCE TASK, NOT A
-REASON TO INVENT AN AUXSTORE PARSER. V510 BEGAN THE `proc_swap` CALL-GRAPH
-AUDIT; THIS IS THE NEXT UNFINISHED SIZE CANDIDATE. LOWMEM DRM AND 384-WORD
-KINIT STACK WERE ACCEPTED V506; AUXST1 RANGE ISOLATION V507.
-POSITIVE 32K TSFS+DRM0 AUXST1 SWAP/WAKE/WAIT VERIFIED V508.
-THE NATIVE 32K TSFS+AUXST1
-SWAP/WAKE/WAIT TEST PASSED IN V496. WORK ON THE ITEMS ONE BY ONE, BASED ON
-THE MOST RECENT ACCEPTED PATCH.
-
-DECISION (2026-10-27): CANCEL AUTOMATIC MEMFS ACTIVATION BASED ON BACKING
-STORE, INCLUDING SUB-64K BUILDS. KEEP CURRENT LOWMEM NO-MEMFS POLICY.
-MEMFS ON SMALL SYSTEMS MAY BE REVISITED LATER ONLY THROUGH EXPLICITLY
-LOADABLE MODULES, AFTER KINIT HAS RECEIVED ITS OWN SIZE OPTIMIZATION.
-DO NOT IMPLEMENT A SPECIAL AUTO-LOADER OR CONDITIONAL KINIT-EMBEDDED MEMFS.
-
-THE FIGURES BELOW ARE V496 PRE-FOLD INPUT OBJECT TEXT+DATA+BSS WORDS,
-NOT EXPECTED SAVINGS. RE-MEASURE THE FULL LINKED KCORE, ACTUALLY INSTALLED
-MRES, AND PERSISTENT DYNAMIC ALLOCATIONS: MM EXTENT REGISTRY, VFS MOUNT
-SLAB, PROCESS/U-AREA TABLES, FILE/TTY BUFFERS, BACKING MAPS, IDLE STACK
-AND PROVIDER CACHES. COMPARE UNBACKED TAPE, TAPE+AUXST1, DISK AND
-RELEVANT DRM/BLOCKSET PROFILES. PRESERVE ABI, FILESYSTEM AND PROCESS
-SEMANTICS. RUN ALL REGRESSIONS FROM DAIMOS-TESTKIT. REVERT ANY NET RAM
-GROWTH; EXECUTION TIME IS THE SECOND PRIORITY.
-
-### 6.1 FIRST — MINIMAL TAPE-ONLY KCORE
-
-- [ ] **proc_swap: 353 (349 text + 4 BSS).** Trace precisely which calls
-  are necessary for RUN/EXEC, PURE executable backing and zero-capacity
-  process bookkeeping, versus physical swap-out/in and victim reclaim.
-  Consider split/conditional residency only after tracing entry points and
-  linked implications. Include proc_swap_entry_v481 (3) and
-  backstore_entry_v484 (8) in the dependency audit. Do not break the
-  zero-backstore boot or change the documented KCORE ABI.
-- [ ] **bcache_pdp6: 101 (99 text + 2 BSS).** Determine whether any cache
-  routing is needed with tape-only TSFS and no auxiliary device. Audit the
-  shared fs_block_workspace as cache slot zero and the existing 129-word
-  dynamic private cache slab. Do not double-count already reclaimed RAM.
-- [ ] **fs_mres: 201 (192 text + 5 data + 4 BSS).** Inventory gateways,
-  dispatch tables and patchable entry points. Separate minimal TSFS/root
-  needs from optional D6FS, MEMFS, BLOCKSET and other provider operations
-  while preserving removable provider semantics and public entry points.
-
-### 6.2 SECOND — SERVICE BRIDGES, CLOCK AND COMPRESSION
-
-- [ ] **dsk270: 20, drm236: 17, storage_router: 18.** Audit always-linked
-  hardware service/interrupt bridges; preserve optional DSK/DRM backing.
-- [ ] **monitorfs_runtime: 9.** Audit resident forwarding and the larger
-  MonitorFS MRES dependency (1592 words in the lowmem image).
-- [ ] **backstore_entry_v484: 8, proc_swap_entry_v481: 3.** Review their
-  patchable ABI stubs and four authoritative backing state words with the
-  proc_swap investigation, not independently as an unsafe removal.
-- [ ] **pclk: 24.** Hardware PCLK must be optional. Complete the earlier
-  DATE SETTIME and APR 50/60-Hz software wall-clock fallback first;
-  measure any always-resident clock state and tick-path cost, preserving
-  TIME36 and filesystem timestamps.
-- [ ] **d6lz: 57, d6lz_fixed: 40.** Establish why two compression decoder
-  objects are included, map all callers and boot/runtime requirements,
-  and assess safe consolidation. Their 97 words are NOT necessarily
-  redundant; do not merge them on naming evidence alone.
-- [ ] **fs_block_workspace: 128 BSS words in vfs.** Check mandatory
-  128-word sector I/O, callers, non-reentrancy, interrupt safety and
-  relationship to cache slot zero. The buffer is already shared among
-  providers; avoid adding copies or violating I/O contract assumptions.
-
-THIS IS A QUEUE FOR SEPARATE EXPERIMENTS, NOT PERMISSION TO MAKE ALL
-CHANGES TOGETHER. AUDIT proc_swap FIRST; THEN MEASURE, TEST, DOCUMENT,
-COMMIT AND PUSH EACH ACCEPTED CHANGE.
+Measure functional regressions with current sources. Preserve code,
+ABI, ownership, failure atomicity and interrupt ordering; fix compiler
+or assembler defects, not generated-code symptoms. No new size-only
+campaign is authorized. User-space RAM/DSH goals and utility-specific
+C/assembly rules are in TODO_USERSPACE.MD; kernel measurement work is
+in TODO.MD. Current baseline is in PROJECT-STATE.MD. Historical
+candidate lists, cold-path estimates and rejected experiments are in Git.

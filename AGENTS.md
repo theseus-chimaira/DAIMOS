@@ -8,8 +8,8 @@ for instruction-level assembly optimization. The KCORE skill routes to
 current source, Policy and documentation; it is not a second specification.
 For KCORE production work, read `.devspace/kcore/KCORE-AGENT-CONTRACT.MD`
 and the current open work in TODO.MD and kcore-todo.md. Consult the
-historical `KCORE-AGENT-BASELINE.MD` for reference builds. The 2026-12-11 production scope supersedes the former 8K/9K
-reduction targets: retain the V35-P1 fixed KCORE near 9.5 KW on PDP-6
+`KCORE-AGENT-BASELINE.MD` for reference builds only. Retain the
+fixed KCORE near 9.5 KW on PDP-6
 and KA10, prioritizing correctness and release qualification. No further
 size-only campaign, feature removal, or artificial padding. Prefer common
 implementation; measure configured KCORE+MRES and live RAM separately.
@@ -53,7 +53,7 @@ separate. Use the specified versioned prefixes and one job per worker.
   change. Historical provider qualifications are not dispatch authority.
 - Never retrieve keys from the password store or inspect credential
   values. Never transmit credentials or secrets. Do not copy credentials
-  to build workers. See .devspace/kcore/LLM-PROVIDERS.MD for history.
+  to build workers. Provider qualification history is not dispatch authority.
 - If Codex is explicitly authorized, use only approved data scope,
   read_only for reviews and an isolated worktree with write-mode
   allowed for implementation. No further delegation or automatic merge.
