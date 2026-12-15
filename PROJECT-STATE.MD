@@ -93,42 +93,36 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 - Installed development GCC cc1 at
   `$PDP10_PREFIX/lib/gcc-lib/pdp10-dec-none/3.2/cc1`: SHA256
-  `3d7610f1b4003a2481f9db5ea22f0ecab3cedae60c12f207456363d2a3c5de8e`
-  (verified 2026-12-15). Qualified installed source tree was published
-  at 9ceef9a0c98cdc88eb4ca4f30194df0e946d7fad. The current GCC
-  checkout is afefe202448bf83df95e17b507d4d138f58a6ace; do not infer
-  that its entire tree or concurrent private candidates are installed.
-- GCC O2 and Os candidate campaigns are tracked in pdp10-doc
-  TOOLCHAIN/GCC-PDP6-O2-OPTIMIZATION.MD and
-  TOOLCHAIN/GCC-PDP6-OS-OPTIMIZATION.MD. Independent KCC, direct physical
-  access, cross-CPU and clean full-build qualification remain separate.
+  `d2d5e34452879fcc1ac106e0785e20aa9d856f36737c8d4dbcec8cd698d6206c`. Published compiler
+  source `9dad58d44091ad4e5810e6959685e2c6d9410fd8` (master verified). Clean full build
+  on afefe202 with canonical source names, all 2048 H1024 object/cost
+  profiles identical to the private candidate. G462 424 exact hashes
+  plus 38 RTL-comment-only differences, all 38 DAS objects identical.
+  Observer32, directed72, selected cross-CPU SIMH388 (GCC280/KCC108),
+  staged library ABI32 links/64 guest runs, math4 and stdio archive
+  checks pass. Installed reload8 passes. Other 9028 regular non-symlink
+  prefix files unchanged. Previous cc1 preserved at
+  `$HOME/tmp/gcc-clean-integration.qzgGikC9/cc1.previous`.
+- All six original O2 stack targets met: Indirect Root 15 to 12
+  (four profiles) and generic Fixed Parameter 43 to 41 (two). Against
+  the previous installed reference, cumulative reductions are 3483/3487
+  resident words, 9837236158/9835834297 model ticks and 195 summed peak
+  stack words in nofold/legacy, without absolute per-profile losses
+  or timing exceptions. O2 timing and Os stack ranks closed; Os size
+  deficits26 (80/79 words), DI Roots equal-RAM speed deficit and
+  lower-stack speed conflict remain diagnostic. O2 timing strict;
+  bounded RAM exception exclusively Os with fixed pre-exception anchor.
+  GCC consolidation manifest: `pdp10-testkit/manifests/GCC-CONSOLIDATION.json`,
+  SHA256 `5bde20dfafa0c18a4350dd4b357168742fa2fb454b0940760ff9d103fc0669e4`.
+  Private measurements: `$HOME/tmp/gcc-local-call-coordinate.S9GgMKBR`.
+  Integration evidence: `$HOME/tmp/gcc-clean-integration.qzgGikC9`.
+  Development release only. Independent KCC performance comparison,
+  broader physical observations and full production/system release
+  qualification remain separate. Existing runtime archives retained.
   Compiler/assembler defects take priority over other development.
-- Latest private GCC candidate (2026-12-15): keep inner initialization
-  constants local instead of extending their carriers across calling
-  outer loops. Operator-approved RAM-first timing policy permits at
-  most 1 percent additional ticks per matched Os/O2 profile if at
-  least one RAM metric decreases and neither increases. Compare
-  predecessor, installed baseline and fixed pre-exception anchor;
-  all correctness and applicable physical gates remain strict.
-  Four Indirect Root O2 profiles each save three resident words and
-  two peak-stack words for 118576 additional ticks (0.534/0.535
-  percent nofold/legacy). H1024 both modes, G462 exact462, canonical
-  DAS4, existing Os/O2 observer32, directed72, field-offset eight
-  negative/eight corrected and sibling36 pass. Four explicitly
-  accepted RAM tradeoffs per mode; no rejected regressions. O0/O1/Os
-  unchanged. Four relative Os size deficits (12 words in aggregate)
-  reopened because O2 became smaller; these are diagnostic. Os stack,
-  O2 timing and admissible equal-size Os timing remain closed.
-  Two equal-size stack-priority conflicts remain (19360882 ticks
-  per mode); Indirect Root peak Os/O2 now 12/13, with O2 three words
-  smaller. Independent production qualification remains open;
-  observer not exhaustive. Not installed or published. Evidence
-  `$HOME/tmp/gcc-local-initializer-carriers.f90WeKNO`,
-  manifest SHA256 `2ccc217c0768c3efee6b4022e89323caad84c1161b25ea0f1441be61f54e1acd`,
-  cc1 SHA256 `43614ab97f0024db0f67d0be5c1a7277f3df8ed6ed4d7b0245d954dedb735e42`.
 - Live prefix: current host KCC, its canonical runtime and shared
   freestanding archives, P10RUN and its canonical backend entry points
-  installed on 2026-12-15. GCC cc1 unchanged; GCC-specific math/stdio
+  installed on 2026-12-15. GCC cc1 updated as above; GCC-specific math/stdio
   and raw72 archive migration is not qualified. The KCC/PDP-6 matrix
   was deliberately stopped after 45 PASS, zero FAIL and one interrupted
   cell. Live accounting and bounded SIMH/AAP smoke tests passed (4/4
