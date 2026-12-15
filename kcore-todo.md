@@ -113,7 +113,7 @@ and tests. Do not change mandatory resident boundaries merely for size.
   Keep root fail-stop, no retry. Sequential three-TTY passed; concurrent
   burst both old/new timed out, cause open. Do not conflate older
   untraced HALTs. Match driver/emulator; Type630 device-model checks,
-  not physical hardware. See DCS-DCT-PRIORITY-20261208-V91.MD.
+  not physical hardware. See DCS-DCT-PRIORITY.MD.
 
 ## Post-0.9: full KA10 support (not a 0.9 release gate)
 

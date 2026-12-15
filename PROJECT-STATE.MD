@@ -1,3 +1,15 @@
+## 2026-12-15 - Canonical non-GCC kernel documentation references
+
+Canonicalized 14 kernel document names and three consolidated KCORE,
+DSH and KCC reference names. Repaired live documentation, KCORE
+agent-contract and roadmap references; retained historical revision,
+format and protocol identifiers. The old D6FS create recovery note
+explicitly describes an unimplemented historical candidate, not the
+current DIRTY/FSCK contract. GCC source, GCC documentation and GCC
+campaign scripts excluded. The 102 script ownership findings are
+GCC-related campaigns and remain deferred; five native boundary
+findings unchanged. No source, runtime or test semantics changed.
+
 ## 2026-12-15 - Canonical native selfhost and KGEN replay ownership
 
 GCC explicitly excluded from this consolidation round. Merged the two
@@ -7047,7 +7059,7 @@ The nine-phase userspace roadmap remains V14; phase 1 DSH optimization
 is active. Compiler/assembler correctness takes priority. Planning is
 closed unless a concrete additional requirement is agreed.
 
-Kernel scope: see KCORE.MD and pdp10-doc/STATUS/KCORE-ACCEPTANCE-V15.MD.
+Kernel scope: see KCORE.MD and pdp10-doc/STATUS/KCORE-ACCEPTANCE.MD.
 Current DSH and native toolchain scope: see TODO_USERSPACE.MD and the
 subject references in pdp10-doc. Full 0.9 release/native rebuild not
 accepted. All original state entries are preserved in the local Git
@@ -17230,7 +17242,7 @@ V105 argv26 and V106 upper split each pressure9/9,54/54 CLEAN;
 PS COMM DSH, no prior HALT. Old fixture assembly syntax and new
 repack native-DAS path corrected; no compiler/assembler defect.
 Full KA10/optional mode3 guest qualification remains open.
-Report pdp10-doc/KERNEL/PROCINFO-STARTUP-BRK-20261208-V107.MD.
+Report pdp10-doc/KERNEL/PROCINFO-STARTUP-BRK.MD.
 
 V105 read-only free-list observer exact folded code and stable
 allocator boundaries: V102 raw BRK12883=floor10240+interactive426
@@ -17648,7 +17660,7 @@ DCS/multi-TTY gate remains open, not claimed repaired. First control
 harness edited while running, invalid syntax, not used as evidence.
 KCC/GCC current DCS priority validated only on PDP-6; KA10 unchanged.
 Evidence HOME/tmp/dsh-bg-source-v91.ACcZcz. Report pdp10-doc/KERNEL/
-DCS-DCT-PRIORITY-20261208-V91.MD. Testkit repeated probe and real
+DCS-DCT-PRIORITY.MD. Testkit repeated probe and real
 trace parser/wrapper. V90 initial10622, deficit382 unchanged.
 No install or commit. Wider pressure/tape and multi-TTY remain open.
 
@@ -19106,7 +19118,7 @@ pipeline 16/16 PASS, zero stalls/drops, CLEAN. No install or commit;
 physical Type 630 and complete multiline contention unqualified.
 Full 115-case conformance and job control still open. Evidence
 $HOME/tmp/dsh-dcs-tx-v40.uOqyCx; fixed simulator simh-fixed/pdp6.
-Docs: pdp10-doc/KERNEL/DCS-TX-READY-20261207-V40.MD.
+Docs: pdp10-doc/KERNEL/DCS-TX-READY.MD.
 
 ## 2026-12-07: MM free PI6-only correction / DSH acceptance v39
 
@@ -19125,7 +19137,7 @@ queue-stall cause and flow-control correction open. No DSH size
 change. Two stale native fixtures repaired; K01 full matrix still
 blocked by v1688 and v1704 pre-existing injection anchors. No
 installation or commit. See pdp10-doc/KERNEL/
-MM-FREE-PI6-DSH-20261207-V39.MD.
+MM-FREE-PI6-DSH.MD.
 
 ## 2026-12-07: DSH pipeline MM/PI diagnosis v38
 
@@ -23620,7 +23632,7 @@ swap workloads, native shared PI2, representative media
 loss, process/BRK/EXEC/WAIT/PI/protection and matched PDP6
 regressions. KCORE11124 words unchanged, RM10 130 and
 DCS65, two approved low-core DMA pairs, no per-process
-growth. Docs f6cfcf5/f82b4bc, KERNEL/KA10-V1974.MD.
+growth. Docs f6cfcf5/f82b4bc, KERNEL/KA10.MD.
 No claim of concurrent DSH on no-backing TSFS, arbitrary
 mid-sector fault coverage, full architecture or hardware
 release qualification. Existing RAW PURE/mode3 OFF.
@@ -24142,7 +24154,7 @@ The full profile is not the GCC low-memory acceptance profile.
 KCORE folding already uses `p10fold -m 2`; lowering to two is not
 an available further size reduction. No production code, limits,
 mandatory modules, or policies were changed in this measurement pass.
-See `pdp10-doc/KERNEL/KCORE-LOWMEM-BUDGET-AUDIT-V1748.MD`.
+See `pdp10-doc/KERNEL/KCORE-LOWMEM-BUDGET-AUDIT.MD`.
 
 ## 2026-11-21 v1747: MM compaction PI-safe and current-KCC DSH fit PASS
 
@@ -24159,7 +24171,7 @@ acceptance passes 34/34 cases, including the new v1745 PI and wake
 injection tests. The KCC 256K physical compaction v1747 guest PASS:
 two genuine `mm_compact` and two `vm_extent_move` breakpoint hits,
 completed child-data integrity/CQ and HALT. See testkit `aca082a`
-and pdp10-doc `KERNEL/MM-COMPACTION-DCT-WAKE-V1747.MD`.
+and pdp10-doc `KERNEL/MM-COMPACTION-DCT-WAKE.MD`.
 
 The newer KCC `551f406` had increased DSH from 035751 to 036017
 (octal), 15 decimal words beyond EXEC's strict 036000 limit. The
@@ -24874,7 +24886,7 @@ F07/E13/F11 remain OPEN, 59/64 acceptance, production OOM OFF.
 ## 2026-11-05 v1160: S07/S08 scope frozen; E13 DSK/D6FS platform PASS
 
 The first bounded requester-only BRK OOM release-candidate profile is
-frozen in `pdp10-doc/KERNEL/OOM-RELEASE-PROFILE-V1160.MD`: full 256K
+frozen in `pdp10-doc/KERNEL/OOM-RELEASE-PROFILE.MD`: full 256K
 PDP-6 with KCC, 60 Hz PCLK, DSK270 Stage 1, `ROOT=disk`/`ROOTSET=1`,
 actual four-member D6FS media and DRM236 AUXSTORE backing, CTY in
 headless mode. Normal writable RUN/EXEC only; MEMFS raw-XIP admission,

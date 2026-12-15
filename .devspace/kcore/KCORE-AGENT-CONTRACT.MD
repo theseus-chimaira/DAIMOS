@@ -50,7 +50,7 @@ source, build graph, maps and reproduced tests define implementation.
 Resolve contradictions explicitly; never infer that an old PASS applies
 to a changed build. `PROJECT-STATE.MD`, `KCORE.MD`, `TODO.MD`,
 `kcore-todo.md`, `SIZEOPT.MD`, `TODO_USERSPACE.MD` are the DAIMOS entry
-points. pdp10-doc `STATUS/SCOPE.MD`, `STATUS/KCORE-ACCEPTANCE-V15.MD` and
+points. pdp10-doc `STATUS/SCOPE.MD`, `STATUS/KCORE-ACCEPTANCE.MD` and
 subject references are the stable documentation. Older v1676 branch
 status and pre-V326 KCC-default statements are historical. The local Git
 ref `archive/documentation-before-v15-20261209` preserves previous
@@ -97,7 +97,7 @@ and saved-level bits in the exact safe ordering. Never suspend an
 incomplete executive transition or push through logical user AC17.
 See `core/kcore_pi_pdp6.s`, `proc/mach_user_pdp6.s`, `proc/proc_pdp6.s`;
 pdp10-doc `KERNEL/MEMORY-MANAGEMENT.MD` (2026-12-02) and
-`KERNEL/MM-FREE-PI6-DSH-20261207-V39.MD`.
+`KERNEL/MM-FREE-PI6-DSH.MD`.
 
 ## 4. Fixed core, optional providers and policy
 
@@ -230,7 +230,7 @@ sleep and correct request AC restoration. Fatal-other close uses
 explicit victim table, never changes global current file_table across
 a blocking provider. Retain descriptor on failed sync/MM release.
 See `fs/file_runtime.s`, `fs/vfs.s`, `fs/fs_mres.s`, `file.h`, `vfs.h`,
-pdp10-doc `KERNEL/FILE-RUNTIME-V321.MD` (V145/V149 included).
+pdp10-doc `KERNEL/FILE-RUNTIME.MD` (V145/V149 included).
 
 Native I/O transports opaque 36-bit words. One eight-word ring in a
 14-word object for anonymous PIPE and named FIFO, reference/event
