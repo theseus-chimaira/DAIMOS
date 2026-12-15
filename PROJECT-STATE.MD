@@ -1,3 +1,24 @@
+## 2026-12-15 - DTFS, PURE, MonitorFS and KINIT documentation consolidation
+
+Retired seven historical DAIMOS design reports: four DTFS/TSFS
+admission, cache, identity and root-member milestones, one PURE
+mount-extension report, the MonitorFS extraction experiment and
+the KINIT-only milestone. Exact original bytes remain at DAIMOS
+b79ad83f91953f2fc0a04d717d8e397d6dcbd329. All existing state references
+identify that immutable snapshot.
+
+DECTAPE.MD distinguishes the superseded 72-bit and transitional
+identities from mandatory five-word 36-bit DTVOL. The current
+trusted-operator contract is unchanged. MEMORY-MANAGEMENT.MD
+records current one-word backing geometry plus original provider
+and staged SIDL identity from proc_swap.h, and mandatory pinned
+MonitorFS package selection from the Makefiles. BOOTINFO.MD retains
+the historical map-derived KINIT-only stop and distinguishes it
+from normal boot; PROC_BOOT_USERS remains at least one.
+No changes to code, media formats, Policy, tests or acceptance
+scope; no new execution. GCC-specific reports and parallel edits
+remain excluded.
+
 ## 2026-12-15 - FILE descriptor and KCORE closure documentation
 
 Retired eight superseded FILE design/milestone reports and four
@@ -24488,7 +24509,7 @@ octal. Controlled folded **+46 optional MRES instructions**, zero
 permanent data/fixed KCORE words. The actual post-error ID match,
 silently replaced tape and dirty/open FILE lifetime remain OPEN:
 v1520 is not automatic reattachment. See
-`design/kcore-dtfs-volume-id-v1520.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/kcore-dtfs-volume-id-v1520.md`.
 
 ## 2026-11-12 v1519: direct DTFS mount now validates physical native format
 
@@ -24511,7 +24532,7 @@ KCORE growth; on-media format/ABI unchanged. This is structural
 format validation only: native DTFS has NO unique volume ID,
 so safe automatic *different-tape* replacement/open-file recovery
 remains OPEN. Source report:
-`design/kcore-dtfs-native-mount-validation-v1519.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/kcore-dtfs-native-mount-validation-v1519.md`.
 
 ## 2026-11-12 v1518: non-root DTFS I/O error cache coherency PASS
 
@@ -24533,7 +24554,7 @@ still FAILS (end `023241` octal, limit `<020000`). This is only
 after-*observed-error* coherency. A silent detach/cache hit and
 same-vs-replacement tape identity remain OPEN, as does reliable
 Type-551 physical loss classification. Report:
-`design/kcore-dtfs-io-error-cache-v1518.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/kcore-dtfs-io-error-cache-v1518.md`.
 
 ## 2026-11-12 v1516: TSFS physical root-member identity accepted
 
@@ -24552,7 +24573,7 @@ additional fixed KCORE or per-mount RAM data. The separate strict
 32K KCORE size gate still FAILS `023241` octal >= `020000`.
 No physical removal, guaranteed DTC absence indication or actual
 v1515 fatal dispatch is claimed. Evidence:
-`design/kcore-tsfs-root-member-v1516.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/kcore-tsfs-root-member-v1516.md`.
 
 ## 2026-11-11 v1469: privileged raw-MEMFS XIP RUN/EXEC accepted on 256K
 
@@ -25218,7 +25239,7 @@ unchanged `0600`-octal stack reserve, initializes DTC/DSK270/DTFS,
 and stops at the linked `proc_boot_init` breakpoint before any
 userspace execution. No new kernel mode or permanent code change.
 Other-profile and remaining error-path checks remain open. See
-`design/kinit-kernel-only-v641.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/kinit-kernel-only-v641.md`.
 
 ## 2026-10-28 v639: optional KINIT watermark boundary corrected
 
@@ -27877,7 +27898,7 @@ bounds, full raw/compressed PURE swap and verifier, attachment and SIDL
 staging, RUN inherited-credential isolation, and EXEC load/startup/VM
 rollback and successful commits. Diagnostic disk-root SIMH ROOT login/ECHO
 passes after fixing RUN staging. See
-`design/pure-backing-mount26-20261016-v20.md`.
+`b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/pure-backing-mount26-20261016-v20.md`.
 
 Final v20 linked permanent ends (octal): disk single `037355`, disk multi
 `037416`, tape single `036537`. This is +116 decimal permanent words over
@@ -28610,7 +28631,7 @@ real boot validation, and total permanent-memory accounting remain open.
 
 ## 2026-10-13 MONITORFS MRES DEPENDENCY ANALYSIS V13
 
-See design/monitorfs-mres-extraction-v13.md. The 1030-word GCC MonitorFS
+See b79ad83f91953f2fc0a04d717d8e397d6dcbd329:design/monitorfs-mres-extraction-v13.md. The 1030-word GCC MonitorFS
 object is referenced directly from VFS; its MINIT table entry currently has
 no MRES package. Moving it needs resident dispatch and pinned service
 lifetime. No resident code is removed in this stage, no boot regression is
