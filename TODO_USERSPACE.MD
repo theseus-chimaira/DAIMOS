@@ -76,6 +76,27 @@ DXR execution and absence handling directly and through DSH.
   PDP-6 codegen/ABI/relocation, native KCC phases and affected guest
   regression after each fix. Never use stale binaries or weaken oracles.
 
+## Agreed libc consolidation
+
+- [ ] Resolve the pre-existing native-linked-exec failure in the
+  full native-tools guest. Candidate and committed reference have
+  identical native DARC/DLINK/OBJDUMP/CHMOD images and fail the
+  same missing-output-file case. Check actual command return
+  statuses and root/media profile before changing compiler or tools.
+- [ ] Continue bounded SIXBIT parsing, packed access/copy and path
+  operations; then RUN/EXEC argument assembly, S6REC/word streams,
+  calendar/TIME36 helpers and selective archive membership. Use
+  existing library primitives, preserve contracts and measure both
+  compilers; no blanket replacement that increases RAM.
+- [ ] After that consolidation, re-examine the resulting common
+  hand-written assembler functions for smaller code, lower live
+  RAM and then execution time. Reuse existing assembler and guest
+  benchmark Policy and keep one canonical implementation.
+- [ ] Separately investigate the GCC opportunities from
+  pdp10-doc/TOOLCHAIN/GCC-KCC-USERSPACE-COMPARISON.MD, without
+  diverting the current consolidation. Match whole linked memory
+  and observed stack/time before accepting a compiler change.
+
 ## 1. DSH - release gate
 
 Use current integrated common source and pdp10-doc USER/DSH_DESIGN.MD.

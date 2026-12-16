@@ -211,6 +211,25 @@ match all 81 target comparison files before/after installation.
 Both archive ABI tests pass on all three; the 14-file native
 bootstrap is installed and all five DXRs validated. Kerberos
 is deferred; no four-host acceptance or self-host claim.
+The current native string and LOGDRAIN parser migration (3cbe0a88)
+passes 100 regular DXR builds with each compiler; 93 per compiler
+remain byte-identical to the original reference. Seven programs
+including the preceding MAN/HELP change save 356/396 words in
+aggregate (GCC/KCC). Extended LOGIN, MAKE recursion, SORT output
+including duplicates, and LOGDRAIN guest checks pass. LOGIN also
+rejects overlong credentials; LOGDRAIN rejects out-of-range numbers.
+The existing native-tools full guest has 6/7 probes passing; the
+native-linked-exec output file is absent in both candidate and
+committed reference guests, with identical DARC/DLINK/OBJDUMP/CHMOD
+DXRs. It is an independent open integration defect, not full acceptance.
+Evidence HOME/tmp/toolchain-deployment.R4SLel0p/userspace.
+The completed function comparison (pdp10-doc
+TOOLCHAIN/GCC-KCC-USERSPACE-COMPARISON.MD) covers 233 object
+pairs, 198 distinct, 1020 matched emitted functions: GCC smaller
+937, equal 37, KCC smaller 46 by direct instruction words.
+Stack entry reservations are lower bounds; runtime and peak stack
+are not measured by this inventory. Continue libc consolidation
+before pursuing these separate GCC optimization leads.
 
 TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
 Makefile, 213 tracked files, no versioned filenames or empty
