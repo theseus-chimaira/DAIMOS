@@ -254,8 +254,10 @@ realloc(void *ptr, unsigned int chars)
                         remain = nextfree->words - extra;
                         if (remain > header) {
                                 tail = (struct heap_block *)((kword_t *)nextfree + extra);
-                                tail->words = remain;
+                                /* A one-word advance overlaps the old next
+                                 * field. Preserve it before writing words. */
                                 tail->next = nextfree->next;
+                                tail->words = remain;
                                 *link = tail;
                                 block->words = need;
                         } else {
