@@ -486,6 +486,8 @@ dsh_opt_word(kword_t **args, unsigned int count,
 static const kword_t dsh_diag_unknown_option[]={031UL,0474564576064UL,0633200655653UL,0565767560057UL,0606451575632UL,00UL};
 static const kword_t dsh_diag_missing_argument[]={033UL,0474564576064UL,0633200555163UL,0635156470041UL,0624765554556UL,0643200000000UL};
 static const kword_t dsh_diag_not_found[]={020UL,0446350320056UL,0576400465765UL,0564432000000UL};
+/* CD: CANNOT CHDIR: <path> */
+static const kword_t dsh_diag_chdir[]={022UL,0434432004341UL,0565657640043UL,0504451623200UL};
 static void
 dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
 {
@@ -935,7 +937,11 @@ dsh_operations(struct dsh_state *st,unsigned int argc,
                 if(!code || code>dsh_loop_depth) return 2;
                 dsh_loop_request=builtin==DSH_BI_BREAK?(int)code:-(int)code;
                 return 0;
-        case DSH_BI_CD: return argc!=2U || dsys_chdir(argv[1])!=0;
+        case DSH_BI_CD:
+                if(argc!=2U) return 1;
+                if(dsys_chdir(argv[1])==0) return 0;
+                dsh_diagnostic(dsh_diag_chdir,(const struct dsh_s6 *)argv[1]);
+                return 1;
         case DSH_BI_UMASK: return dsh_umask(argc,argv);
         case DSH_BI_UNSET: case DSH_BI_EXPORT:
         case DSH_BI_ALIAS: case DSH_BI_UNALIAS:

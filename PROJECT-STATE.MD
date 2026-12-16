@@ -82,6 +82,13 @@ and DSH_IMAGE_LIMIT=036000 are unchanged. The private RAM goal after
 PURE DROP is <=1024 words; account for kernel overhead separately.
 Evidence: `$HOME/tmp/dsh-standard-fit.wdbvgq`.
 
+2026-12-16: failed DSH CD now reports the path on stderr without
+changing its status or cwd. Fresh full 96K PDP-6 GCC minimal guest
+passes 13/13 process-directory and diagnostic probes; D6FS CLEAN.
+Current GCC minimal/standard-101 admission is 11600/16306 words.
+No kernel change. KA10 and KCC runtime qualification remain open.
+Evidence: `$HOME/tmp/dsh-cd.sSqHDg`.
+
 Native CAT/CMP, MAKE, DARC/DLINK/OBJDUMP and the core utility sources
 exist. The source-linked tool-specific acceptance requirements and
 remaining utility work are in TODO_USERSPACE.MD. Do not equate source
