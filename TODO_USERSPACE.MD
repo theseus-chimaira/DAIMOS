@@ -78,11 +78,10 @@ DXR execution and absence handling directly and through DSH.
 
 ## Agreed libc consolidation
 
-- [ ] Resolve the pre-existing native-linked-exec failure in the
-  full native-tools guest. Candidate and committed reference have
-  identical native DARC/DLINK/OBJDUMP/CHMOD images and fail the
-  same missing-output-file case. Check actual command return
-  statuses and root/media profile before changing compiler or tools.
+- [x] Resolve native-linked-exec failure: overlapping one-word
+  realloc split corrupts the free-list link. Correct store order;
+  negative host test, O0/O2 host, real-BRK GCC Os guest and all
+  seven native-tools probes pass. No compiler or stack change.
 - [ ] Continue bounded SIXBIT parsing, packed access/copy and path
   operations; then RUN/EXEC argument assembly, S6REC/word streams,
   calendar/TIME36 helpers and selective archive membership. Use

@@ -218,11 +218,17 @@ including the preceding MAN/HELP change save 356/396 words in
 aggregate (GCC/KCC). Extended LOGIN, MAKE recursion, SORT output
 including duplicates, and LOGDRAIN guest checks pass. LOGIN also
 rejects overlong credentials; LOGDRAIN rejects out-of-range numbers.
-The existing native-tools full guest has 6/7 probes passing; the
-native-linked-exec output file is absent in both candidate and
-committed reference guests, with identical DARC/DLINK/OBJDUMP/CHMOD
-DXRs. It is an independent open integration defect, not full acceptance.
-Evidence HOME/tmp/toolchain-deployment.R4SLel0p/userspace.
+The earlier native-linked-exec failure is resolved by allocator
+source 6b35ff89: a one-word realloc growth into an adjacent free
+block overwrote its next field with the new size before reading it.
+Preserve next before storing the overlapping size. Original host
+fixture now fails at the link assertion under O0; corrected O0/O2
+host and real-BRK GCC Os allocator guest pass. Native-tools passes
+all seven probes with DARC/DLINK status checks and linked execution.
+Both 100-DXR builds pass. MAKE/DLINK sizes unchanged under GCC,
+two words larger each under KCC; other 98 DXRs per compiler match.
+Evidence HOME/tmp/toolchain-deployment.R4SLel0p/userspace/realloc-overlap.
+The common parser migration is a separate qualification.
 The completed function comparison (pdp10-doc
 TOOLCHAIN/GCC-KCC-USERSPACE-COMPARISON.MD) covers 233 object
 pairs, 198 distinct, 1020 matched emitted functions: GCC smaller
