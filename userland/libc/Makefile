@@ -1,5 +1,6 @@
 # DAIMOS PDP-10 C runtime library. Compatible with GNU make and BSD make.
 PDP10_PREFIX ?=
+P10_COMMON_LIBC_DIR ?= $(PDP10_PREFIX)/lib/kcc/freestanding
 LIBC_ROOT != pwd
 BUILD_ROOT ?= $(LIBC_ROOT)/../build
 BUILD = $(BUILD_ROOT)/libc
@@ -16,9 +17,8 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 	-I$(LIBC_ROOT)/../../system/kernel/storage \
 	-I$(PDP10_PREFIX)/include
 
-ASM_SRCS = s6_getopt.s memcpy.s memmove.s memset.s memcmp.s strlen.s strcmp.s strncmp.s syscall.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
-	puts.s put-s6.s put-octal.s put-uint.s \
-	strcpy.s strncpy.s strcat.s strncat.s strchr.s strrchr.s strcspn.s strtok.s
+ASM_SRCS = s6_getopt.s syscall.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
+	puts.s put-s6.s put-octal.s put-uint.s
 C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c volume_id.c volume_id_time.c volume_id_text.c
 ASM_OBJS = $(BUILD)/s6_getopt.dobj $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/memset.dobj $(BUILD)/memcmp.dobj \
@@ -45,11 +45,13 @@ check-prefix:
 	@command -v "$(DAS)" >/dev/null 2>&1 || { echo "missing assembler: $(DAS)" >&2; exit 1; }
 	@command -v "$(DARC)" >/dev/null 2>&1 || { echo "missing archiver: $(DARC)" >&2; exit 1; }
 
-# Explicit dependencies avoid dialect-specific pattern rules. Shell filename
-# expansion lets the shared recipes select their individual source files.
+# Explicit dependencies avoid dialect-specific pattern rules. Preserve
+# the DAIMOS object names while assembling the common memory and string sources.
 $(ASM_OBJS):
 	@mkdir -p "$(BUILD)"
 	@src="$@"; src=$${src##*/}; src=$${src%.dobj}.s; \
+		case "$$src" in memcpy.s|memmove.s|memset.s|memcmp.s|strlen.s|strcmp.s|strncmp.s|strcpy.s|strncpy.s|strcat.s|strncat.s|strchr.s|strrchr.s|strcspn.s|strtok.s) \
+		    src="$(P10_COMMON_LIBC_DIR)/kcc-libc-$$src";; esac; \
 		"$(DAS)" $(DASFLAGS) -C -O "$@" "$$src"
 
 $(C_OBJS):
@@ -60,13 +62,13 @@ $(C_OBJS):
 	@src="$@"; src=$${src%.dobj}.s; \
 		"$(DAS)" $(DASFLAGS) -C -O "$@" "$$src"
 
-$(BUILD)/memcpy.dobj: memcpy.s
-$(BUILD)/memmove.dobj: memmove.s
-$(BUILD)/memset.dobj: memset.s
-$(BUILD)/memcmp.dobj: memcmp.s
-$(BUILD)/strlen.dobj: strlen.s
-$(BUILD)/strcmp.dobj: strcmp.s
-$(BUILD)/strncmp.dobj: strncmp.s
+$(BUILD)/memcpy.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-memcpy.s
+$(BUILD)/memmove.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-memmove.s
+$(BUILD)/memset.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-memset.s
+$(BUILD)/memcmp.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-memcmp.s
+$(BUILD)/strlen.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strlen.s
+$(BUILD)/strcmp.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcmp.s
+$(BUILD)/strncmp.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strncmp.s
 $(BUILD)/syscall.dobj: syscall.s
 $(BUILD)/sprintf.dobj: sprintf.s
 $(BUILD)/dformat-f0.dobj: dformat-f0.s
@@ -80,14 +82,14 @@ $(BUILD)/put-s6.dobj: put-s6.s
 $(BUILD)/put-octal.dobj: put-octal.s
 $(BUILD)/put-uint.dobj: put-uint.s
 $(BUILD)/stdlib.dobj: stdlib.c
-$(BUILD)/strcpy.dobj: strcpy.s
-$(BUILD)/strncpy.dobj: strncpy.s
-$(BUILD)/strcat.dobj: strcat.s
-$(BUILD)/strncat.dobj: strncat.s
-$(BUILD)/strchr.dobj: strchr.s
-$(BUILD)/strrchr.dobj: strrchr.s
-$(BUILD)/strcspn.dobj: strcspn.s
-$(BUILD)/strtok.dobj: strtok.s
+$(BUILD)/strcpy.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcpy.s
+$(BUILD)/strncpy.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strncpy.s
+$(BUILD)/strcat.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcat.s
+$(BUILD)/strncat.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strncat.s
+$(BUILD)/strchr.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strchr.s
+$(BUILD)/strrchr.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strrchr.s
+$(BUILD)/strcspn.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcspn.s
+$(BUILD)/strtok.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strtok.s
 $(BUILD)/printf.dobj: printf.c
 $(BUILD)/stat_time.dobj: stat_time.c
 $(BUILD)/volume_id.dobj: volume_id.c volume_id.h

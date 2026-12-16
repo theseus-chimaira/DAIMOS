@@ -34,6 +34,7 @@ DAS_REPO ?= $(PROJECT_ROOT)/../das
 PDP10_OVLPACK ?= $(PDP10_PREFIX)/bin/ovlpack
 HOST_TOOLS ?= $(PDP10_PREFIX)/bin
 SIXMD_SOURCE_DIR ?= $(PDP10_PREFIX)/share/daimos-tools/libhelp
+P10_COMMON_LIBC_DIR ?= $(PDP10_PREFIX)/lib/kcc/freestanding
 
 DAS ?= das
 DASFLAGS ?= -F
@@ -684,6 +685,8 @@ KCC_BOOT_ARGS = -D /OPTION/BASE/LIBEXEC/KCC:0755 \
 	-f "/OPTION/BASE/EXEC/KCC:$(KCC_BOOT_BUILD)/KCC.dxr:555:dxr" \
 	$(foreach n,KCPP KPARSE KGEN KOPT,-f "/OPTION/BASE/LIBEXEC/KCC/$(n):$(KCC_BOOT_BUILD)/$(n).dxr:555:dxr")
 USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
+	$(addprefix $(P10_COMMON_LIBC_DIR)/kcc-libc-,memcpy.s memmove.s memset.s memcmp.s strlen.s strcmp.s strncmp.s \
+	    strcpy.s strncpy.s strcat.s strncat.s strchr.s strrchr.s strcspn.s strtok.s) \
         $(PROJECT_ROOT)/userland/init/inittab-header.py \
         $(if $(filter minimal,$(INIT_PROFILE)),$(SYSTEM_INITTAB_TEXT)) \
 	$(PROJECT_ROOT)/tools/host/p10frame-share.py \
@@ -704,8 +707,6 @@ USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
 	$(wildcard $(PROJECT_ROOT)/userland/toolchain/*.[ch]) \
 	$(PROJECT_ROOT)/userland/libc/crt0.s \
 	$(PROJECT_ROOT)/userland/libc/dsys.h \
-	$(PROJECT_ROOT)/userland/libc/memcpy.s \
-	$(PROJECT_ROOT)/userland/libc/memmove.s \
 	$(PROJECT_ROOT)/userland/libc/syscall.s \
 	$(PROJECT_ROOT)/userland/libc/syscall_helpers.s \
 	$(PROJECT_ROOT)/userland/libc/put-s6.s \
@@ -1388,6 +1389,7 @@ $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(SYSTEM_LIBRARY_COMMAND_DXR
 	    DSH_PROFILE='$(DSH_PROFILE)' DSH_ENABLE_EDITOR='$(DSH_ENABLE_EDITOR)' \
 	    DSH_ENABLE_HISTORY='$(DSH_ENABLE_HISTORY)' DSH_ENABLE_COMPLETION='$(DSH_ENABLE_COMPLETION)' \
 	    PDP10_PREFIX='$(PDP10_PREFIX)' DLINK='$(DLINK)' \
+	    P10_COMMON_LIBC_DIR='$(P10_COMMON_LIBC_DIR)' \
 	    DARC='darc' P10FOLD='$(P10FOLD)' \
 	    SIXMD_CHECK='$(SIXMD_CHECK)'
 	@dsh_image=`$(DXRCHECK) $(DSH_DXR) | \

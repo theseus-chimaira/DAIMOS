@@ -3,6 +3,7 @@ BUILD_ROOT ?= $(PROJECT_ROOT)/build
 USERLAND_BUILD := $(BUILD_ROOT)/userland
 PDP10_PREFIX ?= $(HOME)/cross
 SIXMD_SOURCE_DIR ?= $(PDP10_PREFIX)/share/daimos-tools/libhelp
+P10_COMMON_LIBC_DIR ?= $(PDP10_PREFIX)/lib/kcc/freestanding
 KCC ?= kcc
 # The historical KCC variable names remain recipe aliases; COMPILER selects
 # the actual target compiler for every userspace translation unit.
@@ -150,9 +151,9 @@ ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_env_encode_pdp6.s dsh/dsh_run_append_pdp6.s dsh/dsh_argv_pdp6.s
 else
 # KCC emits a memset call for the aggregate initialization in dsh_init.
-DSH_S_SRCS += libc/memset.s
+DSH_COMMON_LIBC_OBJS = $(USERLAND_BUILD)/dsh/libc/memset.dobj
 endif
-DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj)
+DSH_S_OBJS = $(DSH_S_SRCS:%.s=$(USERLAND_BUILD)/dsh/%.dobj) $(DSH_COMMON_LIBC_OBJS)
 DSH_DXR = $(USERLAND_BUILD)/dsh.dxr
 DSH_MAP = $(USERLAND_BUILD)/dsh.map
 DSH_FOLD_PLAN = $(USERLAND_BUILD)/dsh.fold
@@ -185,13 +186,10 @@ CONFIGCTL_MAP = $(USERLAND_BUILD)/configctl.map
 
 MAKE_C_SRCS = $(COMMON_C_SRCS) libc/stdlib.c exec/make.c
 MAKE_C_OBJS = $(MAKE_C_SRCS:%.c=$(USERLAND_BUILD)/make/%.dobj)
-MAKE_S_SRCS = $(COMMON_S_SRCS) libc/memcpy.s \
-	libc/memset.s libc/memcmp.s libc/strlen.s \
-	libc/strcmp.s libc/strncmp.s
-MAKE_S_OBJS = $(MAKE_S_SRCS:%.s=$(USERLAND_BUILD)/make/%.dobj)
-MAKE_STRING_SRCS = libc/strcpy.s libc/strncpy.s libc/strcat.s libc/strncat.s \
-        libc/strchr.s libc/strrchr.s libc/strcspn.s libc/strtok.s
-MAKE_STRING_OBJS = $(MAKE_STRING_SRCS:%.s=$(USERLAND_BUILD)/make/%.dobj)
+MAKE_S_SRCS = $(COMMON_S_SRCS)
+MAKE_COMMON_LIBC_OBJS = $(addprefix $(USERLAND_BUILD)/make/libc/,memcpy.dobj memset.dobj memcmp.dobj strlen.dobj strcmp.dobj strncmp.dobj)
+MAKE_S_OBJS = $(MAKE_S_SRCS:%.s=$(USERLAND_BUILD)/make/%.dobj) $(MAKE_COMMON_LIBC_OBJS)
+MAKE_STRING_COMMON_LIBC_OBJS = $(addprefix $(USERLAND_BUILD)/make/libc/,strcpy.dobj strncpy.dobj strcat.dobj strncat.dobj strchr.dobj strrchr.dobj strcspn.dobj strtok.dobj)
 MAKE_STRING_LIB = $(USERLAND_BUILD)/make/string.a
 MAKE_DXR = $(USERLAND_BUILD)/make.dxr
 MAKE_MAP = $(USERLAND_BUILD)/make.map
@@ -294,8 +292,8 @@ DARC_MAP = $(USERLAND_BUILD)/darc.map
 
 DLINK_C_SRCS = $(TOOLCHAIN_COMMON_C_SRCS) libc/stdlib.c toolchain/dlink.c
 DLINK_C_OBJS = $(DLINK_C_SRCS:%.c=$(USERLAND_BUILD)/dlink/%.dobj)
-DLINK_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/dlink/%.dobj) \
-	$(USERLAND_BUILD)/dlink/libc/memcpy.dobj $(USERLAND_BUILD)/dlink/libc/memset.dobj
+DLINK_COMMON_LIBC_OBJS = $(addprefix $(USERLAND_BUILD)/dlink/libc/,memcpy.dobj memset.dobj)
+DLINK_S_OBJS = $(TOOLCHAIN_S_SRCS:%.s=$(USERLAND_BUILD)/dlink/%.dobj) $(DLINK_COMMON_LIBC_OBJS)
 DLINK_DXR = $(USERLAND_BUILD)/dlink.dxr
 DLINK_MAP = $(USERLAND_BUILD)/dlink.map
 
@@ -771,8 +769,22 @@ $(USERLAND_BUILD)/make/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(MAKE_STRING_LIB): $(MAKE_STRING_OBJS)
-	$(DARC) -o $@ $(MAKE_STRING_OBJS)
+# The compiler-neutral sources are already installed by KCC/GCC.
+# All native consumers use one assembly rule for the installed sources.
+define COMMON_LIBC_RULE
+$$($(1)_COMMON_LIBC_OBJS): $(USERLAND_BUILD)/$(2)/libc/%.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-%.s
+	mkdir -p $$(dir $$@)
+	$$(DAS) $$(DASFLAGS) -C -O $$@ $$<
+endef
+$(eval $(call COMMON_LIBC_RULE,MAKE,make))
+$(eval $(call COMMON_LIBC_RULE,MAKE_STRING,make))
+$(eval $(call COMMON_LIBC_RULE,DLINK,dlink))
+ifneq ($(DSH_COMMON_LIBC_OBJS),)
+$(eval $(call COMMON_LIBC_RULE,DSH,dsh))
+endif
+
+$(MAKE_STRING_LIB): $(MAKE_STRING_COMMON_LIBC_OBJS)
+	$(DARC) -o $@ $(MAKE_STRING_COMMON_LIBC_OBJS)
 
 $(MAKE_DXR): $(MAKE_C_OBJS) $(MAKE_S_OBJS) $(MAKE_STRING_LIB)
 	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MAKE_MAP) $(MAKE_S_OBJS) $(MAKE_C_OBJS) $(MAKE_STRING_LIB) $(TARGET_LINK_LIBS)

@@ -182,9 +182,17 @@ README/TODO and registries; do not duplicate campaign inventories here.
 The current production consolidation includes pdp10-gcc; PDP-6/AAP,
 KLH10, TS10 and SIMS repositories are excluded from further cleanup.
 This does not change CPU support or the use of installed emulators
-for existing tests. The identical KCC/DAIMOS strlen, strcmp and
-strncmp implementations remain candidates for the coordinated library
-source migration.
+for existing tests. The 15 common memory and string routines now have one maintained
+source in KCC runtime/libc, shared by GCC native71/raw72 and DAIMOS.
+The common archive has 20 members and 663 words (formerly 13 and 866).
+The four memory members need 168 instead of the former DAIMOS 205
+words. All 12 compiled memory and four string guest configurations,
+eight selective native string member checks, both installed compiler
+archive ABI checks, and fresh native KCC bootstrap builds pass in
+the private prefix. Native MAKE/DLINK shrink with both compilers.
+DAIMOS uses the installed common sources, retaining native archive
+member names. No live installation or full system qualification
+is implied. See TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD.
 
 TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
 Makefile, 213 tracked files, no versioned filenames or empty
