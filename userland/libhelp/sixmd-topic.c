@@ -1,20 +1,9 @@
 /* Common streaming MAN and HELP topic selection. No shell state. */
+#include <string.h>
 #include "sixmd.h"
 #include "text.h"
 
 #define SIXMD_LINE_CHARS 256U
-
-static int
-same_text(const char *a, const char *b)
-{
-        while (*a == *b) {
-                if (!*a)
-                        return 1;
-                ++a;
-                ++b;
-        }
-        return 0;
-}
 
 /* The heading delimiter is restored before rendering the source record. */
 static int
@@ -33,7 +22,7 @@ match_topic(char *line, const kword_t *topic, int bracket)
                 ++end;
         saved = *end;
         *end = 0;
-        found = bracket ? same_text(line, "BRACKET") : u_s6_eq(topic, line);
+        found = bracket ? (strcmp(line, "BRACKET") == 0) : u_s6_eq(topic, line);
         *end = saved;
         return found;
 }
@@ -67,10 +56,10 @@ sixmd_render_topic(const char *path, const kword_t *topic,
                                  * grammar outside the semantic V1 subset. */
                                 if (section[0] == '@' && section[1] == '?')
                                         section += 2;
-                                selected = same_text(section, "OPTIONS") ||
-                                    same_text(section, "OPTIONS ONCE") ||
-                                    same_text(section, "OPTIONS ANYWHERE") ||
-                                    same_text(section, "OPERANDS");
+                                selected = (strcmp(section, "OPTIONS") == 0) ||
+                                    (strcmp(section, "OPTIONS ONCE") == 0) ||
+                                    (strcmp(section, "OPTIONS ANYWHERE") == 0) ||
+                                    (strcmp(section, "OPERANDS") == 0);
                         }
                         if (!selected && !(line[0] == 'U' && line[1] == 'S' &&
                             line[2] == 'A' && line[3] == 'G' && line[4] == 'E' &&

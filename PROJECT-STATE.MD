@@ -193,6 +193,13 @@ the private prefix. Native MAKE/DLINK shrink with both compilers.
 DAIMOS uses the installed common sources, retaining native archive
 member names. No live installation or full system qualification
 is implied. See TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD.
+The subsequent compact strcmp member is 10 instead of 12 words;
+native/raw72 common archives are 661/544 words. GCC Os preserves
+string comparison calls; eleven codegen profiles and four native
+Libhelp guest configurations pass. MAN/HELP use the common routine.
+A pre-existing PDP-6 native O2 inline strcpy store defect reproduces
+with identical old/new assembly and blocks the complete compiler
+release. See GCC TODO.md; live prefix migration remains open.
 
 TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
 Makefile, 213 tracked files, no versioned filenames or empty

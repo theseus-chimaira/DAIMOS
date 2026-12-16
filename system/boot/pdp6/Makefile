@@ -685,6 +685,7 @@ KCC_BOOT_ARGS = -D /OPTION/BASE/LIBEXEC/KCC:0755 \
 	-f "/OPTION/BASE/EXEC/KCC:$(KCC_BOOT_BUILD)/KCC.dxr:555:dxr" \
 	$(foreach n,KCPP KPARSE KGEN KOPT,-f "/OPTION/BASE/LIBEXEC/KCC/$(n):$(KCC_BOOT_BUILD)/$(n).dxr:555:dxr")
 USERLAND_INPUTS = $(PROJECT_ROOT)/userland/libc/Makefile \
+	$(P10_COMMON_LIBC_DIR)/libp10c.a \
 	$(addprefix $(P10_COMMON_LIBC_DIR)/kcc-libc-,memcpy.s memmove.s memset.s memcmp.s strlen.s strcmp.s strncmp.s \
 	    strcpy.s strncpy.s strcat.s strncat.s strchr.s strrchr.s strcspn.s strtok.s) \
         $(PROJECT_ROOT)/userland/init/inittab-header.py \

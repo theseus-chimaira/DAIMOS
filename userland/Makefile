@@ -4,6 +4,7 @@ USERLAND_BUILD := $(BUILD_ROOT)/userland
 PDP10_PREFIX ?= $(HOME)/cross
 SIXMD_SOURCE_DIR ?= $(PDP10_PREFIX)/share/daimos-tools/libhelp
 P10_COMMON_LIBC_DIR ?= $(PDP10_PREFIX)/lib/kcc/freestanding
+P10_COMMON_LIBC = $(P10_COMMON_LIBC_DIR)/libp10c.a
 KCC ?= kcc
 # The historical KCC variable names remain recipe aliases; COMPILER selects
 # the actual target compiler for every userspace translation unit.
@@ -46,7 +47,12 @@ $(COMPILER_STAMP):
 P10FOLD_TOOL_DEP != command -v "$(P10FOLD)" 2>/dev/null || echo "$(P10FOLD)"
 CPPFLAGS = -I$(PROJECT_ROOT)/system/kernel/boot -I$(PROJECT_ROOT)/system/kernel/core -I$(PROJECT_ROOT)/system/kernel/drivers -I$(PROJECT_ROOT)/system/kernel/fs -I$(PROJECT_ROOT)/system/kernel/mm -I$(PROJECT_ROOT)/system/kernel/modules -I$(PROJECT_ROOT)/system/kernel/proc -I$(PROJECT_ROOT)/system/kernel/storage -I$(PROJECT_ROOT)/userland/libc -I$(PROJECT_ROOT)/userland/exec -I$(SIXMD_SOURCE_DIR) -I$(PDP10_PREFIX)/include
 KCCFLAGS ?= -Pgnu99 -O -x=pdp6 -m=gas
-KCC_HEADERS = $(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
+ifeq ($(COMPILER),kcc)
+KCC_INCLUDE_DIR ?= $(PDP10_PREFIX)/lib/kcc/include
+CPPFLAGS += -I$(KCC_INCLUDE_DIR)/
+endif
+KCC_HEADERS = $(if $(filter kcc,$(COMPILER)),$(wildcard $(KCC_INCLUDE_DIR)/string.h $(KCC_INCLUDE_DIR)/stddef.h)) \
+	$(wildcard $(PROJECT_ROOT)/userland/libc/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/edcore/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/exec/*.h) \
 	$(wildcard $(PROJECT_ROOT)/userland/toolchain/*.h) \
@@ -674,8 +680,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB))
-	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter MAN HELP,$(1)),$$(P10_COMMON_LIBC))
+	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
