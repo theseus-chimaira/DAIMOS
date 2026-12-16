@@ -205,6 +205,12 @@ memory cells pass. All 100 GCC userspace DXRs match the preceding
 build byte for byte. Historical performance replay and coordinated
 live four-host prefix migration remain open; see GCC TODO.md and
 TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD.
+GCC fa78b6c1/KCC 6a5aede and the common 661/544-word archives
+are installed on Alpine, Basilisk and Termux. The latter two
+match all 81 target comparison files before/after installation.
+Both archive ABI tests pass on all three; the 14-file native
+bootstrap is installed and all five DXRs validated. Kerberos
+is deferred; no four-host acceptance or self-host claim.
 
 TS10 source `899467fba2a7652516fb8c567f17302383e460bb`: consolidated root
 Makefile, 213 tracked files, no versioned filenames or empty
