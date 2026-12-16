@@ -190,6 +190,8 @@ assembler and CPU tests belong to pdp10-testkit. Use their own current
 README/TODO and registries; do not duplicate campaign inventories here.
 The current production consolidation includes pdp10-gcc; PDP-6/AAP,
 KLH10, TS10 and SIMS repositories are excluded from further cleanup.
+The production PDP-6/AAP deployment is complete on all four hosts
+(source 5efbfda); see pdp10-doc HARDWARE/EMULATORS.MD.
 This does not change CPU support or the use of installed emulators
 for existing tests. The 15 common memory and string routines now have one maintained
 source in KCC runtime/libc, shared by GCC native71/raw72 and DAIMOS.
