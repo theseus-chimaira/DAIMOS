@@ -283,7 +283,8 @@ DTFSPROBE_MAP = $(USERLAND_BUILD)/dtfsprobe.map
 
 LOGDRAIN_C_SRCS = $(COMMON_C_SRCS) logstore/logdrain.c
 LOGDRAIN_C_OBJS = $(LOGDRAIN_C_SRCS:%.c=$(USERLAND_BUILD)/logdrain/%.dobj)
-LOGDRAIN_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/logdrain/%.dobj)
+LOGDRAIN_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/logdrain/%.dobj) \
+	$(USERLAND_BUILD)/logdrain/libc/s6_uint.dobj
 LOGDRAIN_DXR = $(USERLAND_BUILD)/logdrain.dxr
 LOGDRAIN_MAP = $(USERLAND_BUILD)/logdrain.map
 
@@ -432,11 +433,11 @@ $(USERLAND_BUILD)/mountall/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(MOUNTALL_DXR): $(MOUNTALL_C_OBJS) $(MOUNTALL_S_OBJS)
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MOUNTALL_MAP) $(MOUNTALL_S_OBJS) $(MOUNTALL_C_OBJS) $(TARGET_LINK_LIBS)
+$(MOUNTALL_DXR): $(MOUNTALL_C_OBJS) $(MOUNTALL_S_OBJS) $(P10_COMMON_LIBC)
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(MOUNTALL_MAP) $(MOUNTALL_S_OBJS) $(MOUNTALL_C_OBJS) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
 
-$(LOGIN_DXR): $(LOGIN_C_OBJS) $(LOGIN_S_OBJS)
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(LOGIN_MAP) $(LOGIN_S_OBJS) $(LOGIN_C_OBJS) $(TARGET_LINK_LIBS)
+$(LOGIN_DXR): $(LOGIN_C_OBJS) $(LOGIN_S_OBJS) $(P10_COMMON_LIBC)
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(LOGIN_MAP) $(LOGIN_S_OBJS) $(LOGIN_C_OBJS) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
 
 # DSH uses the same relocation-safe two-word folding floor as KCORE.
 # One-word runs are intentionally excluded; two-word runs keep the KCC
@@ -680,8 +681,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter MAN HELP,$(1)),$$(P10_COMMON_LIBC))
-	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC))
+	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))

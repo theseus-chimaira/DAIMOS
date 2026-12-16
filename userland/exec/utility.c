@@ -1,3 +1,4 @@
+#include <string.h>
 #include "utility.h"
 #include "text.h"
 #include "../libhelp/sixmd.h"
@@ -979,15 +980,6 @@ util_cmd_cut(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_SORT
-static int
-util_strcmp(const char *a, const char *b)
-{
-        unsigned int i;
-        for (i = 0U; a[i] != 0 && a[i] == b[i]; ++i)
-                ;
-        return (unsigned char)a[i] - (unsigned char)b[i];
-}
-
 static void
 util_strcpy(char *dst, const char *src, unsigned int size)
 {
@@ -1025,7 +1017,7 @@ util_cmd_sort(int argc, kword_t **argv, struct u_io *io)
         u_text_close(&r);
         if (rc == U_TEXT_ERROR) return 1;
         for (i = 1U; i < used; ++i)
-                for (j = i; j != 0U && util_strcmp(lines[j - 1U], lines[j]) > 0;
+                for (j = i; j != 0U && strcmp(lines[j - 1U], lines[j]) > 0;
                     --j) {
                         util_strcpy(tmp, lines[j - 1U], sizeof(tmp));
                         util_strcpy(lines[j - 1U], lines[j], UTIL_SORT_CHARS);

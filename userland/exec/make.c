@@ -1,3 +1,4 @@
+#include <string.h>
 #include "u.h"
 #include "text.h"
 /* Native libc exports character-counted realloc; KCC's host-only stdlib.h
@@ -234,25 +235,13 @@ static int make_expand(const char *src, char *dst, unsigned int cap,
 static unsigned int
 make_strlen(const char *s)
 {
-        unsigned int n;
-
-        n = 0U;
-        while (s != 0 && s[n] != 0)
-                ++n;
-        return n;
+        return s != 0 ? (unsigned int)strlen(s) : 0U;
 }
 
 static int
 make_streq(const char *a, const char *b)
 {
-        unsigned int i;
-
-        if (a == 0 || b == 0)
-                return 0;
-        for (i = 0U; a[i] != 0 && b[i] != 0; ++i)
-                if (a[i] != b[i])
-                        return 0;
-        return a[i] == b[i];
+        return a != 0 && b != 0 && strcmp(a, b) == 0;
 }
 
 static int

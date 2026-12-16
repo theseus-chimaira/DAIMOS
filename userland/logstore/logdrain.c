@@ -180,29 +180,15 @@ static int
 parse_uint(const kword_t *arg, unsigned int max, unsigned int *out)
 {
         unsigned int n;
-        unsigned int i;
-        unsigned int wi;
-        unsigned int sh;
-        unsigned int ch;
-        unsigned int v;
+        int v;
 
         if (arg == 0 || out == 0)
                 return -1;
         n = (unsigned int)(arg[0] & 0777777UL);
-        if (n == 0U)
+        v = u_s6_uint(arg + 1U, n, 0U, 10U, max);
+        if (v < 0)
                 return -1;
-        v = 0U;
-        for (i = 0U; i < n; ++i) {
-                wi = 1U + i / 6U;
-                sh = 30U - (i % 6U) * 6U;
-                ch = (unsigned int)(((arg[wi] >> sh) & 077UL) + 040U);
-                if (ch < '0' || ch > '9')
-                        return -1;
-                if (v > (max - (ch - '0')) / 10U)
-                        return -1;
-                v = v * 10U + ch - '0';
-        }
-        *out = v;
+        *out = (unsigned int)v;
         return 0;
 }
 

@@ -1,20 +1,7 @@
+#include <string.h>
 #include "text.h"
 
 #define MOUNTALL_LINE_MAX 127U
-
-static int
-text_eq(const char *a, const char *b)
-{
-        unsigned int i;
-
-        i = 0U;
-        while (a[i] != 0 && b[i] != 0) {
-                if (a[i] != b[i])
-                        return 0;
-                ++i;
-        }
-        return a[i] == b[i];
-}
 
 static int
 parse_uint(const char *s, unsigned int *vp)
@@ -58,11 +45,11 @@ mount_line(char *line, int *temp_memfs)
     n = u_text_fields(line, field, 4U);
     if (n == 0)
         return 1;
-    if (n == 4 && text_eq(field[0], "DTFS")) {
+    if (n == 4 && (strcmp(field[0], "DTFS") == 0)) {
         /* The lowmem tape profile mounts only a native writable DTFS;
          * the kernel still validates both the device and on-media format.
          * No device-specific policy is introduced into resident KCORE. */
-        if (!text_eq(field[3], "RW") ||
+        if ((strcmp(field[3], "RW") != 0) ||
             u_s6_pack(device, U_PATH_WORDS, field[1]) != 0 ||
             u_s6_pack(path, U_PATH_WORDS, field[2]) != 0)
             return -1;
@@ -70,18 +57,18 @@ mount_line(char *line, int *temp_memfs)
             0 : -1;
     }
         flags = 0U;
-        if ((n != 3 && n != 4) || !text_eq(field[0], "MEMFS") ||
+        if ((n != 3 && n != 4) || (strcmp(field[0], "MEMFS") != 0) ||
             parse_uint(field[2], &words) != 0 ||
             u_s6_pack(path, U_PATH_WORDS, field[1]) != 0)
                 return -1;
         if (n == 4) {
-                if (!text_eq(field[3], "PERSIST"))
+                if ((strcmp(field[3], "PERSIST") != 0))
                         return -1;
                 flags = 0002U;
         }
         if (dsys_memfs_mount(path, words, flags) != 0)
                 return -1;
-        if (text_eq(field[1], "/TEMP"))
+        if ((strcmp(field[1], "/TEMP") == 0))
                 *temp_memfs = 1;
         return 0;
 }

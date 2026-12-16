@@ -1,3 +1,4 @@
+#include <string.h>
 #include "text.h"
 #include "logevent.h"
 
@@ -12,20 +13,6 @@ struct login_account {
         kword_t home[U_PATH_WORDS];
         kword_t shell[U_PATH_WORDS];
 };
-
-static int
-text_eq(const char *a, const char *b)
-{
-        unsigned int i;
-
-        i = 0U;
-        while (a[i] != 0 && b[i] != 0) {
-                if (a[i] != b[i])
-                        return 0;
-                ++i;
-        }
-        return a[i] == b[i];
-}
 
 static int
 text_copy(char *dst, unsigned int size, const char *src)
@@ -109,12 +96,17 @@ login_getline(char *buf, unsigned int size)
                 if (ch < 0)
                         return -1;
                 if (ch == '\r' || ch == '\n') {
+                        if (n == size)
+                                return -2;  /* complete but overlong line */
                         buf[n] = 0;
                         return (int)n;
                 }
-                if (ch < 040 || ch > 0176 || n + 1U >= size)
+                if (ch < 040 || ch > 0176)
                         continue;
-                buf[n++] = (char)ch;
+                if (n + 1U < size)
+                        buf[n++] = (char)ch;
+                else
+                        n = size;
         }
 }
 
@@ -143,7 +135,7 @@ find_account(const char *name, struct login_account *account)
                 n = u_text_fields(line, f, 6U);
                 if (n == 0)
                         continue;
-                if (n != 6 || !text_eq(f[0], name))
+                if (n != 6 || (strcmp(f[0], name) != 0))
                         continue;
                 if (parse_uint(f[2], &account->uid) != 0 ||
                     parse_uint(f[3], &account->gid) != 0 ||
@@ -352,9 +344,11 @@ main(int argc, kword_t **argv, kword_t **envp)
         }
         for (;;) {
                 (void)u_puts(1, "LOGIN: ");
-                if (login_getline(name, sizeof(name)) < 0)
+                auth = login_getline(name, sizeof(name));
+                if (auth == -1)
                         break;
-                auth = find_account(name, &account);
+                if (auth >= 0)
+                        auth = find_account(name, &account);
                 if (auth != 0) {
                         (void)ulog_event(ULOG_SEV_WARNING, ULOG_SRC_LOGIN,
                             ULOG_LOGIN_FAIL, (kword_t)tty);
@@ -367,15 +361,13 @@ main(int argc, kword_t **argv, kword_t **envp)
                         if (dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
                             SYS_TTY_MODE_CANONICAL | SYS_TTY_MODE_SIGNALS) < 0)
                                 break;
-                        if (login_getline(password, sizeof(password)) < 0) {
-                                (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
-                                    SYS_TTY_MODE_COOKED);
-                                break;
-                        }
+                        auth = login_getline(password, sizeof(password));
                         (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE,
                             SYS_TTY_MODE_COOKED);
+                        if (auth == -1)
+                                break;
                         (void)u_crlf(1);
-                        if (!text_eq(password, account.password)) {
+                        if (auth < 0 || strcmp(password, account.password) != 0) {
                                 (void)ulog_event(ULOG_SEV_WARNING, ULOG_SRC_LOGIN,
                                     ULOG_LOGIN_FAIL, (kword_t)tty);
                                 (void)u_puts(1, "LOGIN INCORRECT");
