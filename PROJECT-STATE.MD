@@ -91,7 +91,16 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Installed development GCC cc1 at
+- Earlier three-host development GCC installation: GCC 9efa10c3 (build driver)
+  and unchanged target compiler from da6f7709 installed on Alpine,
+  Devuan and Termux. All 81 target files match the prior qualified
+  compiler in 16 profiles; the old qualified runtime set is retained.
+  Alpine cc1 SHA256:
+  `abf681534b0efca9ed576f1cc4ff7bace1a7010069a170a55ec92e36ee4da7c1`.
+  This earlier snapshot was not installed on OpenBSD; the subsequent
+  fa78b6c1 installation below covers all four hosts. See pdp10-doc
+  TOOLCHAIN/GCC-PDP6-O2-OPTIMIZATION.MD for historical host hashes.
+- Earlier development GCC cc1 installation at
   `$PDP10_PREFIX/lib/gcc-lib/pdp10-dec-none/3.2/cc1`: SHA256
   `d2d5e34452879fcc1ac106e0785e20aa9d856f36737c8d4dbcec8cd698d6206c`. Published compiler
   source `9dad58d44091ad4e5810e6959685e2c6d9410fd8` (master verified). Clean full build
@@ -202,15 +211,27 @@ physical bit-interval comparison of local symbolic byte/word addresses.
 The existing failing regression, 36 focused cells, eight storage-unit
 alias cells, 150 expanded alias/volatile/string cells and 12 compiled
 memory cells pass. All 100 GCC userspace DXRs match the preceding
-build byte for byte. Historical performance replay and coordinated
-live four-host prefix migration remain open; see GCC TODO.md and
-TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD.
+build byte for byte. Historical performance replay remains open; see
+GCC TODO.md and TOOLCHAIN/PDP10-COMMON-FREESTANDING-LIBC.MD.
 GCC fa78b6c1/KCC 6a5aede and the common 661/544-word archives
-are installed on Alpine, Basilisk and Termux. The latter two
-match all 81 target comparison files before/after installation.
-Both archive ABI tests pass on all three; the 14-file native
-bootstrap is installed and all five DXRs validated. Kerberos
-is deferred; no four-host acceptance or self-host claim.
+are installed on Alpine, Basilisk, Termux and Kerberos (OpenBSD
+octeon). All three secondary hosts reproduce all 81 target comparison
+files before and after installation. Both archive ABI tests pass
+on all four; the 14-file native bootstrap is installed and all five
+DXRs validated. Kerberos: native staged and installed common manifest
+99/99, installed tree 232 files/links, cc1 SHA256
+40e7ca6a803955cdab3887724abf8a443f72e924c16e9d2026a5f733dad60e4e.
+Prior files backed up. Evidence on Kerberos:
+HOME/tmp/gcc-four-host-install.hHMHDnm8. The scoped four-host
+development installation is complete; full self-host and system
+qualification remain separate. SIMS master bbfa0e9 integrates the
+Kerberos history and consolidated build. Dynamic installations and
+register checks pass for all eleven default targets on all four
+hosts; Kerberos retains its earlier dynamic build with linker
+warnings. Its five static PDP builds pass in a separate prefix.
+SIMS consolidation is closed; further IBM 7090 diagnostic
+qualification and Kerberos warning elimination are not backlog items.
+See pdp10-doc HARDWARE/EMULATORS.MD for the scoped acceptance.
 The current native string and LOGDRAIN parser migration (3cbe0a88)
 passes 100 regular DXR builds with each compiler; 93 per compiler
 remain byte-identical to the original reference. Seven programs
@@ -270,6 +291,20 @@ Latest focused qualification (2026-12-15):
   and shared backend 88/88 passed. Both Icarus and Verilator now use
   Alpine system packages. Three GCC-dependent P10PERF roots remain
   for coordinated naming work. See pdp10-doc TOOLCHAIN/P10PERF.MD.
+- GCC-KA10 integration starts with P10PERF, using one non-interleaved
+  MA10 (1000 ns cycle, 550 ns read, 200 ns write) and KM10 fast ACs.
+  The source model shares MA10 access/bank timing across address and
+  283 scalar opcode paths, including nominal read/pause/write, all
+  halfword and Boolean forms, arithmetic comparisons/jumps and bit
+  tests. Corrected PCjs HRRES sign extension in the preceding stage.
+  All 39 PCjs and 14 SIMH KA10 guest runs, 77520 new scalar/address
+  replay combinations, the reference CLI and PDP-6 aggregate
+  regression pass. Source only, not installed. Remaining opcode
+  stages, complete memory and stack
+  observation and cross-instruction timing remain open. Then integrate
+  AAP KA10 Verilog with MA10 timing (original testbench uses Type 161C),
+  SIMH functional reference and PCjs as third emulator, before GCC
+  KA10 costs and optimization. See pdp10-doc TOOLCHAIN/P10PERF-KA10-DYNAMIC.MD.
 - Diagnostic original provenance restored exactly; five compiler
   probes PASS. Host harness, independent tool and native DLINK
   regressions passed; no blanket matrix acceptance.
