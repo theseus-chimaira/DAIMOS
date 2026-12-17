@@ -1,3 +1,6 @@
+/* DSH command evaluation, descriptor ownership, launch packets, job control
+ * and script execution over counted SIXBIT and postfix records. */
+
 #include "dsh.h"
 
 /* Plain counted SIXBIT literals; equality ignores unused tail bits. */
@@ -71,6 +74,10 @@ static struct dsh_script *dsh_script_workspace;
 #define DSH_FD_BROKEN 0200000U
 static unsigned int dsh_owned_fds;
 
+/*
+ * Mark a successful descriptor acquisition as executor-owned and return the
+ * descriptor unchanged.
+ */
 static int
 dsh_fd_own(int fd)
 {
@@ -79,6 +86,10 @@ dsh_fd_own(int fd)
         return fd;
 }
 
+/*
+ * Close a descriptor, clear its ownership bit on success and mark failed
+ * standard-stream closure as fatal to continued evaluation.
+ */
 int
 dsh_fd_close(int fd)
 {
@@ -115,6 +126,10 @@ dsh_fd_private(int fd)
         return -1;
 }
 
+/*
+ * Open a path as a private descriptor, refusing acquisition after a
+ * standard-stream rollback failure.
+ */
 int
 dsh_fd_open(kword_t *path, unsigned int flags)
 {
@@ -123,12 +138,20 @@ dsh_fd_open(kword_t *path, unsigned int flags)
         return dsh_fd_private(dsys_open(path, flags));
 }
 
+/*
+ * Duplicate a descriptor and move the copy above the standard streams if
+ * necessary.
+ */
 static int
 dsh_fd_dup(int fd)
 {
         return dsh_fd_private(dsys_dup(fd));
 }
 
+/*
+ * Acquire both pipe ends as private descriptors, cleaning up partial
+ * acquisition failures and returning the packed read/write pair.
+ */
 static kword_t
 dsh_fd_pipe(void)
 {
@@ -155,6 +178,10 @@ dsh_fd_pipe(void)
         return ((kword_t)r << 18U) | (kword_t)w;
 }
 
+/*
+ * Convert a broken standard-stream state into a shell exit request;
+ * otherwise preserve the supplied status.
+ */
 int
 dsh_fd_status(struct dsh_state *st, int rc)
 {
@@ -167,6 +194,10 @@ dsh_fd_status(struct dsh_state *st, int rc)
 }
 
 
+/*
+ * Locate the indexed counted argument record within a validated postfix
+ * node.
+ */
 static const kword_t *
 ir58_arg(const kword_t *node, unsigned int i)
 {
@@ -241,6 +272,10 @@ dsh_store_function(struct dsh_function_store *slot,
         return 0;
 }
 
+/*
+ * Decode a function definition and store its body, refusing replacement of
+ * an existing definition during an active function call.
+ */
 static int
 dsh_define_function(struct dsh_state *st,const kword_t *n)
 {
@@ -261,6 +296,7 @@ dsh_define_function(struct dsh_state *st,const kword_t *n)
 static unsigned int dsh_loop_depth;
 static int dsh_loop_request;
 
+/* Test whether exit, return or loop control is pending. */
 static int
 dsh_flow_pending(const struct dsh_state *st)
 {
@@ -299,6 +335,10 @@ struct dsh_local_frame {
 static struct dsh_local_frame *dsh_local_frame;
 static unsigned int dsh_opt_offset;
 
+/*
+ * Release local variable payloads and restore shadowed slots in reverse
+ * order, including the saved option cursor.
+ */
 static void
 dsh_local_restore(struct dsh_local_frame *frame)
 {
@@ -329,6 +369,10 @@ dsh_name_valid(const kword_t *name)
         return 1;
 }
 
+/*
+ * Create a bounded local variable shadow, saving the previous slot and
+ * resetting the option cursor when localizing OPTIND.
+ */
 static int
 dsh_local_set(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
@@ -361,6 +405,10 @@ dsh_local_set(struct dsh_state *st, unsigned int argc, kword_t **argv)
         return 0;
 }
 
+/*
+ * Evaluate a stored function with a borrowed argument view and local frame,
+ * restoring caller arguments, locals and loop depth on return.
+ */
 static int
 dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
     unsigned int argc, kword_t **argv)
@@ -409,6 +457,10 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
 /* A single one-shot EXIT handler in the existing stable function table.
  * Asynchronous process events retain native default behavior. */
 static unsigned int dsh_exit_trap;
+/*
+ * Register or clear the one-shot EXIT handler using a defined function's
+ * stable table slot.
+ */
 static int
 dsh_trap_set(struct dsh_state *st,unsigned int argc,kword_t **argv)
 {
@@ -427,6 +479,10 @@ dsh_trap_set(struct dsh_state *st,unsigned int argc,kword_t **argv)
         return 0;
 }
 
+/*
+ * Run the pending EXIT handler once and preserve the original exit status
+ * unless the handler requests another exit.
+ */
 int
 dsh_trap_finish(struct dsh_state *st,int status)
 {
@@ -455,12 +511,20 @@ dsh_var_publish(const struct dsh_s6 *name,int rc)
         if(rc==0 && dsh_s6_equal_record(name,dsh_word_optind)) dsh_opt_offset=0U;
         return rc;
 }
+/*
+ * Assign a shell variable and apply the shared successful-assignment OPTIND
+ * reset rule.
+ */
 int
 dsh_assign_var(struct dsh_state *st,const struct dsh_s6 *name,
     const struct dsh_s6 *value,int exported)
 {
         return dsh_var_publish(name,dsh_var_set(st,name,value,exported));
 }
+/*
+ * Remove a shell variable and apply the shared successful-update OPTIND
+ * reset rule.
+ */
 static int
 dsh_unset_var(struct dsh_state *st,const struct dsh_s6 *name)
 {
@@ -488,6 +552,10 @@ static const kword_t dsh_diag_missing_argument[]={033UL,0474564576064UL,06332005
 static const kword_t dsh_diag_not_found[]={020UL,0446350320056UL,0576400465765UL,0564432000000UL};
 /* CD: CANNOT CHDIR: <path> */
 static const kword_t dsh_diag_chdir[]={022UL,0434432004341UL,0565657640043UL,0504451623200UL};
+/*
+ * Emit a counted diagnostic to stderr, using console text or an S6REC
+ * record according to the descriptor.
+ */
 static void
 dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
 {
@@ -509,6 +577,10 @@ dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
         (void)u_write_words_all(2,rec,1U+dsh_q6(n+5U));
 }
 
+/*
+ * Scan the next counted option with the common SIXBIT scanner and update
+ * the result variable, OPTARG, OPTIND and partial-option cursor.
+ */
 static int
 dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
@@ -605,6 +677,10 @@ dsh_parse_octal(const kword_t *s, unsigned int *vp)
         return 0;
 }
 
+/*
+ * Parse bounded decimal digits from the specified position in a counted
+ * argument.
+ */
 static int
 dsh_parse_uint(const kword_t *s, unsigned int first, unsigned int *vp)
 {
@@ -617,6 +693,10 @@ dsh_parse_uint(const kword_t *s, unsigned int first, unsigned int *vp)
         return 0;
 }
 
+/*
+ * Evaluate a source file with inherited or explicit positional arguments
+ * and restore the caller's argument view and loop depth.
+ */
 static int
 dsh_builtin_source(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
@@ -664,6 +744,7 @@ dsh_alias_value(const kword_t *pair)
         return pair+1U+dsh_q6((unsigned int)pair[0]+5U);
 }
 
+/* Copy the counted name and value records consecutively into an alias pair. */
 static void
 dsh_alias_store(kword_t *pair,const kword_t *name,
     const kword_t *value)
@@ -729,6 +810,10 @@ static const kword_t dsh_builtin_meta[][2] = {
         { 0545743415400UL, 0000000000365UL }, /* LOCAL */
 };
 
+/*
+ * Classify a bounded SIXBIT command name using the shared builtin metadata
+ * table.
+ */
 static int
 dsh_builtin_id(const struct dsh_s6 *name)
 {
@@ -886,6 +971,7 @@ static int
 dsh_exec_replace(struct dsh_state *,unsigned int,kword_t **,const struct dsh_s6 **);
 static int dsh_whence(struct dsh_state *,unsigned int,kword_t **);
 
+/* Print the current creation mask or set a validated octal mask. */
 static int
 dsh_umask(unsigned int argc,kword_t **argv)
 {
@@ -960,6 +1046,10 @@ dsh_operations(struct dsh_state *st,unsigned int argc,
         }
 }
 
+/*
+ * Open and evaluate a script through the supplied parser workspace, reset
+ * its state and close the owned file on completion or failure.
+ */
 static int
 dsh_execute_file_with_script(struct dsh_state *st, kword_t *path,
     struct dsh_script *script)
@@ -1004,6 +1094,7 @@ dsh_execute_file_with_script(struct dsh_state *st, kword_t *path,
         return rc;
 }
 
+/* Supply an outer script workspace when no reusable workspace is active. */
 static int
 dsh_execute_file_outer(struct dsh_state *st, kword_t *path)
 {
@@ -1012,6 +1103,10 @@ dsh_execute_file_outer(struct dsh_state *st, kword_t *path)
         return dsh_execute_file_with_script(st, path, &script);
 }
 
+/*
+ * Evaluate a counted script path, reusing the active parser workspace when
+ * available.
+ */
 static int
 dsh_execute_counted_file(struct dsh_state *st, kword_t *path)
 {
@@ -1025,6 +1120,10 @@ dsh_execute_counted_file(struct dsh_state *st, kword_t *path)
         return dsh_execute_file_outer(st, path);
 }
 
+/*
+ * Adapt a shell SIXBIT path to the counted file executor without retaining
+ * the caller's path beyond OPEN.
+ */
 int
 dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
 {
@@ -1040,6 +1139,7 @@ dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path)
 #endif
 }
 
+/* Publish the parser workspace available for nested script execution. */
 void
 dsh_script_workspace_set(struct dsh_script *script)
 {
@@ -1134,6 +1234,10 @@ dsh_run_map_count(unsigned int mask)
         return (mask&1U)+((mask>>1U)&1U)+(mask>>2U);
 }
 
+/*
+ * Determine which standard streams require RUN descriptor mappings, testing
+ * inherited slots for presence.
+ */
 static unsigned int
 dsh_run_fdmask(int infd,int outfd)
 {
@@ -1144,6 +1248,10 @@ dsh_run_fdmask(int infd,int outfd)
         return mask;
 }
 
+/*
+ * Count or append descriptor mappings and finalize a bounded RUN request
+ * header.
+ */
 static int
 dsh_run_finish(kword_t *block,unsigned int limit,unsigned int used,
     unsigned int argc,unsigned int envc,int infd,int outfd,
@@ -1201,6 +1309,10 @@ struct dsh_launch_view {
         unsigned int sections;
 };
 
+/*
+ * Count or encode a bounded RUN, EXEC or worker snapshot packet from
+ * borrowed arguments and environment state.
+ */
 static int
 dsh_build_view(kword_t *block,unsigned int limit,
     const struct dsh_launch_view *req)
@@ -1278,6 +1390,7 @@ dsh_path_exists(const kword_t *path)
             dsys_stat((kword_t *)path,&statbuf)==0;
 }
 
+/* Print a candidate path if it exists, otherwise report command not found. */
 static int
 dsh_query_path(const struct dsh_s6 *path)
 {
@@ -1286,6 +1399,10 @@ dsh_query_path(const struct dsh_s6 *path)
         return dsh_s6_put(1, path) != 0 || u_crlf(1) != 0;
 }
 
+/*
+ * Build a RUN or EXEC packet in short scratch or an exact-sized allocation,
+ * submit it and distinguish not-found from other launch failures.
+ */
 static int
 dsh_launch_request(struct dsh_state *st, const kword_t *path,
     unsigned int argc, kword_t **counted, int infd, int outfd,
@@ -1354,6 +1471,7 @@ dsh_launch_request(struct dsh_state *st, const kword_t *path,
 #define dsh_launch_path(s,p,a,v,i,o,m,g,r) \
         dsh_launch_request(s,(const kword_t *)(p),a,v,i,o,m,g,r,0U)
 
+/* Join a PATH component and command name into a bounded SIXBIT path. */
 static int
 dsh_make_path(struct dsh_s6 *out, const kword_t *dirs,
     unsigned int first, unsigned int last, const struct dsh_s6 *cmd)
@@ -1387,6 +1505,10 @@ dsh_launch_candidate(struct dsh_state *st,const struct dsh_s6 *path,
         return dsh_launch_path(st,path,argc,argv,0,1,mode,pgrp,pidp);
 }
 
+/*
+ * Resolve an explicit path or search colon-separated PATH components,
+ * stopping on any result other than not found.
+ */
 static int
 dsh_launch_external(struct dsh_state *st,unsigned int argc,
     kword_t **argv,const struct dsh_s6 *name,unsigned int mode,
@@ -1461,6 +1583,10 @@ dsh_tty_give(struct dsh_state *st, unsigned int pgrp, unsigned int mode)
                 (void)dsys_procctl(SYS_PROCCTL_TTY_SETFG, pgrp);
 }
 
+/*
+ * Return foreground terminal ownership to the shell and restore raw mode
+ * for interactive editing.
+ */
 static void
 dsh_tty_take(struct dsh_state *st)
 {
@@ -1470,6 +1596,10 @@ dsh_tty_take(struct dsh_state *st)
                 (void)dsys_procctl(SYS_PROCCTL_TTY_SETMODE, SYS_TTY_MODE_RAW);
 }
 
+/*
+ * Read the current terminal mode or return the job-mode sentinel on
+ * failure.
+ */
 static unsigned int
 dsh_tty_mode(void)
 {
@@ -1522,6 +1652,10 @@ dsh_exec_replace(struct dsh_state *st, unsigned int argc, kword_t **argv,
 static int dsh_wait_fresh(struct dsh_state *,unsigned int,
     unsigned int,unsigned int,const kword_t *,int);
 
+/*
+ * Admit and launch an external command, transfer the interactive terminal
+ * when needed and wait for its exact child.
+ */
 static int
 dsh_run_external(struct dsh_state *st, unsigned int argc,
     kword_t **argv, const struct dsh_s6 *name)
@@ -1592,12 +1726,17 @@ struct dsh_argv {
         kword_t *index[DSH_MAX_ARGS];
 };
 
+/* Initialize an empty owned argument vector. */
 static void
 dsh_argv_init(struct dsh_argv *v)
 {
         v->argc=0U;
 }
 
+/*
+ * Allocate and pack one counted argument record into the specified vector
+ * slot.
+ */
 static int
 dsh_argv_store(struct dsh_argv *v,unsigned int slot,
     const struct dsh_s6 *word)
@@ -1608,6 +1747,10 @@ dsh_argv_store(struct dsh_argv *v,unsigned int slot,
         return !p || dsh_s6_pack(word,p,n)!=0 ? -1 : 0;
 }
 
+/*
+ * Insert a bounded argument slot, shift the remaining pointers and allocate
+ * the new record.
+ */
 static int
 dsh_argv_insert(struct dsh_argv *v,unsigned int slot,
     const struct dsh_s6 *word)
@@ -1619,6 +1762,10 @@ dsh_argv_insert(struct dsh_argv *v,unsigned int slot,
         return dsh_argv_store(v,slot,word);
 }
 
+/*
+ * Release an owned argument record and compact the remaining vector
+ * pointers.
+ */
 static void
 dsh_argv_erase(struct dsh_argv *v,unsigned int slot)
 {
@@ -1630,6 +1777,10 @@ dsh_argv_erase(struct dsh_argv *v,unsigned int slot)
         }
 }
 
+/*
+ * Replace the first argument with bounded alias words in place, preserving
+ * tail arguments and their quote masks.
+ */
 static int
 dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
     struct dsh_mask *quote_masks)
@@ -1687,6 +1838,7 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
         return 0;
 }
 
+/* Test for an unquoted wildcard in a SIXBIT word. */
 static int
 dsh_has_wild(const struct dsh_s6 *s, const struct dsh_mask *quote_mask)
 {
@@ -1709,12 +1861,20 @@ dsh_has_wild(const struct dsh_s6 *s, const struct dsh_mask *quote_mask)
 typedef char dsh_truncate_layout[
     sizeof(unsigned int)==sizeof(kword_t) &&
     sizeof(struct dsh_s6)==(DSH_S6_MAX_WORDS+1U)*sizeof(kword_t) ? 1 : -1];
+/*
+ * Truncate a path prefix and restore canonical zero padding for subsequent
+ * append operations.
+ */
 static void
 dsh_prefix_rewind(struct dsh_s6 *s,unsigned int len)
 {
         u_s6_truncate((kword_t *)s,len,DSH_S6_MAX_WORDS);
 }
 #else
+/*
+ * Truncate a path prefix and restore canonical zero padding for subsequent
+ * append operations.
+ */
 static void
 dsh_prefix_rewind(struct dsh_s6 *s,unsigned int len)
 {
@@ -1729,6 +1889,10 @@ dsh_prefix_rewind(struct dsh_s6 *s,unsigned int len)
 }
 #endif
 
+/*
+ * Append a path separator unless the prefix is empty or consists of the
+ * root separator.
+ */
 static int
 dsh_prefix_separator(struct dsh_s6 *s)
 {
@@ -1737,6 +1901,10 @@ dsh_prefix_separator(struct dsh_s6 *s)
         return 0;
 }
 
+/*
+ * Walk literal and wildcard path components, enumerate matching directory
+ * entries and append bounded argument results.
+ */
 static int
 dsh_glob_walk(const struct dsh_s6 *pattern,const struct dsh_mask *quote_mask,
     int pos,struct dsh_s6 *prefix,int saw_wild,
@@ -1815,6 +1983,10 @@ next_component:
         return 0;
 }
 
+/*
+ * Expand unquoted wildcard arguments in place, preserving an original
+ * pattern if no match is found.
+ */
 static int
 dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
 {
@@ -1867,6 +2039,10 @@ dsh_builtin_fd_restore(int saved, int fd)
         }
 }
 
+/*
+ * Save the previous target descriptor or its absent state, then duplicate a
+ * source into the target.
+ */
 static int
 dsh_builtin_fd_set(int source, int target, int *save)
 {
@@ -1934,6 +2110,10 @@ dsh_redirect_fd(int source,int target,int *save)
         return dsys_dup2(source,target) < 0 ? -1 : 0;
 }
 
+/*
+ * Flush buffered text and restore saved standard descriptors in reverse
+ * order.
+ */
 static void
 dsh_redirect_restore(const int *saved)
 {
@@ -1942,6 +2122,10 @@ dsh_redirect_restore(const int *saved)
         for (i=2;i>=0;--i) dsh_builtin_fd_restore(saved[i],i);
 }
 
+/*
+ * Apply one file, descriptor-duplication or supported here-record
+ * redirection, tracking pipe state and closing temporary descriptors.
+ */
 static int
 dsh_redirect_one(const kword_t *record,int *saved)
 {
@@ -1988,6 +2172,10 @@ dsh_redirect_one(const kword_t *record,int *saved)
         return rc;
 }
 
+/*
+ * Install pipeline base descriptors and ordered redirections, rolling back
+ * saved standard streams on failure.
+ */
 static int
 dsh_open_node_fds(unsigned int flags,const kword_t *paths,int basein,int baseout,int *saved)
 {
@@ -2145,6 +2333,10 @@ dsh_expand_node_argv(struct dsh_state *st, const kword_t *n,
         return dsh_glob_argv(v, quote_masks);
 }
 
+/*
+ * Split a counted assignment and publish its name and value through the
+ * shared variable update path.
+ */
 static int
 dsh_exec_assignment(struct dsh_state *st, const struct dsh_s6 *word,
     unsigned int eq)
@@ -2157,6 +2349,10 @@ dsh_exec_assignment(struct dsh_state *st, const struct dsh_s6 *word,
         return dsh_assign_var(st, &name, &value, 0) != 0;
 }
 
+/*
+ * Dispatch expanded arguments to a builtin, function, external command or
+ * pipeline worker, managing redirections and text-sink ownership.
+ */
 static int
 dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
     const kword_t *paths,
@@ -2281,12 +2477,14 @@ dsh_exec_simple_node(struct dsh_state *st, const kword_t *n,
         return rc;
 }
 
+/* Extract the saved exit status from packed job metadata. */
 static unsigned int
 dsh_job_status(const struct dsh_job_progress *job)
 {
         return (unsigned int)(job->meta & DSH_JOB_STATUS_MASK);
 }
 
+/* Extract the current job state from packed job metadata. */
 static unsigned int
 dsh_job_state(const struct dsh_job_progress *job)
 {
@@ -2294,6 +2492,7 @@ dsh_job_state(const struct dsh_job_progress *job)
             DSH_JOB_STATE_MASK);
 }
 
+/* Extract the saved terminal mode from packed job metadata. */
 static unsigned int
 dsh_job_tty_mode(const struct dsh_job_progress *job)
 {
@@ -2301,6 +2500,7 @@ dsh_job_tty_mode(const struct dsh_job_progress *job)
             DSH_JOB_TTY_MASK);
 }
 
+/* Replace the job-state field without changing other packed metadata. */
 static void
 dsh_job_set_state(struct dsh_job_progress *job, unsigned int state)
 {
@@ -2314,6 +2514,7 @@ dsh_job_set_state(struct dsh_job_progress *job, unsigned int state)
 #endif
 }
 
+/* Replace the exit-status field without changing other packed metadata. */
 static void
 dsh_job_set_status(struct dsh_job_progress *job, unsigned int status)
 {
@@ -2326,6 +2527,10 @@ dsh_job_set_status(struct dsh_job_progress *job, unsigned int status)
 #endif
 }
 
+/*
+ * Replace the saved terminal-mode field without changing other packed
+ * metadata.
+ */
 static void
 dsh_job_set_tty(struct dsh_job_progress *job, unsigned int tty_mode)
 {
@@ -2339,6 +2544,7 @@ dsh_job_set_tty(struct dsh_job_progress *job, unsigned int tty_mode)
 #endif
 }
 
+/* Mark a fixed job-table slot vacant. */
 static void
 dsh_job_release(struct dsh_state *st,unsigned int slot)
 {
@@ -2357,6 +2563,10 @@ dsh_job_admit(struct dsh_state *st)
         return 0;
 }
 
+/*
+ * Publish progress in a free fixed job slot and retain a bounded label for
+ * job reporting.
+ */
 static int
 dsh_job_store(struct dsh_state *st,
     const struct dsh_job_progress *progress,const kword_t *command)
@@ -2427,6 +2637,10 @@ dsh_wait_events(struct dsh_job_progress *j,unsigned int selector,
         return 0;
 }
 
+/*
+ * Wait for a newly launched child or group, publish interrupted or stopped
+ * progress as needed and reclaim the interactive terminal.
+ */
 static int
 dsh_wait_fresh(struct dsh_state *st,unsigned int pgrp,
     unsigned int last_pid,unsigned int count,const kword_t *label,
@@ -2503,6 +2717,7 @@ dsh_job_find(struct dsh_state *st, unsigned int argc, kword_t **argv,
         return -1;
 }
 
+/* Refresh an existing unfinished job with a nonblocking wait. */
 static void
 dsh_job_poll_one(struct dsh_state *st,unsigned int slot)
 {
@@ -2513,6 +2728,10 @@ dsh_job_poll_one(struct dsh_state *st,unsigned int slot)
                     job->progress.pgrp,SYS_WAIT_NOHANG,0,0);
 }
 
+/*
+ * Poll and list occupied job slots, releasing completed jobs after
+ * reporting.
+ */
 static int
 dsh_builtin_jobs(struct dsh_state *st, unsigned int argc)
 {
@@ -2558,6 +2777,10 @@ dsh_job_continue(struct dsh_job_progress *j)
         return 0;
 }
 
+/*
+ * Wait for a stored job, optionally manage foreground terminal ownership
+ * and preserve stopped progress when appropriate.
+ */
 static int
 dsh_wait_job_slot(struct dsh_state *st, unsigned int slot, int foreground)
 {
@@ -2641,6 +2864,7 @@ dsh_builtin_job_control(struct dsh_state *st,unsigned int argc,
         return dsh_wait_job_slot(st,(unsigned int)slot,op==DSH_BI_FG);
 }
 
+/* Flatten a pipeline tree into a bounded vector of simple command stages. */
 static int
 dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *countp)
 {
@@ -2661,6 +2885,10 @@ dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *count
 static int
 dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel);
 
+/*
+ * Publish a background job or cancel its exact children if no slot is
+ * available; report its slot number on success.
+ */
 static int
 dsh_publish_background(struct dsh_state *st, unsigned int pgrp,
     const int *pids, unsigned int count, const kword_t *label)
@@ -2737,6 +2965,10 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
 static int dsh_launch_background_tree(struct dsh_state *,const kword_t *);
 #endif
 
+/*
+ * Launch scoped pipeline stages with private pipe descriptors, wait or
+ * publish the group, and clean up exact children on partial failure.
+ */
 static int
 dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
 {
@@ -2841,6 +3073,10 @@ dsh_for_assign(struct dsh_state *st,const kword_t *name,
         return dsh_expand_record(st,p,&value,0) ||
             dsh_assign_var(st,&key,&value,0);
 }
+/*
+ * Evaluate FOR, WHILE or UNTIL nodes with local loop depth and propagated
+ * break, continue, return and exit requests.
+ */
 static int
 dsh_exec_loop(struct dsh_state *st,const kword_t *n,int type)
 {
@@ -3047,6 +3283,10 @@ dsh_pull_line(struct dsh_pull *in)
         return 1;
 }
 
+/*
+ * Parse input into bounded postfix records, detach the active body during
+ * evaluation and restore the reusable parser workspace.
+ */
 int
 dsh_script_pull_fd(struct dsh_state *st,struct dsh_script *script,
     const struct dsh_line *line,int fd,int mode,
@@ -3082,6 +3322,10 @@ dsh_script_pull_fd(struct dsh_state *st,struct dsh_script *script,
         return DSH_OK;
 }
 
+/*
+ * Parse and evaluate one input line through the shared script reader and
+ * report syntax failure.
+ */
 int
 dsh_execute_line(struct dsh_state *st,const struct dsh_line *line,
     struct dsh_script *script)
@@ -3115,6 +3359,10 @@ dsh_group_transfer(int fd,kword_t *p,unsigned int words,int writing)
         return 0;
 }
 
+/*
+ * Launch a scoped background worker, stream a framed postfix body and
+ * publish the job or cancel it on transfer failure.
+ */
 static int
 dsh_exec_background_group(struct dsh_state *st,const kword_t *group)
 {
@@ -3167,6 +3415,10 @@ dsh_group_run_records(struct dsh_state *st,const kword_t *root)
         return rc;
 }
 
+/*
+ * Receive and validate a bounded postfix body, requiring exact framing and
+ * EOF and draining input on allocation refusal.
+ */
 static kword_t *
 dsh_ir_receive(unsigned int *out)
 {
@@ -3192,6 +3444,10 @@ dsh_ir_receive(unsigned int *out)
         return 0;
 }
 
+/*
+ * Receive validated postfix records, execute the background group and
+ * release its body storage.
+ */
 int
 dsh_ir_worker(struct dsh_state *st)
 {
