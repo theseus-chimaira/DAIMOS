@@ -93,6 +93,10 @@ semantic_load(const struct dsh_s6 *name,unsigned long *desc)
         return dsh_fd_close(fd)==0?n:0U;
 }
 
+/*
+ * Match short option spellings from the command descriptor, including the
+ * end-of-options marker when declared.
+ */
 static int
 semantic_options(const unsigned long *desc,const struct dsh_s6 *word,
     struct dsh_s6 *match)
@@ -112,6 +116,10 @@ semantic_options(const unsigned long *desc,const struct dsh_s6 *word,
         return found;
 }
 
+/*
+ * Enumerate occupied process slots and match decimal process IDs within
+ * reported slot limits.
+ */
 static int
 semantic_processes(const struct dsh_s6 *word,struct dsh_s6 *match)
 {
@@ -162,6 +170,7 @@ semantic_users(const struct dsh_s6 *word,struct dsh_s6 *match)
         return dsh_fd_close(fd)==0&&n==U_TEXT_EOF&&found;
 }
 
+/* Dispatch the completion kind to command, path, process or user lookup. */
 static int
 complete_kind(unsigned int kind,const struct dsh_s6 *word,struct dsh_s6 *match)
 {
@@ -178,6 +187,10 @@ complete_kind(unsigned int kind,const struct dsh_s6 *word,struct dsh_s6 *match)
         return 0;
 }
 
+/*
+ * Scan the final command segment, track redirections, options and operands,
+ * and select descriptor-driven completion.
+ */
 int
 dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
     struct dsh_s6 *match)

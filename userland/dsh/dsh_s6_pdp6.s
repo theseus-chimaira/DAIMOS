@@ -20,10 +20,13 @@ dsh_token_clear:
         jumpe 1,s6_ret
         movei 3,020
         jrst s6_clear
+; Clear the fixed input-line object, including its length; ignore a null
+; pointer.
 dsh_line_clear:
         jumpe 1,s6_ret
         movei 3,036
         jrst s6_clear
+; Clear the fixed SIXBIT word object, including length and packed storage.
 dsh_s6_clear:
         movei 3,013
 s6_clear:
@@ -45,6 +48,8 @@ s6_locate:
         addi 4,036              ; 30 - 6 * remainder
         popj 17,
 
+; Append one SIXBIT-compatible character to canonical packed storage,
+; rejecting invalid input or a full object.
 dsh_s6_append:
         jumpe 1,s6_bad
         cail 2,040
@@ -61,6 +66,8 @@ dsh_s6_append:
         aos (1)
         jrst s6_zero
 
+; Return the decoded character at a bounded fixed-word index, or -1 on
+; invalid input.
 dsh_s6_get:
         jumpe 1,s6_bad
         jumpl 2,s6_bad
@@ -71,6 +78,8 @@ dsh_s6_get:
         jrst s6_get
 
         .globl dsh_record_get
+; Read a decoded character using the packed record's low-half count, or
+; return -1.
 dsh_record_get:
         jumpe 1,s6_bad
         jumpl 2,s6_bad
@@ -135,6 +144,8 @@ s6_append_done:
         jumpe 3,s6_zero
         jrst s6_bad
 
+; Return the decoded character at a valid line index, or zero at end or on
+; invalid input.
 dsh_line_get:
         jumpe 1,s6_zero
         jumpl 2,s6_zero
@@ -164,6 +175,8 @@ dsh_s6_pack:
         caile 4,0102           ; 11 packed words (66 characters)
          jrst s6_bad
         jrst s6_pack
+; Copy a bounded counted record to fixed SIXBIT storage, clearing unused
+; destination words.
 dsh_s6_from_counted:
         jumpe 1,s6_bad
         jumpe 2,s6_bad
@@ -202,6 +215,8 @@ dsh_mask_clear:
         setzm (1)
         setzm 1(1)
         popj 17,
+; Set one of 64 character-mask bits in its 32-bit lane; ignore an
+; out-of-range index.
 dsh_mask_set:
         jumpl 2,s6_ret
         cail 2,0100
@@ -214,6 +229,8 @@ dsh_mask_set:
         lsh 4,(2)
         iorm 4,(3)
         popj 17,
+; Return the selected character-mask bit, or zero for a null mask or
+; invalid index.
 dsh_mask_test:
         jumpe 1,s6_zero
         jumpl 2,s6_zero
@@ -282,8 +299,12 @@ rec_pack_done:
         move 1,3
         popj 17,
 
+; Count packed token words, including only mask lanes selected by its
+; header.
 dsh_record_words:
         setz 2,
+; Count and optionally copy a complete packed token and its present mask
+; lanes.
 dsh_record_copy:
         hrrz 3,(1)
         addi 3,5
@@ -307,6 +328,7 @@ rec_copy_done:
         popj 17,
 
         .globl dsh_record_masks
+; Expand present mask lanes to four fixed lanes, zeroing absent lanes.
 dsh_record_masks:
         hrrz 3,(1)
         addi 3,5
@@ -330,11 +352,13 @@ rec_masks_lane:
          jrst rec_masks_loop
         popj 17,
 
-; Exact counted comparison, including noncanonical padding. AC1 fixed
+; Exact counted character comparison, ignoring unused tail bits. AC1 fixed
 ; dsh_s6, AC2 plain counted record. Never read beyond either payload.
         .text
         .globl dsh_s6_equal_record
         .globl dsh_s6_equal
+; Compare bounded counted SIXBIT payloads, ignoring unused bits after the
+; final character.
 dsh_s6_equal:
 dsh_s6_equal_record:
         jumpe 1,s6_neq

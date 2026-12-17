@@ -246,5 +246,6 @@ hp_zero:
         .bss
 dsh_heap_free_list:
         .block 1
+; Static native heap reserve, sized in words.
 dsh_heap_reserve:
         .block 01667

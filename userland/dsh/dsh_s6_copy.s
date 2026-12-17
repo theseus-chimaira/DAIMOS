@@ -1,6 +1,8 @@
 ; Existing fixed-object copy, isolated for whole-object linking.
         .text
         .globl dsh_s6_copy
+; Copy the complete fixed SIXBIT object with BLT; return -1 for a null
+; source or destination.
 dsh_s6_copy:
         jumpe 1,s6_copy_bad
         jumpe 2,s6_copy_bad

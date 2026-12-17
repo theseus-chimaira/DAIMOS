@@ -5,6 +5,8 @@
 ; AC10..15 preserved. AC6 is the positive value shift, AC7 carry.
         .text
         .globl dsh_append_env_record
+; Encode one canonical NAME=VALUE record or count its words, validating
+; lengths and capacity.
 dsh_append_env_record:
         push 17,010
         push 17,011

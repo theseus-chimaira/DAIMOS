@@ -4,6 +4,8 @@
 ; Use only caller-saved accumulators; count-only does not touch block.
         .text
         .globl dsh_append_record
+; Append a validated plain counted record to a RUN packet, or update only
+; its required word count when capacity is short.
 dsh_append_record:
         move 5,(4)
         jumpl 5,run_append_bad

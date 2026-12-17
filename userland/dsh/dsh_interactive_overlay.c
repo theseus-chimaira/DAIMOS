@@ -12,6 +12,10 @@
 #error Dynamic interactive v31 requires minimal profile
 #endif
 
+/*
+ * Dispatch prompt, input and startup operations; accept a null
+ * initialization request.
+ */
 int
 dsh_interactive_entry(void *arg)
 {

@@ -47,6 +47,10 @@ dsh_overlay_reserve_streams(struct das_overlay *s)
         return s->fd >= 3 ? 0 : -1;
 }
 
+/*
+ * Load the startup overlay, classify before allocation, apply state, pin
+ * the parser and optionally load the interactive image.
+ */
 int
 dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
     struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp)
@@ -123,6 +127,7 @@ fail:
         return DSH_ERROR;
 }
 
+/* Forward a bounded flat lexer request to the published parser overlay. */
 int
 dsh_lex_flat(const struct dsh_line *line,
     unsigned int max_tokens, unsigned int *ntokens, int *errpos, kword_t *payload, unsigned int *words)
@@ -139,6 +144,10 @@ dsh_lex_flat(const struct dsh_line *line,
         return (*parser_entry)(&r);
 }
 
+/*
+ * Forward a bounded postfix parse request to the pinned parser without the
+ * optional diagnostic structure.
+ */
 int
 dsh_parse_postfix(const kword_t *tokens, unsigned int ntokens,
     kword_t *body, unsigned int capacity, unsigned int max_nodes,

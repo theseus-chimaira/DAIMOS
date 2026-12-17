@@ -1,3 +1,8 @@
+/*
+ * Streaming SIXBIT lexer for shell words, quotes, escapes, operators and
+ * packed token records.
+ */
+
 #include "dsh_lex.h"
 
 /* One classification for word boundaries and operator emission.
@@ -8,6 +13,10 @@ dsh_operator(int ch)
         return dsh_charclass(ch)&15;
 }
 
+/*
+ * Collect one shell word, applying quote and escape rules and recording
+ * masks before packing the token.
+ */
 static int
 dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
 {

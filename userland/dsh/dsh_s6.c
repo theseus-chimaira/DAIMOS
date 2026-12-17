@@ -1,3 +1,8 @@
+/*
+ * Portable SIXBIT shell helpers for keyword lookup, output, slicing,
+ * assignments and character classification.
+ */
+
 #include "dsh.h"
 #include "dsh_lex.h"
 
@@ -43,6 +48,10 @@ dsh_keyword(int type, unsigned int len, kword_t first)
         return 0U;
 }
 
+/*
+ * Classify a two-to-five-character packed token as a keyword, returning
+ * zero otherwise.
+ */
 unsigned int
 dsh_record_kw(const kword_t *t)
 {
@@ -55,6 +64,10 @@ dsh_record_kw(const kword_t *t)
 
 
 
+/*
+ * Output a bounded counted SIXBIT word through the selected native or
+ * portable text path.
+ */
 int
 dsh_s6_put(int fd, const struct dsh_s6 *s)
 {
@@ -89,6 +102,10 @@ dsh_copy_range(struct dsh_s6 *dst, const kword_t *words,
         return 0;
 }
 
+/*
+ * Find the first equals sign in a packed SIXBIT range using the shared
+ * search helper.
+ */
 int
 dsh_find_equal(const kword_t *words,unsigned int len)
 {

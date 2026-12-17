@@ -17,6 +17,7 @@ static kword_t interactive_path[] = {
 };
 #endif
 
+/* Validate the manifest window and reserve its exact fixed BRK extent. */
 int
 dsh_interactive_reserve(void)
 {
@@ -32,6 +33,10 @@ dsh_interactive_reserve(void)
 }
 
 #ifdef DAS_OVL_CHAIN
+/*
+ * Initialize the pinned interactive image and publish its entry after
+ * successful loader operations.
+ */
 int
 dsh_interactive_load(struct das_overlay *loader)
 {
@@ -48,6 +53,10 @@ dsh_interactive_load(struct das_overlay *loader)
         return 0;
 }
 #else
+/*
+ * Initialize the pinned interactive image and publish its entry after
+ * successful loader operations.
+ */
 int
 dsh_interactive_load(void)
 {
@@ -75,12 +84,14 @@ dsh_interactive_load(void)
 
 /* The minimal profile contains no mutable history data. */
 void dsh_history_discard(void) {}
+/* Request RAW terminal mode and require kernel confirmation. */
 int dsh_interactive_enter_tty(void)
 {
         return dsys_procctl(SYS_PROCCTL_TTY_SETMODE, SYS_TTY_MODE_RAW) ==
             (int)SYS_TTY_MODE_RAW ? 0 : 1;
 }
 
+/* Invoke the published interactive entry with an operation request. */
 static int
 interactive_call(int operation, struct dsh_state *st, unsigned int a,
     unsigned int b)
@@ -96,14 +107,17 @@ interactive_call(int operation, struct dsh_state *st, unsigned int a,
         return (*interactive_entry)(&req);
 }
 
+/* Forward a primary or continuation prompt request to the pinned image. */
 void dsh_put_prompt(struct dsh_state *st, unsigned int more)
 {
         (void)interactive_call(DSH_INT_PROMPT, st, more, 0U);
 }
+/* Read one terminal input line through the pinned entry. */
 int dsh_getline_tty(struct dsh_state *st)
 {
         return interactive_call(DSH_INT_INPUT, st, 0U, 0U);
 }
+/* Forward login and interactive startup flags to the pinned image. */
 void dsh_interactive_begin(struct dsh_state *st, int login, int interactive)
 {
         (void)interactive_call(DSH_INT_BEGIN, st, login, interactive);

@@ -10,6 +10,7 @@
 
 #if DSH_OVERLAY_STAGE == 0
 #include "dsh_init.c"
+/* Dispatch the startup overlay's classify and apply phases. */
 int
 dsh_init_entry(void *arg)
 {
