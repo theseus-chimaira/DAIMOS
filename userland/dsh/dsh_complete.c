@@ -64,6 +64,10 @@ dsh_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
         return 1;
 }
 
+/*
+ * Stream the installed command index, matching counted names and returning
+ * a common prefix or printing candidates.
+ */
 int
 dsh_complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
 {
@@ -98,6 +102,10 @@ dsh_complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
         return n == U_TEXT_EOF && found;
 }
 
+/*
+ * Enumerate a path's directory, filter entries by completion kind and match
+ * the final component; close the owned descriptor.
+ */
 int
 dsh_complete_path(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *match)
 {
@@ -150,6 +158,10 @@ dsh_complete_path(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *m
         return dsh_fd_close(fd) == 0 && rc == 0 && found;
 }
 
+/*
+ * Dispatch command or path completion and listing modes after validating
+ * the supplied counted word and match buffer.
+ */
 int
 dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match)
 {

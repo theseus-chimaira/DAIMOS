@@ -8,6 +8,7 @@ static const kword_t dsh_start_login[]={02UL,0155400000000UL};
 static const kword_t dsh_start_pipeline[]={05UL,0156021242000UL};
 static const kword_t dsh_start_script[]={02UL,0156300000000UL};
 
+/* Split a bounded counted environment record into its name and value. */
 static int
 dsh_split_env(const kword_t *record,struct dsh_s6 *name,
     struct dsh_s6 *value)
@@ -21,6 +22,10 @@ dsh_split_env(const kword_t *record,struct dsh_s6 *name,
             name,value);
 }
 
+/*
+ * Initialize fresh shell state, import bounded exported variables and
+ * record process-group and terminal attachment information.
+ */
 void
 dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
     kword_t **envp)
@@ -58,6 +63,7 @@ dsh_state_init(struct dsh_state *st, int argc, kword_t **argv,
         }
 }
 
+/* Copy a bounded counted argument into canonical packed input-line storage. */
 static int
 dsh_line_from_counted(struct dsh_line *line, const kword_t *record)
 {
@@ -174,6 +180,10 @@ dsh_start_apply(struct dsh_state *st, const struct dsh_start_plan *plan,
 }
 
 #ifndef DSH_OVERLAY_INIT_ONLY
+/*
+ * Classify the startup request before applying its argument and environment
+ * state.
+ */
 int
 dsh_start_prepare(struct dsh_state *st, struct dsh_line *line,
     struct dsh_start_plan *plan, int argc, kword_t **argv, kword_t **envp)

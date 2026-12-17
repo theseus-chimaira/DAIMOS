@@ -1,3 +1,5 @@
+/* Shell entry point and shared interactive or script input loop. */
+
 #include "dsh.h"
 #include "text.h"
 #include "dsh_heap.h"
@@ -25,6 +27,10 @@ dsh_read_line_fd(int fd)
         return 0;
 }
 
+/*
+ * Read complete input units, evaluate them through the shared parser
+ * workspace and handle traps, EOF and syntax errors.
+ */
 static int
 dsh_run_loop(struct dsh_state *st,int interactive,struct dsh_script *script)
 {
@@ -63,6 +69,10 @@ dsh_run_loop(struct dsh_state *st,int interactive,struct dsh_script *script)
         return st->exit_requested?(int)st->exit_status:(int)st->status;
 }
 
+/*
+ * Classify shell startup and dispatch the worker, command, capture, file or
+ * input-loop mode, finishing traps and terminal cleanup.
+ */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

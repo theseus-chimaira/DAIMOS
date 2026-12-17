@@ -52,6 +52,10 @@ dsh_basic_append(int ch)
         return 0;
 }
 
+/*
+ * Handle end-only raw input, backspace, lowercase folding and tab
+ * conversion, echoing accepted SIXBIT characters.
+ */
 static void
 dsh_basic_key(int ch)
 {
@@ -82,6 +86,7 @@ dsh_basic_key(int ch)
 #endif
 
 #if DSH_ENABLE_HISTORY
+/* Emit the requested number of terminal backspaces. */
 static void
 dsh_echo_back(unsigned int n)
 {
@@ -89,6 +94,7 @@ dsh_echo_back(unsigned int n)
                 (void)u_putc(1, '\b');
 }
 
+/* Echo the input suffix to move the terminal cursor to the end of the line. */
 static void
 dsh_echo_to_end(unsigned int *cursor)
 {
@@ -98,6 +104,10 @@ dsh_echo_to_end(unsigned int *cursor)
         }
 }
 
+/*
+ * Erase the current echoed input and replace it with a recalled line,
+ * leaving the cursor at its end.
+ */
 static void
 dsh_echo_replace_line(const struct dsh_line *line, unsigned int *cursor)
 {
@@ -164,6 +174,10 @@ dsh_history_discard(void)
 #endif
 
 #if DSH_ENABLE_HISTORY
+/*
+ * Cache a nonempty packed line within the record-count and word budgets,
+ * evicting old entries when necessary.
+ */
 static void
 dsh_history_remember(const struct dsh_line *line)
 {
@@ -189,6 +203,10 @@ dsh_history_remember(const struct dsh_line *line)
         dsh_history_cost += words + 6U;
 }
 
+/*
+ * Choose the optional history path from HISTFILE or HOME and initialize its
+ * validation state.
+ */
 static void
 dsh_history_path_init(struct dsh_state *st)
 {
@@ -363,6 +381,10 @@ dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
         return 0;
 }
 
+/*
+ * Retrieve one bounded history index through the shared cache and disk
+ * lookup.
+ */
 static int
 dsh_history_get(unsigned int index,struct dsh_line *line)
 {
@@ -408,6 +430,10 @@ dsh_history_expand(struct dsh_line *line)
         return 1;
 }
 
+/*
+ * Remember the input line and, when permitted, append one complete S6REC to
+ * validated persistent history.
+ */
 static void
 dsh_history_add(void)
 {
@@ -480,6 +506,10 @@ static unsigned int dsh_prompt_more;
 
 #if DSH_ENABLE_COMPLETION
 
+/*
+ * Complete the word at the end of input or list ambiguous candidates on a
+ * repeated TAB, updating the editor state.
+ */
 static int
 dsh_complete_tab(struct dsh_state *st, struct edcore_line *line,int list_ambiguous
 #if DSH_ENABLE_EDITOR
@@ -535,6 +565,10 @@ struct dsh_history_nav {
         unsigned int cursor;
 };
 
+/*
+ * Read an editable literal history-search pattern, then redraw the original
+ * input and restore its cursor.
+ */
 static int
 dsh_history_search_input(struct dsh_state *st,struct dsh_line *pattern,
     struct edcore_line *line,int key)
@@ -619,6 +653,10 @@ dsh_history_navigate(struct dsh_state *st,struct edcore_line *line,
 }
 #endif
 
+/*
+ * Read raw terminal input using the selected editing, history and
+ * completion features, handling cancellation and EOF.
+ */
 int
 dsh_getline_tty(struct dsh_state *st)
 {
@@ -781,6 +819,10 @@ dsh_getline_tty(struct dsh_state *st)
         }
 }
 
+/*
+ * Pack a fixed uppercase SIXBIT-compatible C string into bounded shell-word
+ * storage.
+ */
 static int
 dsh_s6_literal(struct dsh_s6 *dst, const char *text)
 {
@@ -798,6 +840,10 @@ dsh_s6_literal(struct dsh_s6 *dst, const char *text)
         return 0;
 }
 
+/*
+ * Print the primary or continuation prompt, using the expanded template
+ * when supported and available.
+ */
 void
 dsh_put_prompt(struct dsh_state *st, unsigned int more)
 {
@@ -826,6 +872,7 @@ dsh_put_prompt(struct dsh_state *st, unsigned int more)
         (void)u_puts(1, more ? "> " : "# ");
 }
 
+/* Execute an existing optional login profile and report execution failure. */
 static int
 dsh_login_profile(struct dsh_state *st, const struct dsh_s6 *path)
 {
@@ -846,6 +893,10 @@ dsh_login_profile(struct dsh_state *st, const struct dsh_s6 *path)
         return rc;
 }
 
+/*
+ * Run system and HOME login profiles and retain the first nonzero profile
+ * status.
+ */
 static void
 dsh_login_profiles(struct dsh_state *st)
 {
