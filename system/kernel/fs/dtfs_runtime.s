@@ -21,6 +21,8 @@
         .globl  vfs_dtfs_owner_admit
         .globl  dtfs_intent_mount_seal
 
+; Route private DTFS operations and admitted vnode requests to the register
+; dispatch vector.
 dtfs_mres_dispatch:
 dtfs_mres_reg_dispatch:
         cain    6,026                   ; DTFS private DISCARD_DRAIN
@@ -139,6 +141,8 @@ dtfs_owner:
         popj    17,
 
         .globl  dtfs_set_owner
+; Replace the selected five-bit allocation-map owner field in the directory
+; cache.
 dtfs_set_owner:
         move    4,3                     ; preserve new owner
         idivi   2,7                     ; AC2 word index, AC3 remainder
@@ -175,6 +179,8 @@ dtfs_clear_slot:
         popj    17,
 
         .globl  dtfs_set_last_words
+; Store the seven-bit final-block word count across the two native
+; directory fields.
 dtfs_set_last_words:
         move    5,2                     ; preserve count bit 6
         lsh     5,-6
@@ -197,6 +203,8 @@ dtfs_set_last_words:
         popj    17,
 
         .globl  dtfs_set_exec
+; Replace the directory slot's executable bit using a caller-supplied zero
+; or one.
 dtfs_set_exec:
         move    3,1
         add     3,dtfs_dir
@@ -232,6 +240,7 @@ dtfs_is_root:
         jrst    kret_one
 
         .globl  dtfs_is_file
+; Test DTFS file vnode kind, nonzero mount ID and native slot range.
 dtfs_is_file:
         move    2,1
         and     2,[770077000000]
@@ -260,6 +269,8 @@ dtfs_parent:
         movem   4,(5)
         jrst    kret_zero
         .globl  dtfs_sync
+; Validate root or file vnode class and revalidate the mounted medium
+; through dtfs_load.
 dtfs_sync:
         move    4,1
         pushj   17,dtfs_is_root
@@ -319,10 +330,13 @@ dtfs_dtc_read_failed:
         jrst    dtfs_dtc_read_done
 
         .globl  dtfs_dtc_read_jump
+; MINIT-patched raw DTC block read target.
 dtfs_dtc_read_jump:
         jrst    0
 
         .globl  dtfs_dtc_write
+; Require the mounted write-intent gate, invalidate clean cache entries and
+; mark the physical unit uncertain on write failure.
 dtfs_dtc_write:
         ; v1572 operator-trust contract: the operator keeps the SAME reel
         ; physically installed for the entire live writable mount. The
@@ -367,6 +381,7 @@ dtfs_dtc_write_refuse:
         jrst    kret_neg1
 
         .globl  dtfs_dtc_write_jump
+; MINIT-patched raw DTC block write target.
 dtfs_dtc_write_jump:
         jrst    0
 
@@ -609,6 +624,8 @@ dtfs_workspace_clear_loop:
         sojg    5,dtfs_workspace_clear_loop
         popj    17,
 
+; Load a validated root directory and resolve a native name to a file slot
+; vnode.
 dtfs_lookup:
         push    17,010
         push    17,011
@@ -840,6 +857,8 @@ dtfs_rename_done:
         sub     17,kconst_1_1
         jrst    dtfs_restore4
 
+; Update the executable bit of a valid file and commit its directory;
+; reject private attribute commands.
 dtfs_chmod:
         push    17,010
         push    17,011
@@ -887,12 +906,15 @@ dtfs_stat_owner:
         popj    17,
 
         .globl  dtfs_scan_slot
+; Adapt the caller's AC2/AC3 name and slot pointer to the native directory
+; scan ABI.
 dtfs_scan_slot:
         move    1,2
         move    2,3
         jrst    dtfs_native_scan_slot
 
         .globl  dtfs_patch_media
+; Replace the selected mount media word and request block-cache reclaim.
 dtfs_patch_media:
         move    3,1
         subi    3,1
@@ -904,6 +926,8 @@ dtfs_patch_media:
         .globl  dtfs_cache_mount
         .globl  dtfs_media_base
 
+; Revalidate media identity before using or loading the shared directory
+; cache.
 dtfs_load:
         push    17,010
         ldb     010,[POINT 6,1,11]
@@ -1125,6 +1149,8 @@ dtfs_readdir_native_return:
 
 
         .globl  dtfs_find_free_block
+; Search the cached allocation map from the preferred block, wrapping at
+; the native limit.
 dtfs_find_free_block:
         push    17,010
         move    010,2                   ; blockp
@@ -1158,6 +1184,8 @@ dtfs_find_free_native_found:
 
         .globl  dtfs_block_info
         .globl  dtfs_size_words
+; Compute file length from its block count and validated final-block
+; payload size.
 dtfs_size_words:
         push    17,010
         move    010,2                   ; slot
@@ -1190,6 +1218,7 @@ dtfs_size_words_native_zero:
         jrst    dtfs_size_words_native_return
 
         .globl  dtfs_set_name
+; Replace the two packed name words while preserving the tail-count bits.
 dtfs_set_name:
         lsh     1,1
         add     1,dtfs_dir
@@ -1233,6 +1262,8 @@ native_sys_dtc_unit_bad:
         jrst    kret_zero
 
         .globl  dtfs_sys_mount
+; Require root privilege, decode the DTC device path and resolve the target
+; before mounting.
 dtfs_sys_mount:
         ; AC1 device path, AC2 mount path, AC3 flags.  file_check_root preserves
         ; AC2..AC4, so only the AC1 path needs saving across the privilege test.

@@ -31,6 +31,8 @@ file_node_from_fd:
         tlz     1,700070              ; retain all six mount bits
         popj    17,
 
+; Check the requested access bits against vnode stat and access policy;
+; distinguish stat failure from denial.
 file_check_access:
         caile   2,7
         jrst    kret_neg1
@@ -339,6 +341,7 @@ file_readchar:
         movsi   5,400000               ; read selector (negative)
         jrst    file_char_common
         .globl  file_writechar
+; Select the shared descriptor character-transfer path for output.
 file_writechar:
         movsi   5,200000               ; write selector
 file_char_common:
@@ -367,6 +370,7 @@ file_char_read:
         jrst    file_readchar_ttydpy
         seto    1,                     ; other device streams are unsupported
         jrst    file_readchar_done
+; Patched TTYDPY character input call; absent service returns -1.
 file_readchar_ttydpy:
 ttydpy_getchar_call:
         pushj   17,kret_neg1
@@ -412,6 +416,7 @@ file_char_write:
         jrst    file_writechar_done
 file_writechar_ttydpy:
         move    1,(17)                 ; original character
+; Patched TTYDPY character output call; absent service returns -1.
 ttydpy_putchar_call:
         pushj   17,kret_neg1
         jrst    file_writechar_done
@@ -481,6 +486,8 @@ file_close_dpy:
         ; file_close_finish: a failed MM release retains the descriptor.
         setz    1,
         setz    2,
+; Patched zero-word DPY output call to stop and release the owned list;
+; absent service succeeds.
 dpy_close_words_call:
         pushj   17,kret_zero           ; absent DPY has no owned list
         jrst    file_close_finish
@@ -900,26 +907,32 @@ file_write_append_provider:
 file_write_regular_pos:
         pushj   17,vfs_write_words
         jrst    file_words_append_result
+; Patched TTY S6REC output call; absent service returns -1.
 file_write_words_tty:
 tty_write_s6rec_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched paper-tape punch word output call; absent service returns -1.
 file_write_words_ptp:
 ptp_write_words_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched card-punch word output call; absent service returns -1.
 file_write_words_cp:
 cp_write_words_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched line-printer S6REC output call; absent service returns -1.
 file_write_words_lpt:
 lpt_write_s6rec_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched display word output call; absent service returns -1.
 file_write_words_dpy:
 dpy_write_words_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched WCNSLS word output call; absent service returns -1.
 file_write_words_wcnsls:
 wcnsls_write_words_call:
         pushj   17,kret_neg1
@@ -938,18 +951,22 @@ file_read_words_dispatch:
 file_words_provider_read:
         pushj   17,vfs_read_words
         jrst    file_words_result
+; Patched TTY S6REC input call; absent service returns -1.
 file_read_words_tty:
 tty_read_s6rec_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched paper-tape reader word input call; absent service returns -1.
 file_read_words_ptr:
 ptr_read_words_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched card-reader word input call; absent service returns -1.
 file_read_words_cr:
 cr_read_words_call:
         pushj   17,kret_neg1
         jrst    file_words_result
+; Patched WCNSLS raw word input call; absent service returns -1.
 file_read_words_wcnsls:
 wcnsls_read_words_call:
         pushj   17,kret_neg1
@@ -1380,6 +1397,8 @@ file_mkdir:
         push    17,010
         movei   010,vfs_mkdir
         jrst    file_make_node
+; Create a FIFO through the shared checked parent mutation and VFS creation
+; path.
 file_mkfifo:
         push    17,010
         movei   010,vfs_mkfifo
@@ -1414,6 +1433,8 @@ file_make_node_fail:
 file_unlink:
         setz    2,
         jrst    file_remove
+; Remove a directory through the shared path, type and backing-owner
+; checks.
 file_rmdir:
         movei   2,1
 file_remove:

@@ -58,6 +58,8 @@ backstore_read_jump:
         jrst    backstore_absent
         .globl  backstore_write
         .globl  backstore_write_jump
+; Patched disk-SWAP backing write entry; absent service accepts only
+; zero-length transfers.
 backstore_write:
 backstore_write_jump:
         jrst    backstore_absent
@@ -69,6 +71,7 @@ backstore_absent:
 blockset_runtime_service_call:
         jrst    kret_neg1
 
+; Return the configured logical BACKING capacity in blocks.
 blockset_tail_blocks:
 backing_region_blocks:
         move    1,backing_region_count
@@ -260,16 +263,22 @@ fs_provider_unlock:
         pushj   17,proc_wakeup_event
         pop     17,1
         popj    17,
+; Patched MEMFS register-dispatch slot; unbound calls fail.
 fs_memfs_service_jump:
         jrst    fs_mres_no_service
+; Patched DTFS register-dispatch slot; unbound calls fail.
 fs_dtfs_service_jump:
         jrst    fs_mres_no_service
+; Patched D6FS register-dispatch slot; unbound calls fail.
 fs_d6fs_service_jump:
         jrst    fs_mres_no_service
+; Patched TSFS register-dispatch slot; unbound calls fail.
 fs_tsfs_service_jump:
         jrst    fs_mres_no_service
 
         .bss
+; Namespace change counter updated around provider dispatch; zero is
+; skipped on wrap.
 fs_namespace_epoch: .block 1
         .text
 
@@ -283,6 +292,7 @@ fs_namespace_epoch: .block 1
 fs_memory_reclaim:
         jumpn   2,fs_memory_reclaim_memfs
         jrst    bcache_reclaim
+; Patched backed MEMFS reclaim call; absent service returns zero.
 fs_memory_reclaim_memfs:
 memfs_reclaim_call:
         pushj   17,kret_zero           ; KINIT patches target when installed
@@ -296,6 +306,7 @@ fs_memfs_shutdown:
 memfs_shutdown_call:
         pushj   17,kret_zero           ; absent MEMFS: successful no-op
         popj    17,
+; Common failure tail for unavailable or invalid provider dispatch.
 fs_mres_no_service:
         jrst    kret_neg1
 
@@ -422,6 +433,8 @@ fs_mres_context_vector_dispatch:
         .data
         .globl  fs_provider_ready
         .globl  proc_current_slot
+; Provider lease word: nonzero RH means free; held state stores owner slot
+; plus one in LH.
 fs_provider_ready:
         .word   1
 ; Real proc_wait_event examines the entire event word. Owner metadata
@@ -459,15 +472,21 @@ vfs_mount_aux_base:
 ; publishes the three MM-slab bases before root selection and TSFS mount.
 dtfs_media_base:
         .word   0
+; KINIT-published mount-indexed shape slab base; shared with provider
+; identity metadata.
 tsfs_file_shape_base:
         .word   0
+; KINIT-published mount-indexed extent slab base; also used by provider
+; identity metadata.
 tsfs_extent_media_base:
         .word   0
         .bss
 ; Existing exported names are aliases, not additional resident words.
 blockset_direct_map:
 device_region_map:       .block 1     ; selector,,physical start
+; Legacy alias of volume_data_blocks; zero selects DEVICE mode.
 blockset_direct_blocks:
 volume_data_blocks:      .block 1     ; 0 means direct DEVICE mode
+; Legacy alias of backing_region_count; capacity in blocks.
 blockset_direct_tail:
 backing_region_count:    .block 1     ; logical BACKING capacity
