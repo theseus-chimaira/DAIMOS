@@ -1,3 +1,8 @@
+/*
+ * Shared native word heap for persistent shell state and temporary records,
+ * with address-ordered coalescing free storage.
+ */
+
 #include "dsh_heap.h"
 
 /* One shared heap owns persistent variable payloads and temporary argv.
@@ -27,6 +32,10 @@ static kword_t dsh_heap_reserve[DSH_RESERVE_WORDS];
 #endif
 static unsigned int dsh_heap_initialized;
 
+/*
+ * Initialize the free list once from the minimal-profile VM gap or the
+ * standard-profile static reserve.
+ */
 static void
 dsh_heap_init(void)
 {
@@ -62,9 +71,17 @@ dsh_heap_extend(kword_t at,int words)
 }
 
 #if DSH_ENABLE_HISTORY
+/*
+ * Allocate a word payload; optional history cannot require a new page,
+ * while mandatory requests may reclaim history.
+ */
 static kword_t *
 dsh_heap_get(unsigned int words, int optional)
 #else
+/*
+ * Allocate a bounded word payload, reusing a free extent or extending BRK;
+ * mandatory allocations may reclaim history when enabled.
+ */
 kword_t *
 dsh_heap_alloc(unsigned int words)
 #endif
@@ -118,12 +135,20 @@ retry:
 }
 
 #if DSH_ENABLE_HISTORY
+/*
+ * Allocate a bounded word payload, reusing a free extent or extending BRK;
+ * mandatory allocations may reclaim history when enabled.
+ */
 kword_t *
 dsh_heap_alloc(unsigned int words)
 {
         return dsh_heap_get(words, 0);
 }
 
+/*
+ * Attempt an optional history allocation without crossing a new page when
+ * free storage is insufficient.
+ */
 kword_t *
 dsh_heap_try(unsigned int words)
 {

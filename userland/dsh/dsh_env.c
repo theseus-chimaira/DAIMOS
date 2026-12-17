@@ -1,5 +1,14 @@
+/*
+ * Bounded expansion of counted SIXBIT shell words, positional arguments,
+ * named variables and prompt templates.
+ */
+
 #include "dsh.h"
 
+/*
+ * Test a variable-name character using the initial or subsequent
+ * character-class mask.
+ */
 int
 dsh_name_char(int ch,int first)
 {
@@ -14,6 +23,7 @@ dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
         return dsh_s6_append_record(out, st->counted_args[index]);
 }
 
+/* Append an unsigned decimal value to a bounded SIXBIT output word. */
 static int
 dsh_append_uint(struct dsh_s6 *out, unsigned int value)
 {
@@ -37,6 +47,7 @@ dsh_append_uint(struct dsh_s6 *out, unsigned int value)
 #endif
 }
 
+/* Copy a bounded variable-name slice and borrow its current packed value. */
 static const kword_t *
 dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
     unsigned int first, unsigned int last, unsigned int *len)
@@ -56,6 +67,10 @@ static int dsh_expand_range(struct dsh_state *st, const kword_t *in,
     const struct dsh_mask *masks, unsigned int i, unsigned int len,
     int prompt, unsigned int depth);
 
+/*
+ * Assign the expanded operand slice to the named variable, preserving its
+ * export state.
+ */
 static int
 dsh_param_assign(struct dsh_state *st, const kword_t *in,
     unsigned int first, unsigned int last, const struct dsh_s6 *out,
@@ -76,6 +91,10 @@ dsh_param_assign(struct dsh_state *st, const kword_t *in,
         return dsh_assign_var(st, &name, &value, -1);
 }
 
+/*
+ * Evaluate a bounded bracketed parameter operator, locating its matching
+ * delimiter before selecting and expanding the operand.
+ */
 static int
 dsh_param_expand(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
@@ -151,6 +170,10 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
 
 #endif
 
+/*
+ * Expand a packed input range into a bounded output, preserving quote masks
+ * and applying the selected profile's parameter rules.
+ */
 static int
 dsh_expand_range(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
@@ -283,6 +306,10 @@ mark_quotes:
         return 0;
 }
 
+/*
+ * Initialize expansion output and quote state, then expand the entire
+ * counted token.
+ */
 static int
 dsh_expand(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask, int prompt)
@@ -297,6 +324,7 @@ dsh_expand(struct dsh_state *st, const kword_t *in,
             0U, DSH_RECORD_LEN(in), prompt, 0U);
 }
 
+/* Expand one counted shell token without prompt-specific substitutions. */
 int
 dsh_expand_record(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask)

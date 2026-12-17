@@ -1,3 +1,8 @@
+/*
+ * Streaming DSH grammar parser producing bounded postfix records in a
+ * reusable heap-backed arena.
+ */
+
 #include "dsh_postfix.h"
 #include "dsh_lex.h"
 #include "dsh_heap.h"
@@ -51,6 +56,10 @@ dsh_at_stop(const struct dsh_parser *p, unsigned int stops)
         }
 }
 
+/*
+ * Ensure room for emitted words and pending headers, growing the arena in
+ * place or relocating its live prefix with bounded slack.
+ */
 static int
 pf_room(struct dsh_parser *p,int n)
 {
@@ -94,6 +103,10 @@ pf_finish(struct dsh_parser *p, unsigned int start, unsigned int count,
         --p->pending;
 }
 
+/*
+ * Append a unary or binary postfix parent header using the child spans and
+ * node counts.
+ */
 static int
 dsh_link_node(struct dsh_parser *p,int type,unsigned int left,
     unsigned int right,unsigned int *out)
@@ -157,6 +170,7 @@ end:
         p->status=n;
 }
 
+/* Consume a live matching keyword and report whether it was present. */
 static int
 dsh_accept_word(struct dsh_parser *p, unsigned int kw)
 {
@@ -167,6 +181,7 @@ dsh_accept_word(struct dsh_parser *p, unsigned int kw)
         return 0;
 }
 
+/* Require and consume a keyword, returning a syntax error on mismatch. */
 static int
 dsh_expect_word(struct dsh_parser *p,unsigned int kw)
 {
@@ -174,6 +189,7 @@ dsh_expect_word(struct dsh_parser *p,unsigned int kw)
         return DSH_E_SYNTAX;
 }
 
+/* Require and consume a token of the specified record type. */
 static int
 dsh_expect_token(struct dsh_parser *p,int type)
 {
@@ -196,6 +212,10 @@ pf_gap(struct dsh_parser *p,int n,int tail)
         return dst;
 }
 
+/*
+ * Insert a counted record before the reserved output tail and advance the
+ * emitted word count.
+ */
 static int
 pf_record_tail(struct dsh_parser *p,const kword_t *record,int tail)
 {
@@ -207,6 +227,10 @@ pf_record_tail(struct dsh_parser *p,const kword_t *record,int tail)
 
 #define pf_record(p,r) pf_record_tail(p,r,0)
 
+/*
+ * Copy the lookahead as a counted argument, consume it and increment the
+ * header argument count on success.
+ */
 static int
 dsh_take_arg(struct dsh_parser *p, kword_t *header)
 {
@@ -219,6 +243,10 @@ dsh_take_arg(struct dsh_parser *p, kword_t *header)
         return rc;
 }
 
+/*
+ * Collect bounded simple-command arguments, redirections and supported
+ * substitution records before emitting the postfix header.
+ */
 static int
 dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
@@ -333,6 +361,10 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         return DSH_OK;
 }
 
+/*
+ * Parse condition, THEN and optional ELSE lists through FI and emit the
+ * conditional subtree header.
+ */
 static int
 dsh_parse_if(struct dsh_parser *p, unsigned int *out)
 {
@@ -392,6 +424,10 @@ pf_named_first(struct dsh_parser *p,kword_t *h)
         return dsh_take_arg(p,h);
 }
 
+/*
+ * Collect bounded word arguments up to DO, rejecting nonword tokens and
+ * excess arguments.
+ */
 static int
 pf_args_to_do(struct dsh_parser *p,kword_t *h,int overflow)
 {
@@ -407,6 +443,10 @@ pf_args_to_do(struct dsh_parser *p,kword_t *h,int overflow)
 
 static int pf_arm(struct dsh_parser *,unsigned int *);
 
+/*
+ * Parse named FOR, CASE or DEF constructs and their bodies or arms before
+ * closing the postfix node.
+ */
 static int
 dsh_parse_named(struct dsh_parser *p, unsigned int *out, int type)
 {
@@ -439,6 +479,7 @@ dsh_parse_named(struct dsh_parser *p, unsigned int *out, int type)
         return DSH_OK;
 }
 
+/* Parse the condition and DO/DONE body of a WHILE or UNTIL construct. */
 static int
 dsh_parse_loop(struct dsh_parser *p, unsigned int *out, int type)
 {
@@ -485,6 +526,7 @@ pf_arm(struct dsh_parser *p,unsigned int *out)
         return DSH_OK;
 }
 
+/* Parse a BEGIN/END command list and append its group header. */
 static int
 dsh_parse_group(struct dsh_parser *p, unsigned int *out)
 {
@@ -501,6 +543,7 @@ dsh_parse_group(struct dsh_parser *p, unsigned int *out)
         return dsh_link_node(p, DSH_N_GROUP, body, DSH_NONE, out);
 }
 
+/* Parse a parenthesized command list, requiring its closing token. */
 static int
 dsh_parse_paren_group(struct dsh_parser *p, unsigned int *out)
 {
@@ -513,6 +556,10 @@ dsh_parse_paren_group(struct dsh_parser *p, unsigned int *out)
         return dsh_expect_token(p, DSH_T_RPAREN);
 }
 
+/*
+ * Dispatch lookahead to a compound-command parser or the simple-command
+ * parser.
+ */
 static int
 dsh_parse_command(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
@@ -574,6 +621,7 @@ dsh_parse_andor(struct dsh_parser *p,unsigned int stops,unsigned int *out)
         return DSH_OK;
 }
 
+/* Consume consecutive semicolon and background separator tokens. */
 static void
 pf_skip_separators(struct dsh_parser *p)
 {
@@ -583,6 +631,10 @@ pf_skip_separators(struct dsh_parser *p)
                 (void)pf_next(p);
 }
 
+/*
+ * Parse successive AND/OR units, wrapping background commands and linking
+ * sequential lists until a stop token.
+ */
 static int
 dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
 {
@@ -615,6 +667,10 @@ dsh_parse_list(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         return DSH_OK;
 }
 
+/*
+ * Parse a complete input unit under a node budget, draining remaining input
+ * on grammar or resource failure before returning.
+ */
 int
 dsh_parse_reader(struct dsh_pull *input,unsigned int max_nodes,
     unsigned int *root,unsigned int *used)
