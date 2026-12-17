@@ -1,3 +1,8 @@
+/*
+ * DTFS directory-cache metadata and word-transfer helpers for the native
+ * tape provider.
+ */
+
 #include "dtfs.h"
 #include "dtfs_media.h"
 #include "fs_mres.h"
@@ -30,6 +35,10 @@ int dtfs_chain_walk(unsigned int unit, unsigned int slot,
     int writing);
 
 
+/*
+ * Extract the physical unit from the media word for the caller's validated
+ * mount.
+ */
 unsigned int
 dtfs_unit(vnode_t node)
 {
@@ -40,6 +49,7 @@ dtfs_unit(vnode_t node)
 extern int dtfs_load(vnode_t node);
 extern void dtfs_patch_media(unsigned int mount, unsigned int media);
 
+/* Write the cached directory block to the physical tape unit. */
 int
 dtfs_commit(vnode_t node)
 {
@@ -88,6 +98,10 @@ extern int dtfs_readdir(vnode_t dir, unsigned int off,
 
 extern void dtfs_stat_owner(vnode_t node, struct vfs_stat *st);
 
+/*
+ * Load the directory and report root or occupied file metadata, including
+ * provider ownership.
+ */
 int
 dtfs_stat(vnode_t node, struct vfs_stat *st)
 {
@@ -137,6 +151,10 @@ dtfs_truncate(vnode_t node, unsigned int words)
 extern int dtfs_chmod(vnode_t node, unsigned int mode);
 
 
+/*
+ * Validate the file and buffer, load its directory, extend writes as needed
+ * and walk the tape block chain.
+ */
 static int
 dtfs_transfer_words(vnode_t node, unsigned int off, kword_t *buf,
     unsigned int nwords, int writing)
@@ -163,6 +181,7 @@ dtfs_transfer_words(vnode_t node, unsigned int off, kword_t *buf,
             nwords, writing);
 }
 
+/* Read a word range through the shared DTFS chain transfer. */
 int
 dtfs_read_words(vnode_t node, unsigned int off, kword_t *buf,
     unsigned int nwords)
@@ -170,6 +189,10 @@ dtfs_read_words(vnode_t node, unsigned int off, kword_t *buf,
         return dtfs_transfer_words(node, off, buf, nwords, 0);
 }
 
+/*
+ * Write a word range through the shared DTFS chain transfer, extending the
+ * file if required.
+ */
 int
 dtfs_write_words(vnode_t node, unsigned int off,
     const kword_t *buf, unsigned int nwords)

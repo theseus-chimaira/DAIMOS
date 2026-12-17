@@ -2,11 +2,15 @@
 ; binding remain authoritative for boot, MEMFS and MonitorFS consumers.
         .text
         .globl  backstore_mres_read
+; Read a checked range of backing blocks through the shared DEVICE or
+; VOLUME transfer gateway.
 backstore_mres_read:
 blockset_direct_tail_read:
         setz    4,
         jrst    backing_region_io
         .globl  backstore_mres_write
+; Write a checked range of backing blocks through the shared DEVICE or
+; VOLUME transfer gateway.
 backstore_mres_write:
 blockset_direct_tail_write:
         movei   4,1

@@ -1,3 +1,8 @@
+/*
+ * Counted SIXBIT pathname traversal, including mount crossings, directory
+ * access checks and bounded symbolic-link expansion.
+ */
+
 #include "file.h"
 #include "fs_mres.h"
 #include "../ipc/pipe.h"
@@ -12,12 +17,14 @@ extern int file_access_stat(const struct vfs_stat *st, unsigned int need);
 extern int file_component(const kword_t *path, unsigned int *posp,
     struct vfs_name *name);
 
+/* Test whether the component is exactly one dot. */
 static int
 file_name_dot(const struct vfs_name *name)
 {
         return vfs_name_is6(name, PDP10_SIX6('.',' ',' ',' ',' ',' '), 1U);
 }
 
+/* Test whether the component is exactly two dots. */
 static int
 file_name_dotdot(const struct vfs_name *name)
 {
@@ -30,6 +37,10 @@ file_name_dotdot(const struct vfs_name *name)
 
 extern unsigned int file_path_char(const kword_t *path, unsigned int pos);
 
+/*
+ * Resolve a counted path from the given start vnode, checking directory
+ * access and sharing the symlink-depth budget.
+ */
 static int
 file_walk_path_at(const kword_t *path, int parent_only,
     vnode_t start_node, unsigned int *depthp,
@@ -113,6 +124,10 @@ file_walk_path_at(const kword_t *path, int parent_only,
         }
 }
 
+/*
+ * Select the current working directory or namespace root and initialize the
+ * symlink traversal budget.
+ */
 static int
 file_walk_path(const kword_t *path,
     int parent_only, vnode_t *nodep, struct vfs_name *leaf)
@@ -128,12 +143,17 @@ file_walk_path(const kword_t *path,
             nodep, leaf);
 }
 
+/* Resolve the complete pathname, following symbolic links. */
 int
 file_lookup_path(const kword_t *path, vnode_t *nodep)
 {
         return file_walk_path(path, 0, nodep, 0);
 }
 
+/*
+ * Resolve the containing directory and return the final non-dot component
+ * without looking it up.
+ */
 int
 file_parent_path(const kword_t *path, vnode_t *dirp,
     struct vfs_name *leaf)

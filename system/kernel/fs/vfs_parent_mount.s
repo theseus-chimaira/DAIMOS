@@ -13,6 +13,8 @@
 
         .text
         .globl vfs_parent_mount_tables
+; Translate an exact mounted root to its containing target using the
+; supplied tables.
 vfs_parent_mount_tables:
         ldb 5,[POINT 6,1,11]
         sojl 5,vfs_parent_mount_done

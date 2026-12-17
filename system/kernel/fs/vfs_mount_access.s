@@ -32,12 +32,14 @@ vfs_mount_slot_read:
         move 4,(5)
         setz 1,
         popj 17,
+; Store AC4 in a checked mount-table slot; return 0 or -1.
 vfs_mount_slot_write:
         pushj 17,vfs_mount_slot_addr
         jumpl 5,vfs_mount_slot_invalid
         movem 4,(5)
         setz 1,
         popj 17,
+; Zero a checked mount-table slot; return 0 or -1.
 vfs_mount_slot_clear:
         pushj 17,vfs_mount_slot_addr
         jumpl 5,vfs_mount_slot_invalid
@@ -63,6 +65,8 @@ vfs_mount_slot_addr_bad:
         seto 5,
         popj 17,
 
+; Find a nonzero mounted root for the requested target in the supplied
+; tables.
 vfs_mount_lookup:
         jumple 3,vfs_mount_lookup_none
         caile 3,032                  ; 26 decimal, 032 octal

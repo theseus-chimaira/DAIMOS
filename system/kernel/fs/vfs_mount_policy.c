@@ -4,6 +4,7 @@
 #define VFS_POLICY_ALL (VFS_POLICY_RDONLY | VFS_POLICY_SWAP | \
     VFS_POLICY_LOGSTORE)
 
+/* Check the policy pointer, selected mount capacity and zero-based slot. */
 static unsigned int
 vfs_policy_valid(const struct vfs_mount_policy *p, unsigned int slot)
 {
@@ -11,6 +12,10 @@ vfs_policy_valid(const struct vfs_mount_policy *p, unsigned int slot)
             p->capacity <= VFS_POLICY_MAX_MOUNTS && slot < p->capacity;
 }
 
+/*
+ * Initialize empty read-only, SWAP and LOGSTORE bitmaps for a valid
+ * capacity.
+ */
 int
 vfs_policy_init(struct vfs_mount_policy *p, unsigned int capacity)
 {
@@ -24,6 +29,7 @@ vfs_policy_init(struct vfs_mount_policy *p, unsigned int capacity)
         return 0;
 }
 
+/* Return the policy flags associated with a valid mount slot. */
 int
 vfs_policy_get(const struct vfs_mount_policy *p,
     unsigned int slot, unsigned int *flagsp)
@@ -45,6 +51,10 @@ vfs_policy_get(const struct vfs_mount_policy *p,
         return 0;
 }
 
+/*
+ * Reserve requested flags; reject any existing SWAP or LOGSTORE owner
+ * before changing state.
+ */
 int
 vfs_policy_reserve(struct vfs_mount_policy *p,
     unsigned int slot, unsigned int flags)
@@ -70,6 +80,7 @@ vfs_policy_reserve(struct vfs_mount_policy *p,
         return 0;
 }
 
+/* Release SWAP or LOGSTORE reservations owned by the selected slot. */
 int
 vfs_policy_release(struct vfs_mount_policy *p,
     unsigned int slot, unsigned int flags)
@@ -92,6 +103,7 @@ vfs_policy_release(struct vfs_mount_policy *p,
         return 0;
 }
 
+/* Toggle the read-only flag of a valid slot. */
 int
 vfs_policy_toggle_readonly(struct vfs_mount_policy *p,
     unsigned int slot)
@@ -102,6 +114,7 @@ vfs_policy_toggle_readonly(struct vfs_mount_policy *p,
         return 0;
 }
 
+/* Clear all policy flags belonging to the selected slot. */
 int
 vfs_policy_clear(struct vfs_mount_policy *p, unsigned int slot)
 {

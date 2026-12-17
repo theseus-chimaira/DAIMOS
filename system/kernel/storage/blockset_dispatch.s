@@ -47,6 +47,8 @@ blockset_read_block:
         setz 5,
         jrst blockset_block_io
 
+; Map a root-set logical block and write the supplied buffer through the
+; bound backend.
 blockset_write_block:
         movei 5,1
 
@@ -62,6 +64,8 @@ blockset_block_io:
 blockset_backend_read:
 blockset_backend_read_jump:
         jrst 0
+; Patched physical write backend entry for the selected homogeneous root
+; set.
 blockset_backend_write:
 blockset_backend_write_jump:
         jrst 0

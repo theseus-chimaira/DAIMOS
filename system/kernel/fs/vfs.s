@@ -193,6 +193,8 @@ vfs_create:
         movei   5,6                    ; FS_MRES_OP_CREATE
         jrst    vfs_create_common
         .globl  vfs_mkfifo
+; Create a FIFO through supported providers using the shared CREATE
+; operation.
 vfs_mkfifo:
         ldb     5,[POINT 6,1,5]
         andi    5,075                  ; providers 4 and 6 both become 4
@@ -202,6 +204,7 @@ vfs_mkfifo:
         movei   5,6                    ; reuse FS_MRES_OP_CREATE
         jrst    vfs_create_common
         .globl  vfs_mkdir
+; Create a directory through the shared umask-filtered mutation path.
 vfs_mkdir:
         movei   5,7                    ; FS_MRES_OP_MKDIR
 vfs_create_common:
@@ -389,6 +392,8 @@ vfs_readdir_raw:
         jrst    fs_provider_reg_call
 
         .globl  vfs_stat
+; Initialize default ownership and time fields, then dispatch stat to the
+; vnode provider.
 vfs_stat:
         ; Providers without persistent ownership are root-owned by default.
         setzm   4(2)
@@ -403,16 +408,19 @@ vfs_stat:
         jrst    fs_provider_reg_call
 
         .globl  vfs_unlink
+; Dispatch unlink after checking the mount read-only policy.
 vfs_unlink:
         movei   6,11                   ; FS_MRES_OP_UNLINK
         jrst    vfs_mutate2
 
         .globl  vfs_truncate
+; Dispatch truncation through the shared read-only and backing-owner guard.
 vfs_truncate:
         movei   6,13                   ; FS_MRES_OP_TRUNCATE
         jrst    vfs_write_frame
 
         .globl  vfs_chmod
+; Dispatch mode or private attribute updates after the read-only probe.
 vfs_chmod:
         movei   6,14                   ; FS_MRES_OP_CHMOD
 vfs_mutate2:
@@ -439,6 +447,7 @@ vfs_chown:
         ior     3,2
         movei   2,0100000
         jrst    vfs_setattr
+; Encode the timestamp as a private CHMOD attribute request.
 vfs_utime:
         move    3,2
         movei   2,0100001
@@ -447,6 +456,8 @@ vfs_setattr:
 
         .globl  vfs_read_words
         .globl  pipe_read_words
+; Route word reads to PIPE, process MonitorFS or the selected filesystem
+; provider.
 vfs_read_words:
         hlrz    7,1
         cain    7,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
@@ -461,6 +472,8 @@ vfs_read_words_provider:
 
         .globl  vfs_write_words
         .globl  pipe_write_words
+; Route PIPE writes directly; other writes check read-only and swap-backing
+; ownership.
 vfs_write_words:
         hlrz    7,1
         cain    7,070001               ; PIPE_PROVIDER, PIPE_KIND_STREAM
@@ -488,6 +501,7 @@ vfs_write_words_ro:
         jrst    kret_neg1
 
         .globl  vfs_sync
+; Dispatch SYNC for DTFS or D6FS; other providers return success.
 vfs_sync:
         ldb     7,[POINT 6,1,5]
         cail    7,5                    ; DTFS_PROVIDER
@@ -501,6 +515,7 @@ vfs_sync:
 ; a private full-block transfer buffer.
         .bss
         .globl  fs_block_workspace
+; Shared 128-word filesystem transfer buffer.
 fs_block_workspace:
         .block  0200
         .text
@@ -631,6 +646,8 @@ vfs_storage_release_clear:
 vfs_mount:
         setz    0,                       ; validate nonzero target below
         jrst    vfs_mount_common
+; Publish a mount using a target already validated by the serialized
+; caller; avoid recursive provider entry.
 vfs_mount_prevalidated:
         movei   0,1                     ; caller already validated target
 vfs_mount_common:
@@ -1387,6 +1404,7 @@ vfs_d6fs_discard_refuse:
 ; arrays previously reserved eight words but are not used in this phase.
 vfs_mount_target_base:
         .word   0
+; KINIT-published word address of the mounted-root table; initially zero.
 vfs_mount_root_base:
         .word   0
 ; Remains four until KINIT computes a validated unit inventory and publishes

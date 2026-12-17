@@ -284,7 +284,11 @@ backstore_free_return:
         .globl  backstore_blocks
         .globl  backstore_blocks_used
         .globl  backstore_enabled
+; Managed-memory word address of the backing allocation bitmap.
 backstore_bitmap:       .block 1
+; Total number of blocks in the configured backing region.
 backstore_blocks:       .block 1
+; Number of currently allocated backing blocks.
 backstore_blocks_used:  .block 1
+; Nonzero when new backing allocations are enabled.
 backstore_enabled:      .block 1
