@@ -1,3 +1,8 @@
+/*
+ * Inspect native DOBJ1/DOBJ3 object headers, symbols, relocations and TEXT
+ * instruction fields.
+ */
+
 #include "dobj.h"
 
 struct opcode_name {
@@ -23,6 +28,7 @@ static const struct opcode_name opnames[] = {
         {0562U,"HRLM"},{0563U,"HRLS"}
 };
 
+/* Look up an opcode in the limited native disassembler mnemonic table. */
 static const char *
 opname(unsigned int op)
 {
@@ -33,6 +39,10 @@ opname(unsigned int op)
         return 0;
 }
 
+/*
+ * Map an object section identifier to ABS, TEXT, DATA, BSS or an unknown
+ * marker.
+ */
 static const char *
 secname(unsigned int sec)
 {
@@ -43,6 +53,10 @@ secname(unsigned int sec)
         return "?";
 }
 
+/*
+ * Print one native word as two six-digit octal halves separated by double
+ * commas.
+ */
 static int
 put_word(kword_t w)
 {
@@ -50,6 +64,7 @@ put_word(kword_t w)
             u_puts(1, ",,") != 0 || u_put_octal(1, nd_rh(w), 6U) != 0;
 }
 
+/* Print TEXT, DATA, BSS, symbol and relocation counts. */
 static int
 dump_header(const struct nd_obj *o)
 {
@@ -61,6 +76,10 @@ dump_header(const struct nd_obj *o)
             u_crlf(1) != 0 ? -1 : 0;
 }
 
+/*
+ * Read and print each symbol's one-based index, definition status, section,
+ * value and name.
+ */
 static int
 dump_symbols(int fd, const struct nd_obj *o)
 {
@@ -80,6 +99,10 @@ dump_symbols(int fd, const struct nd_obj *o)
         return 0;
 }
 
+/*
+ * Decode and display relocation sites, types, targets or symbol names, and
+ * addends.
+ */
 static int
 dump_relocs(int fd, const struct nd_obj *o)
 {
@@ -118,6 +141,10 @@ dump_relocs(int fd, const struct nd_obj *o)
         return 0;
 }
 
+/*
+ * Stream TEXT words and print their opcode, accumulator, indirect, index
+ * and address fields, with numeric opcode fallback.
+ */
 static int
 dump_disasm(int fd, const struct nd_obj *o)
 {
@@ -174,6 +201,7 @@ dump_disasm(int fd, const struct nd_obj *o)
         return 0;
 }
 
+/* Print native OBJDUMP options and return failure status. */
 static int
 usage(void)
 {
@@ -182,6 +210,10 @@ usage(void)
         return 1;
 }
 
+/*
+ * Select object inspection views, validate the input object, print
+ * requested information and close the descriptor.
+ */
 int
 main(int argc, kword_t **argv)
 {

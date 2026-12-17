@@ -1,25 +1,37 @@
+/*
+ * Native streaming DOBJ1/DOBJ3 object and DARC1 archive readers, writers,
+ * validation and word I/O helpers.
+ */
+
 #include "dobj.h"
 
 #define ND_HALF_MASK 0777777UL
 
+/* Extract the left 18-bit half of a native word. */
 kword_t
 nd_lh(kword_t w)
 {
         return (w >> 18) & ND_HALF_MASK;
 }
 
+/* Extract the right 18-bit half of a native word. */
 kword_t
 nd_rh(kword_t w)
 {
         return w & ND_HALF_MASK;
 }
 
+/* Combine two masked 18-bit halves into one 36-bit word. */
 kword_t
 nd_halves(kword_t lh, kword_t rh)
 {
         return ((lh & ND_HALF_MASK) << 18) | (rh & ND_HALF_MASK);
 }
 
+/*
+ * Pack six characters into a SIXBIT magic word, substituting spaces for
+ * out-of-range characters.
+ */
 kword_t
 nd_magic(const char *s)
 {
@@ -37,12 +49,17 @@ nd_magic(const char *s)
         return w;
 }
 
+/*
+ * Return the number of four-character object-name words needed for the
+ * given length.
+ */
 unsigned int
 nd_name_words(unsigned int len)
 {
         return (len + 3U) / 4U;
 }
 
+/* Count C characters up to the terminating NUL. */
 unsigned int
 nd_strlen(const char *s)
 {
@@ -53,6 +70,7 @@ nd_strlen(const char *s)
         return n;
 }
 
+/* Compare two NUL-terminated strings for exact case-sensitive equality. */
 int
 nd_streq(const char *a, const char *b)
 {
@@ -63,6 +81,10 @@ nd_streq(const char *a, const char *b)
         return 1;
 }
 
+/*
+ * Copy a C string including its terminating NUL into caller-provided
+ * storage.
+ */
 void
 nd_strcpy(char *dst, const char *src)
 {
@@ -74,12 +96,17 @@ nd_strcpy(char *dst, const char *src)
         }
 }
 
+/* Seek to an absolute native word offset and verify the returned position. */
 int
 nd_seek(int fd, kword_t word)
 {
         return dsys_seek(fd, word, SYS_SEEK_SET) == word ? 0 : -1;
 }
 
+/*
+ * Read the requested word count, continuing after positive short reads and
+ * failing on nonpositive reads.
+ */
 int
 nd_read_exact(int fd, kword_t *dst, unsigned int words)
 {
@@ -96,24 +123,31 @@ nd_read_exact(int fd, kword_t *dst, unsigned int words)
         return 0;
 }
 
+/* Write the complete native word buffer using u_write_words_all. */
 int
 nd_write_exact(int fd, const kword_t *src, unsigned int words)
 {
         return u_write_words_all(fd, src, words);
 }
 
+/* Seek to an absolute word offset and read the requested words. */
 int
 nd_read_at(int fd, kword_t word, kword_t *dst, unsigned int words)
 {
         return nd_seek(fd, word) != 0 ? -1 : nd_read_exact(fd, dst, words);
 }
 
+/* Seek to an absolute word offset and write the requested words. */
 int
 nd_write_at(int fd, kword_t word, const kword_t *src, unsigned int words)
 {
         return nd_seek(fd, word) != 0 ? -1 : nd_write_exact(fd, src, words);
 }
 
+/*
+ * Unpack an explicitly counted object name from four 9-bit slots per word,
+ * retaining seven character bits and adding a NUL.
+ */
 int
 nd_read_name(int fd, unsigned int len, char *name)
 {
@@ -140,6 +174,10 @@ nd_read_name(int fd, unsigned int len, char *name)
         return 0;
 }
 
+/*
+ * Encode a bounded C name in four 9-bit character slots per native word,
+ * retaining seven character bits.
+ */
 int
 nd_write_name(int fd, const char *name)
 {
@@ -167,6 +205,10 @@ nd_write_name(int fd, const char *name)
         return 0;
 }
 
+/*
+ * Write a validated definition or undefined-symbol header, value and packed
+ * name.
+ */
 int
 nd_write_symbol(int fd, unsigned int kind, unsigned int sec,
     kword_t value, const char *name)
@@ -214,6 +256,11 @@ nd_word36_valid(const struct nd_obj *obj, const kword_t *r)
         return index <= limit;
 }
 
+/*
+ * Read DOBJ1/DOBJ3 header and symbol framing, compute section offsets and
+ * validate relocation kinds and sites; DOBJ3 also checks ordering and
+ * overlap.
+ */
 int
 nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
 {
@@ -307,6 +354,10 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         return 0;
 }
 
+/*
+ * Retrieve a zero-based symbol record by scanning variable-length symbol
+ * entries from the symbol table.
+ */
 int
 nd_obj_symbol(int fd, const struct nd_obj *obj, unsigned int index,
     struct nd_symbol *sym)
@@ -339,6 +390,10 @@ nd_obj_symbol(int fd, const struct nd_obj *obj, unsigned int index,
         return -1;
 }
 
+/*
+ * Stream symbol records sequentially to a callback; stop on read or
+ * callback failure.
+ */
 int
 nd_obj_each_symbol(int fd, const struct nd_obj *obj,
     int (*fn)(unsigned int, const struct nd_symbol *, void *), void *arg)
@@ -373,6 +428,10 @@ nd_obj_each_symbol(int fd, const struct nd_obj *obj,
         return 0;
 }
 
+/*
+ * Decode a zero-based three-word relocation record, with additional WORD36
+ * format and DOBJ3 checks.
+ */
 int
 nd_obj_reloc(int fd, const struct nd_obj *obj, unsigned int index,
     struct nd_reloc *rel)
@@ -400,6 +459,10 @@ nd_obj_reloc(int fd, const struct nd_obj *obj, unsigned int index,
         return 0;
 }
 
+/*
+ * Decode a zero-extended 18-bit value or sign-extended negative 18-bit
+ * addend; reject other encodings.
+ */
 int
 nd_addend18(kword_t w, int *value)
 {
@@ -418,6 +481,10 @@ nd_addend18(kword_t w, int *value)
         return -1;
 }
 
+/*
+ * Read and check the DARC1 magic and extract member and symbol-index
+ * counts.
+ */
 int
 nd_arc_header(int fd, kword_t *members, kword_t *index_count)
 {
@@ -470,12 +537,17 @@ nd_arc_scan(int fd, kword_t selected)
         return 0;
 }
 
+/* Validate DARC1 archive framing with no selected member required. */
 int
 nd_arc_validate(int fd)
 {
         return nd_arc_scan(fd, 0UL);
 }
 
+/*
+ * Search the archive symbol index for an exact name and validate its member
+ * offset; return 1 for found, 0 for absent or -1 on error.
+ */
 int
 nd_arc_find(int fd, const char *name, kword_t *member_off)
 {
@@ -505,6 +577,7 @@ nd_arc_find(int fd, const char *name, kword_t *member_off)
         return 0;
 }
 
+/* Copy a native word range using bounded chunks and exact word I/O. */
 int
 nd_copy_words(int infd, kword_t inoff, int outfd, kword_t words)
 {
@@ -523,6 +596,7 @@ nd_copy_words(int infd, kword_t inoff, int outfd, kword_t words)
         return 0;
 }
 
+/* Write a C name through u_putc, returning failure on output error. */
 int
 nd_put_name(int fd, const char *name)
 {
@@ -533,12 +607,14 @@ nd_put_name(int fd, const char *name)
         return 0;
 }
 
+/* Delegate unsigned decimal output to u_put_uint. */
 int
 nd_put_uint(int fd, kword_t value)
 {
         return u_put_uint(fd, value);
 }
 
+/* Delegate fixed-width octal output to u_put_octal. */
 int
 nd_put_octal(int fd, kword_t value, unsigned int digits)
 {

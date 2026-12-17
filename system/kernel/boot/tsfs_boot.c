@@ -1,3 +1,8 @@
+/*
+ * KINIT selection, metadata validation and read-only root mounting of a
+ * TSFS tape set.
+ */
+
 #if KINIT_TAPE_BOOT
 #include "tsfs_boot.h"
 #include "kinit.h"
@@ -79,6 +84,7 @@ static kword_t tsfs_handoff[TSFS_BOOT_HANDOFF];
 static int tsfs_selected;
 static unsigned int tsfs_selected_units;
 
+/* Rotate a masked 36-bit word left by one bit. */
 static kword_t
 rol36(kword_t v)
 {
@@ -86,6 +92,10 @@ rol36(kword_t v)
         return ((v << 1) | (v >> 35)) & MASK36;
 }
 
+/*
+ * Accumulate the 36-bit rotating XOR-plus-one checksum, omitting the
+ * selected input word from XOR.
+ */
 static kword_t
 checksum_update(kword_t sum, const kword_t *p, unsigned int count,
     unsigned int skip)
@@ -101,12 +111,20 @@ checksum_update(kword_t sum, const kword_t *p, unsigned int count,
         return sum;
 }
 
+/*
+ * Compute a checksum across one 0200-word block with one skipped checksum
+ * field.
+ */
 static kword_t
 tsfs_checksum(const kword_t *p, unsigned int skip)
 {
         return checksum_update(0UL, p, 0200U, skip);
 }
 
+/*
+ * Validate a TSFS member descriptor and decode set identity, member indices
+ * and table-directory location.
+ */
 static int
 decode_member(const kword_t *p, struct member_info *m)
 {
@@ -137,6 +155,10 @@ decode_member(const kword_t *p, struct member_info *m)
         return 0;
 }
 
+/*
+ * Compare identity, generation, member index and table-directory metadata
+ * of two member descriptors.
+ */
 static int
 same_member(const struct member_info *a, const struct member_info *b)
 {
@@ -147,6 +169,10 @@ same_member(const struct member_info *a, const struct member_info *b)
             a->tdir_checksum == b->tdir_checksum;
 }
 
+/*
+ * Compare set identity, generation, member count and table-directory
+ * metadata, excluding individual member index.
+ */
 static int
 same_set(const struct member_info *a, const struct member_info *b)
 {
@@ -157,6 +183,10 @@ same_set(const struct member_info *a, const struct member_info *b)
             a->tdir_checksum == b->tdir_checksum;
 }
 
+/*
+ * Read a tape block through the installed DTC service into shared KINIT
+ * scratch.
+ */
 static int
 read_block(unsigned int unit, unsigned int block)
 {
@@ -169,6 +199,10 @@ read_block(unsigned int unit, unsigned int block)
             kinit_block_scratch);
 }
 
+/*
+ * Validate primary and backup descriptors, reject disagreement and select a
+ * valid copy.
+ */
 static int
 read_member(unsigned int unit, struct member_info *m)
 {
@@ -189,6 +223,10 @@ read_member(unsigned int unit, struct member_info *m)
         return 0;
 }
 
+/*
+ * Discover all members of the seed tape set by physical unit, rejecting
+ * duplicate member indices.
+ */
 static int
 scan_set(unsigned int seed_unit, struct scan_info *scan)
 {
@@ -216,6 +254,10 @@ scan_set(unsigned int seed_unit, struct scan_info *scan)
         return found == scan->seed.members ? 0 : -1;
 }
 
+/*
+ * Decode a table-directory entry and validate table ID, flags, member and
+ * block range.
+ */
 static int
 decode_table(const kword_t *e, unsigned int id, unsigned int members,
     struct table_info *t)
@@ -241,6 +283,10 @@ decode_table(const kword_t *e, unsigned int id, unsigned int members,
         return 0;
 }
 
+/*
+ * Read each table block and compare its accumulated checksum against the
+ * directory entry.
+ */
 static int
 table_checksum_ok(const struct scan_info *scan, const struct table_info *t)
 {
@@ -262,6 +308,10 @@ table_checksum_ok(const struct scan_info *scan, const struct table_info *t)
         return sum == t->checksum;
 }
 
+/*
+ * Validate the table directory and required file table, and validate the
+ * extent table when present.
+ */
 static int
 scan_metadata(const struct scan_info *scan, struct table_info *file,
     struct table_info *extent)
@@ -322,6 +372,10 @@ scan_metadata(const struct scan_info *scan, struct table_info *file,
         return 0;
 }
 
+/*
+ * Encode validated file and extent locations, physical member mapping, set
+ * identity and directory checksum for runtime use.
+ */
 static int
 build_handoff(const struct scan_info *scan)
 {
@@ -375,6 +429,10 @@ build_handoff(const struct scan_info *scan)
         return 0;
 }
 
+/*
+ * Select the requested ordinal among valid tape sets and retain its
+ * physical unit mask.
+ */
 int
 tsfs_boot_select(unsigned int ordinal)
 {
@@ -403,12 +461,20 @@ tsfs_boot_select(unsigned int ordinal)
         return -1;
 }
 
+/*
+ * Return the selected root set's physical unit mask, or zero when no set is
+ * selected.
+ */
 unsigned int
 tsfs_boot_unit_mask(void)
 {
         return tsfs_selected ? tsfs_selected_units : 0U;
 }
 
+/*
+ * Invoke the installed TSFS mount service using validated handoff metadata
+ * and read-only mount flags.
+ */
 int
 tsfs_boot_mount_root(void)
 {

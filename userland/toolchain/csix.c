@@ -27,6 +27,7 @@ static int csix_infd;
 static int csix_outfd;
 static int csix_padded;
 
+/* Report a CSIX error reason and current source line on descriptor 2. */
 static int
 csix_error(const char *reason)
 {
@@ -115,6 +116,10 @@ csix_put_encoded(unsigned int ch)
         return u_putc(csix_outfd, (int)ch) == 0 ? 0 : -1;
 }
 
+/*
+ * Stream packed ASCII7 through C-SIX escaping, expand tabs, normalize CRLF,
+ * and reject bare CR or missing final newline.
+ */
 static int
 csix_encode(void)
 {
@@ -164,6 +169,10 @@ csix_encode(void)
         return 0;
 }
 
+/*
+ * Check input/output paths, open packed source and new output, encode via
+ * the text sink, close descriptors and remove failed output.
+ */
 int
 main(int argc, kword_t **argv)
 {

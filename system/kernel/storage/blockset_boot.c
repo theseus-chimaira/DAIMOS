@@ -1,3 +1,8 @@
+/*
+ * KINIT discovery and validation of root BLOCKSET member layouts, boot I/O
+ * routing, swap-tail publication and optional BADMAP loading.
+ */
+
 #include "blockset_boot.h"
 
 /* Compact installed root descriptor; the generic mapper keeps the public
@@ -40,6 +45,7 @@ static kword_t blockset_boot_super_a;
 static kword_t blockset_boot_super_b;
 
 #if KINIT_FULL
+/* Test whether the selected root device class is DRM. */
 static int
 blockset_boot_is_drm(void)
 {
@@ -49,6 +55,10 @@ blockset_boot_is_drm(void)
 #define blockset_boot_is_drm() 0
 #endif
 
+/*
+ * Return the physical block/sector limit for the selected DRM236 or DSK270
+ * backend.
+ */
 static kword_t
 blockset_boot_unit_limit(void)
 {
@@ -59,6 +69,7 @@ blockset_boot_unit_limit(void)
         return DSK270_SECTORS_PER_UNIT;
 }
 
+/* Read a physical root block using the selected DRM236 or DSK270 backend. */
 static int
 blockset_boot_phys_read(unsigned int unit, kword_t block, kword_t *buf)
 {
@@ -69,6 +80,7 @@ blockset_boot_phys_read(unsigned int unit, kword_t block, kword_t *buf)
         return dsk270_read_sector(unit, block, buf);
 }
 
+/* Write a physical root block using the selected DRM236 or DSK270 backend. */
 static int
 blockset_boot_phys_write(unsigned int unit, kword_t block, const kword_t *buf)
 {
@@ -97,6 +109,10 @@ blockset_boot_half(unsigned int index)
         return word & BLOCKSET_BOOT_HALF_MASK;
 }
 
+/*
+ * Count non-sentinel member locators in the boot handoff without reading
+ * media.
+ */
 unsigned int
 blockset_boot_member_count_hint(void)
 {
@@ -110,6 +126,10 @@ blockset_boot_member_count_hint(void)
         return members;
 }
 
+/*
+ * Decode an explicit member layout and reject invalid capacity, metadata
+ * offsets or superblock placement.
+ */
 static int
 blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
     struct blockset_layout *layout)
@@ -155,6 +175,10 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
         return 0;
 }
 
+/*
+ * Validate interleaved member ranges, publish boot mapping and configure
+ * singleton DEVICE or multi-member VOLUME swap-tail state.
+ */
 static int
 blockset_boot_configure(const struct blockset *config)
 {
@@ -241,6 +265,10 @@ blockset_boot_configure(const struct blockset *config)
         return 0;
 }
 
+/*
+ * Read member descriptors, check agreement on shared layout fields,
+ * configure the root mapping and publish superblock and LOGSTORE placement.
+ */
 int
 blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
 {
@@ -353,6 +381,10 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
         return 0;
 }
 
+/*
+ * Bounds-check a logical block and read through installed BLOCKSET I/O or
+ * the singleton physical mapping.
+ */
 int
 blockset_boot_read(kword_t blockno, kword_t block[BLOCKSET_BLOCK_WORDS])
 {
@@ -366,12 +398,17 @@ blockset_boot_read(kword_t blockno, kword_t block[BLOCKSET_BLOCK_WORDS])
         return -1;
 }
 
+/* Return the validated root mapping's usable logical block count. */
 kword_t
 blockset_boot_blocks(void)
 {
         return blockset_boot_total;
 }
 
+/*
+ * Report whether an installed write entry or singleton backend write
+ * service is available.
+ */
 int
 blockset_boot_writable(void)
 {
@@ -386,6 +423,10 @@ blockset_boot_writable(void)
         return 0;
 }
 
+/*
+ * Bounds-check a logical block and write through installed BLOCKSET I/O or
+ * the singleton physical mapping.
+ */
 int
 blockset_boot_write(kword_t blockno,
     const kword_t block[BLOCKSET_BLOCK_WORDS])
@@ -401,6 +442,10 @@ blockset_boot_write(kword_t blockno,
         return -1;
 }
 
+/*
+ * Return unit, base, size and tail for a configured singleton root mapping;
+ * otherwise return zero.
+ */
 int
 blockset_boot_direct(unsigned int *unitp, kword_t *basep,
     kword_t *blocksp, kword_t *tailp)
@@ -416,6 +461,7 @@ blockset_boot_direct(unsigned int *unitp, kword_t *basep,
 }
 
 
+/* Return unit, base, size and tail for a valid configured member index. */
 int
 blockset_boot_member(unsigned int index, unsigned int *unitp, kword_t *basep,
     kword_t *blocksp, kword_t *tailp)
@@ -432,6 +478,10 @@ blockset_boot_member(unsigned int index, unsigned int *unitp, kword_t *basep,
 
 #if KINIT_BADMAP
 
+/*
+ * Read and check the one-block BADMAP header into shared KINIT scratch and
+ * return its bounded entry count.
+ */
 unsigned int
 blockset_boot_badmap_count(void)
 {
@@ -450,12 +500,17 @@ blockset_boot_badmap_count(void)
         return (unsigned int)count;
 }
 
+/* Return the address of staged BADMAP entries after the scratch header. */
 kword_t *
 blockset_boot_badmap_staged(void)
 {
         return kinit_block_scratch + BADMAP_HEADER_WORDS;
 }
 
+/*
+ * Load BADMAP entries and reject invalid member/block locators, self-maps
+ * and non-increasing source addresses.
+ */
 int
 blockset_boot_badmap_load(kword_t *entries, unsigned int count)
 {

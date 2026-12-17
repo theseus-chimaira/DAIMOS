@@ -1,3 +1,8 @@
+/*
+ * Native multipass streaming linker for DOBJ1/DOBJ3 and DARC1, producing
+ * DXR images, optional symbol maps and fixed-base symbol objects.
+ */
+
 #include "dobj.h"
 
 /* Logical limits; storage is allocated on demand. */
@@ -98,6 +103,10 @@ static const struct nl_veneer nl_veneers[] = {
         { "dsys_procctl",     0077U, 1U }
 };
 
+/*
+ * Copy a counted SIXBIT path into bounded native path storage, clearing
+ * unused words.
+ */
 static int
 s6_copy(kword_t *dst, const kword_t *src)
 {
@@ -113,6 +122,7 @@ s6_copy(kword_t *dst, const kword_t *src)
         return 0;
 }
 
+/* Compare counted SIXBIT paths by count and packed words. */
 static int
 s6_same(const kword_t *a, const kword_t *b)
 {
@@ -129,6 +139,10 @@ s6_same(const kword_t *a, const kword_t *b)
         return 1;
 }
 
+/*
+ * Parse a one-to-six-character counted numeric argument in the supplied
+ * radix, bounded to 18 bits.
+ */
 static int
 parse_number(const kword_t *arg, kword_t *vp, unsigned int radix)
 {
@@ -156,6 +170,10 @@ parse_number(const kword_t *arg, kword_t *vp, unsigned int radix)
         return 0;
 }
 
+/*
+ * Print a DLINK diagnostic to descriptor 2 with an optional counted path
+ * and CRLF.
+ */
 static int
 diag_path(const char *msg, const kword_t *path)
 {
@@ -164,18 +182,27 @@ diag_path(const char *msg, const kword_t *path)
             u_crlf(2) != 0 ? -1 : 0;
 }
 
+/* Return a global definition name from the shared name arena. */
 static const char *
 def_name(unsigned int i)
 {
         return &nl_def_names[nl_defs[i].name_off];
 }
 
+/*
+ * Return the current object's symbol name from its packed local name-offset
+ * entry.
+ */
 static const char *
 local_name(unsigned int i)
 {
         return &nl_local_names[nl_local[i] >> 3];
 }
 
+/*
+ * Look up an exact case-sensitive global symbol definition and return its
+ * index or -1.
+ */
 static int
 find_def(const char *name)
 {
@@ -186,6 +213,7 @@ find_def(const char *name)
         return -1;
 }
 
+/* Find an eligible named monitor-UUO veneer in the static relaxation table. */
 static const struct nl_veneer *
 find_veneer(const char *name)
 {
@@ -219,6 +247,10 @@ reserve_array(void *old, unsigned int *cap, unsigned int need,
         return p;
 }
 
+/*
+ * Append a NUL-terminated name to a bounded arena and return its starting
+ * offset.
+ */
 static int
 store_name(char *arena, unsigned int cap, unsigned int *used,
     const char *name, unsigned int *offp)
@@ -237,6 +269,10 @@ store_name(char *arena, unsigned int cap, unsigned int *used,
 
 struct add_def_ctx { unsigned int object; };
 
+/*
+ * Collect a defined global symbol, rejecting duplicates and
+ * capacity/overflow errors.
+ */
 static int
 add_def_symbol(unsigned int index, const struct nd_symbol *sym, void *arg)
 {
@@ -272,6 +308,10 @@ add_def_symbol(unsigned int index, const struct nd_symbol *sym, void *arg)
         return 0;
 }
 
+/*
+ * Stream one object's definitions into the global symbol table and close
+ * its input descriptor.
+ */
 static int
 add_defs(unsigned int oi)
 {
@@ -288,6 +328,10 @@ add_defs(unsigned int oi)
         return rc;
 }
 
+/*
+ * Check whether an object at the given path and archive offset has already
+ * been registered.
+ */
 static int
 object_loaded(const kword_t *path, kword_t base)
 {
@@ -299,6 +343,10 @@ object_loaded(const kword_t *path, kword_t base)
         return 0;
 }
 
+/*
+ * Register and parse an object or archive member, validate member length
+ * when applicable, and collect its definitions.
+ */
 static int
 add_object(const kword_t *path, kword_t base)
 {
@@ -336,6 +384,7 @@ add_object(const kword_t *path, kword_t base)
         return 1;
 }
 
+/* Register a bounded archive input after validating its DARC1 framing. */
 static int
 add_archive(const kword_t *path)
 {
@@ -375,6 +424,10 @@ load_local_symbol(unsigned int i, const struct nd_symbol *sym, void *arg)
         return 0;
 }
 
+/*
+ * Size and populate reusable local-symbol, name and reference-bitmap
+ * storage for one object.
+ */
 static int
 load_local(unsigned int oi)
 {
@@ -419,6 +472,10 @@ load_local(unsigned int oi)
         return rc;
 }
 
+/*
+ * Search archives for an unresolved name and load a matching member,
+ * checking that it newly defines that name.
+ */
 static int
 try_extract(const char *name)
 {
@@ -580,6 +637,10 @@ load_references(unsigned int oi)
         return rc;
 }
 
+/*
+ * Iteratively extract needed archive members and reject unresolved
+ * referenced symbols not eligible for relaxation.
+ */
 static int
 resolve_archives(void)
 {
@@ -635,6 +696,10 @@ resolve_archives(void)
         return 0;
 }
 
+/*
+ * Assign contiguous TEXT, DATA and BSS offsets across inputs and enforce
+ * native image and address-space limits.
+ */
 static int
 layout(void)
 {
@@ -665,6 +730,7 @@ layout(void)
         return 0;
 }
 
+/* Return the linked base address of an object's specified section. */
 static kword_t
 section_base(unsigned int oi, unsigned int sec)
 {
@@ -676,6 +742,10 @@ section_base(unsigned int oi, unsigned int sec)
         return nl_image_base + off;
 }
 
+/*
+ * Resolve an 18-bit absolute or section-relative definition and indicate
+ * whether it is image-relative.
+ */
 static int
 def_address(unsigned int di, kword_t *addr, int *relative)
 {
@@ -697,6 +767,10 @@ def_address(unsigned int di, kword_t *addr, int *relative)
         return *addr <= NL_HALF_MASK ? 0 : -1;
 }
 
+/*
+ * Set the DXR load-time RH relocation bit for an image word, using
+ * high-bit-first bitmap order.
+ */
 static void
 set_relbit(kword_t off)
 {
@@ -707,6 +781,10 @@ set_relbit(kword_t off)
         nl_relmap[wi] |= 1UL << (35U - bit);
 }
 
+/*
+ * Identify selected opcodes that can write their effective-address operand
+ * for direct TEXT-write screening.
+ */
 static int
 opcode_writes_ea(unsigned int op)
 {
@@ -726,6 +804,10 @@ opcode_writes_ea(unsigned int op)
         return 0;
 }
 
+/*
+ * Detect a direct nonindexed, nonindirect write into linked TEXT, including
+ * marked relative addresses; not a proof of purity.
+ */
 static int
 definite_text_write(kword_t w, kword_t off)
 {
@@ -751,6 +833,10 @@ definite_text_write(kword_t w, kword_t off)
             ea - nl_image_base < nl_text_words;
 }
 
+/*
+ * Apply local/symbol RH18, LH18 or WORD36 relocation with range checks, DXR
+ * representability checks and optional UUO-call relaxation.
+ */
 static int
 apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
     kword_t *word, int fd, unsigned int ri)
@@ -861,6 +947,10 @@ next_section_reloc(int fd, const struct nd_obj *o, unsigned int sec,
         return 0;
 }
 
+/*
+ * Read one input section in bounded windows, apply relevant relocations,
+ * screen TEXT writes and stream linked words to output.
+ */
 static int
 stream_section(unsigned int oi, unsigned int sec, int outfd,
     int *text_write)
@@ -954,6 +1044,10 @@ bad:
         return -1;
 }
 
+/*
+ * Resolve the first declared entry symbol to an in-image offset; default to
+ * zero when none is declared.
+ */
 static int
 entry_offset(kword_t *entryp)
 {
@@ -987,6 +1081,10 @@ entry_offset(kword_t *entryp)
         return 0;
 }
 
+/*
+ * Write DXR header, linked TEXT/DATA and RH relocation bitmap; handle PURE
+ * screening and failed-output cleanup.
+ */
 static int
 write_dxr(const kword_t *path, int pure_request, int rt_required,
     unsigned int stack_words)
@@ -1047,6 +1145,10 @@ bad:
         return -1;
 }
 
+/*
+ * Emit defined-symbol addresses as native S6REC text with six- or
+ * twelve-digit octal values.
+ */
 static int
 write_map(const kword_t *path)
 {
@@ -1124,6 +1226,7 @@ write_symbol_object(const kword_t *path)
         return rc;
 }
 
+/* Print native DLINK command-line usage and return failure status. */
 static int
 usage(void)
 {
@@ -1132,6 +1235,10 @@ usage(void)
         return 1;
 }
 
+/*
+ * Parse native linker options, register inputs, resolve archives, lay out
+ * sections, write outputs and check the DXR header.
+ */
 int
 main(int argc, kword_t **argv)
 {

@@ -1,3 +1,8 @@
+/*
+ * Native userspace console output, counted SIXBIT conversion and optional
+ * buffered S6REC text output.
+ */
+
 #include "u.h"
 
 /* Small configuration readers need counted SIXBIT paths and direct
@@ -28,6 +33,10 @@ static kword_t u_text_sink_record[U_TEXT_SINK_DATA_WORDS + 1U];
 #endif
 
 #ifndef U_LIBC_STREAM
+/*
+ * Write the complete word buffer, retrying partial positive writes and
+ * rejecting invalid write counts.
+ */
 int
 u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
 {
@@ -55,6 +64,10 @@ u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
 }
 #endif
 
+/*
+ * Emit a counted SIXBIT record when required and reset the buffered
+ * character count on success.
+ */
 static int
 u_text_sink_emit(int empty)
 {
@@ -77,6 +90,10 @@ u_text_sink_emit(int empty)
         return 0;
 }
 
+/*
+ * Attach a single text sink to a valid FD, optionally allocating its record
+ * buffer before publication.
+ */
 int
 u_text_sink_attach(int fd)
 {
@@ -97,6 +114,7 @@ u_text_sink_attach(int fd)
 }
 
 #ifndef U_LIBC_STREAM
+/* Emit pending nonempty text if a sink is attached. */
 int
 u_text_sink_flush(void)
 {
@@ -104,6 +122,7 @@ u_text_sink_flush(void)
 }
 #endif
 
+/* Flush pending text, detach the sink and release optional record storage. */
 int
 u_text_sink_detach(void)
 {
@@ -121,6 +140,10 @@ u_text_sink_detach(void)
 }
 #endif
 
+/*
+ * Write a character directly or append a valid SIXBIT character to the
+ * attached text record; newline emits a record.
+ */
 int
 u_putc(int fd, int ch)
 {
@@ -148,6 +171,7 @@ u_putc(int fd, int ch)
 }
 
 #ifndef U_LIBC_NATIVE_OUTPUT
+/* Output a NUL-terminated C string via u_putc, stopping on error. */
 int
 u_puts(int fd, const char *s)
 {
@@ -159,6 +183,7 @@ u_puts(int fd, const char *s)
 }
 #endif
 
+/* Output carriage return followed by line feed, stopping on error. */
 int
 u_crlf(int fd)
 {
@@ -166,6 +191,10 @@ u_crlf(int fd)
 }
 
 #if !defined(U_LIBC_PACKED_ONLY) && !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG)
+/*
+ * Decode and output a counted SIXBIT string, six characters per 36-bit
+ * word.
+ */
 int
 u_put_s6(int fd, const kword_t *s)
 {
@@ -188,6 +217,7 @@ u_put_s6(int fd, const kword_t *s)
 #endif
 
 #if !defined(U_LIBC_NATIVE_OUTPUT) && !defined(U_LIBC_CONFIG)
+/* Format an unsigned word as decimal digits and output through u_putc. */
 int
 u_put_uint(int fd, kword_t v)
 {
@@ -200,6 +230,10 @@ u_put_uint(int fd, kword_t v)
         return 0;
 }
 
+/*
+ * Output a fixed-width octal representation of a word, accepting one
+ * through twelve digits.
+ */
 int
 u_put_octal(int fd, kword_t v, unsigned int digits)
 {
@@ -216,6 +250,10 @@ u_put_octal(int fd, kword_t v, unsigned int digits)
 
 #ifndef U_LIBC_PACKED_ONLY
 #ifndef U_LIBC_CONFIG
+/*
+ * Compare a counted SIXBIT string with a C string for equal length and
+ * character values.
+ */
 int
 u_s6_eq(const kword_t *s, const char *text)
 {
@@ -235,6 +273,10 @@ u_s6_eq(const kword_t *s, const char *text)
 }
 #endif
 
+/*
+ * Pack a C string into counted SIXBIT words, folding lowercase to uppercase
+ * and rejecting invalid characters or insufficient capacity.
+ */
 int
 u_s6_pack(kword_t *dst, unsigned int words, const char *src)
 {
@@ -262,6 +304,10 @@ u_s6_pack(kword_t *dst, unsigned int words, const char *src)
 #endif
 
 #if !defined(U_LIBC_CONFIG) && !defined(U_LIBC_STREAM)
+/*
+ * Copy a directory entry's counted SIXBIT name into a caller-provided word
+ * buffer.
+ */
 int
 u_s6_from_dirent(kword_t *dst, unsigned int words,
     const struct vfs_dirent *ent)

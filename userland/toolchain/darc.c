@@ -1,3 +1,8 @@
+/*
+ * Create DARC1 archives with a streamed global-symbol index and
+ * length-prefixed DOBJ member payloads.
+ */
+
 #include "dobj.h"
 
 #define DARC_MAX_INPUTS 16U
@@ -20,6 +25,10 @@ struct index_ctx {
 
 static struct darc_input inputs[DARC_MAX_INPUTS];
 
+/*
+ * Copy a counted SIXBIT path into bounded native storage and clear unused
+ * words.
+ */
 static int
 copy_s6(kword_t *dst, const kword_t *src)
 {
@@ -35,6 +44,10 @@ copy_s6(kword_t *dst, const kword_t *src)
         return 0;
 }
 
+/*
+ * Count defined symbols and the native words needed for their archive index
+ * entries.
+ */
 static int
 count_def(unsigned int index, const struct nd_symbol *sym, void *arg)
 {
@@ -50,6 +63,10 @@ count_def(unsigned int index, const struct nd_symbol *sym, void *arg)
         return 0;
 }
 
+/*
+ * Write buffered archive index words and reset the buffer after successful
+ * output.
+ */
 static int
 index_flush(struct index_ctx *ctx)
 {
@@ -61,6 +78,7 @@ index_flush(struct index_ctx *ctx)
         return 0;
 }
 
+/* Append an index word, flushing the fixed-size buffer first if full. */
 static int
 index_word(struct index_ctx *ctx, kword_t word)
 {
@@ -70,6 +88,10 @@ index_word(struct index_ctx *ctx, kword_t word)
         return 0;
 }
 
+/*
+ * Pack an ASCII symbol name in four 9-bit slots per word and append it to
+ * the buffered index.
+ */
 static int
 index_name(struct index_ctx *ctx, const char *name)
 {
@@ -95,6 +117,10 @@ index_name(struct index_ctx *ctx, const char *name)
         return 0;
 }
 
+/*
+ * Emit a defined symbol's member-header offset, name length and packed name
+ * into the archive index.
+ */
 static int
 write_def(unsigned int index, const struct nd_symbol *sym, void *arg)
 {
@@ -112,6 +138,7 @@ write_def(unsigned int index, const struct nd_symbol *sym, void *arg)
         return 0;
 }
 
+/* Print native DARC usage and return failure status. */
 static int
 usage(void)
 {
@@ -120,6 +147,10 @@ usage(void)
         return 1;
 }
 
+/*
+ * Validate input objects, calculate index and member offsets, preallocate
+ * archive size, stream index and member payloads, and remove failed output.
+ */
 int
 main(int argc, kword_t **argv)
 {

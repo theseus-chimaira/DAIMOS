@@ -1,3 +1,8 @@
+/*
+ * Word-aligned user-space heap allocator, process-break wrappers, integer
+ * conversion and sorting helpers.
+ */
+
 #include "u.h"
 
 #define LIBC_USER_ADDR_MASK 0777777UL
@@ -12,6 +17,7 @@ struct heap_block {
 
 static struct heap_block *heap_free;
 
+/* Round the heap block header size up to whole kword_t words. */
 static unsigned int
 heap_header_words(void)
 {
@@ -19,18 +25,24 @@ heap_header_words(void)
             sizeof(kword_t);
 }
 
+/* Round a size expressed in C character units up to whole kword_t words. */
 static unsigned int
 heap_data_words(unsigned int chars)
 {
         return (chars + sizeof(kword_t) - 1U) / sizeof(kword_t);
 }
 
+/* Return the magnitude of the signed integer using conditional negation. */
 int
 abs(int value)
 {
         return value < 0 ? -value : value;
 }
 
+/*
+ * Parse optional sign and decimal digits after space, tab, LF or CR; return
+ * zero for a null pointer.
+ */
 int
 atoi(char *text)
 {
@@ -57,6 +69,10 @@ atoi(char *text)
         return sign * value;
 }
 
+/*
+ * Set the process data break to a word address via dsys_brk; return zero on
+ * success or -1.
+ */
 int
 brk(void *address)
 {
@@ -66,6 +82,10 @@ brk(void *address)
         return dsys_brk(word) == word ? 0 : -1;
 }
 
+/*
+ * Adjust the process break by a signed count of C character units, rounding
+ * the magnitude up to whole words. Return the old break or (void *)-1.
+ */
 void *
 sbrk(long increment)
 {
@@ -95,6 +115,10 @@ sbrk(long increment)
         return (void *)(unsigned long)current;
 }
 
+/*
+ * Allocate word-aligned storage from an address-ordered free list,
+ * splitting blocks or extending the process break; return null on failure.
+ */
 void *
 malloc(unsigned int chars)
 {
@@ -149,6 +173,10 @@ malloc(unsigned int chars)
         return (void *)((kword_t *)block + header);
 }
 
+/*
+ * Return a non-null allocation to the address-ordered free list and
+ * coalesce adjacent free blocks.
+ */
 void
 free(void *ptr)
 {
@@ -185,6 +213,10 @@ free(void *ptr)
 extern void *memset(void *, int, unsigned int);
 extern void *memcpy(void *, void *, unsigned int);
 
+/*
+ * Check multiplication overflow, allocate count times size C character
+ * units and clear the allocated bytes on success.
+ */
 void *
 calloc(unsigned int count, unsigned int size)
 {
@@ -293,6 +325,7 @@ realloc(void *ptr, unsigned int chars)
         return newptr;
 }
 
+/* Exchange two elements byte by byte in C character units. */
 static void
 qsort_swap(unsigned char *a, unsigned char *b, unsigned int size)
 {
