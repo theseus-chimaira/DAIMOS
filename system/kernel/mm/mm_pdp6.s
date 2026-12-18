@@ -509,11 +509,13 @@ mm_move_publish:
         .globl  mm_move_publish_lost
 mm_move_rollback_fatal:
         cono    0004,000400           ; fail-stop: inhibit all PI before HALT
+; Fail-stop witness: the original MM descriptor could not be reinserted.
 mm_move_rollback_lost:
         halt    .                       ; original MM owner unpublished
         jrst    .-1
 mm_move_publish_fatal:
         cono    0004,000400           ; fail-stop: inhibit all PI before HALT
+; Fail-stop witness: VM moved the owner but MM could not publish its new descriptor.
 mm_move_publish_lost:
         halt    .                       ; moved VM owner unpublished in MM
         jrst    .-1
@@ -839,12 +841,15 @@ mm_free_restore_pi:
 mm_process_verify_pinned:
         setz    0,
         jrst    mm_pinned_begin
+; Transfer an exact PROCESS extent from AC2 to AC3 owner, retaining its sole pin; no physical move.
 mm_process_transfer_pinned:
         movei   0,1
         jrst    mm_pinned_begin
+; Shrink a sole-pinned PROCESS to the aligned AC3 size; release its high tail without moving base.
 mm_process_shrink_pinned:
         movei   0,2
         jrst    mm_pinned_begin
+; Grow a sole-pinned PROCESS in place into an available adjacent arena gap.
 mm_process_grow_pinned:
         movei   0,3
 mm_pinned_begin:
@@ -1001,23 +1006,30 @@ mm_pin_sub:
 mm_pin_restore_pi:
         jrst    mm_restore_global
 
+; Increment the physical pin count at exact base AC1 under global PI exclusion; reject overflow.
 mm_pin:
         movei   2,1
         jrst    mm_pin_adjust
 
+; Decrement the physical pin count at exact base AC1; reject absent extent or zero count.
 mm_unpin:
         seto    2,
         jrst    mm_pin_adjust
 
         .bss
+; Managed physical ranges as packed size,,base words; free gaps are implicit between extents.
 mm_arenas:
         .block  MM_MAX_ARENAS
+; Physical memory word count recorded by mm_boot_init.
 mm_core_words:
         .block  1
+; Number of occupied entries in the sorted two-word extent table.
 mm_extent_count:
         .block  1
+; Number of managed arena spans currently published.
 mm_arena_count:
         .block  1
         .data
+; Published extent-table capacity; boot initialization adjusts this default for installed core.
 mm_extent_capacity:
         .word   MM_BOOT_DEFAULT_EXTENTS

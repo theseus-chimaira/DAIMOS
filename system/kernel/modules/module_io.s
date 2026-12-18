@@ -22,10 +22,12 @@ dtc_minit:
         setz 1,
         move 2,[0446443000000]          ; SIXBIT /DTC   /
         jrst storage_minit
+; Enter shared storage MINIT with MTC selector and SIXBIT device name.
 mtc_minit:
         movei 1,1
         move 2,[0556443000000]          ; SIXBIT /MTC   /
         jrst storage_minit
+; Enter shared storage MINIT with DSK270 selector and SIXBIT device name.
 dsk_minit:
         movei 1,2
         move 2,[0446353222720]          ; SIXBIT /DSK270/
@@ -136,6 +138,7 @@ minit_pi_low_init:
         setzm 000057
         popj 017,
 
+; Issue the PI controller clear command before boot-time interrupt setup.
 minit_pi_hw_clear:
         cono 0004,010000
         popj 017,
@@ -155,69 +158,91 @@ minit_pi_request:
         cono 0004,0(1)
         popj 017,
 
+; Return raw CTY (0120) CONI status in AC1 during MINIT.
 minit_cty_coni:
         coni 0120,1
         popj 017,
+; Issue raw CTY (0120) CONO using AC1 control bits during MINIT.
 minit_cty_cono:
         cono 0120,0(1)
         popj 017,
+; Return raw APR/clock (0000) CONI status in AC1 during MINIT.
 minit_clk_coni:
         coni 0000,1
         popj 017,
+; Issue raw APR/clock (0000) CONO using AC1 control bits during MINIT.
 minit_clk_cono:
         cono 0000,0(1)
         popj 017,
+; Return raw paper tape reader (0104) CONI status in AC1 during MINIT.
 minit_ptr_coni:
         coni 0104,1
         popj 017,
+; Issue raw paper tape reader (0104) CONO using AC1 control bits during MINIT.
 minit_ptr_cono:
         cono 0104,0(1)
         popj 017,
+; Return raw paper tape punch (0100) CONI status in AC1 during MINIT.
 minit_ptp_coni:
         coni 0100,1
         popj 017,
+; Issue raw paper tape punch (0100) CONO using AC1 control bits during MINIT.
 minit_ptp_cono:
         cono 0100,0(1)
         popj 017,
+; Return raw line printer (0124) CONI status in AC1 during MINIT.
 minit_lpt_coni:
         coni 0124,1
         popj 017,
+; Issue raw line printer (0124) CONO using AC1 control bits during MINIT.
 minit_lpt_cono:
         cono 0124,0(1)
         popj 017,
+; Return raw card reader (0150) CONI status in AC1 during MINIT.
 minit_cr_coni:
         coni 0150,1
         popj 017,
+; Issue raw card reader (0150) CONO using AC1 control bits during MINIT.
 minit_cr_cono:
         cono 0150,0(1)
         popj 017,
+; Return raw card punch (0110) CONI status in AC1 during MINIT.
 minit_cp_coni:
         coni 0110,1
         popj 017,
+; Issue raw card punch (0110) CONO using AC1 control bits during MINIT.
 minit_cp_cono:
         cono 0110,0(1)
         popj 017,
+; Return raw DCS (0300) CONI status in AC1 during MINIT.
 minit_dcs_coni:
         coni 0300,1
         popj 017,
+; Issue raw DCS (0300) CONO using AC1 control bits during MINIT.
 minit_dcs_cono:
         cono 0300,0(1)
         popj 017,
+; Return raw GE input (0070) CONI status in AC1 during MINIT.
 minit_gtyi_coni:
         coni 0070,1
         popj 017,
+; Issue raw GE input (0070) CONO using AC1 control bits during MINIT.
 minit_gtyi_cono:
         cono 0070,0(1)
         popj 017,
+; Return raw GE output (0750) CONI status in AC1 during MINIT.
 minit_gtyo_coni:
         coni 0750,1
         popj 017,
+; Issue raw GE output (0750) CONO using AC1 control bits during MINIT.
 minit_gtyo_cono:
         cono 0750,0(1)
         popj 017,
+; Return raw display (0130) CONI status in AC1 during MINIT.
 minit_dpy_coni:
         coni 0130,1
         popj 017,
+; Issue raw display (0130) CONO using AC1 control bits during MINIT.
 minit_dpy_cono:
         cono 0130,0(1)
         popj 017,
@@ -227,12 +252,15 @@ minit_dpy_cono:
 ; installs a direct JSR there to the DPY package's private completion entry.
 minit_dpy_blko_template:
         blko 0130,0
+; Send AC1 control bits to WCNSLS (0420); transient boot probe/output.
 minit_wcnsls_cono:
         cono 0420,0(1)
         popj 017,
+; Read the WCNSLS switch register (0420) into AC1.
 minit_wcnsls_datai:
         datai 0420,1
         popj 017,
+; Send the packed WCNSLS coordinate in AC1 via DATAO 0420.
 minit_wcnsls_plot:
         datao 0420,1
         popj 017,
@@ -272,9 +300,11 @@ minit_drm236_probe:
         cono 0010,0
         .endif
         popj 017,
+; Return raw slave processor (0020) CONI status in AC1 during MINIT.
 minit_slv_coni:
         coni 0020,1
         popj 017,
+; Issue raw slave processor (0020) CONO using AC1 control bits during MINIT.
 minit_slv_cono:
         cono 0020,0(1)
         popj 017,

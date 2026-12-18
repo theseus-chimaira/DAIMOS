@@ -53,6 +53,7 @@
  * later MINIT genuinely needs an entry-point address. */
 static kword_t mfsdev_present;
 
+/** @brief Mark a valid MonitorFS device ID in the transient presence bitmap. */
 static void
 mfsdev_present_mark(unsigned int id)
 {
@@ -217,6 +218,7 @@ extern kword_t native_sys_settime_call;
 /* Transient provider selections; missing calendar reads return zero and
  * missing SETTIME returns -1 through the fixed fallback entry points. */
 static unsigned int minit_calendar_provider;
+/** @brief Return the selected calendar provider or the fixed wall_time36 fallback entry. */
 static unsigned int
 minit_clock_target(void)
 {
@@ -262,6 +264,7 @@ static void storage_patch_module_jump(unsigned int base, kword_t *word,
     unsigned int address);
 static unsigned int pi_enabled_mask;
 
+/** @brief Return the resident dispatch-patch word for a validated PI level. */
 static kword_t *
 minit_pi_dispatch_slot(unsigned int level)
 {
@@ -326,6 +329,7 @@ module_pi_register(unsigned int level, unsigned int handler,
         return 0;
 }
 
+/** @brief Accumulate a PI level in the boot enable mask and publish that mask to hardware. */
 static void
 minit_pi_enable(unsigned int level)
 {
@@ -333,6 +337,7 @@ minit_pi_enable(unsigned int level)
         minit_pi_hw_set((kword_t)pi_enabled_mask);
 }
 
+/** @brief Emit one SIXBIT word through the selected diagnostic output or the early console; return status. */
 static int
 minit_put6(kword_t word)
 {
@@ -352,6 +357,7 @@ minit_put6(kword_t word)
         return 0;
 }
 
+/** @brief Emit the requested number of six-character diagnostic space groups. */
 static int
 minit_spaces(unsigned int words)
 {
@@ -367,6 +373,7 @@ minit_spaces(unsigned int words)
         return 0;
 }
 
+/** @brief Emit CR/LF via the selected diagnostic output or early console; propagate output failure. */
 static int
 minit_newline(void)
 {
@@ -379,12 +386,14 @@ minit_newline(void)
         return (int)kinit_call18_1(diag_putchar_addr, 012);
 }
 
+/** @brief Halt KINIT when diagnostic output fails. */
 static void
 minit_output_failure(void)
 {
         kinit_halt();
 }
 
+/** @brief Emit the named device's OK status line; halt on diagnostic failure. */
 static void
 minit_diag_ok(kword_t name)
 {
@@ -394,6 +403,7 @@ minit_diag_ok(kword_t name)
                 minit_output_failure();
 }
 
+/** @brief Emit a device name and two SIXBIT status words on one diagnostic line. */
 static void
 minit_diag_status6(kword_t name, kword_t first, kword_t second)
 {
@@ -403,6 +413,7 @@ minit_diag_status6(kword_t name, kword_t first, kword_t second)
                 minit_output_failure();
 }
 
+/** @brief Suppress boot diagnostics for non-detectable hardware. */
 static void
 minit_diag_nodev(kword_t name)
 {
@@ -410,6 +421,7 @@ minit_diag_nodev(kword_t name)
         (void)name;
 }
 
+/** @brief Emit the named device's NOT OK status. */
 static void
 minit_diag_notok(kword_t name)
 {
@@ -417,6 +429,7 @@ minit_diag_notok(kword_t name)
             (kword_t)SIXBIT("T OK  "));
 }
 
+/** @brief Emit the named device's NO DRV status. */
 static void
 minit_diag_nodrv(kword_t name)
 {
@@ -424,6 +437,7 @@ minit_diag_nodrv(kword_t name)
             (kword_t)SIXBIT(" DRV  "));
 }
 
+/** @brief Emit the named module's LOADED status. */
 static void
 minit_diag_loaded(kword_t name)
 {
@@ -431,6 +445,7 @@ minit_diag_loaded(kword_t name)
             (kword_t)SIXBIT("ADED  "));
 }
 
+/** @brief Emit the 60 Hz line-clock diagnostic; halt on failure. */
 static void
 minit_diag_hz(void)
 {
@@ -442,6 +457,7 @@ minit_diag_hz(void)
                 minit_output_failure();
 }
 
+/** @brief Emit the named module's FAIL status and halt KINIT. */
 static void
 minit_fatal(kword_t name)
 {
@@ -501,6 +517,7 @@ extern kword_t backstore_write_jump;
 extern const kword_t proc_pure_mres_package[];
 #endif
 
+/** @brief Select and bind the memory backend after root discovery; install PURE only where configured and eligible. */
 void
 proc_swap_minit(void)
 {
@@ -1084,6 +1101,7 @@ extern kword_t minit_wcnsls_banner_glyphs[];
 extern kword_t minit_wcnsls_banner_glyphs_end[];
 
 #if KINIT_FULL
+/** @brief Plot the set dots of one packed 5-by-7 boot glyph at the specified horizontal origin. */
 static void
 minit_wcnsls_glyph(kword_t glyph, unsigned int x)
 {
@@ -1101,6 +1119,7 @@ minit_wcnsls_glyph(kword_t glyph, unsigned int x)
         }
 }
 
+/** @brief Select green Spacewar output and render the boot glyph run with fixed horizontal advance. */
 static void
 minit_wcnsls_banner(void)
 {
@@ -1155,6 +1174,7 @@ ocnsls_minit(void)
 
 #endif
 
+/** @brief Replace only the right-half address field of a resident instruction word. */
 static void
 storage_patch_jump(kword_t *word, unsigned int address)
 {
@@ -1162,6 +1182,7 @@ storage_patch_jump(kword_t *word, unsigned int address)
             (kword_t)(address & KINIT_HALF_MASK);
 }
 
+/** @brief Patch an already relocated module instruction's absolute target address. */
 static void
 storage_patch_module_jump(unsigned int base, kword_t *word,
     unsigned int address)
@@ -1170,6 +1191,7 @@ storage_patch_module_jump(unsigned int base, kword_t *word,
         storage_patch_jump(word, address);
 }
 
+/** @brief Register both Type-136 PI router handlers only once during KINIT. */
 static void
 storage_register_router(kword_t name)
 {
@@ -1182,6 +1204,7 @@ storage_register_router(kword_t name)
         storage_router_registered = 1U;
 }
 
+/** @brief Install each disk or shared tape MRES once, bind its PI entries and cache its resident base. */
 static unsigned int
 storage_install(unsigned int kind, kword_t name)
 {

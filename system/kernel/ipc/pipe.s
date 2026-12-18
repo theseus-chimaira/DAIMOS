@@ -245,6 +245,7 @@ pipe_fifo_open_exit:
         popj    17,
 
         .globl  pipe_fifo_detach
+; Remove the vnode from the named FIFO list; existing open references retain the object.
 pipe_fifo_detach:
         pushj   17,pipe_fifo_find
         jumpe   1,pipe_fifo_detach_done
@@ -254,6 +255,7 @@ pipe_fifo_detach_done:
         popj    17,
 
         .globl  pipe_fifo_mount_busy
+; AC1=mount ID; return 1 if any active named FIFO belongs to it, otherwise 0.
 pipe_fifo_mount_busy:
         move    2,1
         move    3,pipe_fifo_head
@@ -279,6 +281,7 @@ pipe_read_words:
         setz    0,
         jrst    pipe_words_enter
         .globl  pipe_write_words
+; Write opaque words from AC3, waiting for ring space; AC4 carries count and optional no-event flag.
 pipe_write_words:
         movei   0,1                    ; preserve write LH modifier
 pipe_words_enter:
@@ -385,6 +388,7 @@ pipe_write_words_done:
         popj    17,
 
         .globl  pipe_add_ref
+; Decode one packed descriptor and increment only its exact PIPE reader/writer references.
 pipe_add_ref:
         move    6,1
         tlz     6,0700070               ; strip descriptor metadata
@@ -401,6 +405,7 @@ pipe_add_ref_write:
         popj    17,
 
         .globl  pipe_add_refs
+; Add inherited PIPE references from the 020 two-word entries of a non-null FILE table.
 pipe_add_refs:
         jumpe   1,pipe_add_refs_empty
         move    2,1
@@ -416,6 +421,7 @@ pipe_add_refs_empty:
         popj    17,
 
         .globl  pipe_close_ref
+; Drop the reader/writer references selected by AC2; preserve counts if final MM release fails.
 pipe_close_ref:
         push    17,010
         push    17,011
@@ -432,6 +438,7 @@ pipe_close_writer:
         hrrz    3,011
         jumpe   3,pipe_close_bad
         subi    011,1
+; Dispatch a final close to MM release before publishing the candidate reference counts.
 pipe_close_store:
         ; Last reference: release before publishing zero refs or waking
         ; waiters. mm_free can reject a pinned/invalid extent. In that
@@ -466,11 +473,13 @@ pipe_close_publish:
         jumpn   3,pipe_close_writers
         movei   1,5(010)
         pushj   17,pipe_signal_event
+; After publishing nonzero references, wake readers if the writer count reached zero.
 pipe_close_writers:
         hrrz    3,011
         jumpn   3,pipe_close_live
         movei   1,4(010)
         pushj   17,pipe_signal_event
+; Successful non-final close; ownership remains live and the counts are already published.
 pipe_close_live:
         ; Non-final close: the object is still live and ref updates are
         ; already published. Last close was handled before publication.

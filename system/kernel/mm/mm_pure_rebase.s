@@ -25,6 +25,7 @@
         .equ MM_INVALID,-4
         .equ MM_BUSY,-5
 
+; Release the recoverable PURE prefix of a sole-pinned PROCESS as a gap; retain the raw suffix as PACKED.
 mm_pure_rebase_pinned:
         push    17,010
         move    5,1                     ; current APR base

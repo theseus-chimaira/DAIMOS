@@ -25,12 +25,15 @@
         .globl mm_pure_range
         .globl mm_pure_table
 
+; Expand the sole-pinned RAW suffix descriptor over its free original prefix, retaining PACKED type.
 mm_pure_claim_prefix:
         setz    0,                     ; mode 0: suffix -> full PACKED
         jrst    mpure_enter
+; Roll a claimed full PACKED descriptor back to the original suffix; keep its pin and data.
 mm_pure_release_prefix:
         movei   0,1                    ; mode 1: full -> suffix PACKED
         jrst    mpure_enter
+; Retype the fully restored PACKED extent to PROCESS and consume its sole pin atomically.
 mm_pure_commit_prefix:
         movei   0,2                    ; mode 2: full PACKED -> PROCESS
 mpure_enter:

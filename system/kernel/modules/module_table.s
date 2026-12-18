@@ -136,8 +136,10 @@
         .globl mtc_minit
         .globl dsk_minit
 
+; Start of the linked KINIT image, including the disposable MINIT table.
 __kinit_image_start:
 
+; First boot table word: MINIT address in LH, MRES package address (or zero) in RH.
 __minit_table_begin:
         .word cty_minit,,cty_mres_package
         .word clk_minit,,clk_mres_package
@@ -213,4 +215,5 @@ __minit_table_begin:
         .word d6fs_minit,,d6fs_mres_package
 .endif
         .word mfsdev_minit,,0
+; Exclusive end of the packed MINIT table copied before its source storage is reclaimed.
 __minit_table_end:
