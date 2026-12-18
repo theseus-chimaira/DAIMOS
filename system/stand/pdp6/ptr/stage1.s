@@ -41,7 +41,9 @@
         .globl start
         .globl __start
 
+; Paper-tape Stage-1 read-in entry alias.
 __start:
+; Install the bootstrap console helper and read the first of two counted KINIT payload tapes.
 start:
         setom 000040
         setom 000041

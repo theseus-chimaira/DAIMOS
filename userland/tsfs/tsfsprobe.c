@@ -1,5 +1,9 @@
+/** @file tsfsprobe.c
+ * @brief Console report of a TSFS tape set discovered from DTC0.
+ */
 #include "tsfs_scan.h"
 
+/** @brief Scan from DTC0 and print member-to-unit mapping and block counts, or report no complete set. */
 int
 main(int argc, kword_t **argv)
 {

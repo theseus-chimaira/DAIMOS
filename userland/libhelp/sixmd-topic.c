@@ -27,6 +27,7 @@ match_topic(char *line, const kword_t *topic, int bracket)
         return found;
 }
 
+/** @brief Stream a selected manual topic; short-help mode emits usage and option/operand sections. */
 int
 sixmd_render_topic(const char *path, const kword_t *topic,
     int fd, int short_help)

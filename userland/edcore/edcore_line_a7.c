@@ -1,3 +1,6 @@
+/** @file edcore_line_a7.c
+ * @brief Instantiate the line-editor key dispatcher for packed seven-bit ASCII text.
+ */
 #include "edcore.h"
 #include "u.h"
 #define BITS 7

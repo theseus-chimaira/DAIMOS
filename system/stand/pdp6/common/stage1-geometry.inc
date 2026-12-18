@@ -13,6 +13,7 @@
  */
         .text
         .globl d6stage_geometry
+; Validate decoded image, reserved stack and compressed staging span against configured core; return 0 or -1 in AC0.
 d6stage_geometry:
         jumpe   1,d6stage_geometry_bad
         move    0,1

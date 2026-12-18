@@ -1,7 +1,11 @@
+/** @file dtfsprobe.c
+ * @brief Command-line native DTFS unit probe.
+ */
 #include "dsys.h"
 #include "u.h"
 #include "dtfs_probe.h"
 
+/** @brief Map a /DEV/DTCn argument to the unit and return the recognized filesystem type or failure. */
 int
 main(int argc, kword_t **argv)
 {

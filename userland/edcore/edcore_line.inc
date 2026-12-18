@@ -211,6 +211,7 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                                 return -1;
                         code = EDCORE_ERASE;
                         goto edit;
+                /** @brief Reject an unsupported command-mode keystroke. */
                 default:
                         return -1;
                 }
@@ -236,6 +237,7 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
         move_cursor(line, words, target);
         return 0;
 
+/** @brief Commit a checked range deletion/change and redraw the surviving suffix once. */
 erase_range:
         /* Copy the surviving suffix left once. Clear vacated fields;
          * preserve the untouched prefix and zero padding.
@@ -259,6 +261,7 @@ erase_range:
         move_cursor(line, words, pos);
         return 0;
 
+/** @brief Commit a single insertion or erasure with undo checkpoint before updating terminal display. */
 edit:
         /* Commit the edit before changing the terminal. The old prefix
          * remains valid, so moving left needs no old text copy.

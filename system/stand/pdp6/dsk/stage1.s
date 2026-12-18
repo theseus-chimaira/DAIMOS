@@ -35,6 +35,7 @@
         .text
         .globl __start
         .entry __start
+; Disk loader entry; initialize low-memory stack and scan DBOOT members before loading the image.
 __start:
         ; Both raw geometries leave this stack below their load window.
         ; Stage1 text/BSS ends well below 010000.

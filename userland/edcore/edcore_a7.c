@@ -1,3 +1,6 @@
+/** @file edcore_a7.c
+ * @brief Instantiate packed seven-bit ASCII editing, range replacement and undo primitives.
+ */
 #include "edcore.h"
 #define BITS 7U
 #define SLOTS 5U

@@ -5,6 +5,7 @@
 ; especially harmful on the 32K PDP-6 profile.
         .text
         .globl dsys_memfs_mount
+; INIT-only veneer for UUO 077 extension 046; marshal path, word count and flags into AC2..AC4.
 dsys_memfs_mount:
         move    4,3
         move    3,2

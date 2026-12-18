@@ -1,3 +1,6 @@
+/** @file dtfs_probe.c
+ * @brief Read-only native DTFS directory and CLEAN identity probe using sequential raw DECtape reads.
+ */
 #include "dsys.h"
 #include "dtfs_media.h"
 #include "dtfs_intent.h"
@@ -24,6 +27,7 @@ native_identity_valid(const kword_t *record)
         return 1;
 }
 
+/** @brief Extract the indexed five-bit owner field from the packed directory. */
 static unsigned int
 owner_at(const kword_t *dir, unsigned int base, unsigned int index)
 {
@@ -35,6 +39,7 @@ owner_at(const kword_t *dir, unsigned int base, unsigned int index)
         return (unsigned int)((dir[base + index / 7U] >> shift) & 037UL);
 }
 
+/** @brief Check native magic and reserved owner tags at the directory and native tag positions. */
 static int
 native_valid(const kword_t *dir)
 {
@@ -50,6 +55,7 @@ native_valid(const kword_t *dir)
         return 1;
 }
 
+/** @brief Recognize a native DTFS unit only after validating directory and complete CLEAN identity record. */
 int
 dtfs_probe_unit(unsigned int unit)
 {

@@ -40,7 +40,9 @@
         .globl start
         .globl __start
 
+; DECtape loader entry alias at the read-in load address.
 __start:
+; Initialize the DTC0 forward-read stream and validate the KINIT header.
 start:
         setom 000040
         setom 000041

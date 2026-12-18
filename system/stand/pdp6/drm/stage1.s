@@ -33,6 +33,7 @@
         .text
         .globl __start
         .entry __start
+; Drum loader entry; initialize the temporary stack and scan DBOOT member units.
 __start:
         ; Keep the Stage1 pushdown list below the KINIT load window.
         ; Stage1 plus BSS occupies only low core, while KINIT always starts at

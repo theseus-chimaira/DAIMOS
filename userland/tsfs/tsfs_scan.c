@@ -1,3 +1,6 @@
+/** @file tsfs_scan.c
+ * @brief Read-only TSFS descriptor checksum and complete-set discovery from DECtape units.
+ */
 #include "tsfs_scan.h"
 
 #define MASK36 0777777777777UL
@@ -32,6 +35,7 @@ struct tsfs_member_info {
         kword_t tdir_checksum;
 };
 
+/** @brief Rotate a masked 36-bit word left by one bit. */
 static kword_t
 rol36(kword_t v)
 {
@@ -39,6 +43,7 @@ rol36(kword_t v)
         return ((v << 1) | (v >> 35)) & MASK36;
 }
 
+/** @brief Fold words into the rotating 36-bit checksum, omitting the selected field value. */
 static kword_t
 checksum_update(kword_t sum, const kword_t *p, unsigned int count,
     unsigned int skip)
@@ -54,12 +59,14 @@ checksum_update(kword_t sum, const kword_t *p, unsigned int count,
         return sum;
 }
 
+/** @brief Calculate one descriptor block checksum from zero, skipping its checksum field. */
 static kword_t
 tsfs_checksum(const kword_t *p, unsigned int skip)
 {
         return checksum_update(0, p, TSFS_BLOCK_WORDS, skip);
 }
 
+/** @brief Validate TSFS descriptor magic, format, checksum, padding and geometry and extract member fields. */
 static int
 tsfs_decode(const kword_t *p, struct tsfs_member_info *m)
 {
@@ -94,6 +101,7 @@ tsfs_decode(const kword_t *p, struct tsfs_member_info *m)
         return 0;
 }
 
+/** @brief Compare all decoded identity and directory fields of two copies for the same member. */
 static int
 tsfs_same_member(const struct tsfs_member_info *a,
     const struct tsfs_member_info *b)
@@ -107,6 +115,7 @@ tsfs_same_member(const struct tsfs_member_info *a,
             a->tdir_checksum == b->tdir_checksum;
 }
 
+/** @brief Read primary and backup descriptors; accept either valid copy but reject conflicting valid copies. */
 static int
 tsfs_read_member(unsigned int unit, struct tsfs_member_info *m)
 {
@@ -129,6 +138,7 @@ tsfs_read_member(unsigned int unit, struct tsfs_member_info *m)
         return 0;
 }
 
+/** @brief Compare decoded set identity, generation and directory geometry across distinct members. */
 static int
 tsfs_same_set(const struct tsfs_member_info *a,
     const struct tsfs_member_info *b)
@@ -141,6 +151,7 @@ tsfs_same_set(const struct tsfs_member_info *a,
             a->tdir_checksum == b->tdir_checksum;
 }
 
+/** @brief Discover the complete matching TSFS set from a seed unit; reject duplicate member numbers. */
 int
 tsfs_scan(unsigned int seed_unit, struct tsfs_scan_result *out)
 {

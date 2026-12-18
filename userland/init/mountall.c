@@ -1,8 +1,12 @@
+/** @file mountall.c
+ * @brief Apply the FSTAB userspace mount policy for native DTFS and MEMFS.
+ */
 #include <string.h>
 #include "text.h"
 
 #define MOUNTALL_LINE_MAX 127U
 
+/** @brief Parse a nonempty unsigned decimal field with the pre-multiply bound used by FSTAB. */
 static int
 parse_uint(const char *s, unsigned int *vp)
 {
@@ -73,6 +77,7 @@ mount_line(char *line, int *temp_memfs)
         return 0;
 }
 
+/** @brief Read /CONFIG/FSTAB records and apply each requested mount, stopping on invalid input or failure. */
 int
 main(void)
 {

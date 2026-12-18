@@ -32,7 +32,9 @@
         .globl start
         .globl __start
 
+; Magnetic-tape Stage-1 read-in entry alias.
 __start:
+; Initialize the Type-136/516 input path and load the counted compressed KINIT stream.
 start:
         setom 000040
         setom 000041

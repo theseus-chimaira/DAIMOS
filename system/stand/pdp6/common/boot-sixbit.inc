@@ -13,5 +13,6 @@ install_bootstrap_sixbit:
         blt 01,077776
         popj 017,
 
+; Source image for the 15-word SIXBIT helper installed at 077760.
 bootstrap_sixbit_image:
         .include "../common/sixbit-fixed.inc"

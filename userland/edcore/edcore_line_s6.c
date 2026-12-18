@@ -1,3 +1,6 @@
+/** @file edcore_line_s6.c
+ * @brief Instantiate the line-editor key dispatcher for packed SIXBIT text.
+ */
 #include "edcore.h"
 #include "u.h"
 #define BITS 6

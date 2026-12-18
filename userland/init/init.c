@@ -1,3 +1,6 @@
+/** @file init.c
+ * @brief PID-1 boot policy, configured terminal launch and child supervision.
+ */
 #ifdef minimal
 #include "u.h"
 #else
@@ -193,6 +196,7 @@ bad:
 }
 #endif
 
+/** @brief Check the hardware-family input device for a valid logical TTY and require a character node. */
 static int
 init_tty_input_present(unsigned int tty)
 {
@@ -211,6 +215,7 @@ init_tty_input_present(unsigned int tty)
 }
 
 #ifndef minimal
+/** @brief Parse a counted SIXBIT INITTAB entry with action, TTY, executable path and optional output sink. */
 static int
 parse_entry(const kword_t *line, unsigned int len, struct init_entry *e)
 {
@@ -250,6 +255,7 @@ parse_entry(const kword_t *line, unsigned int len, struct init_entry *e)
         return 0;
 }
 
+/** @brief Read packed INITTAB records, retaining valid entries with present terminal inputs. */
 static int
 load_inittab(void)
 {
@@ -284,6 +290,7 @@ load_inittab(void)
 }
 
 #else
+/** @brief Check the static minimal INIT entries against published terminal input devices. */
 /* MINIT owns hardware discovery. Preserve the existing provider check. */
 static int
 load_inittab(void)
@@ -300,6 +307,7 @@ load_inittab(void)
 }
 #endif
 
+/** @brief Construct a packed RUN request for a configured executable and TTY, inheriting standard descriptors. */
 static int
 spawn_entry(const kword_t *path, unsigned int tty, unsigned int sink)
 {
@@ -337,6 +345,7 @@ spawn_entry(const kword_t *path, unsigned int tty, unsigned int sink)
         return dsys_run(run);
 }
 
+/** @brief Launch MOUNTALL on the native terminal and return its terminal WAIT status. */
 static int
 run_mountall(void)
 {
@@ -371,6 +380,7 @@ init_start_pending(void)
         }
 }
 
+/** @brief Collect child exits and retry pending launches with bounded sleeps instead of busy waiting. */
 static void
 init_supervise(void)
 {
@@ -408,6 +418,7 @@ init_supervise(void)
         }
 }
 
+/** @brief Require PID 1; apply boot policy, mount configured filesystems, start terminal jobs and supervise them. */
 int
 main(void)
 {

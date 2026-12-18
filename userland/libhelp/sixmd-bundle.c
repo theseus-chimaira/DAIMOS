@@ -1,6 +1,10 @@
+/** @file sixmd-bundle.c
+ * @brief Search a sorted SIXMD completion-descriptor bundle without loading its entire index.
+ */
 #include "sixmd-bundle.h"
 #include "dsys.h"
 
+/** @brief Binary-search a validated bundle key; read and validate the bounded descriptor, returning its word count or zero. */
 unsigned int
 sixmd_bundle_find(int fd, const unsigned long *key, unsigned long *words)
 {

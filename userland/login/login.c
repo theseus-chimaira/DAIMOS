@@ -1,3 +1,6 @@
+/** @file login.c
+ * @brief Terminal login, account lookup, credential transition and configured shell execution.
+ */
 #include <string.h>
 #include "text.h"
 #include "logevent.h"
@@ -14,6 +17,7 @@ struct login_account {
         kword_t shell[U_PATH_WORDS];
 };
 
+/** @brief Copy NUL-terminated text into a bounded destination; fail if it cannot fit. */
 static int
 text_copy(char *dst, unsigned int size, const char *src)
 {
@@ -30,6 +34,7 @@ text_copy(char *dst, unsigned int size, const char *src)
         return 0;
 }
 
+/** @brief Parse a nonempty decimal UID/GID field limited to nine bits. */
 static int
 parse_uint(const char *s, unsigned int *vp)
 {
@@ -52,6 +57,7 @@ parse_uint(const char *s, unsigned int *vp)
         return 0;
 }
 
+/** @brief Parse a counted SIXBIT decimal TTY number within the supported logical-terminal range. */
 static int
 parse_s6_uint(const kword_t *s, unsigned int *vp)
 {
@@ -82,6 +88,7 @@ parse_s6_uint(const kword_t *s, unsigned int *vp)
         return 0;
 }
 
+/** @brief Read printable terminal characters through newline; report input failure or drained overlong line distinctly. */
 static int
 login_getline(char *buf, unsigned int size)
 {
@@ -153,6 +160,7 @@ find_account(const char *name, struct login_account *account)
         return result;
 }
 
+/** @brief Build a bounded counted SIXBIT KEY=VALUE record from ASCII key and packed value. */
 static int
 env_pack_pair(kword_t *dst, const char *key, const kword_t *value)
 {
@@ -193,6 +201,7 @@ env_pack_pair(kword_t *dst, const char *key, const kword_t *value)
         return 0;
 }
 
+/** @brief Pack a text value, then construct the same counted environment record. */
 static int
 env_pack_text_pair(kword_t *dst, const char *key, const char *value)
 {
@@ -203,12 +212,14 @@ env_pack_text_pair(kword_t *dst, const char *key, const char *value)
         return env_pack_pair(dst, key, packed);
 }
 
+/** @brief Return the number of words in a counted SIXBIT record, including its length word. */
 static unsigned int
 record_words(const kword_t *record)
 {
         return 1U + ((unsigned int)record[0] + 5U) / 6U;
 }
 
+/** @brief Build an EXEC launch block with path, argv[0] and five environment records for the authenticated shell. */
 static int
 exec_shell(const kword_t *path, const kword_t *home, const char *name)
 {
@@ -262,6 +273,7 @@ exec_shell(const kword_t *path, const kword_t *home, const char *name)
         return dsys_exec(exec);
 }
 
+/** @brief Create a session, attach the requested TTY, set foreground group and enable cooked input. */
 static int
 setup_tty(unsigned int tty)
 {
@@ -325,6 +337,7 @@ login_unset_date(unsigned int uid)
                 (void)dsys_wait((unsigned int)pid, &status, 0U);
 }
 
+/** @brief Authenticate a terminal account, establish credentials and home directory, then replace LOGIN with its shell. */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

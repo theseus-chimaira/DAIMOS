@@ -8,4 +8,5 @@
  */
         .bss
         .globl __kinit_image_end
+; Exclusive linked end of KINIT, used to calculate the image span and stack headroom.
 __kinit_image_end:

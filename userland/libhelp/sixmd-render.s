@@ -4,6 +4,7 @@
 ; AC10 fd, AC11 primed/current byte pointer, AC12 heading flag.
         .text
         .globl sixmd_render_line
+; Render a native C string as one SIXMD line, handling headings, case escapes and emphasis; return output status.
 sixmd_render_line:
         ldb 3,2
         caie 3,045              ; %S format marker is not displayed

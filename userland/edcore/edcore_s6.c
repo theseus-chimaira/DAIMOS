@@ -1,3 +1,6 @@
+/** @file edcore_s6.c
+ * @brief Instantiate packed SIXBIT editing, range replacement and undo primitives.
+ */
 #include "edcore.h"
 #define BITS 6U
 #define SLOTS 6U

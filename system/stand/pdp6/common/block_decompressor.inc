@@ -26,8 +26,11 @@
         .globl d6codec_block_core
         .globl d6b_image_start
         .globl d6b_image_end
+; Fixed low-core block LZ/RLE decoder entry shared by KCORE and boot loaders.
 d6codec_block_fixed:
+; Streaming core alias: resume pending literal or decode next command using the existing register state.
 d6codec_block_core:
+; Start of the decoder copy image; internal targets use fixed low core 000062.
 d6b_image_start:
         jumpn   11,d6b_low_base+(d6b_literal-d6b_image_start)
 
@@ -108,4 +111,5 @@ d6b_literal:
 d6b_length_pointer:
         .word   0330700000000
 
+; Exclusive end of the fixed decoder image, including its inline length byte pointer.
 d6b_image_end:
