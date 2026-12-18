@@ -1,6 +1,11 @@
+/**
+ * Boot-time LOGSTORE record construction and producer recovery using caller
+ * scratch.
+ */
 #if !defined(KINIT_FULL) || KINIT_FULL
 #include "logstore.h"
 
+/** Clear the caller's entire record block before formatting a new record. */
 static void
 logstore_zero_block(kword_t block[BLOCKSET_BLOCK_WORDS])
 {
@@ -10,6 +15,10 @@ logstore_zero_block(kword_t block[BLOCKSET_BLOCK_WORDS])
                 block[i] = 0UL;
 }
 
+/**
+ * Derive the nonzero 36-bit trailer from record magic, sequence and payload
+ * length.
+ */
 static kword_t
 logstore_record_commit(kword_t sequence, unsigned int payload_words)
 {
@@ -20,6 +29,7 @@ logstore_record_commit(kword_t sequence, unsigned int payload_words)
         return (commit ^ LOGSTORE_WORD_MASK) | 1UL;
 }
 
+/** Check magic, nonzero sequence, payload size and record commit trailer. */
 int
 logstore_record_valid(const kword_t block[BLOCKSET_BLOCK_WORDS])
 {
@@ -33,6 +43,10 @@ logstore_record_valid(const kword_t block[BLOCKSET_BLOCK_WORDS])
             logstore_record_commit(block[1], payload_words);
 }
 
+/**
+ * Scan all record slots for the highest valid sequence and recover the next
+ * ring position.
+ */
 int
 logstore_recover(struct logstore *log,
     kword_t scratch[BLOCKSET_BLOCK_WORDS])
@@ -72,6 +86,10 @@ logstore_recover(struct logstore *log,
         return 0;
 }
 
+/**
+ * Format and write one bounded record; advance producer sequence and slot
+ * only on success.
+ */
 int
 logstore_append(struct logstore *log, unsigned int severity,
     unsigned int source, kword_t timestamp, const kword_t *payload,

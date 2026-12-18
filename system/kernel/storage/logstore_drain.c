@@ -1,6 +1,11 @@
+/**
+ * Optional LOGSTORE consumer recovery and durable archival progress,
+ * independent of the producer.
+ */
 #include "logstore.h"
 #include "blockset_boot.h"
 
+/** Derive the nonzero 36-bit trailer for a consumer checkpoint. */
 static kword_t
 logstore_state_commit(kword_t generation, kword_t next_sequence,
     kword_t lost_records, unsigned int capacity)
@@ -12,6 +17,10 @@ logstore_state_commit(kword_t generation, kword_t next_sequence,
         return (commit ^ LOGSTORE_WORD_MASK) | 1UL;
 }
 
+/**
+ * Validate checkpoint magic, generation, consumer sequence, capacity and
+ * trailer.
+ */
 static int
 logstore_state_valid(const kword_t block[BLOCKSET_BLOCK_WORDS],
     unsigned int capacity)
@@ -22,6 +31,7 @@ logstore_state_valid(const kword_t block[BLOCKSET_BLOCK_WORDS],
             logstore_state_commit(block[1], block[2], block[3], capacity);
 }
 
+/** Clear the full caller scratch block before building a checkpoint. */
 static void
 logstore_zero_block(kword_t block[BLOCKSET_BLOCK_WORDS])
 {
@@ -31,6 +41,10 @@ logstore_zero_block(kword_t block[BLOCKSET_BLOCK_WORDS])
                 block[i] = 0UL;
 }
 
+/**
+ * Derive the earliest sequence still representable by the producer's
+ * bounded ring.
+ */
 static kword_t
 logstore_oldest_sequence(const struct logstore *log)
 {
@@ -44,6 +58,10 @@ logstore_oldest_sequence(const struct logstore *log)
         return 1UL;
 }
 
+/**
+ * Write the alternate checkpoint and publish consumer progress only after
+ * success.
+ */
 static int
 logstore_drain_write_state(const struct logstore *log,
     struct logstore_drain *drain, kword_t next_sequence,
@@ -75,6 +93,10 @@ logstore_drain_write_state(const struct logstore *log,
         return 0;
 }
 
+/**
+ * Select the newest valid checkpoint and recover the consumer cursor
+ * against the producer.
+ */
 int
 logstore_drain_recover(const struct logstore *log,
     struct logstore_drain *drain, kword_t scratch[BLOCKSET_BLOCK_WORDS])
@@ -111,6 +133,10 @@ logstore_drain_recover(const struct logstore *log,
         return 0;
 }
 
+/**
+ * Account for overwritten records, send the next validated record to the
+ * sink, then checkpoint progress.
+ */
 int
 logstore_drain_one(const struct logstore *log,
     struct logstore_drain *drain, logstore_sink_fn sink, void *context,

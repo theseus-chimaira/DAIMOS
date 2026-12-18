@@ -18,6 +18,9 @@ kword_t auxstore_logstore_blocks;
 kword_t auxstore_cache_start;
 kword_t auxstore_cache_blocks;
 
+/**
+ * Read one absolute physical block through the selected DRM or DSK bridge.
+ */
 static int
 auxstore_phys_read(unsigned int kind, unsigned int unit, kword_t block,
     kword_t *buf)
@@ -27,6 +30,9 @@ auxstore_phys_read(unsigned int kind, unsigned int unit, kword_t block,
         return dsk270_read_sector(unit, block, buf);
 }
 
+/**
+ * Write one absolute physical block through the selected DRM or DSK bridge.
+ */
 static int
 auxstore_phys_write(unsigned int kind, unsigned int unit, kword_t block,
     const kword_t *buf)
@@ -36,6 +42,9 @@ auxstore_phys_write(unsigned int kind, unsigned int unit, kword_t block,
         return dsk270_write_sector(unit, block, buf);
 }
 
+/**
+ * Test nonempty half-open region overlap; empty regions occupy no blocks.
+ */
 static int
 auxstore_overlap(kword_t a, kword_t an, kword_t b, kword_t bn)
 {
@@ -55,6 +64,10 @@ auxstore_range_valid(int start, int count, int limit)
             count <= limit - start);
 }
 
+/**
+ * Read AUXST1 block zero, validate ranges and D6FS superblock positions,
+ * then publish geometry.
+ */
 static int
 auxstore_try(unsigned int kind, unsigned int unit)
 {
@@ -117,6 +130,10 @@ auxstore_try(unsigned int kind, unsigned int unit)
         return 0;
 }
 
+/**
+ * Probe unit zero only; prefer a drum with backing, then disk, retaining a
+ * log-only drum fallback.
+ */
 int
 auxstore_boot_discover(void)
 {
@@ -205,6 +222,10 @@ auxstore_region_block(unsigned int region, kword_t first, kword_t *phys)
         return 0;
 }
 
+/**
+ * Read within the selected AUXSTORE region after translating its bounded
+ * offset.
+ */
 int
 auxstore_boot_region_read(unsigned int region, kword_t first, kword_t *buf)
 {
@@ -215,6 +236,10 @@ auxstore_boot_region_read(unsigned int region, kword_t first, kword_t *buf)
         return auxstore_phys_read(auxstore_kind, auxstore_unit, phys, buf);
 }
 
+/**
+ * Write within the selected AUXSTORE region after translating its bounded
+ * offset.
+ */
 int
 auxstore_boot_region_write(unsigned int region, kword_t first,
     const kword_t *buf)

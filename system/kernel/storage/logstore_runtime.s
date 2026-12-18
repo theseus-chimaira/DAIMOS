@@ -32,6 +32,8 @@
         .globl  proc_wait_event
         .globl  proc_wakeup_event
 
+; Dispatch AC5 service operation; WAIT closes the producer sequence/event
+; race.
 logstore_mres_dispatch:
         cain    5,1
         jrst    logstore_status
@@ -145,8 +147,10 @@ logstore_io:
         ; Multi-member root: the patched BLOCKSET read/write entry consumes
         ; AC1=root-logical block, AC2=buffer.
         move    2,4
+; MINIT-patched read branch for root-logical BLOCKSET I/O.
 logstore_backend_read_call:
         jumpe   5,kret_neg1
+; MINIT-patched write tail entry for the selected backing provider.
 logstore_backend_write_jump:
         jrst    0
 
@@ -158,10 +162,13 @@ logstore_io_direct:
         hlrz    1,6
         subi    1,1
         move    3,4
+; MINIT-patched direct read branch with the physical KCORE driver ABI.
 logstore_direct_read_call:
         jumpe   5,kret_neg1
         jrst    logstore_backend_write_jump
 
         .bss
+; Seven-word recovered producer cursor, backing geometry, event and enable
+; state.
 logstore_mres_state:
         .block  7

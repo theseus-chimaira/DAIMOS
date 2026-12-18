@@ -50,15 +50,21 @@ fs_backing_write:
 fs_backing_root_read:
         move    1,2
         move    2,3
+; Call slot bound to the root logical read provider; count only successful
+; reads.
 fs_backing_root_read_jump:
         pushj   17,0
         jumpn   1,fs_backing_root_error
         aos     mfsdev_d6set_reads
         popj    17,
 
+; Adapt the descriptor callback to the root logical write ABI; ignore
+; opaque AC1.
 fs_backing_root_write:
         move    1,2
         move    2,3
+; Call slot bound to the root logical write provider; count only successful
+; writes.
 fs_backing_root_write_jump:
         pushj   17,0
         jumpn   1,fs_backing_root_error
@@ -91,10 +97,12 @@ fs_backing_root_error:
         .globl  fs_backing_direct_write_jump
         .globl  fs_backing_direct_drm_read_jump
         .globl  fs_backing_direct_drm_write_jump
+; Read via the packed direct-device or interleaved-set selector in AC1.
 fs_backing_direct_read:
         setz    7,
         jrst    fs_backing_direct_io
 
+; Write via the same physical mapper, selecting the write path in AC7.
 fs_backing_direct_write:
         movei   7,1
 
@@ -152,14 +160,19 @@ fs_backing_direct_have_unit:
         jrst    fs_backing_direct_root
         trne    6,0400000
         jrst    fs_backing_direct_drm
+; MINIT-patched DSK read tail entry; reject I/O until bound.
 fs_backing_direct_read_jump:
         jumpe   7,kret_neg1           ; KINIT patches RH to DSK read
+; MINIT-patched DSK write tail entry; reject I/O until bound.
 fs_backing_direct_write_jump:
         jrst    kret_neg1             ; KINIT patches RH to DSK write
 
+; MINIT-patched DRM read tail entry for non-root requests; AC7 selects
+; write.
 fs_backing_direct_drm:
 fs_backing_direct_drm_read_jump:
         jumpe   7,kret_neg1           ; KINIT patches RH to DRM read
+; MINIT-patched DRM write tail entry, initially refusing requests.
 fs_backing_direct_drm_write_jump:
         jrst    kret_neg1
 
@@ -171,22 +184,26 @@ fs_backing_direct_root:
         jrst    fs_backing_direct_root_drm
         jumpn   7,fs_backing_direct_root_write
         .globl  fs_backing_direct_root_read_call
+; Call the bound DSK read bridge and return through root-only accounting.
 fs_backing_direct_root_read_call:
         pushj   17,kret_neg1
         jrst    fs_backing_direct_root_done
 fs_backing_direct_root_write:
         .globl  fs_backing_direct_root_write_call
+; Call the bound DSK write bridge and return through root-only accounting.
 fs_backing_direct_root_write_call:
         pushj   17,kret_neg1
         jrst    fs_backing_direct_root_done
 fs_backing_direct_root_drm:
         jumpn   7,fs_backing_direct_root_drm_write
         .globl  fs_backing_direct_root_drm_read_call
+; Call the bound DRM read bridge and return through root-only accounting.
 fs_backing_direct_root_drm_read_call:
         pushj   17,kret_neg1
         jrst    fs_backing_direct_root_done
 fs_backing_direct_root_drm_write:
         .globl  fs_backing_direct_root_drm_write_call
+; Call the bound DRM write bridge and return through root-only accounting.
 fs_backing_direct_root_drm_write_call:
         pushj   17,kret_neg1
 fs_backing_direct_root_done:

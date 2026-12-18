@@ -1,3 +1,6 @@
+/**
+ * Optional magnetic-tape sink adapter for complete LOGSTORE record blocks.
+ */
 #include "logstore.h"
 #include "storage.h"
 
@@ -5,6 +8,10 @@
 extern int logstore_tape_io(unsigned int unit, int op, kword_t *buffer,
     unsigned int words);
 
+/**
+ * Check the selected tape unit's status and write one record, or request a
+ * new reel.
+ */
 int
 logstore_mtc_sink(void *context,
     const kword_t record[BLOCKSET_BLOCK_WORDS], unsigned int words)

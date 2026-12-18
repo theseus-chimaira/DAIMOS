@@ -25,6 +25,8 @@
         .globl storage_clock_drm_jump
         .globl pdp10_pi_dispatch_done
 
+; Route controller-status PI5 by the negative shared transfer ownership
+; code.
 storage_pi_handler:
         skipl 2,storage_state
         jrst pdp10_pi_dispatch_done
@@ -35,9 +37,13 @@ storage_pi_handler:
 ; natural fall-through for states -3/-4, saving a separate branch.
 storage_pi_dsk_jump:
         jrst pdp10_pi_dispatch_done
+; Patched PI5 tail entry to the tape MRES; default returns from PI
+; dispatch.
 storage_pi_tape_jump:
         jrst pdp10_pi_dispatch_done
 
+; Route data-channel PI3 to tape for search states, otherwise by transfer
+; owner.
 storage_dct_handler:
         move 2,storage_state
         ; DECtape RBN search needs Type-136 PI3 to claim the mark word
@@ -50,8 +56,11 @@ storage_dct_handler:
 storage_dct_transfer_router:
         trne 2,2
         jrst storage_dct_tape_jump
+; Patched PI3 tail entry for DSK transfers; inactive target ends PI
+; dispatch.
 storage_dct_dsk_jump:
         jrst pdp10_pi_dispatch_done
+; Patched PI3 tail entry for tape searches and transfers.
 storage_dct_tape_jump:
         jrst pdp10_pi_dispatch_done
 
@@ -63,10 +72,13 @@ storage_dct_tape_jump:
 storage_clock_tick:
         skipge storage_count
         aos storage_count
+; Patched call to the tape watchdog; default is a no-op return.
 storage_clock_tape_jump:
         pushj 017,storage_clock_noop
+; Patched call to the disk watchdog after the tape tick.
 storage_clock_dsk_jump:
         pushj 017,storage_clock_noop
+; Patched drum watchdog tail call; otherwise return to the clock caller.
 storage_clock_drm_jump:
         jrst storage_clock_noop
 storage_clock_noop:

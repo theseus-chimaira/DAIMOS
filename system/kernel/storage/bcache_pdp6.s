@@ -189,6 +189,8 @@ bcache_workspace_invalidate_done:
         popj    17,
 
         .bss
+; Managed private-slot slab base (zero if absent); workspace tag is
+; separate.
 bcache_state:    .block 1
 bcache_workspace_tag: .block 1
         .text

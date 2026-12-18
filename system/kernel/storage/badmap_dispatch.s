@@ -80,9 +80,11 @@ badmap_direct_map:
         move    1,badmap_unit0
         popj    17,
 
+; Map logical block to physical unit/block and read into the AC2 buffer.
 badmap_read_block:
         setz    5,
         jrst    badmap_block_io
+; Map logical block to physical unit/block and write from the AC2 buffer.
 badmap_write_block:
         movei   5,1
 badmap_block_io:
@@ -93,15 +95,19 @@ badmap_block_io:
         pop     17,3                    ; DSK backend buffer argument
         jumpl   1,kret_neg1
         jumpe   5,badmap_block_read
+; Patched physical write tail entry; AC1=unit, AC2=block, AC3=buffer.
 badmap_backend_write:
 badmap_backend_write_jump:
         jrst    0
+; Patched physical read tail entry; AC1=unit, AC2=block, AC3=buffer.
 badmap_block_read:
 badmap_backend_read:
 badmap_backend_read_jump:
         jrst    0
 
         .bss
+; Nine-word MINIT state: exception count/table, member units and direct
+; geometry.
 badmap_state:
 badmap_count:            .block 1
 badmap_table:            .block 1

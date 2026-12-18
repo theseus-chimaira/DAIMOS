@@ -2,6 +2,8 @@
 ; AC2=operation, AC3=argument, AC4=user buffer.
         .text
         .globl logstore_sys_ops
+; Marshal LOGCTL WAIT or a mapped 128-word buffer; release mapping after
+; I/O.
 logstore_sys_ops:
         caie    2,7
         jrst    logstore_sys_buffer
