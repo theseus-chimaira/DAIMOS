@@ -1,9 +1,13 @@
+/** @file utility_standalone.c
+ * @brief Adapt a build-selected utility to standard I/O descriptors and native redirected text output.
+ */
 #include "utility.h"
 
 #ifndef DAIMOS_UTILITY_PROGRAM
 #define DAIMOS_UTILITY_PROGRAM 0
 #endif
 
+/** @brief Invoke the selected utility with inherited environment and appropriate output sink lifetime. */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

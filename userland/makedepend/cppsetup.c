@@ -73,6 +73,7 @@ my_eval_include(IfParser *ip, const char *name, int len, int next,
     return 0;
 }
 
+/** @brief Print a conditional-expression diagnostic with the source filename, line and expected token. */
 static const char *
 my_if_errors(IfParser *ip, const char *cp, const char *expecting)
 {
@@ -100,6 +101,7 @@ my_if_errors(IfParser *ip, const char *cp, const char *expecting)
 
 #define MAXNAMELEN 256
 
+/** @brief Copy a bounded variable name and resolve it through the include definition graph. */
 static struct symtab **
 lookup_variable(IfParser *ip, const char *var, int len)
 {
@@ -115,6 +117,7 @@ lookup_variable(IfParser *ip, const char *var, int len)
 }
 
 
+/** @brief Return whether the requested preprocessor symbol is defined. */
 static int
 my_eval_defined(IfParser *ip, const char *var, int len)
 {
@@ -126,6 +129,7 @@ my_eval_defined(IfParser *ip, const char *var, int len)
 
 #define isvarfirstletter(ccc) (isalpha(ccc) || (ccc) == '_')
 
+/** @brief Resolve a symbol's stored value, following symbolic references before numeric evaluation. */
 static long
 my_eval_variable(IfParser *ip, const char *var, int len)
 {
@@ -148,6 +152,7 @@ my_eval_variable(IfParser *ip, const char *var, int len)
     return val;
 }
 
+/** @brief Bind the conditional parser's diagnostic and symbol callbacks to the current source context. */
 int
 cppsetup(const char *filename, const char *line,
          struct filepointer *filep, struct inclist *inc)

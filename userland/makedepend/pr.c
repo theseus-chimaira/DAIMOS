@@ -102,6 +102,7 @@ quoteColons(const char *input, char *outputbuffer, size_t bufsize)
     return outputbuffer;
 }
 
+/** @brief Emit a dependency path with quoting and configured line wrapping. */
 static void
 pr(struct inclist *ip, const char *file, const char *base)
 {
@@ -136,6 +137,7 @@ pr(struct inclist *ip, const char *file, const char *base)
         printf("\n#\t%s", ip->i_list[i]->i_incstring);
 }
 
+/** @brief Traverse the include graph once per node and emit all reachable dependency paths. */
 void
 recursive_pr_include(struct inclist *head, const char *file, const char *base)
 {

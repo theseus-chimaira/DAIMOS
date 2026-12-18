@@ -1,5 +1,9 @@
+/** @file standalone.c
+ * @brief Adapt a build-selected native command to standard descriptors and redirected text output.
+ */
 #include "cmd.h"
 
+/** @brief Initialize standard descriptors and invoke the selected command, bypassing text conversion for CAT. */
 int
 main(int argc, kword_t **argv)
 {

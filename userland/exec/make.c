@@ -1,3 +1,6 @@
+/** @file make.c
+ * @brief Native serial MAKE implementation with compact index-based dependency graphs, bounded expansion and DSH recipe execution.
+ */
 #include <string.h>
 #include "u.h"
 #include "text.h"
@@ -128,6 +131,7 @@ static kword_t *make_dep_newer;
 static kword_t *make_dep_order;
 static unsigned int make_dep_order_capacity;
 
+/** @brief Test the optional order-only bitmap for the specified dependency edge. */
 static int
 make_order_only(unsigned int di)
 {
@@ -232,18 +236,21 @@ static kword_t make_run[MAKE_RUN_WORDS];
 static int make_expand(const char *src, char *dst, unsigned int cap,
     const struct make_auto *automatic, unsigned int depth);
 
+/** @brief Return a native character-string length, treating a null pointer as empty. */
 static unsigned int
 make_strlen(const char *s)
 {
         return s != 0 ? (unsigned int)strlen(s) : 0U;
 }
 
+/** @brief Test nonnull character strings for exact equality. */
 static int
 make_streq(const char *a, const char *b)
 {
         return a != 0 && b != 0 && strcmp(a, b) == 0;
 }
 
+/** @brief Append a NUL-terminated string at the current used offset without exceeding destination capacity. */
 static int
 make_append(char *dst, unsigned int cap, unsigned int *used, const char *src)
 {
@@ -260,6 +267,7 @@ make_append(char *dst, unsigned int cap, unsigned int *used, const char *src)
         return 0;
 }
 
+/** @brief Grow the relocatable text arena as needed and return a stable offset, or MAKE_NONE on exhaustion. */
 static unsigned int
 make_store(const char *s)
 {
@@ -279,6 +287,7 @@ make_store(const char *s)
         return off;
 }
 
+/** @brief Resolve a valid arena offset to its current address, rejecting the sentinel and out-of-range values. */
 static char *
 make_text(unsigned int off)
 {
@@ -286,6 +295,7 @@ make_text(unsigned int off)
             &make_arena[off];
 }
 
+/** @brief Hash a dependency name into the 18-bit index range. */
 static unsigned int
 make_dep_hash(const char *s)
 {
@@ -295,6 +305,7 @@ make_dep_hash(const char *s)
         return hash;
 }
 
+/** @brief Deduplicate prerequisite names with an open-addressed index and store new names in the arena. */
 static unsigned int
 make_dep_intern(const char *name)
 {
@@ -347,6 +358,7 @@ make_dep_intern(const char *name)
         return off;
 }
 
+/** @brief Remove leading and trailing spaces from a mutable string. */
 static char *
 make_trim(char *s)
 {
@@ -361,6 +373,7 @@ make_trim(char *s)
         return s;
 }
 
+/** @brief Split and consume the next space-delimited token in place. */
 static char *
 make_word(char **pp)
 {
@@ -383,6 +396,7 @@ make_word(char **pp)
         return s;
 }
 
+/** @brief Print a MAKE diagnostic with an optional associated name. */
 static void
 make_diag(const char *msg, const char *name)
 {
@@ -395,6 +409,7 @@ make_diag(const char *msg, const char *name)
         (void)u_crlf(2);
 }
 
+/** @brief Decode a counted SIXBIT argument to a bounded NUL-terminated buffer. */
 static int
 make_counted_text(const kword_t *s, char *dst, unsigned int cap)
 {
@@ -417,6 +432,7 @@ make_counted_text(const kword_t *s, char *dst, unsigned int cap)
         return 0;
 }
 
+/** @brief Binary-search the sorted variables, encoding a missing name's insertion point as a negative result. */
 static int
 make_find_var(const char *name)
 {
@@ -445,6 +461,7 @@ make_find_var(const char *name)
         return -((int)lo + 1);
 }
 
+/** @brief Detect the automatic newer-prerequisites marker in raw recipe or variable text. */
 static int
 make_has_newer(const char *p)
 {
@@ -456,6 +473,7 @@ make_has_newer(const char *p)
         return 0;
 }
 
+/** @brief Detect the automatic all-prerequisites marker in raw recipe or variable text. */
 static int
 make_has_all(const char *p)
 {
@@ -467,6 +485,7 @@ make_has_all(const char *p)
         return 0;
 }
 
+/** @brief Insert or update a variable with command-line precedence and conditional, append or immediate assignment semantics. */
 static int
 make_set_var(const char *name, const char *value, int op, unsigned int flags)
 {
@@ -527,6 +546,7 @@ make_set_var(const char *name, const char *value, int op, unsigned int flags)
         return 0;
 }
 
+/** @brief Expand a named variable into the output buffer, applying optional suffix substitutions in place. */
 static int
 make_expand_value(const char *name, char *dst, unsigned int cap,
     unsigned int *used, const struct make_auto *automatic, unsigned int depth)
@@ -604,6 +624,7 @@ make_expand_value(const char *name, char *dst, unsigned int cap,
         return 0;
 }
 
+/** @brief Expand literal text, variable references and available automatic variables within capacity and recursion limits. */
 static int
 make_expand(const char *src, char *dst, unsigned int cap,
     const struct make_auto *automatic, unsigned int depth)
@@ -673,6 +694,7 @@ make_expand(const char *src, char *dst, unsigned int cap,
         return 0;
 }
 
+/** @brief Decode inherited name-value records into the variable table, skipping invalid entries. */
 static int
 make_import_environment(kword_t **envp)
 {
@@ -716,6 +738,7 @@ make_flag_apply(char flag)
         return 0;
 }
 
+/** @brief Apply the supported serial MAKEFLAGS switches from the inherited variable. */
 static int
 make_flags_inherit(void)
 {
@@ -736,6 +759,7 @@ make_flags_inherit(void)
         return 0;
 }
 
+/** @brief Serialize active switches to a counted environment record and the command-precedence MAKEFLAGS variable. */
 static int
 make_flags_export(void)
 {
@@ -762,6 +786,7 @@ make_flags_export(void)
         return 0;
 }
 
+/** @brief Compare rule names lexicographically as unsigned characters. */
 static int
 make_rule_compare(const char *a, const char *b)
 {
@@ -773,6 +798,7 @@ make_rule_compare(const char *a, const char *b)
         return a[i] == 0 ? -1 : 1;
 }
 
+/** @brief Locate the sorted rule-index insertion point without changing stable rule IDs. */
 static unsigned int
 make_rule_lower_bound(const char *name)
 {
@@ -788,6 +814,7 @@ make_rule_lower_bound(const char *name)
         return lo;
 }
 
+/** @brief Return the stable ID of an existing named rule or -1. */
 static int
 make_find_rule(const char *name)
 {
@@ -798,6 +825,7 @@ make_find_rule(const char *name)
         return -1;
 }
 
+/** @brief Find or create a rule, initializing empty links while maintaining the sorted name index. */
 static int
 make_get_rule(const char *name)
 {
@@ -832,6 +860,7 @@ make_get_rule(const char *name)
         return ri;
 }
 
+/** @brief Intern and append a prerequisite, giving a normal dependency precedence over an order-only edge. */
 static int
 make_add_dep(unsigned int ri, const char *name, int order_only)
 {
@@ -885,6 +914,7 @@ make_add_dep(unsigned int ri, const char *name, int order_only)
         return 0;
 }
 
+/** @brief Append an arena-backed recipe to the selected rule's ordered recipe chain. */
 static int
 make_add_recipe(unsigned int ri, unsigned int text)
 {
@@ -905,6 +935,7 @@ make_add_recipe(unsigned int ri, unsigned int text)
         return 0;
 }
 
+/** @brief Recognize and parse a variable assignment in place, distinguishing it from a rule declaration. */
 static int
 make_assignment(char *line, unsigned int flags)
 {
@@ -940,6 +971,7 @@ make_assignment(char *line, unsigned int flags)
         return 1;
 }
 
+/** @brief Recognize suffix rule names while excluding the supported special targets. */
 static int
 make_suffix_rule_name(const char *name)
 {
@@ -952,6 +984,7 @@ make_suffix_rule_name(const char *name)
         return 1;
 }
 
+/** @brief Parse expanded target and prerequisite declarations, including special targets and native order-only syntax. */
 static int
 make_parse_rule(char *line)
 {
@@ -1099,6 +1132,7 @@ make_suffix_enabled(const char *suffix, unsigned int len)
         return 0;
 }
 
+/** @brief Read bounded logical makefile lines, parse recipes and assignments, and recursively process includes. */
 static int
 make_parse_file_depth(const char *path, unsigned int include_depth)
 {
@@ -1234,12 +1268,14 @@ make_parse_file_depth(const char *path, unsigned int include_depth)
         return 0;
 }
 
+/** @brief Start makefile parsing at the outermost include depth. */
 static int
 make_parse_file(const char *path)
 {
         return make_parse_file_depth(path, 0U);
 }
 
+/** @brief Return the length of a valid Gregorian month with leap-year adjustment. */
 static unsigned int
 make_days(unsigned int month, unsigned int year)
 {
@@ -1254,6 +1290,7 @@ make_days(unsigned int month, unsigned int year)
         return days[month - 1U];
 }
 
+/** @brief Validate packed TIME36 date and time fields before using them to order prerequisites. */
 static int
 make_time_valid(kword_t t)
 {
@@ -1289,6 +1326,7 @@ make_time_valid(kword_t t)
         return 1;
 }
 
+/** @brief Initialize a file result and query VFS metadata, marking valid timestamps separately from existence. */
 static int
 make_stat(const char *name, struct make_result *result)
 {
@@ -1308,6 +1346,7 @@ make_stat(const char *name, struct make_result *result)
         return 0;
 }
 
+/** @brief Find the first enabled suffix rule whose derived source exists or is buildable. */
 static int
 make_source_rule(const char *target, struct make_implicit *imp)
 {
@@ -1396,6 +1435,7 @@ make_dep_requires_update(const struct make_result *dep,
         return dep->mtime != 0UL;
 }
 
+/** @brief Calculate the occupied native words of a counted SIXBIT record. */
 static unsigned int
 make_record_words(const kword_t *record)
 {
@@ -1405,6 +1445,7 @@ make_record_words(const kword_t *record)
         return 1U + (chars + 5U) / 6U;
 }
 
+/** @brief Append a counted path or argument record to the bounded process launch buffer. */
 static int
 make_run_append(unsigned int *used, const kword_t *record)
 {
@@ -1463,6 +1504,7 @@ make_run_environment(unsigned int *used, unsigned int *envc)
         return 0;
 }
 
+/** @brief Launch the shell with a recipe command and inherited environment, then return its completion status. */
 static int
 make_run_recipe(const char *command)
 {
@@ -1627,6 +1669,7 @@ make_run_direct(char *command)
         return (int)SYS_WAIT_STATUS_VALUE(status);
 }
 
+/** @brief Expand and run recipe chains with quiet, ignore, dry-run and recursive-make semantics. */
 static int
 make_run_commands(unsigned int head, const struct make_auto *automatic,
     unsigned int rule_flags)
@@ -1683,6 +1726,7 @@ make_run_commands(unsigned int head, const struct make_auto *automatic,
 static int make_build(const char *name, struct make_result *out,
     unsigned int depth);
 
+/** @brief Append one prerequisite name to the automatic-list buffer, growing it within arena limits. */
 static int
 make_newer_add(const char *name)
 {
@@ -1735,6 +1779,7 @@ make_uses_newer(unsigned int recipe)
         return 0;
 }
 
+/** @brief Determine whether the recipe or a variable may require the all-prerequisites list. */
 static int
 make_uses_all(unsigned int recipe)
 {
@@ -1748,6 +1793,7 @@ make_uses_all(unsigned int recipe)
         return 0;
 }
 
+/** @brief Set or clear the newer-prerequisite bit for one dependency edge. */
 static void
 make_mark_newer(unsigned int di, int newer)
 {
@@ -1758,6 +1804,7 @@ make_mark_newer(unsigned int di, int newer)
                 make_dep_newer[di / 36U] &= ~mask;
 }
 
+/** @brief Read the recorded newer-prerequisite bit for the given edge. */
 static int
 make_is_newer(unsigned int di)
 {
@@ -1765,6 +1812,7 @@ make_is_newer(unsigned int di)
             ((kword_t)1UL << (di % 36U))) != 0;
 }
 
+/** @brief Traverse a target's dependencies, detect cycles, resolve implicit rules and rebuild as required by state and timestamps. */
 static int
 make_build(const char *name, struct make_result *out, unsigned int depth)
 {
@@ -2007,6 +2055,7 @@ fail:
         return 1;
 }
 
+/** @brief Recognize a command-line variable assignment with a nonempty name. */
 static int
 make_command_assignment(const char *arg)
 {
@@ -2018,6 +2067,7 @@ make_command_assignment(const char *arg)
         return 0;
 }
 
+/** @brief Import environment and options, parse the makefile, prepare the compact graph and evaluate the selected goals. */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

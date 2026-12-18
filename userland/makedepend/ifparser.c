@@ -75,6 +75,7 @@
 #define isvarfirstletter(ccc) (isalpha(ccc) || (ccc) == '_')
 
 
+/** @brief Consume a valid preprocessor identifier and return the end of the token. */
 static const char *
 parse_variable(IfParser *g, const char *cp, const char **varp)
 {
@@ -89,6 +90,7 @@ parse_variable(IfParser *g, const char *cp, const char **varp)
     return cp;
 }
 
+/** @brief Parse a numeric literal using its indicated radix and return the remaining input. */
 static const char *
 parse_number(IfParser *g, const char *cp, long *valp)
 {
@@ -143,6 +145,7 @@ parse_number(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Decode a character or supported escape for the conditional expression evaluator. */
 static const char *
 parse_character(IfParser *g, const char *cp, long *valp)
 {
@@ -199,6 +202,7 @@ parse_character(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Parse a primary or unary value, including parenthesized expressions and preprocessor predicates. */
 static const char *
 parse_value(IfParser *g, const char *cp, long *valp)
 {
@@ -339,6 +343,7 @@ parse_value(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate the parser's multiplicative operator level using recursive operand parsing. */
 static const char *
 parse_product(IfParser *g, const char *cp, long *valp)
 {
@@ -372,6 +377,7 @@ parse_product(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate addition and subtraction above the multiplicative level. */
 static const char *
 parse_sum(IfParser *g, const char *cp, long *valp)
 {
@@ -394,6 +400,7 @@ parse_sum(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate left and right shifts above the additive level. */
 static const char *
 parse_shift(IfParser *g, const char *cp, long *valp)
 {
@@ -420,6 +427,7 @@ parse_shift(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate relational comparisons above the shift level. */
 static const char *
 parse_inequality(IfParser *g, const char *cp, long *valp)
 {
@@ -454,6 +462,7 @@ parse_inequality(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate equality and inequality above the relational level. */
 static const char *
 parse_equality(IfParser *g, const char *cp, long *valp)
 {
@@ -480,6 +489,7 @@ parse_equality(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate single-ampersand bitwise AND without consuming logical AND. */
 static const char *
 parse_band(IfParser *g, const char *cp, long *valp)
 {
@@ -499,6 +509,7 @@ parse_band(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate bitwise XOR above bitwise AND. */
 static const char *
 parse_bxor(IfParser *g, const char *cp, long *valp)
 {
@@ -516,6 +527,7 @@ parse_bxor(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Evaluate single-pipe bitwise OR without consuming logical OR. */
 static const char *
 parse_bor(IfParser *g, const char *cp, long *valp)
 {
@@ -535,6 +547,7 @@ parse_bor(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Parse and evaluate logical AND above the bitwise-OR level. */
 static const char *
 parse_land(IfParser *g, const char *cp, long *valp)
 {
@@ -554,6 +567,7 @@ parse_land(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Parse and evaluate logical OR above logical AND. */
 static const char *
 parse_lor(IfParser *g, const char *cp, long *valp)
 {
@@ -573,6 +587,7 @@ parse_lor(IfParser *g, const char *cp, long *valp)
     return cp;
 }
 
+/** @brief Parse the conditional operator, requiring a colon between its two branches. */
 static const char *
 parse_cond(IfParser *g, const char *cp, long *valp)
 {

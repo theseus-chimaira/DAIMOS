@@ -34,6 +34,7 @@ isdot(const char *p)
     return (FALSE);
 }
 
+/** @brief Recognize exactly the parent-directory path component. */
 static boolean
 isdotdot(const char *p)
 {
@@ -42,6 +43,7 @@ isdotdot(const char *p)
     return (FALSE);
 }
 
+/** @brief Test and cache whether a path component is a symbolic link on supported hosts. */
 static boolean
 issymbolic(const char *dir, const char *component)
 {
@@ -183,6 +185,7 @@ newinclude(const char *newfile, const char *incstring, const char *incpath)
     return (ip);
 }
 
+/** @brief Register a unique include edge and its definition-merge state. */
 void
 included_by(struct inclist *ip, struct inclist *newfile)
 {
@@ -234,6 +237,7 @@ included_by(struct inclist *ip, struct inclist *newfile)
     ip->i_merged[ip->i_listlen - 1] = FALSE;
 }
 
+/** @brief Clear traversal marks across the include list before another dependency walk. */
 void
 inc_clean(void)
 {
@@ -312,6 +316,7 @@ find_full_inc_path(const char *file, const char *include, int type)
     return NULL;
 }
 
+/** @brief Resolve an include according to its search type and reuse a matching cached path. */
 struct inclist *
 inc_path(const char *file, const char *include, int type)
 {

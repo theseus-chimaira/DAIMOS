@@ -1,3 +1,6 @@
+/** @file utility.c
+ * @brief Implement build-selected text, arithmetic, file, documentation and system utilities.
+ */
 #include <string.h>
 #include "utility.h"
 #include "text.h"
@@ -51,6 +54,7 @@ util_s6_len(const kword_t *s)
         return s == 0 ? 0U : (unsigned int)(s[0] & 0777777UL);
 }
 
+/** @brief Decode a counted SIXBIT character at a bounded position, returning zero outside the record. */
 static int
 util_s6_ch(const kword_t *s, unsigned int pos)
 {
@@ -64,6 +68,7 @@ util_s6_ch(const kword_t *s, unsigned int pos)
 #endif
 
 #if UTIL_NEEDS_S6_TEXT
+/** @brief Convert a counted SIXBIT string to a bounded NUL-terminated character buffer. */
 static int
 util_s6_text(const kword_t *s, char *dst, unsigned int size)
 {
@@ -135,6 +140,7 @@ util_put_line(int fd, const char *line)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_TEE
+/** @brief Encode one bounded text line to a complete canonical SIXBIT text record and write all its words. */
 static int
 util_write_s6rec_line(int fd, const char *line)
 {
@@ -277,6 +283,7 @@ util_cmd_env(int argc, kword_t **argv, kword_t **envp, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_WHICH
+/** @brief Construct a candidate command path, check its existence and print a successful match. */
 static int
 util_which_path(const char *prefix, const kword_t *name, int outfd)
 {
@@ -555,6 +562,7 @@ struct util_expr {
 
 static int util_expr_cmp(struct util_expr *st);
 
+/** @brief Advance over expression spaces and tabs. */
 static void
 util_expr_skip(struct util_expr *st)
 {
@@ -562,6 +570,7 @@ util_expr_skip(struct util_expr *st)
                 ++st->pos;
 }
 
+/** @brief Consume an optional sign and decimal digits, setting the parser error flag for missing digits. */
 static int
 util_expr_number(struct util_expr *st)
 {
@@ -587,6 +596,7 @@ util_expr_number(struct util_expr *st)
         return neg ? -value : value;
 }
 
+/** @brief Evaluate a numeric atom or parenthesized expression, requiring its closing delimiter. */
 static int
 util_expr_primary(struct util_expr *st)
 {
@@ -606,6 +616,7 @@ util_expr_primary(struct util_expr *st)
         return value;
 }
 
+/** @brief Evaluate multiplicative operators left to right and flag division or remainder by zero. */
 static int
 util_expr_mul(struct util_expr *st)
 {
@@ -636,6 +647,7 @@ util_expr_mul(struct util_expr *st)
         }
 }
 
+/** @brief Evaluate addition and subtraction over multiplicative operands. */
 static int
 util_expr_add(struct util_expr *st)
 {
@@ -661,6 +673,7 @@ util_expr_add(struct util_expr *st)
         }
 }
 
+/** @brief Consume a complete named comparison operator only when its trailing delimiter is valid. */
 static int
 util_expr_word(struct util_expr *st, const char *word)
 {
@@ -679,6 +692,7 @@ util_expr_word(struct util_expr *st, const char *word)
         return 1;
 }
 
+/** @brief Evaluate named relational and equality operators over arithmetic expressions. */
 static int
 util_expr_cmp(struct util_expr *st)
 {
@@ -713,6 +727,7 @@ util_expr_cmp(struct util_expr *st)
         }
 }
 
+/** @brief Decode and join counted operands with spaces in a bounded character buffer. */
 static int
 util_join_args(int argc, kword_t **argv, int first, char *buf,
     unsigned int size)
@@ -743,6 +758,7 @@ util_join_args(int argc, kword_t **argv, int first, char *buf,
         return 0;
 }
 
+/** @brief Evaluate a complete expression and reject parser errors or trailing text. */
 static int
 util_eval_expr_text(const char *text, int *out)
 {
@@ -756,6 +772,7 @@ util_eval_expr_text(const char *text, int *out)
         return st.error || st.s[st.pos] != 0 ? -1 : 0;
 }
 
+/** @brief Write a signed decimal result using the unsigned decimal output helper. */
 static int
 util_put_int(int fd, int value)
 {
@@ -832,6 +849,7 @@ util_s6_same(const kword_t *a, const kword_t *b)
         return 1;
 }
 
+/** @brief Evaluate supported string and file predicates using counted strings and VFS metadata. */
 static int
 util_test_unary(const kword_t *op, const kword_t *arg)
 {
@@ -855,6 +873,7 @@ util_test_unary(const kword_t *op, const kword_t *arg)
         return 2;
 }
 
+/** @brief Evaluate string equality or unsigned numeric comparisons and return TEST status. */
 static int
 util_test_binary(const kword_t *left, const kword_t *op, const kword_t *right)
 {
@@ -980,6 +999,7 @@ util_cmd_cut(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_SORT
+/** @brief Copy a string into a positive-capacity sorting buffer with NUL termination. */
 static void
 util_strcpy(char *dst, const char *src, unsigned int size)
 {
@@ -1094,6 +1114,7 @@ util_not_available(struct u_io *io, const char *what)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_MAN
+/** @brief Render a selected topic from the installed manual bundle, reporting unavailable topics. */
 static int
 util_render_manual(const kword_t *topic, struct u_io *io)
 {
@@ -1106,6 +1127,7 @@ util_render_manual(const kword_t *topic, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HELP
+/** @brief Render the short-help sections of an installed manual topic. */
 static int
 util_render_help(const kword_t *topic, struct u_io *io)
 {
@@ -1122,6 +1144,7 @@ util_render_help(const kword_t *topic, struct u_io *io)
         return 1;
 }
 
+/** @brief Stream an indented topic index from the supplied path. */
 static int
 util_manual_topics_path(const char *path, struct u_io *io)
 {
@@ -1142,6 +1165,7 @@ util_manual_topics_path(const char *path, struct u_io *io)
         return rc == U_TEXT_ERROR ? 1 : 0;
 }
 
+/** @brief Display the installed manual topic index or report that help is unavailable. */
 static int
 util_manual_topics(struct u_io *io)
 {
@@ -1181,6 +1205,7 @@ util_cmd_help(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_APROPOS
+/** @brief Print index records containing the requested text and set the match indicator. */
 static int
 util_apropos_path(const char *path, const char *needle, struct u_io *io,
         int *foundp)
@@ -1342,6 +1367,7 @@ util_walk(const kword_t *path, unsigned int depth, int tree, struct u_io *io)
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DU
 #define UTIL_DU_MAX_DEPTH 12U
 
+/** @brief Traverse a bounded directory depth, avoiding dot entries, and sum and report native word lengths. */
 static int
 util_du_walk(const kword_t *path, unsigned int depth, kword_t *totalp,
     struct u_io *io)
@@ -1432,12 +1458,14 @@ util_cmd_tree_find(int argc, kword_t **argv, struct u_io *io, int tree)
 #endif
 
 #if UTIL_GROUP == 1 && DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CAL
+/** @brief Test the Gregorian leap-year rule for a calendar year. */
 static int
 util_leap(unsigned int year)
 {
         return year % 4U == 0U && (year % 100U != 0U || year % 400U == 0U);
 }
 
+/** @brief Return the length of a valid month, including the Gregorian leap day. */
 static unsigned int
 util_month_days(unsigned int month, unsigned int year)
 {
@@ -1448,6 +1476,7 @@ util_month_days(unsigned int month, unsigned int year)
         return days[month - 1U];
 }
 
+/** @brief Compute the Gregorian weekday with Sunday numbered zero. */
 static unsigned int
 util_weekday(unsigned int year, unsigned int month, unsigned int day)
 {

@@ -11,6 +11,7 @@
 #define RECORD_CHARS (RECORD_WORDS * 6U)
 
 #if NATIVE_TOOL == NATIVE_TR || NATIVE_TOOL == NATIVE_REV
+/** @brief Extract a raw SIXBIT character at an index in a packed payload. */
 static unsigned int
 digit(const kword_t *p, unsigned int i)
 {
@@ -67,6 +68,7 @@ seq_number(const kword_t *s, kword_t *value)
         return 0;
 }
 
+/** @brief Write a signed sequence value represented internally as an unsigned biased word. */
 static int
 seq_put(kword_t value)
 {
@@ -181,6 +183,7 @@ records(int argc, kword_t **argv)
 #endif
 
 #if NATIVE_TOOL == NATIVE_ASCII2SIX
+/** @brief Convert character input to bounded SIXBIT text records using the legacy character mapping. */
 static int
 convert(void)
 {
@@ -309,6 +312,7 @@ word_file(int argc, kword_t **argv)
 }
 #endif
 
+/** @brief Dispatch the build-selected native utility, validating its operands and returning command status. */
 static int
 run(int argc, kword_t **argv)
 {
@@ -511,6 +515,7 @@ run(int argc, kword_t **argv)
 #endif
 }
 
+/** @brief Attach the text sink for redirected character-oriented commands and preserve raw record output for converters. */
 int
 main(int argc, kword_t **argv)
 {

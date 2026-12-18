@@ -1,5 +1,9 @@
+/** @file configctl.c
+ * @brief Display the active on-disk system configuration records; live staging is no longer supported.
+ */
 #include "text.h"
 
+/** @brief Print a configuration file's heading and indented text records, closing the reader on completion or error. */
 static int
 config_show(const char *name, const char *path)
 {
@@ -21,6 +25,7 @@ config_show(const char *name, const char *path)
         return rc == U_TEXT_EOF ? 0 : 1;
 }
 
+/** @brief Accept no operands and display the SYSTEM, FSTAB and INITTAB configuration files. */
 int
 main(int argc, kword_t **argv)
 {

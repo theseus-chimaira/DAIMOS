@@ -1,8 +1,12 @@
+/** @file sed.c
+ * @brief Implement bounded literal first-match substitution on SIXBIT text records.
+ */
 #include "text.h"
 
 #define SED_LINE_CHARS 256U
 #define SED_PATTERN_CHARS 64U
 
+/** @brief Decode a counted argument to a NUL-terminated buffer if it fits. */
 static unsigned int
 sed_arg_text(const kword_t *arg, char *dst, unsigned int size)
 {
@@ -20,6 +24,7 @@ sed_arg_text(const kword_t *arg, char *dst, unsigned int size)
         return n;
 }
 
+/** @brief Locate the first literal pattern occurrence in a line or return -1. */
 static int
 sed_find(const char *line, const char *pat)
 {
@@ -34,6 +39,7 @@ sed_find(const char *line, const char *pat)
         return -1;
 }
 
+/** @brief Replace the first match per text record and optionally suppress unmatched lines. */
 static int
 sed_stream(struct u_text_reader *r, const char *old, const char *newtext,
     int print_only)
@@ -61,6 +67,7 @@ sed_stream(struct u_text_reader *r, const char *old, const char *newtext,
         return rc == U_TEXT_EOF ? 0 : 1;
 }
 
+/** @brief Parse substitution syntax and process standard input or each named text file. */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

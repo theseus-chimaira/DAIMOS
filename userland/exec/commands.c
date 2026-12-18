@@ -1,3 +1,6 @@
+/** @file commands.c
+ * @brief Implement separately linked native commands using counted SIXBIT arguments and explicit I/O descriptors.
+ */
 #include "cmd.h"
 
 #ifndef DAIMOS_CMD_PROGRAM
@@ -31,6 +34,7 @@ cmd_dtfs_device_unit(const kword_t *path)
 }
 #endif
 
+/** @brief Print the command diagnostic and optional path to the error descriptor, returning failure. */
 static int
 cmd_err(struct u_io *io, const char *name, kword_t *path)
 {
@@ -44,6 +48,7 @@ cmd_err(struct u_io *io, const char *name, kword_t *path)
 }
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_ECHO
+/** @brief Write arguments separated by spaces and terminate the output line. */
 static int
 cmd_echo(int argc, kword_t **argv, struct u_io *io)
 {
@@ -60,6 +65,7 @@ cmd_echo(int argc, kword_t **argv, struct u_io *io)
 #include "cat_stream.h"
 #include "s6-getflags.h"
 
+/** @brief Route CAT diagnostics through the text sink when appropriate without altering its data stream. */
 static int
 cat_err(struct u_io *io, const char *name, kword_t *path)
 {
@@ -74,6 +80,7 @@ cat_err(struct u_io *io, const char *name, kword_t *path)
         return 1;
 }
 
+/** @brief Parse CAT options and copy word or formatted text streams according to input and output types. */
 static int
 cmd_cat(int argc, kword_t **argv, struct u_io *io)
 {
@@ -173,6 +180,7 @@ cmd_ls_one(kword_t *path, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_LS
+/** @brief List operand directories or the current directory using a bounded line-oriented output sink. */
 static int
 cmd_ls(int argc, kword_t **argv, struct u_io *io)
 {
@@ -202,6 +210,7 @@ cmd_ls(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MKDIR
+/** @brief Create each requested directory, reporting failures and unsupported operations independently. */
 static int
 cmd_mkdir(int argc, kword_t **argv, struct u_io *io)
 {
@@ -401,6 +410,7 @@ rm_tree(kword_t *path, unsigned int depth)
         }
 }
 
+/** @brief Parse recursive and force options and remove the selected paths. */
 static int
 cmd_rm(int argc, kword_t **argv, struct u_io *io)
 {
@@ -459,6 +469,7 @@ cmd_rm(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_PWD
+/** @brief Fetch and print the current working directory as a counted path. */
 static int
 cmd_pwd(int argc, kword_t **argv, struct u_io *io)
 {
@@ -470,6 +481,7 @@ cmd_pwd(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_STAT
+/** @brief Print VFS type, word length, permissions, ownership and timestamp for each operand. */
 static int
 cmd_stat(int argc, kword_t **argv, struct u_io *io)
 {
@@ -491,6 +503,7 @@ cmd_stat(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_TOUCH
+/** @brief Create missing files and set each operand's modification time to the current kernel timestamp. */
 static int
 cmd_touch(int argc, kword_t **argv, struct u_io *io)
 {
@@ -512,6 +525,7 @@ cmd_touch(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CP
+/** @brief Copy a regular file as a bounded stream of native words to a created or truncated destination. */
 static int
 cmd_cp(int argc, kword_t **argv, struct u_io *io)
 {
@@ -564,6 +578,7 @@ cmd_octal_mode(const kword_t *arg, unsigned int *modep)
 }
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CHMOD
+/** @brief Parse the octal mode and apply it to the selected path. */
 static int
 cmd_chmod(int argc, kword_t **argv, struct u_io *io)
 {
@@ -678,6 +693,7 @@ cmd_uint_arg(const kword_t *arg, unsigned int *vp)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_KILL
+/** @brief Validate a nonzero process ID and request its termination through PROCCTL. */
 static int
 cmd_kill(int argc, kword_t **argv, struct u_io *io)
 {
@@ -693,6 +709,7 @@ cmd_kill(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CHOWN
+/** @brief Parse the requested UID and GID and apply them to each operand. */
 static int
 cmd_chown(int argc, kword_t **argv, struct u_io *io)
 {
@@ -711,6 +728,7 @@ cmd_chown(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_RMDIR
+/** @brief Remove each requested directory and report any failure. */
 static int
 cmd_rmdir(int argc, kword_t **argv, struct u_io *io)
 {
@@ -726,6 +744,7 @@ cmd_rmdir(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_DATE
+/** @brief Write the low two decimal digits with leading zero padding. */
 static int
 cmd_put2(int fd, unsigned int v)
 {
@@ -793,6 +812,7 @@ cmd_date_parse(const char *s, kword_t *tp)
         return 0;
 }
 
+/** @brief Prompt for a UTC date and time, validate the input and request a kernel clock update. */
 static int
 cmd_date_set(struct u_io *io)
 {
@@ -817,6 +837,7 @@ cmd_date_set(struct u_io *io)
         return 0;
 }
 
+/** @brief Display the packed kernel UTC time or enter the clock-setting prompt. */
 static int
 cmd_date(int argc, kword_t **argv, struct u_io *io)
 {
@@ -864,6 +885,7 @@ cmd_arg_char(const kword_t *arg, unsigned int off)
         return (unsigned int)(((arg[wi] >> sh) & 077UL) + 040U);
 }
 
+/** @brief Compare a bounded packed option substring with a case-insensitive option name. */
 static int
 cmd_opt_name(const kword_t *arg, unsigned int off, unsigned int len,
     const char *name)
@@ -885,12 +907,14 @@ cmd_opt_name(const kword_t *arg, unsigned int off, unsigned int len,
         return name[len] == 0;
 }
 
+/** @brief Calculate the counted string's header and payload word count. */
 static unsigned int
 cmd_record_words(const kword_t *record)
 {
         return 1U + ((unsigned int)record[0] + 5U) / 6U;
 }
 
+/** @brief Parse the comma-separated DTFS access and format options, rejecting duplicates and unknown values. */
 static int
 cmd_dtfs_options(const kword_t *arg, unsigned int *flagsp,
     unsigned int *typep)
@@ -939,6 +963,7 @@ cmd_dtfs_options(const kword_t *arg, unsigned int *flagsp,
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MKFS_DTFS
+/** @brief Format native DTFS with a generated volume identity, publishing the clean intent record after directory initialization. */
 static int
 cmd_mkfs_dtfs(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1043,6 +1068,7 @@ cmd_dtfs_probe(kword_t *device, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FSCK_DTFS
+/** @brief Validate read-only options, probe the DTFS format and report recognized native media. */
 static int
 cmd_fsck_dtfs(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1109,6 +1135,7 @@ cmd_mount_dtfs(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT
+/** @brief List current mounts without operands or dispatch the DTFS mount operation. */
 static int
 cmd_mount(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1119,6 +1146,7 @@ cmd_mount(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_UNMOUNT
+/** @brief Unmount the single requested path using the kernel mount interface. */
 static int
 cmd_unmount(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1129,6 +1157,7 @@ cmd_unmount(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MV
+/** @brief Rename the source to the destination through the VFS rename service. */
 static int
 cmd_mv(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1138,6 +1167,7 @@ cmd_mv(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_HEXDUMP
+/** @brief Read words in bounded groups and display octal offsets and contents. */
 static int
 cmd_hexdump(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1166,6 +1196,7 @@ cmd_hexdump(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_PS
+/** @brief Enumerate process slots and report process and associated memory or terminal information. */
 static int
 cmd_ps(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1244,6 +1275,7 @@ ps_done:
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_DEVS
+/** @brief List entries in the device namespace. */
 static int
 cmd_devs(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1254,6 +1286,7 @@ cmd_devs(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MODS
+/** @brief List device modules exposed through the monitor namespace. */
 static int
 cmd_mods(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1321,6 +1354,7 @@ cmd_mounts(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_DF
+/** @brief Query filesystem capacity slots and print available and used word counts. */
 static int
 cmd_df(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1365,6 +1399,7 @@ cmd_df(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FREE
+/** @brief Print total, resident, process and MEMFS word accounting and any unaccounted remainder. */
 static int
 cmd_free(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1385,6 +1420,7 @@ cmd_free(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_TTYOUT
+/** @brief Query or change the output sink for a specified terminal. */
 static int
 cmd_ttyout(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1418,6 +1454,7 @@ cmd_ttyout(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_HALT
+/** @brief Request the kernel halt operation and propagate its result. */
 static int
 cmd_halt(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1429,6 +1466,7 @@ cmd_halt(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CLEAR
+/** @brief Send form feed to the command's output descriptor. */
 static int
 cmd_clear(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1443,6 +1481,7 @@ cmd_clear(int argc, kword_t **argv, struct u_io *io)
 
 static kword_t dpyview_words[DPYVIEW_MAX_WORDS];
 
+/** @brief Load a bounded native display program, submit it once to DPY0 and retain the descriptor until interruption. */
 static int
 cmd_dpyview(int argc, kword_t **argv, struct u_io *io)
 {
@@ -1512,6 +1551,7 @@ cmd_dpyview(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MEMSTAT
+/** @brief Print kernel word accounting and process and file-slot occupancy with buffered display output. */
 static int
 cmd_memstat(int argc, kword_t **argv, struct u_io *io)
 {

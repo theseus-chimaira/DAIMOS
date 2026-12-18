@@ -55,6 +55,7 @@ static const char *const directives[] = {
     NULL
 };
 
+/** @brief Skip inactive preprocessor branch contents while tracking nested conditional directives. */
 static int
 gobble(struct filepointer *filep, struct inclist *file,
        struct inclist *file_red)
@@ -267,6 +268,7 @@ deftype(char *line, struct filepointer *filep,
     return (ret);
 }
 
+/** @brief Search a file and its include graph for a macro definition, guarding recursive visits. */
 static struct symtab **
 fdefined(const char *symbol, struct inclist *file, struct inclist **srcfile)
 {
@@ -301,6 +303,7 @@ fdefined(const char *symbol, struct inclist *file, struct inclist **srcfile)
     return (val);
 }
 
+/** @brief Resolve a symbol first against command-line definitions, then the file's include graph. */
 struct symtab **
 isdefined(const char *symbol, struct inclist *file, struct inclist **srcfile)
 {
@@ -331,6 +334,7 @@ zero_value(char *filename, char *exp,
         return (IF);
 }
 
+/** @brief Insert or replace a named definition in the sorted symbol table. */
 void
 define2(const char *name, const char *val, struct inclist *file)
 {
@@ -412,6 +416,7 @@ define2(const char *name, const char *val, struct inclist *file)
     *sp = stab;
 }
 
+/** @brief Split a definition into name and value, then store it in the file symbol table. */
 void
 define(char *def, struct inclist *file)
 {
@@ -432,6 +437,7 @@ define(char *def, struct inclist *file)
         define2(def, val, file);
 }
 
+/** @brief Binary-search the sorted definition table for an exact symbol. */
 struct symtab **
 slookup(const char *symbol, struct inclist *file)
 {
@@ -473,6 +479,7 @@ slookup(const char *symbol, struct inclist *file)
     return (NULL);
 }
 
+/** @brief Merge completed include definitions only after the child's own include merges finish. */
 static boolean
 merge2defines(struct inclist *file1, struct inclist *file2)
 {
@@ -533,6 +540,7 @@ merge2defines(struct inclist *file1, struct inclist *file2)
     }
 }
 
+/** @brief Remove every currently visible definition of the named symbol. */
 void
 undefine(const char *symbol, struct inclist *file)
 {
@@ -546,6 +554,7 @@ undefine(const char *symbol, struct inclist *file)
     }
 }
 
+/** @brief Interpret active preprocessor directives and recursively collect includes and definitions. */
 int
 find_includes(struct filepointer *filep, struct inclist *file,
               struct inclist *file_red, int recursion, boolean failOK)

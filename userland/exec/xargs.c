@@ -1,3 +1,6 @@
+/** @file xargs.c
+ * @brief Batch tokens from SIXBIT text records into bounded native RUN requests.
+ */
 #include "u.h"
 
 #define XARGS_STATUS_NOT_FOUND 127
@@ -26,6 +29,7 @@ static unsigned int xargs_arena_used;
 
 static kword_t xargs_echo[U_ARG_WORDS];
 
+/** @brief Compute a counted argument's occupied header and payload words. */
 static unsigned int
 xargs_record_words(const kword_t *record)
 {
@@ -35,6 +39,7 @@ xargs_record_words(const kword_t *record)
         return 1U + (chars + 5U) / 6U;
 }
 
+/** @brief Decode the character at the specified index of a counted SIXBIT argument. */
 static int
 xargs_s6_get(const kword_t *record, unsigned int pos)
 {
@@ -44,6 +49,7 @@ xargs_s6_get(const kword_t *record, unsigned int pos)
         return (int)(((record[1U + pos / 6U] >> shift) & 077UL) + 040UL);
 }
 
+/** @brief Compare a counted SIXBIT argument with an exact NUL-terminated string. */
 static int
 xargs_s6_eq(const kword_t *record, const char *text)
 {
@@ -57,6 +63,7 @@ xargs_s6_eq(const kword_t *record, const char *text)
         return i == len && text[i] == 0;
 }
 
+/** @brief Parse a nonempty unsigned decimal argument, rejecting nondigits. */
 static int
 xargs_s6_uint(const kword_t *record, unsigned int *valuep)
 {
@@ -79,6 +86,7 @@ xargs_s6_uint(const kword_t *record, unsigned int *valuep)
         return 0;
 }
 
+/** @brief Clear a complete fixed-size argument slot. */
 static void
 xargs_s6_clear(kword_t *record)
 {
@@ -88,6 +96,7 @@ xargs_s6_clear(kword_t *record)
                 record[i] = 0UL;
 }
 
+/** @brief Append one representable character to a bounded counted argument, updating its length. */
 static int
 xargs_s6_add(kword_t *record, int ch)
 {
@@ -105,6 +114,7 @@ xargs_s6_add(kword_t *record, int ch)
         return 0;
 }
 
+/** @brief Build a counted candidate executable path from a prefix and command operand. */
 static int
 xargs_path_prefix(const char *prefix, const kword_t *command)
 {
@@ -122,6 +132,7 @@ xargs_path_prefix(const char *prefix, const kword_t *command)
         return 0;
 }
 
+/** @brief Read one buffered input word, refilling and propagating EOF or errors. */
 static int
 xargs_reader_word(struct xargs_reader *reader, kword_t *wordp)
 {
@@ -139,6 +150,7 @@ xargs_reader_word(struct xargs_reader *reader, kword_t *wordp)
         return 1;
 }
 
+/** @brief Reset reader and record state for the specified descriptor. */
 static void
 xargs_reader_init(struct xargs_reader *reader, int fd)
 {
@@ -151,6 +163,7 @@ xargs_reader_init(struct xargs_reader *reader, int fd)
         reader->record_end = 0;
 }
 
+/** @brief Decode text-record characters and synthesize a newline between records, distinguishing EOF from invalid input. */
 static int
 xargs_reader_char(struct xargs_reader *reader)
 {
@@ -190,6 +203,7 @@ xargs_reader_char(struct xargs_reader *reader)
         return ch;
 }
 
+/** @brief Append a counted argument to the bounded RUN request buffer. */
 static int
 xargs_append_run(unsigned int *usedp, const kword_t *record)
 {
@@ -204,6 +218,7 @@ xargs_append_run(unsigned int *usedp, const kword_t *record)
         return 0;
 }
 
+/** @brief Build a RUN request with inherited environment and standard descriptors, launch and wait for its exit. */
 static int
 xargs_run_path(const kword_t *path, unsigned int argc, kword_t **argv,
     kword_t **envp)
@@ -252,6 +267,7 @@ xargs_run_path(const kword_t *path, unsigned int argc, kword_t **argv,
         return (int)SYS_WAIT_STATUS_VALUE(status);
 }
 
+/** @brief Resolve an absolute executable or search the system and base-option command directories. */
 static int
 xargs_run_search(unsigned int argc, kword_t **argv, kword_t **envp)
 {
@@ -278,6 +294,7 @@ xargs_run_search(unsigned int argc, kword_t **argv, kword_t **envp)
         return XARGS_STATUS_NOT_FOUND;
 }
 
+/** @brief Run the current argument batch when needed, then reset its dynamic token arena. */
 static int
 xargs_flush(unsigned int *argcp, unsigned int base, int saw_input,
     kword_t **envp)
@@ -292,6 +309,7 @@ xargs_flush(unsigned int *argcp, unsigned int base, int saw_input,
         return rc;
 }
 
+/** @brief Allocate and clear the next fixed-size token from the bounded arena. */
 static kword_t *
 xargs_new_token(void)
 {
@@ -305,6 +323,7 @@ xargs_new_token(void)
         return record;
 }
 
+/** @brief Parse batching options, tokenize input records and run the selected command with bounded argument batches. */
 int
 main(int argc, kword_t **argv, kword_t **envp)
 {

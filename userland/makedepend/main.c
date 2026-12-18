@@ -82,6 +82,7 @@ static void setfile_cmdinc(struct filepointer *filep, long count, char **list);
 static char *base_name(const char *file);
 static void redirect(const char *line, const char *makefile);
 
+/** @brief Flush pending dependency text and report a caught signal as fatal. */
 static void _X_NORETURN
 catch(int sig)
 {
@@ -518,6 +519,7 @@ main(int argc, char *argv[])
     return 0;
 }
 
+/** @brief Allocate and load a source-file cursor, supplying an empty buffer on open failure. */
 struct filepointer *
 getfile(const char *file)
 {
@@ -555,6 +557,7 @@ getfile(const char *file)
     return (content);
 }
 
+/** @brief Initialize the forced-include list and its cursor for a source file. */
 void
 setfile_cmdinc(struct filepointer *filep, long count, char **list)
 {
@@ -563,6 +566,7 @@ setfile_cmdinc(struct filepointer *filep, long count, char **list)
     filep->cmdinc_line = 0;
 }
 
+/** @brief Release a source cursor and its owned content buffer. */
 void
 freefile(struct filepointer *fp)
 {
@@ -570,6 +574,7 @@ freefile(struct filepointer *fp)
     free(fp);
 }
 
+/** @brief Return the index of an exact string in a null-terminated list or -1. */
 int
 match(const char *str, const char *const *list)
 {
@@ -724,6 +729,7 @@ base_name(const char *in_file)
 }
 
 #ifndef HAVE_RENAME
+/** @brief Provide a link-and-unlink replacement on hosts lacking native rename. */
 int
 rename(char *from, char *to)
 {
@@ -812,6 +818,7 @@ redirect(const char *line, const char *makefile)
 #endif                          /* HAVE_FCHMOD */
 }
 
+/** @brief Print a formatted fatal error and terminate. */
 void
 fatalerr(const char *msg, ...)
 {
@@ -824,6 +831,7 @@ fatalerr(const char *msg, ...)
     exit(1);
 }
 
+/** @brief Print a formatted nonfatal warning with the program prefix. */
 void
 warning(const char *msg, ...)
 {
@@ -835,6 +843,7 @@ warning(const char *msg, ...)
     va_end(args);
 }
 
+/** @brief Print diagnostic continuation text without a new warning prefix. */
 void
 warning1(const char *msg, ...)
 {
