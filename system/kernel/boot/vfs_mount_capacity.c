@@ -14,6 +14,10 @@ vfs_mount_popcount(unsigned int mask)
         return count;
 }
 
+/**
+ * Validate one root set and count remaining mountable transport slots plus
+ * MEMFS, bounded at 26.
+ */
 unsigned int
 vfs_mount_capacity(const struct vfs_mount_inventory *inv)
 {

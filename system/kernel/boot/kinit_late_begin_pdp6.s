@@ -23,6 +23,8 @@
         .globl kinit_user_trap_init
         .globl mach_syscall_save
 
+; First protected late-KINIT text word; MM must retain the range through
+; handoff.
 __kinit_late_begin:
 
 /**

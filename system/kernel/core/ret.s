@@ -104,13 +104,23 @@ kret_restore6:
  * constant set referenced by every resident object.
  */
 kconst_1_1: .word 1,,1
+; Shared 2,,2 octal literal for adjusting both pushdown pointer halves.
 kconst_2_2: .word 2,,2
+; Shared 3,,3 octal literal for adjusting both pushdown pointer halves.
 kconst_3_3: .word 3,,3
+; Shared 4,,4 octal literal for adjusting both pushdown pointer halves.
 kconst_4_4: .word 4,,4
+; Shared 5,,5 octal literal for adjusting both pushdown pointer halves.
 kconst_5_5: .word 5,,5
+; Shared 6,,6 octal literal for adjusting both pushdown pointer halves.
 kconst_6_6: .word 6,,6
+; Shared 7,,7 octal literal for adjusting both pushdown pointer halves.
 kconst_7_7: .word 7,,7
+; Shared 10,,10 octal literal for adjusting both pushdown pointer halves.
 kconst_10_10: .word 010,,010
+; Shared 13,,13 octal literal for adjusting both pushdown pointer halves.
 kconst_13_13: .word 013,,013
+; Shared 14,,14 octal literal for adjusting both pushdown pointer halves.
 kconst_14_14: .word 014,,014
+; Shared 15,,15 octal literal for adjusting both pushdown pointer halves.
 kconst_15_15: .word 015,,015

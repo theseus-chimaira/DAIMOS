@@ -72,6 +72,7 @@ pdp10_pi_level1:
 pi_stack_ready_1:
         move 1,pdp10_pi_level1
         movei 3,pdp10_pi_return_level1
+; PI1 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level1_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 2 entry; saves AC1..AC3/AC17 and dispatches its span. */
@@ -90,6 +91,7 @@ pdp10_pi_level2:
 pi_stack_ready_2:
         move 1,pdp10_pi_level2
         movei 3,pdp10_pi_return_level2
+; PI2 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level2_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 3 entry; shared completion path for the block-data channel. */
@@ -108,6 +110,7 @@ pdp10_pi_level3:
 pi_stack_ready_3:
         move 1,pdp10_pi_level3
         movei 3,pdp10_pi_return_level3
+; PI3 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level3_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 4 entry; saves AC1..AC3/AC17 and dispatches its span. */
@@ -126,6 +129,7 @@ pdp10_pi_level4:
 pi_stack_ready_4:
         move 1,pdp10_pi_level4
         movei 3,pdp10_pi_return_level4
+; PI4 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level4_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 5 entry; saves AC1..AC3/AC17 and dispatches its span. */
@@ -144,6 +148,7 @@ pdp10_pi_level5:
 pi_stack_ready_5:
         move 1,pdp10_pi_level5
         movei 3,pdp10_pi_return_level5
+; PI5 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level5_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 6 entry; saves AC1..AC3/AC17 and dispatches its span. */
@@ -162,6 +167,7 @@ pdp10_pi_level6:
 pi_stack_ready_6:
         move 1,pdp10_pi_level6
         movei 3,pdp10_pi_return_level6
+; PI6 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level6_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 /** @brief PI level 7 entry; saves AC1..AC3/AC17 and dispatches its span. */
@@ -180,6 +186,7 @@ pdp10_pi_level7:
 pi_stack_ready_7:
         move 1,pdp10_pi_level7
         movei 3,pdp10_pi_return_level7
+; PI7 handler-chain entry patched by MINIT; unbound returns directly.
 pdp10_pi_level7_dispatch_jump:
         jrst pdp10_pi_dispatch_done
 
@@ -225,6 +232,8 @@ pdp10_pi_return_level6:
         move 3,000055
         jrst 012,@pdp10_pi_level6
         .globl pdp10_pi_return_level7
+; Restore PI7's saved AC3 and dismiss the held level via its saved
+; PC/flags.
 pdp10_pi_return_level7:
         move 3,000057
         jrst 012,@pdp10_pi_level7
@@ -248,39 +257,52 @@ mach_stack_state:
 pdp10_pi_sp_save:
         .block 1                       ; PI1 stack slot, offset 0
         .globl proc_table
+; Managed-core base of the three-word process descriptor array.
 proc_table:
         .block 1                       ; unreachable PI offset 1
         .block 1                       ; PI2 stack slot, offset 2
         .globl proc_slots
+; Allocated descriptor capacity, including the reserved slot zero.
 proc_slots:
         .block 1                       ; unreachable PI offset 3
         .block 1                       ; PI3 stack slot, offset 4
         .globl proc_high_slot
+; Exclusive descriptor scan bound; trailing FREE slots are excluded.
 proc_high_slot:
         .block 1                       ; unreachable PI offset 5
         .block 1                       ; PI4 stack slot, offset 6
         .globl proc_current_slot
+; Current process slot; zero denotes idle or bootstrap context.
 proc_current_slot:
         .block 1                       ; unreachable PI offset 7
         .block 1                       ; PI5 stack slot, offset 010
         .globl proc_sched_cursor
+; Previous selection slot in low eight bits; octal 0400 marks pending slot-
+; zero swap service.
 proc_sched_cursor:
         .block 1                       ; unreachable PI offset 011
         .block 1                       ; PI6 stack slot, offset 012
         .globl proc_sched_kick
+; Deferred reschedule request, consumed only at an authorized dispatch
+; boundary.
 proc_sched_kick:
         .block 1                       ; unreachable PI offset 013
         .block 1                       ; PI7 stack slot, offset 014
         .globl proc_sched_deferred_ticks
+; Clock ticks accumulated until the scheduler can charge the current
+; context.
 proc_sched_deferred_ticks:
         .block 1
         .globl proc_runq_head
+; Head slot of the runnable chain, zero when empty.
 proc_runq_head:
         .block 1
         .globl proc_rt_owner
+; Slot holding the real-time scheduling lease, zero when unowned.
 proc_rt_owner:
         .block 1
         .globl proc_current_ptr
+; Cached descriptor address of the current non-idle process.
 proc_current_ptr:
         .block 1
 

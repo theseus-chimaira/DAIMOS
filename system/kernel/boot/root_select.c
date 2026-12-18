@@ -119,6 +119,10 @@ root_select_d6fs_units(void)
         return mask;
 }
 
+/**
+ * Plan the VFS mount slab from installed providers and the selected
+ * physical root membership.
+ */
 unsigned int
 root_select_mount_capacity(void)
 {

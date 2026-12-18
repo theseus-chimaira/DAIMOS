@@ -1,3 +1,7 @@
+/**
+ * D6FS root discovery, validated boot mount and recovery access using
+ * transient KINIT scratch.
+ */
 #include "d6fs_boot.h"
 #include "d6fs_provider.h"
 #include "kinit.h"
@@ -64,6 +68,10 @@ d6fs_boot_recovery_file(vnode_t directory, kword_t nameword,
         return 0;
 }
 
+/**
+ * Require complete reads of /SYSTEM/INIT, D6FSCK and MOUNT before admitting
+ * recovery boot.
+ */
 static int
 d6fs_boot_recovery_programs(void)
 {

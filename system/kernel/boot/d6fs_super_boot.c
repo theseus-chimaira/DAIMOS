@@ -1,5 +1,13 @@
+/**
+ * Boot-time D6FS superblock decoding, structural validation and generation
+ * selection.
+ */
 #include "d6fs.h"
 
+/**
+ * Check an optional region's bounds; a zero-length region must start at
+ * zero.
+ */
 static int
 d6fs_optional_range_valid(kword_t start, kword_t blocks, kword_t total)
 {
@@ -8,6 +16,10 @@ d6fs_optional_range_valid(kword_t start, kword_t blocks, kword_t total)
         return start < total && blocks <= total - start;
 }
 
+/**
+ * Test overlap of nonempty half-open ranges after their bounds are
+ * validated.
+ */
 static int
 d6fs_ranges_overlap(kword_t astart, kword_t ablocks,
     kword_t bstart, kword_t bblocks)
@@ -17,6 +29,10 @@ d6fs_ranges_overlap(kword_t astart, kword_t ablocks,
         return astart < bstart + bblocks && bstart < astart + ablocks;
 }
 
+/**
+ * Extract superblock fields into the boot information structure without
+ * validating media geometry.
+ */
 int
 d6fs_super_decode(const kword_t sb[D6FS_SUPER_WORDS],
     struct d6fs_super_info *info)
@@ -36,18 +52,27 @@ d6fs_super_decode(const kword_t sb[D6FS_SUPER_WORDS],
         return 0;
 }
 
+/** Compare both words of the filesystem identity. */
 static int
 d6fs_uuid_equal(const kword_t a[2], const kword_t b[2])
 {
         return a[0] == b[0] && a[1] == b[1];
 }
 
+/**
+ * Require a nonempty region contained within the exported logical block
+ * count.
+ */
 static int
 d6fs_range_valid(kword_t start, kword_t blocks, kword_t total)
 {
         return blocks != 0UL && start < total && blocks <= total - start;
 }
 
+/**
+ * Validate one decoded copy, including geometry, reserved ranges, FCBs and
+ * LOGSTORE overlap.
+ */
 static int
 d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
     kword_t blockset_blocks, struct d6fs_super_info *info)
@@ -112,6 +137,10 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
         return 1;
 }
 
+/**
+ * Choose the structurally valid newest generation using modular ordering;
+ * reject identity or equal-generation conflicts.
+ */
 static int
 d6fs_super_select_validated(const kword_t a[D6FS_SUPER_WORDS],
     const kword_t b[D6FS_SUPER_WORDS], kword_t blockset_blocks,

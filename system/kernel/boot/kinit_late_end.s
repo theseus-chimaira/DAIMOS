@@ -14,4 +14,5 @@
 
         .text
         .globl __kinit_late_end
+; Exclusive end of the protected late-KINIT interval reclaimed by MM.
 __kinit_late_end:
