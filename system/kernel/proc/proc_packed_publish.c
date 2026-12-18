@@ -6,6 +6,7 @@
 #include "proc.h"
 #include "vm_pdp6.h"
 
+/** @brief Publish packed layout metadata against a unique matching MM extent under process transition; no allocation. */
 int
 proc_packed_publish(unsigned int slot,
     const struct proc_packed *prepared)

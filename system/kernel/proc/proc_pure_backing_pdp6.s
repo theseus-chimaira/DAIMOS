@@ -186,6 +186,7 @@ proc_exec_release_found:
 
         .bss
         .globl proc_exec_resv_head
+; Head of the stack-owned in-flight executable backing reservation list.
 proc_exec_resv_head: .block 1
         .text
 

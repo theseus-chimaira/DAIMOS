@@ -213,8 +213,10 @@ mach_invalid_oct36_next:
         popj 17,
 
         .data
+; Saved offending UUO instruction for the invalid-UUO diagnostic.
 mach_invalid_uuo_word:
         .word 0
+; Saved trap PC for the invalid-UUO diagnostic.
 mach_invalid_uuo_pc:
         .word 0
         .text

@@ -10,6 +10,7 @@
 
 struct proc_packed_layout proc_packed_runtime;
 
+/** @brief Plan and allocate zeroed packed metadata for the selected slot count and budget before publishing the layout. */
 int
 proc_packed_boot_prepare(unsigned int slots,
     unsigned int simultaneous_packed, unsigned int budget_words)
@@ -47,6 +48,7 @@ proc_packed_boot_prepare(unsigned int slots,
         return MM_OK;
 }
 
+/** @brief Release an empty boot-owned layout; refuse live entries and preserve the layout if MM refuses release. */
 int
 proc_packed_boot_abort(void)
 {

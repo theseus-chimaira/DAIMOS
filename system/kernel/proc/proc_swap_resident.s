@@ -9,6 +9,7 @@
         .globl proc_swap_blocks_used
         .globl proc_storage_runtime
 
+; Retire executable backing metadata only after the selected service successfully releases any nonresident owner.
 proc_swap_detach:
         push    17,10
         push    17,11
@@ -148,10 +149,13 @@ swap_attach_publish:
         jrst    kret_zero
 
         .bss
+; Pointer to KINIT-allocated per-slot swap/backing records.
 proc_swap_records:
         .block 1
+; Current count of BACKSTORE blocks allocated to process swap runs.
 proc_swap_blocks_used:
         .block 1
+; Pointer and slot count for the authoritative packed two-bit storage-mode map.
 proc_storage_runtime:
         .block 2
         .text

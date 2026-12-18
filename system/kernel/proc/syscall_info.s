@@ -33,7 +33,9 @@
 
         .globl  sys_procinfo
         .globl  mfs_procinfo_entry
+; Fixed PROCINFO gateway; returns -1 until the optional resident implementation is bound.
 sys_procinfo:
+; MonitorFS alias of the fixed PROCINFO gateway at the same instruction word.
 mfs_procinfo_entry:
         jrst    kret_neg1
 
@@ -48,6 +50,7 @@ sys_meminfo:
         move    3,mm_core_words
         movem   3,(2)
         .globl  sys_resident_words_immediate
+; KINIT-patched immediate carrying the installed resident word count for MEMINFO.
 sys_resident_words_immediate:
         movei   3,0
         movem   3,1(2)
@@ -59,6 +62,7 @@ sys_resident_words_immediate:
         blt     1,010(2)
         movei   1,2(2)
         push    17,2                    ; MRES calls may clobber AC2
+; Optional MEMFS usage query patch slot; failure yields zero MEMFS counters.
 sys_memfs_usage_call:
         pushj   17,kret_neg1
         pop     17,2                    ; restore struct sys_meminfo pointer

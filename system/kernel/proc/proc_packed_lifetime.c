@@ -9,6 +9,7 @@
 #include "proc.h"
 #include "vm_pdp6.h"
 
+/** @brief Check packed descriptor geometry and exact physical MM type, base, size and slot owner. */
 static int
 proc_packed_owned(unsigned int slot, const struct proc_packed *d)
 {
@@ -33,6 +34,7 @@ proc_packed_owned(unsigned int slot, const struct proc_packed *d)
         return 0;
 }
 
+/** @brief Publish a dense descriptor registry only after validating the supplied zeroed storage. */
 int
 proc_packed_registry_init(struct proc_packed_registry *registry,
     struct proc_packed *entries, unsigned int slots)
@@ -51,6 +53,7 @@ proc_packed_registry_init(struct proc_packed_registry *registry,
         return MM_OK;
 }
 
+/** @brief Return the dense entry for a valid slot in PACKED mode, or null. */
 struct proc_packed *
 proc_packed_registry_get(struct proc_packed_registry *registry,
     unsigned int slot)
@@ -63,6 +66,7 @@ proc_packed_registry_get(struct proc_packed_registry *registry,
         return &registry->entries[slot];
 }
 
+/** @brief Copy a prepared descriptor into an empty entry after exact ownership and transition checks. */
 int
 proc_packed_registry_publish(struct proc_packed_registry *registry,
     unsigned int slot, const struct proc_packed *prepared)
@@ -81,6 +85,7 @@ proc_packed_registry_publish(struct proc_packed_registry *registry,
         return MM_OK;
 }
 
+/** @brief Release the PACKED extent under lifecycle exclusion, then clear the entry and change its storage mode. */
 int
 proc_packed_registry_discard(struct proc_packed_registry *registry,
     unsigned int slot)

@@ -28,6 +28,7 @@ proc_packed_layout_plan(unsigned int slots,
         return MM_ERR_NOMEM;
 }
 
+/** @brief Validate empty storage and publish its dense or sparse indexing geometry. */
 int
 proc_packed_layout_init(struct proc_packed_layout *layout,
     kword_t *storage, unsigned int slots, unsigned int capacity,
@@ -52,6 +53,7 @@ proc_packed_layout_init(struct proc_packed_layout *layout,
         return MM_OK;
 }
 
+/** @brief Return the existing layout word for a nonzero valid slot, or null if absent. */
 kword_t *
 proc_packed_layout_find(struct proc_packed_layout *layout,
     unsigned int slot)
@@ -67,6 +69,7 @@ proc_packed_layout_find(struct proc_packed_layout *layout,
         return 0;
 }
 
+/** @brief Return a vacant layout word; sparse mode reserves a slot tag, dense mode uses direct indexing. */
 kword_t *
 proc_packed_layout_reserve(struct proc_packed_layout *layout,
     unsigned int slot)
@@ -85,6 +88,7 @@ proc_packed_layout_reserve(struct proc_packed_layout *layout,
         return 0;
 }
 
+/** @brief Clear a found layout word and its sparse slot tag without releasing any MM extent. */
 int
 proc_packed_layout_clear(struct proc_packed_layout *layout,
     unsigned int slot)

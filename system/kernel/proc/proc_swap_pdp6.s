@@ -270,12 +270,14 @@ proc_swap_pair_a_state:
         came    5,6
         jrst    proc_swap_pair_fail
         .globl  proc_swap_pair_admitted
+; Successful raw equal-size swap exchange admission, returning zero.
 proc_swap_pair_admitted:
         setz    1,
         jrst    proc_swap_pair_done
 proc_swap_pair_fail:
         seto    1,
         .globl  proc_swap_pair_done   ; v857 admission trace
+; Restore exchange-admission saved registers and return its status.
 proc_swap_pair_done:
         pop     17,011
         pop     17,010
@@ -1690,6 +1692,7 @@ proc_swap_verify_restore_fail:
         jumpn   1,proc_swap_verify_restore_lost
         jrst    proc_swap_verify_free_fail
         .globl  proc_swap_verify_restore_lost
+; Fail-stop witness for inability to restore the original resident image after PURE verification.
 proc_swap_verify_restore_lost:
         halt    .                       ; original resident image lost
         jrst    .-1
@@ -2098,11 +2101,14 @@ proc_swap_in_alloc_clear:
         andcmi  1,PROC_TRANSITION_RH
         movem   1,(11)
         jumpn   7,proc_swap_in_pressure
+; Return hard swap-in failure (-1) after restoring the caller frame.
 proc_swap_in_fail:
         seto    1,
         jrst    proc_swap_in_restore
+; Return retryable swap-in allocation pressure (1), not hard I/O failure.
 proc_swap_in_pressure:
         movei   1,1
+; Restore the seven saved ACs and return the exact swap-in status.
 proc_swap_in_restore:
         movei   0,10
         hrli    0,-6(17)
@@ -2175,18 +2181,21 @@ proc_swap_service_disk:
         pushj   17,proc_swap_in
         jumpg   1,proc_swap_service_pressure
         jumpn   1,proc_swap_service_failed
+; Publish the restored target's ready-once scheduler cursor for one local dispatch.
 proc_swap_service_restore_done:
         pop     17,1
         iori    1,PROC_SCHED_READY_ONCE ; one dispatch after swap-in
         movem   1,proc_sched_cursor
         popj    17,
 
+; On allocation pressure, try equal-size exchange with each eligible resident candidate.
 proc_swap_service_pressure:
         ; v834: walk all resident candidates. The reclaim-policy winner
         ; need not be exchange-eligible; one rejected slot must not stall
         ; a feasible equal-sized exchange. Slot 0 is never a victim.
         ; Stack: pending B, candidate A, then 064 graph words.
         push    17,[1]
+; Try the next resident exchange candidate against the pending swapped slot.
 proc_swap_service_candidate:
         move    1,(17)
         caml    1,proc_high_slot
@@ -2213,6 +2222,7 @@ proc_swap_service_exchanged:
         popj    17,
 proc_swap_service_no_pair:
         pop     17,2                   ; discard candidate
+; After exhausting exchange candidates, defer retry for 0100 clock ticks and preserve the disk owner.
 proc_swap_service_cooldown:
         ; The swapped image is intact. Defer another restore attempt long
         ; enough for resident jobs to run and free resources. Clock PI6
@@ -2223,6 +2233,7 @@ proc_swap_service_cooldown:
         movem   1,proc_sched_cursor
         jrst    kret_zero
 
+; Record the failed restore epoch where available and apply TERM without discarding the disk owner.
 proc_swap_service_failed:
         move    1,(17)
         movem   1,proc_sched_cursor
@@ -2251,6 +2262,7 @@ proc_swap_service_failed_event:
         sub     17,kconst_1_1
         jrst    kret_neg1
 
+; Discard the pending request stack word and clear ready-once service selection.
 proc_swap_service_pop_clear:
         pop     17,1
 proc_swap_service_clear:

@@ -60,6 +60,7 @@
         .globl  vm_space_startup
         .globl  sixbit_record_words
 
+; Validate and execute a RUN launch block; publish the child only after image, hierarchy and FILE setup.
 proc_run_block:
         ; Seven-word frame: six saved ACs plus validated records pointer.
         add     17,kconst_7_7
@@ -180,6 +181,7 @@ proc_run_slot_loop:
         camle   4,proc_high_slot
         movem   4,proc_high_slot
         jrst    proc_run_slot_found
+; Advance the free-slot search past unavailable IDs; fail at the slot limit.
 proc_run_slot_next:
         addi    013,PROC_WORDS
         aos     012
@@ -393,11 +395,14 @@ proc_run_map_done:
         move    1,012
         jrst    proc_run_return
 
+; Discard the startup call's four stack words before rolling back the claimed child.
 proc_run_startup_failed:
         sub     17,kconst_4_4
         jrst    proc_run_claimed_bad
 
+; Image-load failure witness; enter rollback of the unpublished RUN slot.
 proc_run_exec_bad:
+; Child u-area allocation failure witness; enter rollback of the unpublished RUN slot.
 proc_run_mm_bad:
 proc_run_start_record_bad:
 proc_run_startup_bad:
@@ -406,9 +411,11 @@ proc_run_filetable_bad:
 proc_run_fdmap_bad:
         jrst    proc_run_claimed_bad
 
+; Discard the unpublished child through its checked teardown path before returning failure.
 proc_run_claimed_bad:
         move    1,012
         pushj   17,proc_slot_discard
+; Return RUN failure (-1) and restore the caller frame.
 proc_run_bad:
         seto    1,
 proc_run_return:

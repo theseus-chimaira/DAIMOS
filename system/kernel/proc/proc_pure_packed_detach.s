@@ -25,6 +25,7 @@
         .equ PPURE_TERM_TAG,020000
         .equ PPURE_TERM_MASK,023777
 
+; Release an exact terminal RAW owner under PI exclusion; prove physical absence before publishing RESIDENT.
 pdp6_pure_detach:
         add     17,[010,,010]
         movei   0,-7(17)

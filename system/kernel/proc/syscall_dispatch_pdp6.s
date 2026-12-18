@@ -439,6 +439,7 @@ native_sys_owned_bad:
 
 native_sys_dtfs_mount:
         .globl  sys_dtfs_mount_jump
+; MINIT-patched DTFS mount gateway; default rejects an unavailable service.
 sys_dtfs_mount_jump:
         jrst    kret_neg1
 
@@ -543,6 +544,7 @@ native_sys_ext_half_select:
 native_sys_ext_table:
         .word   pipe_create,,native_sys_mkfifo
         .globl  native_sys_clock_table_word
+; EXT dispatch pair for EXEC and TIME36; MINIT patches the calendar target in RH.
 native_sys_clock_table_word:
         .word   native_sys_exec,,wall_time36
         .word   native_sys_dup2,,native_sys_procctl
@@ -582,6 +584,7 @@ native_sys_dtfs_recover_discard:
 
         .globl  sys_d6fs_rawread_jump
 native_sys_d6fs_read_block:
+; Optional D6FS raw-block read gateway; default refuses until bound.
 sys_d6fs_rawread_jump:
         jrst    kret_neg1
 
@@ -594,6 +597,7 @@ native_sys_settime:
         jumpn   1,kret_neg1
         move    1,2
         .globl  native_sys_settime_call
+; Patchable calendar setter after the root check; AC1 carries the requested TIME36.
 native_sys_settime_call:
         jrst    wall_clock_set
 
@@ -735,6 +739,7 @@ native_sys_storagectl:
         move    1,6
         andi    1,2
         movei   5,6                    ; LOGSTORE MRES ENABLE
+; Optional LOGSTORE activation call with AC1 enable bit and AC5 operation selector.
 sys_logstore_call_0:
         pushj   17,kret_neg1
         ; Publish the SWAP bit independently of optional LOGSTORE success.
@@ -769,9 +774,11 @@ native_sys_logctl:
         caile   2,6
         jrst    sys_logstore_ops
         .globl  sys_mtc_ops
+; Privileged LOGCTL MTC operation gateway; refuse when tape MRES is absent.
 sys_mtc_ops:
         jrst    kret_neg1
         .globl  sys_logstore_ops
+; Privileged LOGCTL operation gateway for the installed LOGSTORE service.
 sys_logstore_ops:
         jrst    kret_neg1
 
@@ -785,6 +792,7 @@ native_sys_logctl_status:
         move    6,1
         movei   5,1
         .globl  sys_logstore_call_1
+; Query LOGSTORE status via the optional MRES; caller stores the three returned words.
 sys_logstore_call_1:
         pushj   17,kret_neg1
         movem   1,(6)
@@ -801,6 +809,7 @@ native_sys_logctl_mtc_status:
         exch    1,6                    ; AC1=unit, AC6=mapped destination
         movei   4,1
         .globl  sys_mtc_call_1
+; Query MTC unit status via the optional tape service; caller stores the returned status.
 sys_mtc_call_1:
         pushj   17,kret_neg1
         movem   1,(6)
@@ -906,6 +915,7 @@ sys_dtc_read_block_jump:
         jrst    kret_neg1
         .globl  sys_dtc_write_block_jump
 native_sys_dtc_write_block:
+; Raw DECtape write dispatch patch slot; return -1 until the TAPE service is installed.
 sys_dtc_write_block_jump:
         jrst    kret_neg1
 
@@ -923,6 +933,7 @@ native_sys_memfs_mount_call:
 
         .globl  sys_d6fs_mount_jump
 native_sys_d6fs_mount:
+; Optional D6FS mount dispatch; return -1 before provider binding.
 sys_d6fs_mount_jump:
         jrst    kret_neg1
 
@@ -993,6 +1004,7 @@ native_sys_procctl:
         jrst    proc_control
 
         .globl  native_sys_getchar_policy
+; Patchable logical-TTY user input policy entry, refusing before MINIT binding.
 native_sys_getchar_policy:
         jrst    kret_neg1
 
@@ -1003,10 +1015,12 @@ native_sys_getchar_call:
         jrst    kret_neg1
 
         .globl  native_sys_putchar
+; Patchable user output policy entry, refusing before MINIT binding.
 native_sys_putchar:
         jrst    kret_neg1
 
         .globl  native_sys_putchar_call
+; Patchable low-level TTY output call, refusing before MINIT binding.
 native_sys_putchar_call:
         jrst    kret_neg1
 %L136:

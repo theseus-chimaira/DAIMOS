@@ -27,6 +27,7 @@
 #define XIP_MOVEI_AC2    (((kword_t)0201UL << 27U) | \
                                 ((kword_t)2UL << 23U))
 
+/** @brief Staged bounded admission check for a trusted root-only raw XIP image containing only MOVEI AC2 and EXIT. */
 int
 proc_xip_policy(const kword_t *image, kword_t words,
     kword_t entry, unsigned int uid, unsigned int trusted_source,

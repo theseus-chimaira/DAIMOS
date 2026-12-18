@@ -436,6 +436,7 @@ proc_select_next:
         .globl  proc_select_done          ; v850 native dispatch trace
         .globl  proc_select_return_best
         .globl  proc_select_none
+; Finalize the best ranked slot, advance the cursor and recheck local/disk admission before dispatch.
 proc_select_done:
         jumpe   11,proc_select_none
         movem   11,proc_sched_cursor
@@ -494,12 +495,14 @@ proc_vm_none_bad:
         setz    2,
         popj    17,
 
+; Return the selected local candidate from AC11 through the shared saved-register restore.
 proc_select_return_best:
         move    1,11
         jrst    proc_select_restore
 proc_select_return_slot:
         move    1,15
         jrst    proc_select_restore
+; Return zero (no runnable candidate) through the shared register restore.
 proc_select_none:
         setz    1,
 proc_select_restore:
@@ -607,6 +610,7 @@ proc_finish_slot:
         setz    5,                      ; foreign finish: enforce context guard
         jrst    proc_finish_common
         .globl  proc_finish_slot_owner
+; Enter common EXIT finalization for the exiting owner after current-slot clearing.
 proc_finish_slot_owner:
         movei   5,1                    ; owner EXIT after slot zeroing
 proc_finish_common:
@@ -1340,6 +1344,7 @@ proc_runq_add_retry:
         cono    0004,000200
         jrst    proc_runq_add
 
+; Unlink AC1 from the run queue without publishing SLEEP; preserve AC1..AC4.
 proc_runq_remove:
         push    17,4                   ; ordinary unlink preserves AC1..AC4
         setz    4,
@@ -1471,6 +1476,7 @@ proc_runq_timer_frontier:
 
         .bss
         .globl  proc_runq_version
+; Mutation counter used to restart unlocked run-queue walks before committing their changes.
 proc_runq_version:
         .block 1
         .text
@@ -2418,6 +2424,7 @@ proc_event_ok:
         setz    1,
         jrst    proc_event_fatal_other_done
 
+; Deliver a permitted user event to a PID or group, enforcing UID/root and domain/session scope.
 proc_event_send:
         add     17,kconst_5_5
         movei   0,-4(17)
@@ -2599,6 +2606,7 @@ proc_notify_parent:
         jrst    proc_notify_parent_wake
         jrst    proc_notify_parent_done
         .globl  proc_notify_parent_wake  ; v848 diagnostic entry
+; Clear the matching CHILD wait and enqueue the parent only if runnable; preserve STOP.
 proc_notify_parent_wake:
 ; Shared wake commit: AC1=slot, AC2=descriptor. Preserve AC1..3.
 ; The caller selects the matching wait; STOP remains STOP.
@@ -3118,6 +3126,7 @@ proc_tty_line_base_get_even:
         popj    17,
 
         .globl  proc_tty_line_base_set
+; Update the packed 18-bit canonical-line base for TTY index AC1 using AC2.
 proc_tty_line_base_set:
         move    3,1
         lsh     3,-1
@@ -3212,6 +3221,7 @@ proc_sleep_check:
         jrst    kret_neg1
         jrst    kret_zero
 
+; Request a noninterruptible kernel timer sleep for the RH tick count in AC1.
 proc_sleep_ticks:
         movsi   4,PROC_STATE_SLEEP+PROC_WAIT_EVENT_LH+0400000
         jrst    proc_sleep_request
@@ -3251,6 +3261,7 @@ proc_wait_event_intr:
         movsi   4,PROC_WAIT_INTR_LH
         jrst    proc_wait_event_common
 
+; Wait on an internal event word without user alarm interruption; poll directly during boot.
 proc_wait_event:
         movsi   4,PROC_WAIT_EVENT_LH
 proc_wait_event_common:
@@ -3338,6 +3349,7 @@ proc_wakeup_scan:
         pushj   17,proc_wakeup_match
         jumpe   4,proc_wakeup_next
         .globl  proc_wakeup_after_runq  ; v849 trace of matched sleepers
+; After event wake publication, request PI6 immediately for idle or RT-owner wakeups.
 proc_wakeup_after_runq:
         ; The RT owner regains preference immediately when its wait completes.
         ; Idle wakeups likewise request PI6 instead of waiting for a clock tick.
@@ -3662,6 +3674,7 @@ proc_sched_resched_save:
 proc_sched_resched_user:
         pushj   17,proc_save_user
         .globl  proc_sched_resched_choose  ; v849 dispatch trace
+; Consume an authorized software reschedule kick, service any due timer frontier and select a slot.
 proc_sched_resched_choose:
         setzm   proc_sched_kick         ; consume only on authorized dispatch
         ; A deferred timer frontier must be consumed on software PI6 as
@@ -3780,6 +3793,7 @@ proc_sched_select:
         pushj   17,proc_timer_service
         pushj   17,proc_sched_tick_select
         .globl  proc_sched_restore_selected ; v849 dispatch trace
+; Publish the selected current slot and restore its idle, user or executive context.
 proc_sched_restore_selected:
         movem   1,proc_current_slot
         jumpe   1,proc_restore_idle
@@ -3983,23 +3997,29 @@ proc_finish_idle_clear:
 ; One shared clock-quantum delay, no per-process resident retry table.
 proc_swap_pressure_ticks:
         .block 1
+; Monotonic line-clock epoch; timer deadlines compare its low 17 bits.
 proc_timer_clock:
         .block 1
+; Packed nearest timer deadline with ACTIVE/DUE flags in LH; zeros mean no pending frontier.
 proc_timer_next:
         .block 1
         .globl  proc_finish_last_tick
+; Packed finalizer retry pending flag, backoff interval and last-attempt clock epoch.
 proc_finish_last_tick:
         .block 1
 .if KINIT_STACK_WATERMARK
         .globl  kinit_stack_highwater
 .endif
 .if PROC_STACK_WATERMARK
+; Optional process stack instrumentation high-water accumulator.
 proc_stack_highwater:
         .long   0
+; Optional idle executive stack high-water accumulator.
 kernel_idle_stack_highwater:
         .long   0
 .endif
 .if KINIT_STACK_WATERMARK
+; Optional boot KINIT stack high-water accumulator.
 kinit_stack_highwater:
         .long   0
 .endif
@@ -4007,6 +4027,7 @@ kinit_stack_highwater:
 ; PDP-6 private low core. KINIT clears it before interrupts and
 ; publishes the permanent idle stack during the late handoff.
         .ifdef DAIMOS_KA10
+; KA10 resident idle-stack anchor; PDP-6 uses the absolute low-core alias instead.
 mach_kernel_stack_base:
         .block 1
         .else
@@ -4015,6 +4036,7 @@ mach_kernel_stack_base:
 
         .data
         .globl  proc_comm_words
+; Default packed SIXBIT process names for the swapper, INIT and user slots.
 proc_comm_words:
         .word   0636741606045          ; SIXBIT /SWAPPE/
         .word   0515651640000          ; SIXBIT /INIT  /

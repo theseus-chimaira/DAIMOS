@@ -102,9 +102,12 @@ exit_finish_live:
         jrst    proc_has_live_user
 
         .bss
+; Accumulate scheduler ticks towards the next 64-tick sleeping-process age update.
 proc_sched_age_phase:
         .block 1
+; Packed per-terminal control records for the 025 supported logical TTY slots.
 proc_tty_records:
         .block 025
+; Packed canonical-line allocation bases, two 18-bit addresses per word.
 proc_tty_line_bases:
         .block 013

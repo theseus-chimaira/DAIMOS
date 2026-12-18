@@ -41,6 +41,7 @@ extern void proc_swap_storage_invariant(void);
 extern kword_t mach_pi_disable(void);
 extern void mach_pi_restore(kword_t saved);
 
+/** @brief Claim and reload the original PURE prefix in place; commit a resident extent or roll back the exact RAW claim. */
 int
 proc_pure_restore(unsigned int slot,
     proc_pure_prefix_loader loader)

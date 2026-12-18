@@ -156,6 +156,7 @@ proc_pure_prepare(unsigned int slot, unsigned int action,
         return MM_OK;
 }
 
+/** @brief Publish the expected storage-mode transition or halt on an impossible mismatch. */
 static void
 pram_publish(unsigned int slot, unsigned int before, unsigned int after)
 {
@@ -234,6 +235,7 @@ pram_drop_available(kword_t backing, const kword_t *u)
             (service & MM_HALF_MASK) != (kword_t)(unsigned long)fs_mres_no_service;
 }
 
+/** @brief Drop the reconstructible PURE prefix of the resident image while retaining checked RAW owner and backing identity. */
 int
 proc_pure_ram_drop(unsigned int slot)
 {
@@ -443,6 +445,7 @@ fail_source:
         return rc;
 }
 
+/** @brief Discard a terminal packed RAW extent, then retire swap metadata while retaining teardown exclusion. */
 int
 proc_pure_ram_discard(unsigned int slot)
 {

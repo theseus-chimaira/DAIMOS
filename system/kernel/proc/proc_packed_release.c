@@ -6,6 +6,7 @@
 #include "proc.h"
 #include "vm_pdp6.h"
 
+/** @brief Validate one packed owner and layout; release MM before clearing the layout and storage mode. */
 int
 proc_packed_release(unsigned int slot)
 {

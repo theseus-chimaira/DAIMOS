@@ -29,6 +29,7 @@ proc_packed_owner_extent(unsigned int slot, kword_t *span)
         return MM_OK;
 }
 
+/** @brief Validate the layout and process storage-map relationship for a nonzero PACKED slot. */
 static int
 proc_packed_owner_valid(struct proc_packed_layout *layout,
     unsigned int slot)
@@ -43,6 +44,7 @@ proc_packed_owner_valid(struct proc_packed_layout *layout,
         return 1;
 }
 
+/** @brief Recover a descriptor by combining the checked layout word with the sole physical MM span. */
 int
 proc_packed_owner_lookup(struct proc_packed_layout *layout,
     unsigned int slot, struct proc_packed *descriptor)
@@ -64,6 +66,7 @@ proc_packed_owner_lookup(struct proc_packed_layout *layout,
         return MM_OK;
 }
 
+/** @brief Reserve a layout word and publish it only after matching the prepared physical owner. */
 int
 proc_packed_owner_publish(struct proc_packed_layout *layout,
     unsigned int slot, const struct proc_packed *prepared)
@@ -86,6 +89,7 @@ proc_packed_owner_publish(struct proc_packed_layout *layout,
         return MM_OK;
 }
 
+/** @brief Free the exact packed owner then clear its dense or sparse layout and storage-mode bits. */
 int
 proc_packed_owner_discard(struct proc_packed_layout *layout,
     unsigned int slot)

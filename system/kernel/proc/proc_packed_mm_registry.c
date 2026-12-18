@@ -5,6 +5,7 @@
 #include "proc.h"
 #include "vm_pdp6.h"
 
+/** @brief Find the one valid PACKED_PROCESS extent owned by a slot; reject duplicates or absent geometry. */
 static int
 packed_extent(unsigned int slot, struct proc_packed *d)
 {
@@ -24,6 +25,7 @@ packed_extent(unsigned int slot, struct proc_packed *d)
         return found ? MM_OK : MM_ERR_INVAL;
 }
 
+/** @brief Initialize the bounded sparse MM-authoritative layout registry from empty caller storage. */
 int
 proc_packed_mm_init(struct proc_packed_mm_registry *registry,
     struct proc_packed_mm_entry *entries, unsigned int capacity)
@@ -40,6 +42,7 @@ proc_packed_mm_init(struct proc_packed_mm_registry *registry,
         return MM_OK;
 }
 
+/** @brief Reconstruct the packed descriptor from one matching layout entry and its authoritative MM span. */
 int
 proc_packed_mm_lookup(const struct proc_packed_mm_registry *registry,
     unsigned int slot, struct proc_packed *result)
@@ -70,6 +73,7 @@ proc_packed_mm_lookup(const struct proc_packed_mm_registry *registry,
         return found ? MM_OK : MM_ERR_INVAL;
 }
 
+/** @brief Publish layout and slot into a free entry after matching the sole MM owner and process transition. */
 int
 proc_packed_mm_publish(struct proc_packed_mm_registry *registry,
     unsigned int slot, const struct proc_packed *prepared)
@@ -102,6 +106,7 @@ proc_packed_mm_publish(struct proc_packed_mm_registry *registry,
         return MM_OK;
 }
 
+/** @brief Free the exact MM extent first; only on success clear its mode bits and sparse entry. */
 int
 proc_packed_mm_discard(struct proc_packed_mm_registry *registry,
     unsigned int slot)

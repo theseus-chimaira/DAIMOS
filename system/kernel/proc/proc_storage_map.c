@@ -14,6 +14,7 @@ proc_storage_map_init(struct proc_storage_map *map,
         return 0;
 }
 
+/** @brief Extract the two-bit mode for a valid slot from the supplied map; return -1 for invalid map or slot. */
 int
 proc_storage_get(const struct proc_storage_map *map,
     unsigned int slot)
@@ -28,6 +29,7 @@ proc_storage_get(const struct proc_storage_map *map,
         return (int)((map->words[index] >> offset) & 3UL);
 }
 
+/** @brief Replace only a valid nonzero slot's mode if its observed mode matches the expected old value. */
 int
 proc_storage_change(struct proc_storage_map *map,
     unsigned int slot, unsigned int old_state, unsigned int new_state)

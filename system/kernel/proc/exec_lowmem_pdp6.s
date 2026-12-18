@@ -417,6 +417,7 @@ exec_replace_staged_invariant:
         .equ    EXEC_LM_LAUNCH,-001
         .equ    EXEC_LM_FRAME,011
 
+; Replace the current VM using a privately copied launch block; distinguish failure before and after old VM destruction.
 exec_replace_current_lowmem:
         add     17,[EXEC_LM_FRAME,,EXEC_LM_FRAME]
         movei   0,EXEC_LM_SAVE_FIRST(17)

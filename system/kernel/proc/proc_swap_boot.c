@@ -19,6 +19,7 @@
 #define SWAP_PERSIST_VERSION 1UL
 #define MEMFS_SNAPSHOT_VERSION 2UL
 
+/** @brief Reserve a valid persistent MEMFS snapshot's terminal BACKSTORE block run before swap can allocate it. */
 static int
 proc_swap_reserve_persistent(kword_t blocks)
 {

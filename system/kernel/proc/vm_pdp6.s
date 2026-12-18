@@ -75,6 +75,7 @@ vm_user_mapping_hold:
         push    17,0
         movei   0,02
         jrst    vm_mapping_change
+; Clear only the current u-area's user-mapping hold bit while preserving AC0 and AC5.
 vm_user_mapping_release:
         push    17,0
         movni   0,02

@@ -10,6 +10,7 @@
 #include "mm_internal.h"
 #include "proc.h"
 
+/** @brief Allocate an exact RAW suffix without APR alignment or recursive reclaim; fill an empty descriptor on success. */
 int
 proc_packed_reserve(unsigned int slot, kword_t encoded_words,
     kword_t logical_offset, kword_t decoded_words,
@@ -37,6 +38,7 @@ proc_packed_reserve(unsigned int slot, kword_t encoded_words,
         return MM_OK;
 }
 
+/** @brief Free the exact packed owner via MM, clearing its descriptor only after success. */
 int
 proc_packed_release_storage(unsigned int slot,
     struct proc_packed *descriptor)

@@ -5,6 +5,7 @@
 #include "proc.h"
 #include "vm_pdp6.h"
 
+/** @brief Find the entry tagged with the requested valid nonzero slot, or return null. */
 static struct proc_packed_sparse_entry *
 proc_packed_sparse_find(const struct proc_packed_sparse *table,
     unsigned int slot)
@@ -19,6 +20,7 @@ proc_packed_sparse_find(const struct proc_packed_sparse *table,
         return 0;
 }
 
+/** @brief Validate packed geometry and match the exact physical MM extent, type and owner. */
 static int
 proc_packed_sparse_owned(unsigned int slot,
     const struct proc_packed *d)
@@ -44,6 +46,7 @@ proc_packed_sparse_owned(unsigned int slot,
         return 0;
 }
 
+/** @brief Initialize the fixed-capacity sparse registry with verified empty caller storage. */
 int
 proc_packed_sparse_init(struct proc_packed_sparse *table,
     struct proc_packed_sparse_entry *entries, unsigned int capacity)
@@ -61,6 +64,7 @@ proc_packed_sparse_init(struct proc_packed_sparse *table,
         return MM_OK;
 }
 
+/** @brief Return the descriptor of an existing PACKED slot or null. */
 struct proc_packed *
 proc_packed_sparse_get(const struct proc_packed_sparse *table,
     unsigned int slot)
@@ -73,6 +77,7 @@ proc_packed_sparse_get(const struct proc_packed_sparse *table,
         return e ? &e->descriptor : 0;
 }
 
+/** @brief Publish a prepared exact owner into a vacant sparse entry under process lifecycle exclusion. */
 int
 proc_packed_sparse_publish(struct proc_packed_sparse *table,
     unsigned int slot, const struct proc_packed *prepared)
@@ -103,6 +108,7 @@ proc_packed_sparse_publish(struct proc_packed_sparse *table,
         return MM_OK;
 }
 
+/** @brief Release its exact packed extent, then clear mode bits, descriptor and slot tag. */
 int
 proc_packed_sparse_discard(struct proc_packed_sparse *table,
     unsigned int slot)

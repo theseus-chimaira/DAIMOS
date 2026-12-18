@@ -41,6 +41,7 @@
         .equ EI_COMP,0100000
         .equ EI_ORIGIN,020
 
+; Validate the three-word DXR header and file geometry; publish the parsed four-word descriptor only on success.
 exec_image_inspect:
         ; Seven contiguous callee-saved ACs plus three DXR scratch words.
         ; A single BLT costs less resident text than seven PUSHes.
@@ -126,6 +127,7 @@ ei_inspect_return:
         sub     17,[012,,012]
         popj    17,
 
+; Load a validated full DXR image or exactly its recoverable PURE prefix into the supplied physical extent.
 exec_image_apply:
         push    17,010
         push    17,011

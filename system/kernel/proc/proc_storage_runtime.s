@@ -7,6 +7,7 @@
         .globl  proc_storage_publish
 
         .globl  proc_storage_mode
+; Check the authoritative slot mode against AC2; return 0 on match, -1 otherwise.
 proc_storage_expect:
         caile   2,2
         jrst    proc_storage_bad
@@ -43,6 +44,7 @@ proc_storage_mode:
         move    1,6
         popj    17,
 
+; Under caller transition exclusion, atomically replace a validated mode with AC3.
 proc_storage_publish:
         jumpl   3,proc_storage_bad
         caile   3,2

@@ -137,6 +137,7 @@ proc_pure_full_owners(
 }
 
 #ifdef DAIMOS_PURE_ZERO_TAIL
+/** @brief Check that the slot has no PROCESS or PACKED_PROCESS physical owner for optional zero-tail restore. */
 int
 proc_pure_no_user_owner(unsigned int slot)
 {
@@ -145,6 +146,7 @@ proc_pure_no_user_owner(unsigned int slot)
 }
 #endif
 
+/** @brief Check the exact source and target extent set with the same required pin count on each. */
 static int
 pram_exact_owner_set(unsigned int slot, kword_t source,
     kword_t raw, kword_t target, kword_t words, unsigned int pins)
@@ -170,6 +172,7 @@ pram_source_free_reply(unsigned int slot, kword_t source,
         return owners == 3 ? 0 : -1;
 }
 
+/** @brief Publish the expected storage mode or fail-stop on mismatch. */
 static void
 pram_publish(unsigned int slot, unsigned int before, unsigned int after)
 {
@@ -177,6 +180,7 @@ pram_publish(unsigned int slot, unsigned int before, unsigned int after)
                 proc_swap_storage_invariant();
 }
 
+/** @brief Restore to a full aligned destination, retaining the RAW source until checked load and owner retirement. */
 int
 proc_pure_ram_restore(unsigned int slot,
     proc_pure_ram_loader loader)
