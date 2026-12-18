@@ -59,6 +59,7 @@ tty_putchar_route_done:
         caile 2,020
         jrst tty_putchar_ge
         subi 1,0400
+; MINIT-patched output tail for a zero-based packed DCS line and byte.
 tty_dcs_putchar_address:
         jrst kret_arg
 
@@ -66,6 +67,7 @@ tty_putchar_ge:
         caile 2,024
         jrst tty_putchar_dpy
         subi 1,010400
+; MINIT-patched output tail for a zero-based packed GE console and byte.
 tty_ge_putchar_address:
         jrst kret_arg
 
@@ -73,9 +75,11 @@ tty_putchar_dpy:
         caie 2,025
         jrst kret_arg
         andi 1,0377
+; MINIT-patched Type-340 retained-text byte output tail.
 tty_dpy_putchar_address:
         jrst kret_arg
 
+; MINIT-patched CTY byte output tail; refuse if unbound.
 tty_putchar_cty:
 tty_cty_putchar_address:
         jrst kret_arg
@@ -93,6 +97,7 @@ tty_getchar:
         caile 1,020
         jrst tty_getchar_ge
         subi 1,1
+; MINIT-patched input tail for a zero-based DCS line.
 tty_dcs_getchar_address:
         jrst kret_arg
 
@@ -100,9 +105,11 @@ tty_getchar_ge:
         caile 1,024
         jrst kret_arg
         subi 1,021
+; MINIT-patched input tail for a zero-based GE console.
 tty_ge_getchar_address:
         jrst kret_arg
 
+; MINIT-patched CTY input tail; refuse if unbound.
 tty_getchar_cty:
 tty_cty_getchar_address:
         jrst kret_arg

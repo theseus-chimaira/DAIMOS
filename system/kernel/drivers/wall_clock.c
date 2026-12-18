@@ -36,6 +36,10 @@ days_in_month(unsigned int year, unsigned int month)
         return 30U + ((05325U >> (month - 1U)) & 1U);
 }
 
+/**
+ * Decode and validate TIME36 fields, including BCD year, supported century
+ * and calendar bounds.
+ */
 static int
 decode_time(kword_t t, unsigned int *year, unsigned int *month,
     unsigned int *day, unsigned int *hour, unsigned int *minute,
@@ -66,6 +70,10 @@ decode_time(kword_t t, unsigned int *year, unsigned int *month,
         return 0;
 }
 
+/**
+ * Pack validated UTC calendar fields into TIME36, including its BCD year
+ * and century bit.
+ */
 static inline kword_t
 encode_time(unsigned int year, unsigned int month, unsigned int day,
     unsigned int hour, unsigned int minute, unsigned int second)
@@ -86,6 +94,10 @@ encode_time(unsigned int year, unsigned int month, unsigned int day,
         return t;
 }
 
+/**
+ * Advance a validated TIME36 by one second with calendar rollover; zero on
+ * invalid date or exhaustion.
+ */
 static kword_t
 next_second(kword_t t)
 {

@@ -2,6 +2,8 @@
  * and the optional PCLK MRES. Calendar decode preserves TIME36 semantics. */
         .text
         .globl pclk_time36
+; Read a coherent PCLK timestamp through two matching DATAI samples and
+; translate to TIME36.
 pclk_time36:
 pclk_time36_retry:
         datai   0730,1

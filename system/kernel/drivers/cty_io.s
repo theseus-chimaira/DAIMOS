@@ -73,6 +73,8 @@ cty_pi_input_normal:
         movei 1,cty_rx_event
         pushj 17,proc_wakeup_event
         jrst cty_pi_tail
+; Patchable CTY PI continuation; normally dismiss through the common PI
+; return.
 cty_pi_tail:
         jrst pdp10_pi_handler_return
 

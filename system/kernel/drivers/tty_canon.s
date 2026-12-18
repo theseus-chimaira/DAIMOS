@@ -31,6 +31,8 @@ proc_tty_line_put:
         popj    17,
 
         .globl  proc_tty_line_get
+; Extract a packed SIXBIT cell at AC2 index from AC1 line base, returning
+; ASCII.
 proc_tty_line_get:
         idivi   2,6                    ; AC2=word index, AC3=token index
         addi    2,1
@@ -334,6 +336,7 @@ proc_tty_echo:
         andi    2,0377
         ior     1,2
         jrst    native_sys_putchar_call
+; Echo backspace, space, backspace to erase the last displayed character.
 proc_tty_echo_erase:
         push    17,10
         move    10,1
@@ -451,6 +454,8 @@ proc_tty_output:
         popj    17,
 
         .globl tty_sys_getchar
+; Read the controlling TTY; drain cooked data first, then process hardware
+; input and retry editing events.
 tty_sys_getchar:
         pushj   17,proc_tty_read_enter
         jumpl   1,kret_neg1
@@ -474,6 +479,8 @@ native_sys_getchar_error:
         popj    17,
 
         .globl tty_sys_putchar
+; Validate and pack a byte for the controlling TTY, then tail-call the
+; output service.
 tty_sys_putchar:
         pushj   17,proc_tty_output
         jumpl   1,kret_neg1

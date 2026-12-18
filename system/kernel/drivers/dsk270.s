@@ -30,6 +30,8 @@ dsk270_read_sector:
         setz    4,                      ; read selector
         jrst    dsk270_sector_io
 
+; Write one 128-word physical sector using the validated Type-270 address
+; conversion.
 dsk270_write_sector:
         movei   4,1                    ; write selector
 
@@ -51,8 +53,11 @@ dsk270_sector_addr:
         ior     1,5
         ior     1,6
         move    2,3
+; MINIT-patched read branch consuming the encoded raw disk address and
+; buffer.
 dsk270_read_call:
         jumpe   4,kret_neg1
 
+; MINIT-patched write tail to the resident disk service.
 dsk270_write_jump:
         jrst    0                       ; patched by MINIT

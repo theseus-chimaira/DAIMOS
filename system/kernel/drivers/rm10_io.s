@@ -41,9 +41,12 @@
         .equ RM10_BLOCKS,05214
         .equ RM10_TICKS,0454
 
+; Read one RM10 block via the common drum ABI, validating the address and
+; DF10 buffer.
 drm236_read_block_service:
         setz 4,
         jrst rm10_request
+; Write one RM10 block via the same serialized DF10 request path.
 drm236_write_block_service:
         movei 4,RM10_WRITE
 rm10_request:
@@ -186,6 +189,8 @@ drm236_watchdog_tick:
         addm 1,drm236_active_request
         hlrz 1,drm236_active_request
         jumpn 1,rm10_watchdog_restore
+; Stop expired DMA and verify BUSY is clear before completing the owner
+; with error.
 rm10_abort:
         cono 0170,RM10_STOP
         coni 0170,2

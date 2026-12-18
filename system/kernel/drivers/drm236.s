@@ -31,6 +31,8 @@ drm236_read_block:
         setz    4,
         jrst    drm236_block_io
 
+; Write a 128-word physical block through the same validated raw address
+; conversion.
 drm236_write_block:
         movei   4,1
 
@@ -48,8 +50,10 @@ drm236_block_io:
         lsh     2,3
         ior     1,2
         move    2,3                    ; MRES service AC2 = buffer
+; MINIT-patched read branch for the converted raw group address and buffer.
 drm236_read_call:
         jumpe   4,kret_neg1
 
+; MINIT-patched write tail to the selected resident drum service.
 drm236_write_jump:
         jrst    0                       ; patched by MINIT

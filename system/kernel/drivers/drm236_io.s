@@ -60,6 +60,8 @@ drm236_read_block_service:
         movei   4,DRM_DR_READ
         jrst    drm236_request
 
+; Write one raw Type 236 block; AC1 group address, AC2 buffer; share
+; polled/runtime request path.
 drm236_write_block_service:
         movei   3,0100                  ; DP write: core -> device
         movei   4,DRM_DR_WRITE

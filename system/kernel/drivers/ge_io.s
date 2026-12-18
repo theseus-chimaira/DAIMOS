@@ -49,6 +49,8 @@ ge_pi_handler:
         pushj 17,proc_wakeup_event
 ge_pi_gtyi_disable:
         cono 0070,0
+; Patchable GE PI continuation, shared with later handlers installed on
+; this level.
 ge_pi_tail:
         jrst pdp10_pi_handler_return
 

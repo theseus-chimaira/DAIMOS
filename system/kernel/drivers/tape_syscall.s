@@ -44,6 +44,8 @@ tape_sys_dtc_block_bad_map:
 ; MTC LOGCTL operations, authorized by the fixed dispatcher.
         .text
         .globl tape_sys_mtc_ops
+; Marshal authorized LOGCTL tape write, rewind or filemark; release the
+; mapped record after write.
 tape_sys_mtc_ops:
         caie    2,4
         jrst    tape_sys_mtc_control

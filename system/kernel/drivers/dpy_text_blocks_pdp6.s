@@ -34,6 +34,8 @@
         .equ DPY_BLOCK_BLANK_PAIRS,0354035403540
 
 /** @return AC1 physical ring row for logical row AC1. */
+; Map logical row AC1 through the rotating top row to a physical retained
+; row.
 dpy_phys_row:
         add     1,dpy_text_top
         cail    1,DPY_TEXT_ROWS

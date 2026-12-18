@@ -4,10 +4,14 @@
         .globl wall_clock_set
         .globl wall_clock_ticks
         .globl clk_tick_count
+; Fallback wall-clock read returning zero (unknown time) when no provider
+; is bound.
 wall_time36:
 wall_time36_unset:
         setz 1,
         popj 17,
+; Fallback SETTIME entry refusing requests when the software calendar is
+; unavailable.
 wall_clock_set:
 wall_clock_set_unavailable:
         seto 1,

@@ -45,27 +45,39 @@ mfsdev_names:
 mfsdev_io_in:
         .block  1                      ; 00 CTY0 IN
         .globl  mfsdev_d6set_members
+; Packed root D6SET member count and physical unit indices (three bits
+; each).
 mfsdev_d6set_members:
         .block  1                      ; 01 CLK0 has no IN; packed D6SET members
         .block  1                      ; 02 PTR0 IN
+; Saved logical user pushdown pointer across monitor entry and return.
 mach_user_sp:
         .block  1                      ; 03 PTP0 has no IN
         .block  1                      ; 04 CR0 IN
+; Current FILE descriptor table pointer, reused from an impossible CP input
+; counter.
 file_table:
         .block  1                      ; 05 CP0 has no IN; current FILE table pointer
         .block  2                      ; 06 DCS0, 07 GE0 IN
+; Published root vnode of the VFS namespace.
 vfs_namespace_root:
         .block  1                      ; 010 DPY0 has no IN
+; Packed mount policy: 26 read-only bits and five-bit SWAP/LOG owner
+; fields.
 vfs_mount_policy:
         .block  1                      ; RO bitmap:26 | SWAP owner:5 | LOG owner:5
         .block  5                      ; 012..016 remaining IN counters
         .globl  drm236_active_request
         .globl  mfsdev_d6set_reads
         .globl  mfsdev_drm_reads
+; Active drum request pointer in RH; remaining watchdog ticks in LH.
 drm236_active_request:
         .block  1                      ; 017 SLV0 has no IN
+; Completed root-logical D6SET read requests, independent of physical I/O
+; counts.
 mfsdev_d6set_reads:
         .block  1                      ; 020 D6SET0 request reads
+; Completed physical drum reads.
 mfsdev_drm_reads:
         .block  1                      ; 021 DRM0 reads
         ; 022 LPT0 has no IN; it aliases mfsdev_io_out[CTY0] below.
@@ -88,24 +100,35 @@ mfsdev_drm_reads:
  */
 mfsdev_io_out:
         .block  1                      ; 00 CTY0 OUT
+; Permanent physical kernel stack pointer for entry and idle/exit
+; transitions.
 mach_kernel_sp:
         .block  1                      ; 01 CLK0 has no OUT
+; Shared Type-136 transfer owner and phase/result word used by DSK/DTC/MTC.
 storage_state:
         .block  1                      ; 02 PTR0 has no OUT
         .block  1                      ; 03 PTP0 OUT
+; Shared Type-136 block transfer IOWD, including residual count and core
+; address.
 storage_iowd:
         .block  1                      ; 04 CR0 has no OUT
         .block  6                      ; 05..012 OUT counters
+; Shared storage transfer count or negative polled timeout, advanced by the
+; clock.
 storage_count:
         .block  1                      ; 013 OCNSLS has no OUT
         .block  3                      ; 014..016 OUT counters
         .globl  drm236_pending_request
         .globl  mfsdev_d6set_writes
         .globl  mfsdev_drm_writes
+; One waiting Type-236 request descriptor address, zero when empty.
 drm236_pending_request:
         .block  1                      ; 017 SLV0 has no OUT; one-request DRM FIFO
+; Completed root-logical D6SET writes, separate from physical-device
+; accounting.
 mfsdev_d6set_writes:
         .block  1                      ; 020 D6SET0 request writes
+; Completed physical drum writes.
 mfsdev_drm_writes:
         .block  1                      ; 021 DRM0 writes
         .block  1                      ; 022 LPT0 OUT
@@ -125,6 +148,7 @@ mfsdev_drm_writes:
         .globl  mfsdev_d6set_writes
         .globl  mfsdev_d6set_members
 
+; Six error counters indexed DTC, MTC, DSK, SLV, D6SET, DRM.
 mfsdev_storage_errors:       .block 6
 
 

@@ -75,6 +75,8 @@ dcs_pi_handler:
 dcs_pi_disable:
         cono 0300,0
         jrst dcs_pi_tail
+; Patchable DCS PI continuation after scanner service or an unrelated
+; interrupt.
 dcs_pi_tail:
         jrst pdp10_pi_handler_return
 

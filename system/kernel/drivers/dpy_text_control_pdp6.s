@@ -194,12 +194,18 @@ dpy_text_putchar_fail:
         popj    17,
 
         .bss
+; Managed-core base of the lazy retained Type-342 text block store.
 dpy_text_base:
         .block  1
+; Physical ring row displayed as logical row zero.
 dpy_text_top:
         .block  1
+; Publication flag; refresh may read the store only after initialization
+; completes.
 dpy_text_active:
         .block  1
+; Number of logical rows exposed to retained refresh; reset or reduced on
+; clear/scroll.
 dpy_text_rows_used:
         .block  1
 dpy_text_row:

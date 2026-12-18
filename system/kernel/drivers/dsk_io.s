@@ -211,10 +211,12 @@ dsk_dct_blki:
 dsk_dct_blko:
         blko 0200,storage_iowd
 
+; Submit one raw disk-sector read with AC1 hardware address and AC2 buffer.
 dsk_read_sector:
         setz 4,
         jrst dsk_sector_request
 
+; Submit one raw disk-sector write through the shared boot/runtime path.
 dsk_write_sector:
         movei 4,1
 dsk_sector_request:
@@ -398,6 +400,8 @@ dsk_wait:
         skipn storage_count
         jrst dsk_boot_timeout
         jrst dsk_wait
+; Claim timed-out polled I/O under PI exclusion; preserve a completion that
+; won the race.
 dsk_boot_timeout:
         ; Claim the outstanding request atomically against PI3/PI5.
         ; A completion that won the race remains authoritative.
@@ -450,6 +454,7 @@ dsk_address_poll:
         jrst dsk_address_idle
         trnn 5,DSK_ADT
         jrst dsk_address_retry
+; Submit in ADT phase and confirm SNA before accepting the new address.
 dsk_address_adt_datao:
         datao 0270,1
 dsk_address_confirm:
@@ -465,6 +470,8 @@ dsk_address_retry:
         skipn storage_count
         popj 017,
         jrst dsk_address_poll
+; Submit the address in the stable IDS phase and return with the admission
+; skip.
 dsk_address_idle:
         datao 0270,1
 dsk_address_ready:

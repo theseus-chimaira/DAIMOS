@@ -53,8 +53,11 @@
  */
 clk_pi_handler:
         pushj 017,clk_pi_service
+; MINIT-patchable post-service hook, normally continuing to the PI return
+; tail.
 clk_pi_post_handler:
         jrst clk_pi_tail
+; Default clock-handler continuation to the common PI return.
 clk_pi_tail:
         jrst pdp10_pi_handler_return
 
