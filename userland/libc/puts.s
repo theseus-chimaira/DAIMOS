@@ -2,6 +2,7 @@
 ; Preserve the public null-pointer and first-write-error contract.
         .text
         .globl u_puts
+; Write the native NUL-terminated character string to the specified descriptor.
 u_puts:
         jumpn 2,puts_start
         movei 1,1

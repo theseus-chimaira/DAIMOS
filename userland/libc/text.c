@@ -1,3 +1,6 @@
+/** @file text.c
+ * @brief Read SIXBIT text records with a bounded buffered reader and parse configuration lines.
+ */
 #include "text.h"
 
 #define U_S6REC_TYPE_SHIFT 30U
@@ -5,6 +8,7 @@
 #define U_S6REC_TEXT       1U
 #define U_S6REC_LEN_MASK   077777777UL
 
+/** @brief Initialize a text reader around an existing nonnegative descriptor. */
 int
 u_text_open_fd(struct u_text_reader *r, int fd)
 {
@@ -37,6 +41,7 @@ u_text_open(struct u_text_reader *r, const char *path)
 
 #endif
 
+/** @brief Consume a buffered word, refilling the reader when necessary. */
 static int
 u_text_next_word(struct u_text_reader *r, kword_t *wordp)
 {
@@ -54,6 +59,7 @@ u_text_next_word(struct u_text_reader *r, kword_t *wordp)
 }
 
 #ifndef U_LIBC_PACKED_ONLY
+/** @brief Decode the next text record to a NUL-terminated character buffer, checking its capacity. */
 int
 u_text_getline(struct u_text_reader *r, char *buf, unsigned int size)
 {
@@ -154,18 +160,21 @@ u_text_packed(struct u_text_reader *r, int fd, kword_t *buf,
         return len;
 }
 
+/** @brief Read one packed TEXT record through the buffered reader, without the record header. */
 int
 u_text_getpacked(struct u_text_reader *r, kword_t *buf, unsigned int words)
 {
         return r ? u_text_packed(r, r->fd, buf, words) : U_TEXT_ERROR;
 }
 
+/** @brief Read one packed TEXT record directly from a descriptor without reading ahead. */
 int
 u_text_getpacked_fd(int fd, kword_t *buf, unsigned int words)
 {
         return u_text_packed(0, fd, buf, words);
 }
 
+/** @brief Return the next text payload as a counted SIXBIT string. */
 int
 u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
 {
@@ -180,6 +189,7 @@ u_text_gets6(struct u_text_reader *r, kword_t *buf, unsigned int words)
 }
 #endif
 
+/** @brief Close the owned descriptor and reset the reader state. */
 void
 u_text_close(struct u_text_reader *r)
 {
@@ -192,12 +202,14 @@ u_text_close(struct u_text_reader *r)
 }
 
 #ifndef U_LIBC_PACKED_ONLY
+/** @brief Recognize spaces and tabs used as configuration field whitespace. */
 static int
 u_text_space(char ch)
 {
         return ch == ' ' || ch == '\t';
 }
 
+/** @brief Skip leading and remove trailing field whitespace in place. */
 static char *
 u_text_trim(char *s)
 {
@@ -214,6 +226,7 @@ u_text_trim(char *s)
         return s;
 }
 
+/** @brief Split colon-delimited fields in place, trimming whitespace and ignoring blank or comment lines. */
 int
 u_text_fields(char *line, char **field, unsigned int max_fields)
 {
@@ -247,6 +260,7 @@ u_text_fields(char *line, char **field, unsigned int max_fields)
 }
 
 #ifndef U_LIBC_FIELDS_ONLY
+/** @brief Split a key assignment into its key and whitespace-separated values within the supplied capacity. */
 int
 u_text_key(char *line, char **key, char **value, unsigned int max_values)
 {

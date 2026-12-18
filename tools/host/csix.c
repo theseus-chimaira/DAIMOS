@@ -1,3 +1,6 @@
+/** @file csix.c
+ * @brief Convert host or packed ASCII7 source to canonical C-SIX text records and back.
+ */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +30,7 @@ struct csix_input {
     int padded;
 };
 
+/** @brief Report a fatal conversion error and terminate with status 1. */
 static void
 die(const char *msg)
 {
@@ -34,6 +38,7 @@ die(const char *msg)
     exit(1);
 }
 
+/** @brief Open a binary input file or select standard input for a dash. */
 static FILE *
 open_input(const char *name)
 {
@@ -49,6 +54,7 @@ open_input(const char *name)
     return f;
 }
 
+/** @brief Open a binary output file or select standard output for a dash. */
 static FILE *
 open_output(const char *name)
 {
@@ -64,6 +70,7 @@ open_output(const char *name)
     return f;
 }
 
+/** @brief Close only owned files, treating a failed close as fatal. */
 static void
 close_file(FILE *f, const char *name)
 {
@@ -75,6 +82,7 @@ close_file(FILE *f, const char *name)
     }
 }
 
+/** @brief Write one masked 36-bit word in the eight-byte little-endian host container. */
 static void
 write_word(FILE *out, uint64_t w)
 {
@@ -90,6 +98,7 @@ write_word(FILE *out, uint64_t w)
         die("write error");
 }
 
+/** @brief Read a canonical 36-bit container; distinguish clean EOF from truncation or invalid high bits. */
 static int
 read_word(FILE *in, uint64_t *wp)
 {
@@ -115,6 +124,7 @@ read_word(FILE *in, uint64_t *wp)
     return 1;
 }
 
+/** @brief Read a source byte or extract packed ASCII7 characters, rejecting nonzero data after padding. */
 static int
 source_char(struct csix_input *input)
 {
@@ -141,6 +151,7 @@ source_char(struct csix_input *input)
     }
 }
 
+/** @brief Grow the line buffer geometrically while checking capacity overflow and allocation failure. */
 static void
 line_reserve(struct linebuf *line, size_t need)
 {
@@ -162,6 +173,7 @@ line_reserve(struct linebuf *line, size_t need)
     line->cap = cap;
 }
 
+/** @brief Append one encoded byte to the dynamically sized line buffer. */
 static void
 line_put(struct linebuf *line, unsigned int c)
 {
@@ -169,6 +181,7 @@ line_put(struct linebuf *line, unsigned int c)
     line->data[line->len++] = (unsigned char)c;
 }
 
+/** @brief Map an accepted source character to C-SIX, escaping uppercase and non-native punctuation. */
 static void
 encode_char(struct linebuf *line, unsigned int c)
 {
@@ -197,6 +210,7 @@ encode_char(struct linebuf *line, unsigned int c)
     }
 }
 
+/** @brief Write one canonical TEXT header and its zero-padded SIXBIT payload. */
 static void
 emit_record(FILE *out, const struct linebuf *line)
 {
@@ -230,6 +244,7 @@ emit_record(FILE *out, const struct linebuf *line)
     }
 }
 
+/** @brief Convert source lines to C-SIX records, expanding tabs and requiring complete newline termination. */
 static void
 encode(FILE *in, FILE *out, int packed7)
 {
@@ -287,6 +302,7 @@ encode(FILE *in, FILE *out, int packed7)
     free(line.data);
 }
 
+/** @brief Map an assigned C-SIX escape to the original source character or reject it. */
 static int
 decode_escape(unsigned int e)
 {
@@ -303,6 +319,7 @@ decode_escape(unsigned int e)
     }
 }
 
+/** @brief Validate and decode canonical text records, checking padding and incomplete escapes. */
 static void
 decode(FILE *in, FILE *out)
 {
@@ -367,6 +384,7 @@ decode(FILE *in, FILE *out)
     }
 }
 
+/** @brief Print supported conversion modes and exit with usage status. */
 static void
 usage(void)
 {
@@ -376,6 +394,7 @@ usage(void)
     exit(2);
 }
 
+/** @brief Select text or packed-source encoding or decoding, then flush and close the streams. */
 int
 main(int argc, char **argv)
 {

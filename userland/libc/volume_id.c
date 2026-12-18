@@ -1,3 +1,6 @@
+/** @file volume_id.c
+ * @brief Generate a nonzero volume identifier by permuting a time-slot and site-number pair.
+ */
 #include "volume_id.h"
 
 /* All operations are bijections on 36 bits and preserve zero.
@@ -12,6 +15,7 @@ static unsigned long scramble(unsigned long x)
         return ((x << 11U) | (x >> 25U)) & VOLUME_ID_MASK;
 }
 
+/** @brief Combine a 30-bit time slot and six-bit site into a deterministic 36-bit identifier; reject invalid or zero inputs. */
 int volume_id_generate(unsigned long slot, unsigned int site,
     unsigned long *id)
 {

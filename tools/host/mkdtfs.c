@@ -58,6 +58,7 @@ new_volume_id(const char *arg, uint64_t words[DTFS_INTENT_USED_WORDS])
     return 0;
 }
 
+/** @brief Write one 18-bit halfword in a four-byte little-endian container, retrying interruptions and short writes. */
 static int
 write_half(int fd, uint32_t half)
 {
@@ -80,6 +81,7 @@ write_half(int fd, uint32_t half)
     return 0;
 }
 
+/** @brief Exclusively create a native DTFS image with generated volume identity and reserved directory metadata. */
 int
 main(int argc, char **argv)
 {

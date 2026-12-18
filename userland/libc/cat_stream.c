@@ -1,3 +1,6 @@
+/** @file cat_stream.c
+ * @brief Provide plain CAT stream forwarding and SIXBIT record header decoding.
+ */
 #include "cat_stream.h"
 
 /* CAT-only S6REC forwarding.  Other native commands must not pay for
@@ -20,6 +23,7 @@ u_cat_next_word(struct u_text_reader *r, kword_t *wordp)
         return 1;
 }
 
+/** @brief Read and validate the next TEXT record header, distinguishing EOF from a malformed or failed read. */
 int
 u_cat_header(struct u_text_reader *r, kword_t *header)
 {

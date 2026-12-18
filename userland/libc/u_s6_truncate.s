@@ -6,6 +6,7 @@
         .abi native71
         .text
         .globl u_s6_truncate
+; Shorten the counted SIXBIT string in place and clear trailing padding and unused words within capacity.
 u_s6_truncate:
         movem 2,(1)
         move 5,1

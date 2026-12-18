@@ -1,5 +1,9 @@
+/** @file s6-getflags.c
+ * @brief Scan packed command option words into a caller-selected flag mask.
+ */
 #include "s6-getflags.h"
 
+/** @brief Scan leading option words into a flag mask; return the first operand index or -1 for invalid flags. */
 int
 u_s6_getflags(int argc, kword_t **argv, kword_t alphabet,
     unsigned int *flags)

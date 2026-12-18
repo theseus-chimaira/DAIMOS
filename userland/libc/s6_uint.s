@@ -4,6 +4,7 @@
 ; Return value or -1. No read for empty range.
         .text
         .globl u_s6_uint
+; Parse a bounded unsigned SIXBIT number in the specified radix, rejecting overflow and invalid digits.
 u_s6_uint:
         sub 2,3
         jumple 2,s6uint_bad

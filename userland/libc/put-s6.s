@@ -3,6 +3,7 @@
 ; when length is zero. Preserve null and first-write-error semantics.
         .text
         .globl u_put_s6
+; Write the characters of a counted SIXBIT string using its masked character count.
 u_put_s6:
         jumpn 2,ps6_start
         movei 1,1

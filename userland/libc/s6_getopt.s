@@ -7,6 +7,7 @@
         .abi native71
         .text
         .globl s6_getopt
+; Validate the option specification and advance the native SIXBIT option scanner result record.
 s6_getopt:
         add 17,[7,,7]
         movei 0,-6(17)

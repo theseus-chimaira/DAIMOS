@@ -1,3 +1,6 @@
+/** @file cmp.c
+ * @brief Compare word streams independently of short reads, with optional mismatch listings.
+ */
 #include "cmp.h"
 #include "s6-getflags.h"
 #include "stream-words.h"
@@ -44,6 +47,7 @@ cmp_report(int fd, const char *label, kword_t pos,
         return rc;
 }
 
+/** @brief Report an input or output failure unless silent comparison was requested. */
 static int
 cmp_error(struct u_io *io, unsigned int flags, const char *label,
     const kword_t *path)
@@ -85,6 +89,7 @@ cmp_skip(struct u_text_reader *r, kword_t count, struct u_io *io,
             cmp_error(io, flags, "CMP: SKIP FAILED", 0);
 }
 
+/** @brief Compare buffered word prefixes, report requested differences and detect unequal lengths or offset overflow. */
 static int
 cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
     struct u_io *io, unsigned int flags)
@@ -149,6 +154,7 @@ cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
         }
 }
 
+/** @brief Open the requested inputs, apply initial skips, compare their words, close owned descriptors and return comparison status. */
 int
 u_cmp(int argc, kword_t **argv, struct u_io *io)
 {

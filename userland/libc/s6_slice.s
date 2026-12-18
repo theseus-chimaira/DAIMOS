@@ -5,6 +5,7 @@
 ; word is masked, and the next source word is read only if needed.
         .text
         .globl u_s6_slice
+; Copy a bounded raw SIXBIT substring into disjoint storage and clear trailing padding.
 u_s6_slice:
         jumpe 4,s6slice_done
         move 7,4

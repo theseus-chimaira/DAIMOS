@@ -36,6 +36,7 @@
 #define DBOOT_LAYOUT_FLAGS_WORD 020U
 #define DBOOT_LAYOUT_F_EXPLICIT 1U
 
+/** @brief Report a fatal formatting or inspection error and exit. */
 static void
 die(const char *msg)
 {
@@ -43,6 +44,7 @@ die(const char *msg)
         exit(1);
 }
 
+/** @brief Report a host file error with the path and saved system error text. */
 static void
 die_path(const char *path)
 {
@@ -50,6 +52,7 @@ die_path(const char *path)
         exit(1);
 }
 
+/** @brief Parse a complete numeric option bounded by the 18-bit descriptor range. */
 static unsigned long
 parse_number(const char *s)
 {
@@ -63,6 +66,7 @@ parse_number(const char *s)
         return v;
 }
 
+/** @brief Pack a region start and block count into the two halves of one word. */
 static uint64_t
 pair(unsigned start, unsigned blocks)
 {
@@ -70,6 +74,7 @@ pair(unsigned start, unsigned blocks)
             ((uint64_t)blocks & HALF_MASK);
 }
 
+/** @brief Store a masked 36-bit image word in the eight-byte host representation. */
 static void
 put64le(FILE *fp, uint64_t v)
 {
@@ -83,6 +88,7 @@ put64le(FILE *fp, uint64_t v)
                 die("cannot write image");
 }
 
+/** @brief Read one image word and reject nonzero bits above the 36-bit range. */
 static uint64_t
 get64le(FILE *fp)
 {
@@ -100,6 +106,7 @@ get64le(FILE *fp)
         return v;
 }
 
+/** @brief Seek to a block offset and write its complete word image. */
 static void
 write_block(FILE *fp, unsigned block, const uint64_t words[BLOCK_WORDS])
 {
@@ -111,6 +118,7 @@ write_block(FILE *fp, unsigned block, const uint64_t words[BLOCK_WORDS])
                 put64le(fp, words[i]);
 }
 
+/** @brief Check image alignment and descriptor range, returning its whole block count. */
 static unsigned
 image_blocks(FILE *fp)
 {
@@ -139,6 +147,7 @@ require_regular_image(FILE *fp, const char *path)
                 die("refusing non-regular or symlinked image");
 }
 
+/** @brief Exclusively create a new zero-filled image of the specified block count. */
 static void
 make_blank(const char *path, unsigned blocks)
 {
@@ -158,6 +167,7 @@ make_blank(const char *path, unsigned blocks)
                 die_path(path);
 }
 
+/** @brief Write zero-filled blocks over the specified image range. */
 static void
 zero_range(FILE *fp, unsigned start, unsigned blocks)
 {
@@ -222,6 +232,7 @@ require_dboot_conversion(FILE *fp, unsigned d6fs_base,
         }
 }
 
+/** @brief Validate the requested disjoint layout and empty media; write AUXSTORE metadata only after explicit confirmation, preserving D6FS. */
 static void
 format_auxstore(const char *path, unsigned back_blocks, unsigned log_blocks,
     unsigned cache_blocks, unsigned d6fs_base, unsigned d6fs_blocks,
@@ -296,6 +307,7 @@ format_auxstore(const char *path, unsigned back_blocks, unsigned log_blocks,
 
 }
 
+/** @brief Read and validate the AUXSTORE descriptor and print its region locations and lengths. */
 static void
 inspect_auxstore(const char *path)
 {
@@ -333,6 +345,7 @@ inspect_auxstore(const char *path)
             (unsigned)(desc[AUXSTORE_DESC_D6SUPER] & HALF_MASK));
 }
 
+/** @brief Print the blank-image, inspection and formatting command forms, then exit. */
 static void
 usage(void)
 {
@@ -346,6 +359,7 @@ usage(void)
         exit(2);
 }
 
+/** @brief Parse modes and required layout options; dispatch exclusive create, inspect or confirmed format. */
 int
 main(int argc, char **argv)
 {

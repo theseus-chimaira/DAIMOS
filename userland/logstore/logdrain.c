@@ -1,3 +1,6 @@
+/** @file logdrain.c
+ * @brief Move committed kernel log records to an external sink while maintaining recoverable drain state.
+ */
 #include "u.h"
 #include "logstore.h"
 
@@ -35,6 +38,7 @@ struct sink_state {
 
 static kword_t block[BLOCKSET_BLOCK_WORDS];
 
+/** @brief Clear the shared block scratch buffer. */
 static void
 zero_block(void)
 {
@@ -43,6 +47,7 @@ zero_block(void)
                 block[i] = 0UL;
 }
 
+/** @brief Compute the complemented, nonzero commit word for a drain-state generation and cursor. */
 static kword_t
 state_commit(kword_t generation, kword_t next_sequence,
     kword_t lost_records, unsigned int capacity)
@@ -53,6 +58,7 @@ state_commit(kword_t generation, kword_t next_sequence,
         return (v ^ LOGSTORE_WORD_MASK) | 1UL;
 }
 
+/** @brief Validate a state copy against its magic, capacity, sequence and commit word. */
 static int
 state_valid(const kword_t *b, unsigned int capacity)
 {
@@ -62,6 +68,7 @@ state_valid(const kword_t *b, unsigned int capacity)
             state_commit(b[1], b[2], b[3], capacity);
 }
 
+/** @brief Compute the commit word from a record sequence and bounded payload size. */
 static kword_t
 record_commit(kword_t sequence, unsigned int payload_words)
 {
@@ -71,6 +78,7 @@ record_commit(kword_t sequence, unsigned int payload_words)
         return (v ^ LOGSTORE_WORD_MASK) | 1UL;
 }
 
+/** @brief Validate a producer record's magic, sequence, payload length and commit word. */
 static int
 record_valid(const kword_t *b)
 {
@@ -82,6 +90,7 @@ record_valid(const kword_t *b)
             b[BLOCKSET_BLOCK_WORDS - 1U] == record_commit(b[1], words);
 }
 
+/** @brief Fetch and validate the producer's sequence, ring capacity, next slot and block count. */
 static int
 producer_status(struct producer_state *p)
 {
@@ -99,6 +108,7 @@ producer_status(struct producer_state *p)
         return 0;
 }
 
+/** @brief Return the earliest sequence that can still fit in the producer's ring. */
 static kword_t
 oldest_sequence(const struct producer_state *p)
 {
@@ -111,6 +121,7 @@ oldest_sequence(const struct producer_state *p)
         return 1UL;
 }
 
+/** @brief Select the newest valid persistent state copy or restart at the oldest retained sequence. */
 static int
 drain_recover(const struct producer_state *p, struct drain_state *d)
 {
@@ -147,6 +158,7 @@ drain_recover(const struct producer_state *p, struct drain_state *d)
         return 0;
 }
 
+/** @brief Commit the advanced cursor to the alternate state block before updating the in-memory state. */
 static int
 drain_write_state(const struct producer_state *p,
     struct drain_state *d, kword_t next_sequence, kword_t lost_records)
@@ -176,6 +188,7 @@ drain_write_state(const struct producer_state *p,
         return 0;
 }
 
+/** @brief Parse a counted decimal operand bounded by the supplied maximum. */
 static int
 parse_uint(const kword_t *arg, unsigned int max, unsigned int *out)
 {
@@ -192,6 +205,7 @@ parse_uint(const kword_t *arg, unsigned int max, unsigned int *out)
         return 0;
 }
 
+/** @brief Open the regular append log, rotating a full existing file to its old path. */
 static int
 sink_file_open(struct sink_state *s)
 {
@@ -217,6 +231,7 @@ sink_file_open(struct sink_state *s)
         return s->fd < 0 ? -1 : 0;
 }
 
+/** @brief Render the log record when it meets the console severity threshold. */
 static int
 console_record(const kword_t *record, unsigned int threshold)
 {
@@ -247,6 +262,7 @@ console_record(const kword_t *record, unsigned int threshold)
         return u_crlf(1) != 0 ? -1 : 0;
 }
 
+/** @brief Dispatch a complete record to the null, console, file or tape sink and propagate reel or write status. */
 static int
 sink_record(struct sink_state *s, const kword_t *record)
 {
@@ -279,6 +295,7 @@ sink_record(struct sink_state *s, const kword_t *record)
         return -1;
 }
 
+/** @brief Report the count of overwritten unread records to standard error. */
 static int
 report_gap(kword_t lost)
 {
@@ -286,6 +303,7 @@ report_gap(kword_t lost)
             u_put_uint(2, lost) != 0 || u_crlf(2) != 0 ? -1 : 0;
 }
 
+/** @brief Account for producer gaps, read and validate one retained record, deliver it, then persist the next sequence. */
 static int
 drain_one(struct sink_state *sink, struct producer_state *p,
     struct drain_state *d)
@@ -328,6 +346,7 @@ drain_one(struct sink_state *sink, struct producer_state *p,
             d->lost_records);
 }
 
+/** @brief Prepare the system log paths and open the regular-file sink. */
 static int
 setup_file_sink(struct sink_state *s)
 {
@@ -341,6 +360,7 @@ setup_file_sink(struct sink_state *s)
         return sink_file_open(s);
 }
 
+/** @brief Select the sink and validate optional severity or tape-unit operands. */
 static int
 setup_sink(int argc, kword_t **argv, int first, struct sink_state *s)
 {
@@ -382,6 +402,7 @@ setup_sink(int argc, kword_t **argv, int first, struct sink_state *s)
         return -1;
 }
 
+/** @brief Recover producer and drain positions and print sequence, loss and capacity information. */
 static int
 show_status(void)
 {
@@ -399,6 +420,7 @@ show_status(void)
         return 0;
 }
 
+/** @brief Print the drain and status command syntax. */
 static int
 usage(void)
 {
@@ -410,6 +432,7 @@ usage(void)
         return 1;
 }
 
+/** @brief Parse status or sink mode, recover the drain cursor and drive the one-shot or follow loop. */
 int
 main(int argc, kword_t **argv)
 {

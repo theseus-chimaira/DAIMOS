@@ -8,5 +8,6 @@
  */
         .text
         .globl __main
+; Satisfy the GCC startup hook without performing runtime initialization.
 __main:
         popj 17,

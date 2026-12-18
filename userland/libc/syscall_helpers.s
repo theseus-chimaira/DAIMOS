@@ -6,6 +6,7 @@
 
         .globl dsys_mkdir
 
+; Supply the default directory permissions and dispatch the mkdir system call.
 dsys_mkdir:
         movei 2,0777
         uuo 051,0(1)

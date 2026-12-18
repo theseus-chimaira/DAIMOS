@@ -17,6 +17,7 @@
 ; All immediate constants and shift counts below are octal.
         .text
         .globl __daimos_fround0
+; Round a two-word D float to unsigned integer magnitude and separate sign, ties to even; reject overflow.
 __daimos_fround0:
         push    17,10
         push    17,11

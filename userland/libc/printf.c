@@ -23,6 +23,7 @@ struct format_sink {
         int count;
 };
 
+/** @brief Send one character to the selected output sink and maintain the rendered count. */
 static int
 put_format_char(int ch, struct format_sink *sink)
 {
@@ -34,6 +35,7 @@ put_format_char(int ch, struct format_sink *sink)
         return 0;
 }
 
+/** @brief Emit the requested number of padding characters, stopping on sink failure. */
 static int
 put_padding(int ch, int amount, struct format_sink *sink)
 {
@@ -43,6 +45,7 @@ put_padding(int ch, int amount, struct format_sink *sink)
         return 0;
 }
 
+/** @brief Generate the reversed digits of an unsigned magnitude in the requested radix and letter case. */
 static int
 format_digits(unsigned long value, unsigned int base, int uppercase,
     char *reversed)
@@ -61,6 +64,7 @@ format_digits(unsigned long value, unsigned int base, int uppercase,
         return n;
 }
 
+/** @brief Render sign, prefix, precision, padding and digits according to the numeric format flags. */
 static int
 format_number(unsigned long value, int negative, int base, int upper,
     int left, int zero, int plus, int space, int alternate, int width,
@@ -110,6 +114,7 @@ format_number(unsigned long value, int negative, int base, int upper,
         return 0;
 }
 
+/** @brief Parse supported conversions and dispatch rendering to a common sink; return an error for unsupported formats. */
 static int
 format_render(char *format, va_list args, struct format_sink *sink)
 {
@@ -290,6 +295,7 @@ format_render(char *format, va_list args, struct format_sink *sink)
         return sink->count;
 }
 
+/** @brief Render a variadic argument list to standard output through the common formatter. */
 int
 vprintf(char *format, va_list args)
 {
@@ -300,6 +306,7 @@ vprintf(char *format, va_list args)
         return format_render(format, args, &sink);
 }
 
+/** @brief Render into the caller's character buffer and terminate it with NUL. */
 int
 vsprintf(char *buffer, char *format, va_list args)
 {
@@ -315,6 +322,7 @@ vsprintf(char *buffer, char *format, va_list args)
         return result;
 }
 
+/** @brief Forward the variable argument list to the standard-output formatter. */
 int
 printf(char *format, ...)
 {

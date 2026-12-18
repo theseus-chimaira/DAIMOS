@@ -11,6 +11,7 @@
         .text
         .globl sprintf
         .extern vsprintf
+; Adapt native71 variadic calls to the shared C buffer formatter.
 sprintf:
         pop     17,6
         add     17,[2,,2]

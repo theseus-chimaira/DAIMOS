@@ -1,3 +1,6 @@
+/** @file text_direct.c
+ * @brief Read one packed TEXT record without buffering ahead; drain oversized records and clear unused storage.
+ */
 #include "text.h"
 
 #define U_S6REC_TYPE_SHIFT 30U

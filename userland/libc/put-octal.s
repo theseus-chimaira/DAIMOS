@@ -3,6 +3,7 @@
 ; Preserve leading zeroes, low-bit truncation and first-write errors.
         .text
         .globl u_put_octal
+; Write the requested low octal digits of a word to a descriptor, retaining leading zeros.
 u_put_octal:
         cail 3,1
          caile 3,014

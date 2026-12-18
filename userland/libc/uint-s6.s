@@ -4,6 +4,7 @@
 ; shifting the pair right makes room for the next most significant digit.
         .text
         .globl u_uint_s6
+; Convert an unsigned 36-bit word to a counted decimal SIXBIT string in caller-provided storage.
 u_uint_s6:
         move 4,2
         setzb 5,6

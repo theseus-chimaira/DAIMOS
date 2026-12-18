@@ -1,10 +1,15 @@
+/** @file volume_id_time.c
+ * @brief Convert Gregorian UTC and packed kernel timestamps into volume-ID time slots.
+ */
 #include "volume_id.h"
 
+/** @brief Determine whether the Gregorian year includes February 29. */
 static int leap(unsigned int y)
 {
         return y % 4U == 0U && (y % 100U != 0U || y % 400U == 0U);
 }
 
+/** @brief Validate Gregorian UTC components and convert to four-second slots since 2000 within the supported range. */
 int volume_id_time(unsigned int year, unsigned int month,
     unsigned int day, unsigned int hour, unsigned int minute,
     unsigned int second, unsigned long *result)
@@ -38,6 +43,7 @@ int volume_id_time(unsigned int year, unsigned int month,
         return 0;
 }
 
+/** @brief Decode the packed kernel UTC timestamp and convert it to the volume-ID time-slot representation. */
 int volume_id_clock(unsigned long utc, unsigned long *result)
 {
         unsigned int bcd, year;

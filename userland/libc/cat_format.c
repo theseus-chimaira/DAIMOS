@@ -1,3 +1,6 @@
+/** @file cat_format.c
+ * @brief Format SIXBIT text records and copy opaque word streams with bounded output buffering.
+ */
 #include "cat_stream.h"
 
 /* Small independent output accumulator. The record length is known from
@@ -11,6 +14,7 @@ struct cat_output {
         kword_t words[U_TEXT_READ_WORDS];
 };
 
+/** @brief Write the accumulated words and clear the buffer only after a successful complete write. */
 static int
 cat_flush(struct cat_output *o)
 {
@@ -20,6 +24,7 @@ cat_flush(struct cat_output *o)
         return 0;
 }
 
+/** @brief Append one output word, flushing when the bounded output buffer fills. */
 static int
 cat_word(struct cat_output *o, kword_t word)
 {
@@ -63,6 +68,7 @@ cat_packed(struct cat_output *o, kword_t word, int count)
         return 0;
 }
 
+/** @brief Read text records, apply the requested numbering, blank-line squeezing and end markers, and emit the selected output representation. */
 int
 u_cat_format(struct u_text_reader *r, int out_fd, int tty,
     struct u_cat_state *state)
@@ -125,6 +131,7 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
         return cat_flush(&o) == 0 ? 1 : U_CAT_WRITE_ERROR;
 }
 
+/** @brief Copy opaque words until EOF; distinguish read failures from incomplete writes. */
 int
 u_copy_words(int in_fd, int out_fd, kword_t *scratch,
     unsigned int capacity)

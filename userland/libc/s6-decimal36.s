@@ -3,6 +3,7 @@
 ; Cutoff = floor((2^36-1)/10), final allowed digit = 5.
         .text
         .globl u_s6_decimal36
+; Parse a full unsigned 36-bit decimal SIXBIT value, leaving the destination unchanged on error.
 u_s6_decimal36:
         hrrz 3,(1)
         jumpe 3,s6dec_bad

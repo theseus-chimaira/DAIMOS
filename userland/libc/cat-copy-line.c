@@ -1,3 +1,6 @@
+/** @file cat-copy-line.c
+ * @brief Adapt the plain CAT stream copier to a terminal-aware line-copy entry point.
+ */
 #include "cat_stream.h"
 
 /* Preserve the public V1814 entry in its own archive member. CAT knows

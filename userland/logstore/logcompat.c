@@ -1,3 +1,6 @@
+/** @file logcompat.c
+ * @brief Build the compatibility LOGD and LOGDUMP commands over the kernel LOGSTORE interface.
+ */
 #include "u.h"
 #include "logevent.h"
 #include "logstore.h"
@@ -5,6 +8,7 @@
 #if LOGCOMPAT_PROGRAM == 2
 static kword_t log_block[BLOCKSET_BLOCK_WORDS];
 
+/** @brief Check record magic, sequence, payload bound and commit word. */
 static int
 log_record_valid(const kword_t *record)
 {
@@ -22,6 +26,7 @@ log_record_valid(const kword_t *record)
             ((value ^ LOGSTORE_WORD_MASK) | 1UL);
 }
 
+/** @brief Print the record header fields and payload words to standard output. */
 static int
 log_print_record(const kword_t *record)
 {
@@ -47,6 +52,7 @@ log_print_record(const kword_t *record)
 #endif
 
 #if LOGCOMPAT_PROGRAM == 1
+/** @brief Check kernel log availability, append an initialization event and report readiness. */
 static int
 logd_main(void)
 {
@@ -60,6 +66,7 @@ logd_main(void)
 #endif
 
 #if LOGCOMPAT_PROGRAM == 2
+/** @brief Walk the retained producer sequence range, skipping invalid or overwritten records. */
 static int
 logdump_main(void)
 {
@@ -100,6 +107,7 @@ logdump_main(void)
 }
 #endif
 
+/** @brief Reject operands and dispatch the selected compatibility command at build time. */
 int
 main(int argc, kword_t **argv)
 {

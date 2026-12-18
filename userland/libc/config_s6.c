@@ -1,5 +1,9 @@
+/** @file config_s6.c
+ * @brief Parse colon-delimited configuration fields directly in counted SIXBIT storage.
+ */
 #include "config_s6.h"
 
+/** @brief Extract the raw SIXBIT character at the given packed character index. */
 static unsigned int
 digit(const kword_t *p, unsigned int i)
 {
@@ -40,6 +44,7 @@ u_config_fields_s6(const kword_t *line, unsigned int len,
         }
 }
 
+/** @brief Open a counted SIXBIT path only after checking that it names a regular file. */
 int
 u_config_open_s6(const kword_t *path)
 {
@@ -50,6 +55,7 @@ u_config_open_s6(const kword_t *path)
         return dsys_open((kword_t *)path, SYS_O_RDONLY);
 }
 
+/** @brief Return a single packed word for a selected field of at most six characters. */
 kword_t
 u_config_word_s6(const kword_t *line,
     const struct u_s6_field *field)

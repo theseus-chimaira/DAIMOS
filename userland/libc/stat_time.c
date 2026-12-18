@@ -1,3 +1,6 @@
+/** @file stat_time.c
+ * @brief Adapt DAIMOS file metadata and packed UTC time to the C runtime interfaces.
+ */
 #include "u.h"
 
 struct libc_stat {
@@ -5,6 +8,7 @@ struct libc_stat {
         long st_mtime;
 };
 
+/** @brief Pack the path and translate kernel file metadata into the C runtime stat structure. */
 int
 stat(char *path, struct libc_stat *out)
 {
@@ -20,6 +24,7 @@ stat(char *path, struct libc_stat *out)
         return 0;
 }
 
+/** @brief Return the kernel's packed UTC time, optionally storing it through the caller's pointer. */
 long
 time(long *result)
 {

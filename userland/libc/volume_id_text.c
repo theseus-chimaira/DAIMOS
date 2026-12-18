@@ -1,3 +1,6 @@
+/** @file volume_id_text.c
+ * @brief Encode and decode checked textual representations of 36-bit volume identifiers.
+ */
 #include "volume_id.h"
 
 static const char alphabet[] = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -18,6 +21,7 @@ static unsigned int crc4(unsigned long id)
         return crc;
 }
 
+/** @brief Encode a nonzero identifier as eight symbols with a separator and four-bit checksum. */
 int volume_id_encode(unsigned long id, char text[VOLUME_ID_TEXT_SIZE])
 {
         unsigned int i, n, digit;
@@ -39,6 +43,7 @@ int volume_id_encode(unsigned long id, char text[VOLUME_ID_TEXT_SIZE])
         return 0;
 }
 
+/** @brief Map an accepted alphabet character to its encoded digit or return an invalid indication. */
 static int digit_value(char c)
 {
         unsigned int i;
@@ -49,6 +54,7 @@ static int digit_value(char c)
         return -1;
 }
 
+/** @brief Decode a checked identifier with optional separator; reject bad alphabet, checksum or zero identifier. */
 int volume_id_decode(const char *text, unsigned long *id)
 {
         unsigned long value;

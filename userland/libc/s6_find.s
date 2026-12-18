@@ -4,6 +4,7 @@
 ; No read at or beyond length, including empty/null input.
         .text
         .globl u_s6_find
+; Search the raw SIXBIT payload within its explicit length; return the absolute match index or -1.
 u_s6_find:
         caml 3,2
          jrst s6find_miss

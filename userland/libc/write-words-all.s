@@ -4,6 +4,7 @@
 ; A negative descriptor or nonempty null buffer is invalid.
         .text
         .globl u_write_words_all
+; Retry positive short writes until the entire span is consumed; reject no progress or invalid counts.
 u_write_words_all:
         jumpl 1,write_all_bad
         jumpe 3,write_all_empty

@@ -6,6 +6,7 @@
 ; No counted header, RUN knowledge or DSH variable layout.
         .text
         .globl u_s6_join
+; Join disjoint packed payloads with the requested separator and return the number of payload words.
 u_s6_join:
         move 5,-1(17)
         move 6,-2(17)

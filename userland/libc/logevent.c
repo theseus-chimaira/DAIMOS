@@ -1,3 +1,6 @@
+/** @file logevent.c
+ * @brief Construct fixed two-word event payloads for the kernel log control interface.
+ */
 #include "logevent.h"
 #include "logstore.h"
 
@@ -5,6 +8,7 @@
 static kword_t ulog_record[BLOCKSET_BLOCK_WORDS];
 #endif
 
+/** @brief Validate severity and source, stamp the event, and append its code and value through SYS_LOGCTL. */
 int
 ulog_event(unsigned int severity, unsigned int source,
     kword_t code, kword_t value)

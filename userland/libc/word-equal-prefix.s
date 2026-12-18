@@ -2,6 +2,7 @@
 ; Return first unequal index or count, using volatile registers only.
         .text
         .globl u_word_equal_prefix
+; Return the number of matching words at the start of two bounded word spans.
 u_word_equal_prefix:
         move 4,3
         jumple 3,word_prefix_done

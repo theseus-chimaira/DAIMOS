@@ -2,6 +2,7 @@
 ; AC1 fd, AC2 full unsigned 36-bit value. Three local record words.
         .text
         .globl u_put_uint
+; Format and write an unsigned 36-bit value in decimal.
 u_put_uint:
         push 17,010
         add 17,[3,,3]

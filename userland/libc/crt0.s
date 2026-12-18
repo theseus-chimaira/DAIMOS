@@ -1,3 +1,4 @@
+; Native process entry: pass the supplied argument registers to main and terminate with its returned status.
         .text
         .globl _start
         .entry _start
