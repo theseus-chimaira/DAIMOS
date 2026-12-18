@@ -13,6 +13,8 @@
         .globl  tsfs_read_words
         .globl  proc_swap_storage_invariant
 
+; Route TSFS mount, space and private media queries, or dispatch ordinary
+; read-only provider operations.
 tsfs_mres_dispatch:
         cain    6,022                    ; FS_MRES_OP_MOUNT_UNIT
         jrst    tsfs_mount_set
@@ -607,6 +609,8 @@ tsfs_readdir_pop:
         .equ    TSFS_RESTART_WORDS,0400
         .equ    TSFS_DECODE_OWNER,011
 
+; Read a validated TSFS file by restart/extent records, clipping the
+; request to the available file words.
 tsfs_read_words:
         jumpe   4,kret_zero
         ; AC10..AC16 form one contiguous callee-save block.

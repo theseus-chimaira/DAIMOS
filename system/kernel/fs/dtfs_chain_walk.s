@@ -1,6 +1,8 @@
 ; Native DTFS chain walker.
         .text
         .globl dtfs_chain_walk
+; Walk and validate the native file block chain for bounded word reads or
+; writes using the shared transfer block.
 dtfs_chain_walk:
 	add 017,[016,,016]
 	movem 016,-015(017)

@@ -1109,6 +1109,8 @@ d6fs_reader_read_words:
         jrst    d6fs_reader_rw_save
 
         .globl  d6fs_reader_write_words
+; Validate reader, FCB and source buffer, then transfer words through the
+; common extent loop.
 d6fs_reader_write_words:
         jumpe   1,kret_neg1
         jumpe   2,kret_neg1
@@ -1565,6 +1567,8 @@ d6fs_discard:
         jrst    kret_neg1
         jrst    d6fs_provider_unmount_done
 
+; Under the quiescing provider lease, commit CLEAN if writable, recheck
+; owners and release the exact reader extent.
 d6fs_provider_prepare_unmount:
         ; Entered only via the serialized, quiescing dispatcher.
         move    5,d6fs_active_reader
@@ -1690,6 +1694,7 @@ d6fs_provider_truncate:
         pushj   17,d6fs_provider_resize_fcb
         jumpn   1,d6fs_provider_truncate_fail
         .globl  clkbind_dfr0
+; Clock binding for the FCB modification time after successful file resize.
 clkbind_dfr0:
         pushj   17,wall_time36
         movem   1,-031(17)
@@ -1839,6 +1844,8 @@ d6fs_provider_write_words_store:
         jrst    d6fs_provider_write_words_store_fail
         movem   1,(17)
         .globl  clkbind_dfr1
+; Clock binding for the FCB modification time after complete payload write
+; and before metadata publication.
 clkbind_dfr1:
         pushj   17,wall_time36
         movem   1,-033(17)

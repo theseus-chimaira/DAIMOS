@@ -342,6 +342,7 @@ memfs_touch_slot:
         add     5,2
         push    17,5                     ; AC5 is caller-scratch for C fallback
         .globl  clkbind_mfr0
+; Clock binding for updating the modification time of the selected node.
 clkbind_mfr0:
         pushj   17,wall_time36
         pop     17,5                     ; restore destination across gateway
@@ -349,14 +350,17 @@ clkbind_mfr0:
         popj    17,
 
         .globl  memfs_create
+; Create a regular MEMFS node through the common validated new-node path.
 memfs_create:
         movei   5,2                     ; VFS_TYPE_REG
         jrst    memfs_new_node
         .globl  memfs_mkfifo
+; Create a FIFO node through the common validated new-node path.
 memfs_mkfifo:
         movei   5,7                     ; VFS_TYPE_FIFO
         jrst    memfs_new_node
         .globl  memfs_mkdir
+; Create a directory through the common validated new-node path.
 memfs_mkdir:
         movei   5,1                     ; VFS_TYPE_DIR
 memfs_new_node:
@@ -435,6 +439,8 @@ memfs_new_done:
         jrst    memfs_restore6
 
         .globl  memfs_unlink
+; Resolve a child, check ownership and absence of children, release regular
+; file data and clear its node metadata.
 memfs_unlink:
         push    17,010
         push    17,011
@@ -498,6 +504,8 @@ memfs_unlink_clear:
         jrst    memfs_restore4_zero
 
         .globl  memfs_rename
+; Resolve source and unused destination, reject directory cycles, and
+; update the node's name and parent.
 memfs_rename:
         move    7,-1(17)                ; C arg 5: newname
         push    17,010
@@ -590,6 +598,8 @@ memfs_restore1:
         popj    17,
 
         .globl  memfs_chmod
+; Apply mode, owner or time changes to a writable validated node, refusing
+; changes while XIP metadata is pinned.
 memfs_chmod:
         jumpe   1,kret_neg1
         move    7,1                     ; fs
@@ -627,6 +637,8 @@ memfs_setattr:
         jrst    kret_zero
 
         .globl  memfs_truncate_words
+; Check the owner guard and regular-file type, resize the file and update
+; its modification time.
 memfs_truncate_words:
         pushj   17,memfs_owner_guard
         jumpn   0,kret_neg1
@@ -764,6 +776,8 @@ memfs_parent_ok:
 ; generality.
         .bss
         .globl  memfs_mres_fs
+; Three-word singleton MEMFS state: node extent address, data capacity and
+; logical words used.
 memfs_mres_fs:
         .block  3
         .text
@@ -841,6 +855,8 @@ memfs_mres_mount_size_ok:
         movem   6,memfs_mres_fs+1
         setzm   memfs_mres_fs+2         ; logical file words in use
         .globl  clkbind_mfr1
+; Clock binding for the initial root modification time before snapshot
+; restoration.
 clkbind_mfr1:
         pushj   17,wall_time36
         move    5,memfs_mres_fs
@@ -950,6 +966,8 @@ memfs_mres_create:
         andi    4,07777
         jrst    memfs_mkfifo
 
+; Route MEMFS mount, space and private XIP requests, or dispatch ordinary
+; operations with the singleton context.
 memfs_mres_dispatch:
 memfs_mres_reg_dispatch:
         cain    6,031                   ; pinned XIP physical-base query

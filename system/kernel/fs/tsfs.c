@@ -1,3 +1,8 @@
+/*
+ * TSFS source boundary: native read-only provider in tsfs_runtime.s; boot
+ * validation in KINIT.
+ */
+
 #include "tsfs.h"
 
 /*

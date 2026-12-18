@@ -25,6 +25,8 @@
         .globl vfs_mount_aux_base
         .globl tsfs_file_shape_base
 
+; Seal the quiescing mount as physically CLEAN, release pinned scratch and
+; reauthenticate the published owner before success.
 dtfs_intent_mount_seal:
         push    17,010
         push    17,011

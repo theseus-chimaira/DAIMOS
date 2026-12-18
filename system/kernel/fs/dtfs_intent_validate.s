@@ -2,6 +2,8 @@
 ; AC1=128-word RBN0 pointer; result 0 CLEAN, 1 DIRTY, -1 invalid.
         .text
         .globl dtfs_intent_validate
+; Check the complete DTVOL identity, state, seal and zero padding; return 0
+; CLEAN, 1 DIRTY, or -1 invalid.
 dtfs_intent_validate:
         jumpe   1,dtfs_intent_bad
         move    2,(1)

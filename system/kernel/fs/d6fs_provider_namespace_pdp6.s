@@ -176,6 +176,7 @@ d6fs_create_mode_ready:
         ior     1,2
         movem   1,-043(17)             ; FCB meta
         .globl  clkbind_dfn0
+; Clock binding for the initial modification time of a new object's FCB.
 clkbind_dfn0:
         pushj   17,wall_time36
         movem   1,-040(17)             ; FCB mtime, word 3

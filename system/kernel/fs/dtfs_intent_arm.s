@@ -26,6 +26,8 @@
         .globl dtfs_mark_unit_suspect
         .globl bcache_invalidate_all
 
+; Physically change the admitted CLEAN volume record to DIRTY and verify
+; fresh readback of its exact identity.
 dtfs_intent_arm:
         push    17,010
         push    17,011

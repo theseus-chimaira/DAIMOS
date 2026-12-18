@@ -7,10 +7,14 @@
         .globl file_lookup_path
         .globl file_parent_path
 
+; Resolve the complete counted pathname using the current directory and
+; shared bounded symlink walker.
 file_lookup_path:
         move    5,2
         movei   6,0
         jrst    file_walk_start
+; Resolve the containing directory and return the final component without
+; looking it up.
 file_parent_path:
         jumpe   3,kret_neg1
         move    5,2

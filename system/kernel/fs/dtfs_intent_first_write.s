@@ -35,6 +35,8 @@
         .equ DTFS_ARMED_FLAG,0040000
         .equ DTFS_IO_SUSPECT_FLAGS,0600000
 
+; Authenticate the mounted owner, arm or reverify its physical DIRTY
+; marker, and require scratch lease cleanup before data writes.
 dtfs_intent_first_write:
         push    17,010
         push    17,011

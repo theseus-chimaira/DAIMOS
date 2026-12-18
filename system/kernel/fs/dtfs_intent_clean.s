@@ -21,6 +21,8 @@
         .globl dtfs_mark_unit_suspect
         .globl bcache_invalidate_all
 
+; Physically seal the verified DIRTY volume as CLEAN and require fresh
+; readback of the same volume ID.
 dtfs_intent_clean:
         push    17,010
         push    17,011

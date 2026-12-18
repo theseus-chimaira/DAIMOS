@@ -25,6 +25,8 @@
         .globl vfs_mount_limit
         .globl vfs_mount_policy
 
+; Authorize physical DATA/DIR writes only for the unique writable mounted
+; owner with a verified DIRTY barrier.
 dtfs_intent_mount_gate:
         push    17,010
         push    17,011

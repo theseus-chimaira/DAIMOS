@@ -6,6 +6,8 @@
         .globl dtfs_media_base
         .globl vfs_mount_limit
 
+; Under the serialized provider lease, reject an invalid unit or a second
+; published DTFS owner on that unit.
 dtfs_durable_mount_exclusive:
         jumpl   1,dtfs_mount_owner_conflict
         caile   1,7

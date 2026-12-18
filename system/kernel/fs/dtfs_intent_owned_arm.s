@@ -40,12 +40,17 @@
         .equ    DTFS_INTENT_SCRATCH_WORDS,0200
         .equ    MM_TYPE_KERNEL_DYNAMIC,3
 
+; Select physical CLEAN-to-DIRTY arming using the shared pinned scratch
+; lease.
 dtfs_intent_owned_arm:
         setz    5,                      ; arm CLEAN -> DIRTY
         jrst    dtfs_owned_common
+; Select physical DIRTY verification using the shared pinned scratch lease.
 dtfs_intent_owned_verify:
         movei   5,1                     ; verify already DIRTY
         jrst    dtfs_owned_common
+; Select physical DIRTY-to-CLEAN sealing using the shared pinned scratch
+; lease.
 dtfs_intent_owned_clean:
         movei   5,2                     ; final DIRTY -> CLEAN
 dtfs_owned_common:

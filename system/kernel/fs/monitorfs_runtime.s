@@ -1574,6 +1574,8 @@ vfs_lookup_root_store:
         movem   4,(3)
         jrst    kret_zero
 
+; Enumerate built-in MonitorFS entries and append root overlay names after
+; ordinary provider entries.
 mfs_readdir_overlay_mres:
         came    1,monitorfs_names+7    ; /MONITOR
         jrst    vfs_readdir_general

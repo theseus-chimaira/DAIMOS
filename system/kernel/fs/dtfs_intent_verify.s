@@ -27,6 +27,8 @@
         .globl dtfs_mark_unit_suspect
         .globl bcache_invalidate_all
 
+; Verify the exact physical DIRTY identity with fresh raw I/O; mark the
+; unit write-uncertain on read or identity failure.
 dtfs_intent_verify:
         push    17,010
         push    17,011

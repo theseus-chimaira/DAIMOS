@@ -1,3 +1,6 @@
+; D6FS provider mutation helpers for directory records, FCB allocation,
+; file resize and extent ownership.
+
         .text
         .globl  d6fs_provider_write_dirent
         .globl  wall_time36
@@ -70,6 +73,8 @@ d6fs_provider_write_dirent_store:
         caie    1,6
         jrst    d6fs_provider_write_dirent_fail
         .globl  clkbind_dfm0
+; Clock binding for the directory FCB modification time after a complete
+; directory-record write.
 clkbind_dfm0:
         pushj   17,wall_time36
         movem   1,-035(17)               ; directory FCB MTIME: -040 + 3
