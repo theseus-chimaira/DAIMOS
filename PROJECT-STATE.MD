@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-17. Current implementation and scoped acceptance only.
+Updated 2026-12-18. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -106,6 +106,28 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   existing tool safety check. No bypass or runtime promotion.
   OpenBSD/Kerberos builds, tests and deployments are deferred by
   operator decision until compiler and CPU-model work is complete.
+- The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
+  an overly broad halfword-immediate recognition rule. The source
+  repair is qualified in private builds: exact Basilisk replay 4/4,
+  new semantic fixture 20/20; Charybdis 84/84 PDP-6/KA10 SIMH,
+  8/8 PDP-6 AAP and 24/24 KI10/KS10 SIMH cells. See pdp10-doc
+  TOOLCHAIN/GCC-CLEANUP.MD. Live GCC is unchanged until the active
+  sweep ends and candidate publication is separately qualified.
+- Basilisk GCC policy failures (13 loop, one shift) were false
+  positives. The regular testkit now checks actual backward branches
+  and runs the historical logical shift as a semantic regression.
+  Exact Basilisk SIMH replay 14/14, Charybdis SIMH 48/48 and PDP-6
+  AAP 1/1; a wrong-result mutation correctly fails. Codegen policy
+  audit passes. The active sweep and archived results are unchanged;
+  see pdp10-doc TOOLCHAIN/GCC-CLEANUP.MD.
+- RTL GCC failure triage: 34/38 archived RTL run_fail cells have
+  byte-identical passing software-emulator DXRs; the remaining four
+  are two KA10 packed-bitfield profiles also failing on SIMH/PCjs.
+  Direct DIV probes reproduce the PDP-6 minimum dividend defect and
+  the KA10 negative low-word magnitude defect on both RTL memory
+  profiles. Candidate fault locations are the PDP-6 DST5A condition
+  and KA10 div_low_zero_cond; repair and hardware validation remain
+  open. See pdp10-doc TOOLCHAIN/P10RUN-EMULATOR-BACKENDS.MD.
 - The latest extended unpacked 37..71-bit field repair passes 48
   focused guests and both branches' 288 registered guest runs each.
   Of 1296 controls, 1280 are exact, including all 1080 non-KL10
@@ -148,6 +170,20 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   after installing the missing AAP batch executable). No full sweep.
   Evidence and stopped checkpoints: HOME/tmp/kcc-pdp6-sweep.fDhj0lV3;
   installation backup: HOME/tmp/kcc-p10run-install-backup.6Wt6ogYE.
+- P10RUN host process cleanup installed on Charybdis and Basilisk on
+  2026-12-18. Wall timeouts and catchable termination signals now clean
+  up the backend process group; direct-child-only timeout killing is
+  retired. The deliberate subprocess leak and installed PDP-6 RTL
+  wall-timeout regressions passed on both hosts. Existing active matrix
+  sweeps continued across the operator-approved runner replacement;
+  pre-repair timeout/timing results require replay before qualification.
+  See pdp10-doc TOOLCHAIN/P10RUN-EMULATOR-BACKENDS.MD.
+- The PDP-6/KA10 RTL matrix wall policy is now 180 seconds for P10RUN
+  and 190 seconds for the enclosing cell. The KA10 adapter's separate
+  60-second timeout is retired. Both hosts resumed their active sweeps
+  from checkpoints under the new limits; prior PASS cells and selected
+  guest instruction and compile budgets are retained. The accounting
+  and directed KA10 controls passed; full matrix results remain open.
 - Native DLINK capacity: fresh 256K PDP-6 guest passed 14/14, including
   512/513 symbols, 16/17 archives and exact host/native KCPP DXR compare.
   Evidence `$HOME/tmp/native-dlink-guest.Kqb0YA`; use the current
