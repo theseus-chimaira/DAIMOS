@@ -188,6 +188,14 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   512/513 symbols, 16/17 archives and exact host/native KCPP DXR compare.
   Evidence `$HOME/tmp/native-dlink-guest.Kqb0YA`; use the current
   `test-daimos-native-dlink-capacity` target.
+- Local weak bindings: GCC, host DAS/DOBJ/DLINK and native object tools
+  support weak definitions, unresolved references and fixed aliases.
+  The native DAS six-overlay bundle retains the 14K user allocation;
+  in a PDP-6 DAIMOS guest, native DAS and DLINK reproduced two host
+  objects and two linked DXRs exactly, with CLEAN D6FS after HALT.
+  KA10 resident linker and GCC runtime checks passed separately.
+  Extended-address weak byte pointers and full guest sweeps are open.
+  See pdp10-doc TOOLCHAIN/WEAK-SYMBOLS.MD.
 - Native object tool source ownership: daimos-tools now delegates its
   native DARC/DLINK/OBJDUMP build to DAIMOS/userland/Makefile; the old
   DOBJ1-only implementation and duplicate manuals are retired. All
