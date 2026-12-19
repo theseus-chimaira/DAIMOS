@@ -7,9 +7,13 @@
 #define ND_SEC_TEXT 1U
 #define ND_SEC_DATA 2U
 #define ND_SEC_BSS  3U
+#define ND_SEC_WEAK_PTR 4U /* Named RH18 byte pointer, null if absent. */
 
 #define ND_SYM_DEF   1U
 #define ND_SYM_UNDEF 2U
+#define ND_SYM_WEAK_DEF 3U
+#define ND_SYM_WEAK_UNDEF 4U
+#define ND_SYMBOL_DEFINED(k) ((k) == ND_SYM_DEF || (k) == ND_SYM_WEAK_DEF)
 
 #define ND_RELOC_LOCAL_RH18  1U
 #define ND_RELOC_SYMBOL_RH18 2U

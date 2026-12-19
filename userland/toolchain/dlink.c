@@ -12,6 +12,8 @@
 #define NL_MAX_IMAGE_WORDS 0300000UL
 #define NL_MAX_RELMAP_WORDS ((NL_MAX_IMAGE_WORDS + 35UL) / 36UL)
 
+#define NL_DEF_WEAK 010U /* Store binding in spare section bits. */
+#define NL_DEF_SEC 07U
 #define NL_HALF_MASK        0777777UL
 #define NL_DXR_BSS_MASK     0077777UL
 #define NL_DXR_F_PURE       0200000UL
@@ -281,10 +283,22 @@ add_def_symbol(unsigned int index, const struct nd_symbol *sym, void *arg)
         void *p;
         unsigned int len;
         (void)index;
-        if (sym->kind != ND_SYM_DEF)
+        int di;
+        if (!ND_SYMBOL_DEFINED(sym->kind))
                 return 0;
-        if (find_def(sym->name) >= 0)
-                return -1;
+        ctx = (struct add_def_ctx *)arg;
+        di = find_def(sym->name);
+        if (di >= 0) {
+                d = &nl_defs[di];
+                if (sym->kind == ND_SYM_WEAK_DEF)
+                        return 0;
+                if (!(d->sec & NL_DEF_WEAK))
+                        return -1;
+                d->object = ctx->object;
+                d->sec = sym->sec;
+                d->value = sym->value;
+                return 0;
+        }
         len = nd_strlen(sym->name) + 1U;
         if (nl_def_count >= NL_MAX_DEFS || len > (~0U) - nl_def_name_used)
                 return -1;
@@ -302,7 +316,7 @@ add_def_symbol(unsigned int index, const struct nd_symbol *sym, void *arg)
             sym->name, &d->name_off) != 0)
                 return -1;
         d->object = ctx->object;
-        d->sec = sym->sec;
+        d->sec = sym->sec | (sym->kind == ND_SYM_WEAK_DEF ? NL_DEF_WEAK : 0U);
         d->value = sym->value;
         nl_def_count++;
         return 0;
@@ -755,14 +769,14 @@ def_address(unsigned int di, kword_t *addr, int *relative)
         if (nd_lh(d->value) != 0UL)
                 return -1;
         off = nd_rh(d->value);
-        if (d->sec == ND_SEC_ABS) {
+        if ((d->sec & NL_DEF_SEC) == ND_SEC_ABS) {
                 *addr = off;
                 *relative = 0;
                 return 0;
         }
-        if (d->sec < ND_SEC_TEXT || d->sec > ND_SEC_BSS)
+        if ((d->sec & NL_DEF_SEC) < ND_SEC_TEXT || (d->sec & NL_DEF_SEC) > ND_SEC_BSS)
                 return -1;
-        *addr = section_base(d->object, d->sec) + off;
+        *addr = section_base(d->object, d->sec & NL_DEF_SEC) + off;
         *relative = 1;
         return *addr <= NL_HALF_MASK ? 0 : -1;
 }
@@ -853,11 +867,15 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                         if (r->symbol == 0UL || r->symbol > nl_local_count)
                                 return -1;
                         di = find_def(local_name((unsigned int)r->symbol - 1U));
-                        if (di < 0)
-                                return -1;
+                        if (di < 0) {
+                                if ((nl_local[(unsigned int)r->symbol - 1U] & 07UL) != ND_SYM_WEAK_UNDEF)
+                                        return -1;
+                                target = 0UL;
+                                relative = 0;
+                        }
                         /* WORD36 may consume an entire absolute word.
                          * Leave address validation to the address paths. */
-                        if (nl_defs[di].sec == ND_SEC_ABS) {
+                        else if ((nl_defs[di].sec & NL_DEF_SEC) == ND_SEC_ABS) {
                                 target = nl_defs[di].value;
                                 relative = 0;
                         } else if (def_address((unsigned int)di,
@@ -902,8 +920,16 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                         }
                 }
                 di = find_def(name);
-                if (di < 0 || def_address((unsigned int)di, &target,
-                    &relative) != 0)
+                if (di < 0) {
+                        if ((nl_local[(unsigned int)r->symbol - 1U] & 07UL) != ND_SYM_WEAK_UNDEF)
+                                return -1;
+                        if (r->target_sec == ND_SEC_WEAK_PTR) {
+                                *word = 0UL;
+                                return 0;
+                        }
+                        target = 0UL;
+                        relative = 0;
+                } else if (def_address((unsigned int)di, &target, &relative) != 0)
                         return -1;
                 if (nl_image_base != 0UL && relative)
                         relative = 0;
@@ -1165,7 +1191,7 @@ write_map(const kword_t *path)
         }
         rc = 0;
         for (i = 0U; i < nl_def_count; ++i) {
-                if (nl_defs[i].sec == ND_SEC_ABS)
+                if ((nl_defs[i].sec & NL_DEF_SEC) == ND_SEC_ABS)
                         addr = nl_defs[i].value;
                 else if (def_address(i, &addr, &relative) != 0) {
                         rc = -1;
@@ -1210,7 +1236,7 @@ write_symbol_object(const kword_t *path)
         h[4] = 0UL;
         rc = nd_write_exact(fd, h, 5U);
         for (i = 0U; rc == 0 && i < nl_def_count; ++i) {
-                if (nl_defs[i].sec == ND_SEC_ABS)
+                if ((nl_defs[i].sec & NL_DEF_SEC) == ND_SEC_ABS)
                         addr = nl_defs[i].value;
                 else if (def_address(i, &addr, &relative) != 0) {
                         rc = -1;
@@ -1310,7 +1336,8 @@ main(int argc, kword_t **argv)
                 if (dsys_close(fd) != 0)
                         return 1;
                 if (magic == nd_magic("DOBJ1 ") ||
-                    magic == nd_magic("DOBJ3 ")) {
+                    magic == nd_magic("DOBJ3 ") ||
+                    magic == nd_magic("DOBJ1W") || magic == nd_magic("DOBJ3W")) {
                         rc = add_object(argv[i], 0UL);
                 } else if (magic == nd_magic("DARC1 ")) {
                         rc = add_archive(argv[i]);

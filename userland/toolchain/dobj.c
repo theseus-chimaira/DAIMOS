@@ -271,6 +271,7 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         unsigned int i;
         unsigned int len;
         int extended;
+        int weak_format;
         kword_t prev;
         kword_t last[2];
         unsigned int sec;
@@ -278,8 +279,9 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
 
         if (nd_read_at(fd, base, h, 5U) != 0)
                 return -1;
-        extended = h[0] == nd_magic("DOBJ3 ");
-        if (!extended && h[0] != nd_magic("DOBJ1 "))
+        weak_format = h[0] == nd_magic("DOBJ1W") || h[0] == nd_magic("DOBJ3W");
+        extended = h[0] == nd_magic("DOBJ3 ") || h[0] == nd_magic("DOBJ3W");
+        if (!extended && h[0] != nd_magic("DOBJ1 ") && !weak_format)
                 return -1;
         obj->base = base;
         obj->unordered = 0U;
@@ -300,6 +302,12 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         for (i = 0U; i < (unsigned int)obj->symbol_count; ++i) {
                 if (nd_read_exact(fd, sh, 2U) != 0)
                         return -1;
+                sec = (unsigned int)((nd_lh(sh[0]) >> 12) & 07UL);
+                used = (unsigned int)((nd_lh(sh[0]) >> 15) & 07UL);
+                if (used < ND_SYM_DEF ||
+                    used > (weak_format ? ND_SYM_WEAK_UNDEF : ND_SYM_UNDEF) ||
+                    sec > ND_SEC_BSS || (!ND_SYMBOL_DEFINED(used) &&
+                    (sec != ND_SEC_ABS || sh[1] != 0UL))) return -1;
                 len = (unsigned int)(nd_lh(sh[0]) & 077UL);
                 if (len > ND_NAME_MAX || nd_read_name(fd, len, name) != 0)
                         return -1;
@@ -334,6 +342,16 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                         if (nd_rh(h[0]) < last[sec - 1U])
                                 obj->unordered |= 1U << sec;
                         last[sec - 1U] = nd_rh(h[0]);
+                        if (((nd_lh(h[0]) >> 9) & 07UL) == ND_SEC_WEAK_PTR) {
+                                struct nd_symbol sym;
+                                kword_t index = nd_rh(h[1]);
+                                if (!weak_format || len != ND_RELOC_SYMBOL_RH18 ||
+                                    index == 0UL || index > obj->symbol_count ||
+                                    nd_obj_symbol(fd, obj, (unsigned int)index - 1U, &sym) != 0 ||
+                                    (sym.kind != ND_SYM_WEAK_DEF && sym.kind != ND_SYM_WEAK_UNDEF) ||
+                                    nd_seek(fd, off + (kword_t)(i + 1U) * 3UL) != 0)
+                                        return -1;
+                        }
                         if (!extended)
                                 continue;
                         if (!nd_word36_valid(obj, h))
@@ -343,7 +361,8 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                                 return -1;
                         if (site != prev)
                                 used = 0U;
-                        mask = len == ND_RELOC_WORD36 ? 3U :
+                        mask = len == ND_RELOC_WORD36 ||
+                            ((nd_lh(h[0]) >> 9) & 07UL) == ND_SEC_WEAK_PTR ? 3U :
                             len <= ND_RELOC_SYMBOL_RH18 ? 1U : 2U;
                         if (used & mask)
                                 return -1;
@@ -447,7 +466,7 @@ nd_obj_reloc(int fd, const struct nd_obj *obj, unsigned int index,
                 kword_t magic;
                 if (!nd_word36_valid(obj, r) ||
                     nd_read_at(fd, obj->base, &magic, 1U) != 0 ||
-                    magic != nd_magic("DOBJ3 "))
+                    (magic != nd_magic("DOBJ3 ") && magic != nd_magic("DOBJ3W")))
                         return -1;
         } else if (rel->type < ND_RELOC_LOCAL_RH18 ||
                    rel->type > ND_RELOC_SYMBOL_LH18)

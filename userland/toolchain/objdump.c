@@ -90,7 +90,9 @@ dump_symbols(int fd, const struct nd_obj *o)
         for (i = 0U; i < (unsigned int)o->symbol_count; ++i) {
                 if (nd_obj_symbol(fd, o, i, &s) != 0 ||
                     u_put_uint(1, i + 1U) != 0 || u_putc(1, ' ') != 0 ||
-                    u_puts(1, s.kind == ND_SYM_DEF ? "DEF " : "UNDEF ") != 0 ||
+                    u_puts(1, s.kind == ND_SYM_DEF ? "DEF " :
+                        s.kind == ND_SYM_UNDEF ? "UNDEF " :
+                        s.kind == ND_SYM_WEAK_DEF ? "WDEF " : "WUNDEF ") != 0 ||
                     u_puts(1, secname(s.sec)) != 0 || u_putc(1, ' ') != 0 ||
                     put_word(s.value) != 0 || u_putc(1, ' ') != 0 ||
                     nd_put_name(1, s.name) != 0 || u_crlf(1) != 0)

@@ -55,7 +55,7 @@ count_def(unsigned int index, const struct nd_symbol *sym, void *arg)
         unsigned int len;
         (void)index;
         ctx = (struct index_ctx *)arg;
-        if (sym->kind != ND_SYM_DEF)
+        if (!ND_SYMBOL_DEFINED(sym->kind))
                 return 0;
         len = nd_strlen(sym->name);
         ctx->count++;
@@ -129,7 +129,7 @@ write_def(unsigned int index, const struct nd_symbol *sym, void *arg)
         unsigned int len;
         (void)index;
         ctx = (struct index_ctx *)arg;
-        if (sym->kind != ND_SYM_DEF)
+        if (!ND_SYMBOL_DEFINED(sym->kind))
                 return 0;
         len = nd_strlen(sym->name);
         h = nd_halves(ctx->member_off, (kword_t)len);
