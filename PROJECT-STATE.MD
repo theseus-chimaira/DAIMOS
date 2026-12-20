@@ -98,7 +98,7 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master 7e60d6bf and the separate
+- Current compiler source: pdp10-gcc master 50b6378f and the separate
   ka10-integration result 6f00d6ee. The source consolidation
   c118d416 qualified all four native hosts. Later cc1 publication
   remains 805cbb5a on Basilisk and Android, 42ed0acc on Alpine and
@@ -106,6 +106,15 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   existing tool safety check. No bypass or runtime promotion.
   OpenBSD/Kerberos builds, tests and deployments are deferred by
   operator decision until compiler and CPU-model work is complete.
+- Private compiler optimization audit: the runtime-helper cost repair,
+  local va_copy provenance, fixed legacy argument-window exhaustion
+  and corrected O2-to-Os size comparison are source-qualified within
+  their measured scopes. The last candidate passed all 8289 PDP-6
+  O2/Os source-only cells, with 8273 matched prior assembly artifacts
+  unchanged; the new semantic and codegen Policy checks passed.
+  See pdp10-doc TOOLCHAIN/P10PERF.MD for measured scope and remaining
+  regressions. No live compiler deployment or full current runtime
+  sweep is implied.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
