@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-18. Current implementation and scoped acceptance only.
+Updated 2026-12-20. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -98,23 +98,28 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master 50b6378f and the separate
+- Current compiler source: pdp10-gcc master 1da38de7 and the separate
   ka10-integration result 6f00d6ee. The source consolidation
-  c118d416 qualified all four native hosts. Later cc1 publication
+  c118d416 qualified all four native hosts. Charybdis now runs the
+  qualified 1da38de7 cc1; 39/39 post-install PDP-6 AAP cells pass.
+  Other host cc1 publication
   remains 805cbb5a on Basilisk and Android, 42ed0acc on Alpine and
   c118d416 on Kerberos; the Alpine update was blocked by the
   existing tool safety check. No bypass or runtime promotion.
   OpenBSD/Kerberos builds, tests and deployments are deferred by
   operator decision until compiler and CPU-model work is complete.
 - Private compiler optimization audit: the runtime-helper cost repair,
-  local va_copy provenance, fixed legacy argument-window exhaustion
+  local va_copy provenance, fixed legacy argument-window exhaustion,
+  invariant typed residual folding at higher optimization levels,
   and corrected O2-to-Os size comparison are source-qualified within
-  their measured scopes. The last candidate passed all 8289 PDP-6
-  O2/Os source-only cells, with 8273 matched prior assembly artifacts
-  unchanged; the new semantic and codegen Policy checks passed.
-  See pdp10-doc TOOLCHAIN/P10PERF.MD for measured scope and remaining
-  regressions. No live compiler deployment or full current runtime
-  sweep is implied.
+  their measured scopes. The latest candidate passed 12422 PDP-6
+  O1/O2/Os source-only cells; 20 changed cells were independently
+  exercised. All 33 supported optimized profiles of the residual
+  fixture and 16 codegen Policy cells pass. The refreshed large-growth
+  sample has 141 outstanding resident/tick/stack metric violations
+  across 94 distinct comparison pairs; this is not the full corpus.
+  See pdp10-doc TOOLCHAIN/P10PERF.MD for the scoped measurements and
+  Charybdis installation acceptance. Full current runtime sweep open.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
