@@ -184,6 +184,20 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   violations (2366 total, excluding duplicate object size).
   See pdp10-doc TOOLCHAIN/P10PERF.MD. Published on
   pdp6-pair-argument; no live compiler installation during RTL replay.
+- PDP-6 direct indexed floating arguments: GCC ba9c1e75 and testkit
+  46f0fa27 are qualified on DevSpace2 (6940 compile comparisons,
+  24 semantic replays per prefix, 5526 codegen checks). Eight changed
+  cells improve resident size and timing; one stack violation closed.
+  The verified archive overlay has 2365 remaining violations (628
+  resident, 1045 timing, 692 stack). See TOOLCHAIN/P10PERF.MD.
+- PDP-6 dead ADD result copies: independent GCC 5ba2882f and testkit
+  07360776 passed 6940 compile comparisons, 183 semantic replays per
+  prefix and 5526 codegen checks. 99 cells improve sizes and ticks;
+  none regresses in absolute measurements. Net 14 Policy violations
+  closed; two new relative Os resident violations remain open.
+  The two independently qualified branches have a projected combined
+  overlay of 2351 violations; integration is not yet qualified. Live
+  compiler installation is unchanged. See TOOLCHAIN/P10PERF.MD.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
