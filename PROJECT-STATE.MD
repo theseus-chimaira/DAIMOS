@@ -174,6 +174,16 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   Published on pdp6-skip-diamond; no merge or installation during the
   running KA10 RTL timeout replay. Other JRST and register-pressure
   defects remain open.
+- PDP-6 direct register-pair arguments: DevSpace2 qualified GCC
+  a98d9581 and testkit 8eb37677. All 2315 O2 compile comparisons,
+  12 changed-source semantic replay cells per prefix, and 5522
+  codegen cells pass. Four changed O2 cells use 44 fewer resident
+  words summed across independent tests, with no timing regressions.
+  One peak-stack Policy violation closed; the verified 9235-cell
+  archive overlay now has 628 resident, 1045 timing and 693 peak-stack
+  violations (2366 total, excluding duplicate object size).
+  See pdp10-doc TOOLCHAIN/P10PERF.MD. Published on
+  pdp6-pair-argument; no live compiler installation during RTL replay.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
