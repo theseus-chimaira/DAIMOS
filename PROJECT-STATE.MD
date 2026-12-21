@@ -426,8 +426,21 @@ Latest focused qualification (through 2026-12-17):
 - pdp10-testkit mixed ABI, multi-unit runtime and assembly admissions
   passed 391/391 focused cells; the same 391 were reused on restart.
   The six-backend list-only selection is 146811 PDP-6/KA10 cells
-  (51149 RTL). No complete sweep has started. Optimization archive
-  audit reuses evidence, not execution: 318/318 correctness pairs,
+  (51149 RTL). The full sweep is incomplete. The DevSpace2
+  921113-1.c reduced-frame test configuration (testkit edac92e2,
+  isolated branch) passes 66/66 selected cells, including all 12
+  originally failing KA10/MA10 GCC profiles; 16K reference memory
+  and the 512-word test stack remain unchanged. The original
+  full-size frame is not qualified on 16K machines. The separate
+  installed-core fetch correction (daimos-tools d20be7f,
+  pdp10-testkit a92568f9, isolated branches) passes 32/32 directed
+  controls across rebuilt MA10, KA10/161C and PDP-6/161C models;
+  the configured large-frame fixture also passes 48/48 cells on
+  those candidates. MA10 NXM/protection/PI fault checks pass;
+  complete reference
+  gates and installed deployment remain open. No RAM expansion.
+  Optimization archive audit reuses evidence, not execution:
+  318/318 correctness pairs,
   241/318 each object/resident size passes; 154 size violations.
   KA10 RTL timing passes 70/90 pairs; 20 timing violations remain.
   These are optimization-policy observations, not independently
