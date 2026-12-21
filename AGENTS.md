@@ -64,3 +64,16 @@ separate. Use the specified versioned prefixes and one job per worker.
   feature creep, and preserve unrelated working-tree changes.
 - Require concrete evidence; verify results with the actual toolchain and
   tests before integration. No automatic merge.
+
+## Charybdis thermal restriction
+
+- Until the operator lifts this restriction, all DAIMOS development
+  workloads on Charybdis must share a single logical CPU (CPU 1).
+  Verify process affinity before starting any build, test or sweep;
+  use one worker and never run parallel computational workloads.
+  The DevSpace server is currently pinned; recheck after a restart.
+- Do not retry or restart RTL checks. Preserve their existing results.
+- PCjs may resume only after cooling down. The local guarded replay
+  starts at or below 70 C and stops at 85 C or on sensor failure.
+  These are conservative operational limits, not CPU specifications.
+  Never automatically restart after a thermal stop.

@@ -146,6 +146,13 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   and 694 peak-stack metric violations (2701 excluding duplicate
   object size), with 78 unverified metric/comparison entries.
   KA10 measurements and codegen Policy sweeps remain open.
+- Charybdis cooling incident: CPU package reached 105 C under load.
+  RTL and PCjs were stopped; idle temperature fell to 64 C after
+  cooldown. Operator prohibits RTL retries and limits all development
+  workloads to one logical CPU. DevSpace threads pinned to CPU 1,
+  and frozen PCjs sweep resumed with one worker and an 85 C stop
+  guard (no automatic restart). Previous results are preserved.
+  Suspected fan failure is not yet confirmed. See AGENTS.md.
 - PDP-6 terminal fan-in layout: GCC baa64dd3 and testkit fd2ffedc
   pushed; qualified cc1 installed on Charybdis, four installed fixture
   cells pass. All 554 semantic replay and 1844 codegen cells pass
