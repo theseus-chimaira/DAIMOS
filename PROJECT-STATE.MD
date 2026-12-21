@@ -98,11 +98,21 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master aae5a12c and the separate
-  ka10-integration result 6f00d6ee. The source consolidation
-  c118d416 qualified all four native hosts. Charybdis now runs the
-  qualified aae5a12c cc1; all five affected post-install PDP-6 AAP
-  O2 cells pass and reproduce the private measurements.
+- Current compiler source: pdp10-gcc master aae5a12c, including
+  the former ka10-integration result 6f00d6ee. The previous source
+  consolidation c118d416 qualified all four native hosts. Charybdis
+  runs the qualified aae5a12c cc1; all five affected post-install
+  PDP-6 AAP O2 cells pass and reproduce the private measurements.
+  The eight project remotes checked have only their current primary
+  branch; recorded detached GCC integration commits are ancestors of
+  master. Uncommitted compiler and testkit changes remain untouched.
+  Installed Charybdis KCC ea95f516, DAS 5a366fc5 and daimos-tools
+  6885722b reproduce clean committed-source builds. All 41 staged
+  KCC host files, 85 common tools files and 11 DAS files matched;
+  the two remaining DAS manual files were refreshed. The installed
+  weak-binding suite passes 12 host, 16 assembly, 12 compiled guest
+  and 96 resident-linker checks; KCC relocation regression 10/10.
+  See pdp10-doc TOOLCHAIN/WEAK-SYMBOLS.MD.
   Other host cc1 publication
   remains 805cbb5a on Basilisk and Android, 42ed0acc on Alpine and
   c118d416 on Kerberos; the Alpine update was blocked by the
@@ -129,7 +139,13 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   across 94 comparison pairs. Two new cross-level tick violations
   reflect faster Os, not slower O2; this is not a full corpus count.
   See pdp10-doc TOOLCHAIN/P10PERF.MD for the scoped measurements and
-  Charybdis installation acceptance. Full current runtime sweep open.
+  Charybdis installation acceptance. Full current GCC PDP-6/KA10
+  O0/O1/O2/Os runtime and codegen sweep runs independently from
+  frozen source and toolchain copies. PDP-6 AAP 9235/9235 semantic
+  cells pass; existing comparisons record 716 resident, 1291 tick
+  and 694 peak-stack metric violations (2701 excluding duplicate
+  object size), with 78 unverified metric/comparison entries.
+  KA10 measurements and codegen Policy sweeps remain open.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
