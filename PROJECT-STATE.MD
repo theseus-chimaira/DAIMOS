@@ -98,11 +98,11 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master 2e728c8a and the separate
+- Current compiler source: pdp10-gcc master aae5a12c and the separate
   ka10-integration result 6f00d6ee. The source consolidation
   c118d416 qualified all four native hosts. Charybdis now runs the
-  qualified 2e728c8a cc1; 12/12 affected post-install PDP-6 AAP
-  size-mode cells pass and reproduce the private measurements.
+  qualified aae5a12c cc1; all five affected post-install PDP-6 AAP
+  O2 cells pass and reproduce the private measurements.
   Other host cc1 publication
   remains 805cbb5a on Basilisk and Android, 42ed0acc on Alpine and
   c118d416 on Kerberos; the Alpine update was blocked by the
@@ -119,7 +119,12 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   fixture and 16 codegen Policy cells pass. The size-mode byte-deposit
   extension fold passes 4146/4146 source cells and all 12 changed
   semantic cells, with smaller RAM and lower ticks; all four targeted
-  Policy cells pass. The refreshed large-growth sample has 141
+  Policy cells pass. Direct returning diagnostic call layout at O2
+  saves 45 resident words in each of three native conversion tests,
+  with equal instruction intervals, memory accesses and peak stack;
+  measured AAP ticks vary by at most 0.014 percent. All 4149 source
+  cells, 200 sampled semantic cells and two new codegen Policy
+  cells pass. The refreshed large-growth sample has 141
   outstanding metric violations (48 resident, 45 tick, 48 stack)
   across 94 comparison pairs. Two new cross-level tick violations
   reflect faster Os, not slower O2; this is not a full corpus count.
