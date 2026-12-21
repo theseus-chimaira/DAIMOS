@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-20. Current implementation and scoped acceptance only.
+Updated 2026-12-21. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -98,10 +98,11 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master 1da38de7 and the separate
+- Current compiler source: pdp10-gcc master 2e728c8a and the separate
   ka10-integration result 6f00d6ee. The source consolidation
   c118d416 qualified all four native hosts. Charybdis now runs the
-  qualified 1da38de7 cc1; 39/39 post-install PDP-6 AAP cells pass.
+  qualified 2e728c8a cc1; 12/12 affected post-install PDP-6 AAP
+  size-mode cells pass and reproduce the private measurements.
   Other host cc1 publication
   remains 805cbb5a on Basilisk and Android, 42ed0acc on Alpine and
   c118d416 on Kerberos; the Alpine update was blocked by the
@@ -115,9 +116,13 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   their measured scopes. The latest candidate passed 12422 PDP-6
   O1/O2/Os source-only cells; 20 changed cells were independently
   exercised. All 33 supported optimized profiles of the residual
-  fixture and 16 codegen Policy cells pass. The refreshed large-growth
-  sample has 141 outstanding resident/tick/stack metric violations
-  across 94 distinct comparison pairs; this is not the full corpus.
+  fixture and 16 codegen Policy cells pass. The size-mode byte-deposit
+  extension fold passes 4146/4146 source cells and all 12 changed
+  semantic cells, with smaller RAM and lower ticks; all four targeted
+  Policy cells pass. The refreshed large-growth sample has 141
+  outstanding metric violations (48 resident, 45 tick, 48 stack)
+  across 94 comparison pairs. Two new cross-level tick violations
+  reflect faster Os, not slower O2; this is not a full corpus count.
   See pdp10-doc TOOLCHAIN/P10PERF.MD for the scoped measurements and
   Charybdis installation acceptance. Full current runtime sweep open.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
