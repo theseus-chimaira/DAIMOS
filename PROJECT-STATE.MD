@@ -152,7 +152,11 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   workloads to one logical CPU. DevSpace threads pinned to CPU 1,
   and frozen PCjs sweep resumed with one worker and an 85 C stop
   guard (no automatic restart). Previous results are preserved.
-  Suspected fan failure is not yet confirmed. See AGENTS.md.
+  Guard stopped PCjs at 85 C after 97 seconds; seven more retry
+  cells passed. No active test workloads remain. Unqualified KCC,
+  GCC and PDP10 testkit changes preserved on pushed wip/charybdis
+  branches, not merged into primary branches. Suspected fan failure
+  is not yet confirmed. See AGENTS.md.
 - PDP-6 terminal fan-in layout: GCC baa64dd3 and testkit fd2ffedc
   pushed; qualified cc1 installed on Charybdis, four installed fixture
   cells pass. All 554 semantic replay and 1844 codegen cells pass
