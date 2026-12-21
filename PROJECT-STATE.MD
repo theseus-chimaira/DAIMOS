@@ -163,6 +163,17 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   after two unchanged-limit retries. Net 305 fewer optimization
   violations in scoped replay; remaining JRST causes open. See
   pdp10-doc TOOLCHAIN/P10PERF.MD. Other hosts unchanged.
+- PDP-6 single-word skip diamonds: DevSpace2 qualified GCC b0ebcc2a
+  and testkit c7d863eb in isolated prefixes. All 2313 O2 semantic
+  cells compiled; 25 changed, 75 comparison and six directed semantic
+  cells pass, and all 1850 codegen Policy cells pass. All 25 changed
+  cells save resident words; net 29 further optimization violations
+  closed. The verified 9235-cell archive overlay has 628 resident,
+  1045 timing and 694 peak-stack violations (2367 total, excluding
+  duplicate object size). See pdp10-doc TOOLCHAIN/P10PERF.MD.
+  Published on pdp6-skip-diamond; no merge or installation during the
+  running KA10 RTL timeout replay. Other JRST and register-pressure
+  defects remain open.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
