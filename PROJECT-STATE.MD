@@ -146,6 +146,12 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   and 694 peak-stack metric violations (2701 excluding duplicate
   object size), with 78 unverified metric/comparison entries.
   KA10 measurements and codegen Policy sweeps remain open.
+- PDP-6 terminal fan-in layout: GCC baa64dd3 and testkit fd2ffedc
+  pushed; qualified cc1 installed on Charybdis, four installed fixture
+  cells pass. All 554 semantic replay and 1844 codegen cells pass
+  after two unchanged-limit retries. Net 305 fewer optimization
+  violations in scoped replay; remaining JRST causes open. See
+  pdp10-doc TOOLCHAIN/P10PERF.MD. Other hosts unchanged.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
