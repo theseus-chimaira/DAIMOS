@@ -195,9 +195,12 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   prefix and 5526 codegen checks. 99 cells improve sizes and ticks;
   none regresses in absolute measurements. Net 14 Policy violations
   closed; two new relative Os resident violations remain open.
-  The two independently qualified branches have a projected combined
-  overlay of 2351 violations; integration is not yet qualified. Live
-  compiler installation is unchanged. See TOOLCHAIN/P10PERF.MD.
+  Integrated GCC 09d80743 and testkit 88ad9770 (pdp6-fp-add):
+  6940 compile comparisons, 110 changed, 207 semantic cells per prefix
+  and 5528 codegen checks passed. Joint measurements exactly match
+  the independent replays. The verified overlay has 2351 violations
+  (628 resident, 1029 timing, 692 stack; 350 closed from 2701).
+  Live compiler installation is unchanged. See TOOLCHAIN/P10PERF.MD.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
