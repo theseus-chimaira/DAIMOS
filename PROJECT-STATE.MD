@@ -174,8 +174,10 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   Charybdis installed the compiler, host tools, AAP and testkits/docs
   with one job on CPU 1. Its SIMH rebuild was stopped at 86 C;
   the remaining emulator rebuilds are deferred pending operator
-  authorization. Android source revisions are synchronized, but
-  installed-toolchain acceptance is not yet re-established.
+  authorization. Android source revisions are synchronized, GCC and
+  KCC rebuilt and installed, and both installed KCC source probes
+  pass. The remaining Android emulator/tool deployment has not yet
+  been accepted.
   The DevSpace2 full sweep remains stopped at 4261 completed cells;
   no RTL sweep was restarted. Local changes were archived and
   accidental deletions and malformed inventory edits excluded.
