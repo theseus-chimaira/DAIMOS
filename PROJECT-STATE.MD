@@ -171,10 +171,11 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   project-source compilation 32/32 pass. Basilisk rebuilt and
   installed the compiler, tools, emulators, testkits and docs;
   installed GCC passes two source probes and 22/22 SIMH smoke cells.
-  Charybdis installed the compiler, host tools, AAP and testkits/docs
-  with one job on CPU 1. Its SIMH rebuild was stopped at 86 C;
-  the remaining emulator rebuilds are deferred pending operator
-  authorization. Android rebuilt and installed GCC, KCC, DAS,
+  Charybdis rebuilt and installed the host toolchain and emulators
+  with one job on CPU 1. Following an 86 C thermal stop, authorized
+  resumption used cooling pauses at 80/70 C and an 85 C hard stop.
+  All five SIMH register checks and two installed source probes pass.
+  Deployment completed at 18:01 CET. Android rebuilt and installed GCC, KCC, DAS,
   tools, testkits, docs and all supported host emulators. Its two
   installed KCC source probes and 22/22 SIMH smoke cells pass.
   The DevSpace2 full sweep remains stopped at 4261 completed cells;
