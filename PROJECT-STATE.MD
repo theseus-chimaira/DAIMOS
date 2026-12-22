@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-21. Current implementation and scoped acceptance only.
+Updated 2026-12-22. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -163,6 +163,25 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   after two unchanged-limit retries. Net 305 fewer optimization
   violations in scoped replay; remaining JRST causes open. See
   pdp10-doc TOOLCHAIN/P10PERF.MD. Other hosts unchanged.
+- December 22 integrated toolchain: GCC fe435941, KCC 4dee0e5,
+  testkit 2cb81896, daimos-tools 7474b6e and pdp10-doc 84d4981
+  are on primary branches. PRE and local BLT reload fixes and the
+  narrow-field address-sum repair are source-qualified. Focused
+  BLT runtime 160/160, combined field runtime 44/44 and KCC
+  project-source compilation 32/32 pass. Basilisk rebuilt and
+  installed the compiler, tools, emulators, testkits and docs;
+  installed GCC passes two source probes and 22/22 SIMH smoke cells.
+  Charybdis installed the compiler, host tools, AAP and testkits/docs
+  with one job on CPU 1. Its SIMH rebuild was stopped at 86 C;
+  the remaining emulator rebuilds are deferred pending operator
+  authorization. Android source revisions are synchronized, but
+  installed-toolchain acceptance is not yet re-established.
+  The DevSpace2 full sweep remains stopped at 4261 completed cells;
+  no RTL sweep was restarted. Local changes were archived and
+  accidental deletions and malformed inventory edits excluded.
+  The existing manual-root contract remains closed (52 reviewed
+  versus 1006 registered); no Policy gate was relaxed. See
+  pdp10-doc TOOLCHAIN/GCC-NARROW-FIELD-INDEX.MD.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
