@@ -164,7 +164,7 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   violations in scoped replay; remaining JRST causes open. See
   pdp10-doc TOOLCHAIN/P10PERF.MD. Other hosts unchanged.
 - December 22 integrated toolchain: GCC fe435941, KCC 4dee0e5,
-  testkit 2cb81896, daimos-tools 7474b6e and pdp10-doc 84d4981
+  testkit b50e8771, daimos-tools 7474b6e and pdp10-doc e4f28ff
   are on primary branches. PRE and local BLT reload fixes and the
   narrow-field address-sum repair are source-qualified. Focused
   BLT runtime 160/160, combined field runtime 44/44 and KCC
@@ -179,6 +179,8 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   The DevSpace2 full sweep remains stopped at 4261 completed cells;
   no RTL sweep was restarted. Local changes were archived and
   accidental deletions and malformed inventory edits excluded.
+  The older Android-local optimization reporting commits are included
+  with both reporter and combined-auditor host tests passing.
   The existing manual-root contract remains closed (52 reviewed
   versus 1006 registered); no Policy gate was relaxed. See
   pdp10-doc TOOLCHAIN/GCC-NARROW-FIELD-INDEX.MD.
