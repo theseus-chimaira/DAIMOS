@@ -186,6 +186,21 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   The existing manual-root contract remains closed (52 reviewed
   versus 1006 registered); no Policy gate was relaxed. See
   pdp10-doc TOOLCHAIN/GCC-NARROW-FIELD-INDEX.MD.
+- December 23 host portability: KCC 245a34f and pdp10-testkit
+  f81b81db are tested on Charybdis and ARMv7. All 15 ARM KCC host
+  warnings are fixed; the unused native UCN helper warning is also
+  eliminated. Both hosted builds/installations report zero warnings,
+  C-SIX/packed/ASCII equivalence passes, and 28/28 invalid initial
+  UCN endpoints are rejected while all 28 pass in noninitial positions.
+  DAIMOS-tools main e04dbca retains the tablet's OVLPACK 4aade80 fix;
+  the Charybdis and ARM common-tools builds pass with -Werror and
+  install with zero compiler warnings. Testkit
+  e382145: 55/55 identity vectors on each of Charybdis and ARMv7;
+  both hosts produce the identical 82-word DOVL and manifest, with
+  exact resident relink verification. Native-target compilation passes;
+  full native guest I/O, native KCC self-hosting and a full sweep were
+  not rerun. Basilisk's active sweep was left untouched. See pdp10-doc
+  TOOLCHAIN/KCC-NATIVE-SOURCE.MD and TOOLCHAIN/DAS-OVERLAYS.MD.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
