@@ -201,6 +201,16 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   full native guest I/O, native KCC self-hosting and a full sweep were
   not rerun. Basilisk's active sweep was left untouched. See pdp10-doc
   TOOLCHAIN/KCC-NATIVE-SOURCE.MD and TOOLCHAIN/DAS-OVERLAYS.MD.
+  Deployment subsequently completed on all four hosts (Charybdis,
+  DevSpace2/Android, Basilisk and ARMv7 tablet) using build.sh. KCC,
+  common tools and DAIMOS host helpers/libc, both testkit snapshots
+  and pdp10-doc are installed; all builds and installed C-SIX/UCN
+  regressions report zero warnings. Snapshot commit IDs match primary
+  branches. Basilisk had no active sweep at deployment; its local RTL
+  commits d59f230 (tools), 457e110 (docs) and f05d8652 (DAIMOS) remain
+  on their original branches. Their published main revisions were
+  installed from detached worktrees; no RTL model was rebuilt, no
+  local commits merged or discarded, and no new sweep was started.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
