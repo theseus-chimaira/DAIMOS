@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-22. Current implementation and scoped acceptance only.
+Updated 2026-12-23. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -459,9 +459,16 @@ Latest focused qualification (through 2026-12-17):
   pdp10-testkit a92568f9, isolated branches) passes 32/32 directed
   controls across rebuilt MA10, KA10/161C and PDP-6/161C models;
   the configured large-frame fixture also passes 48/48 cells on
-  those candidates. MA10 NXM/protection/PI fault checks pass;
-  complete reference
-  gates and installed deployment remain open. No RAM expansion.
+  those candidates. MA10 NXM/protection/PI fault checks pass.
+  On Basilisk, fpdpga db8429f and daimos-tools d59f230 build all
+  three native RTL models with zero emitted Verilator warnings;
+  only intentional ascending DEC bit ranges are excluded. The
+  rebuilt models pass 32/32 installed-core fetch controls, 15/15
+  PDP-6 batch controls, 14/14 full-pair DIV/DIVI configurations,
+  and both KA10 batch reference suites (SIMH and timing checks).
+  The tested model binaries are installed on Basilisk. Broader
+  reference qualification, the new full-sweep results and
+  deployment elsewhere remain open. No RAM expansion.
   Optimization archive audit reuses evidence, not execution:
   318/318 correctness pairs,
   241/318 each object/resident size passes; 154 size violations.
