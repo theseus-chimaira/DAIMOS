@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-22. Current implementation and scoped acceptance only.
+Updated 2026-12-24. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -98,7 +98,33 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
 
-- Current compiler source: pdp10-gcc master aae5a12c, including
+- Basilisk GCC O0-to-O1 optimization repair (2026-12-24):
+  staged candidate based on 7b513d7b eliminates all 18 measured
+  violations. The changed-source differential qualification passes
+  424/424 cumulative AAP and 2112/2112 cumulative SIMH cells,
+  in addition to earlier guards. No measured O0-to-O1 failures
+  remain; 17 existing AAP stack comparisons are unverified.
+  No policy relaxation. See pdp10-doc
+  TOOLCHAIN/GCC-OPTIMIZATION-QUALITY-REPAIRS.MD for scope and
+  the measured RAM/speed tradeoff.
+- Basilisk GCC O0-to-Os focused repair (2026-12-24): all 26 original
+  measured failures cleared. The final direct stack-array address
+  change passes 48/48 focused AAP, 40/40 affected-source AAP and
+  108/108 affected-source SIMH executions. Broader differential
+  AAP replay passes 1087/1087, with zero measured O0-to-O1 or O0-to-Os
+  violations in the reconciled archive. Cumulative SIMH passes
+  4606/4606 with zero differential O0-to-O1 or O0-to-Os size failures.
+  O1-to-Os now requires nonincreasing object/resident words and
+  peak stack; timing is diagnostic. O2 remains deferred.
+- O1-to-Os call-live bit-carrier repair: GCC master 3497dcd2 and
+  Policy main 96c4c360 are committed and pushed. All 24 AAP and
+  66 SIMH affected-source replays pass, without new policy failures.
+  Remaining measured O1-to-Os failures: 328 peak stack, 104 object
+  and 104 resident on AAP; 284 object and 284 resident on SIMH.
+  Thirteen AAP stack comparisons are unverified. Basilisk and
+  Charybdis installed and smoke-verified; Basilisk's 16 installed
+  AAP replay cells match the qualified staged results exactly.
+- Earlier compiler source: pdp10-gcc master aae5a12c, including
   the former ka10-integration result 6f00d6ee. The previous source
   consolidation c118d416 qualified all four native hosts. Charybdis
   runs the qualified aae5a12c cc1; all five affected post-install
