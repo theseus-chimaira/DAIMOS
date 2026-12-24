@@ -128,6 +128,23 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   cells. ARMv7 tablet SSH is unreachable. The Kerberos native
   deployment is building in an isolated worktree; its original
   dirty checkout remains untouched.
+- O1-to-Os terminal-branch load-carrier repair (2026-12-24):
+  CSE, classic GCSE and PRE retain local fixed loads where reuse
+  induces saved accumulators. The rotate test's AAP peak stack
+  drops from 8 to 2 words (O1: 2), object size from 306 to 300
+  words (O1: 301). Four of 8061 archived positive Os commands
+  change; 12/12 AAP and 30/30 SIMH affected-source cases pass.
+  Differential O1-to-Os totals are 326 stack, 102 object and 102
+  resident failures on AAP; 281 object and 281 resident on SIMH.
+  No new policy failures; 13 AAP stack comparisons remain
+  unverified. O0 transitions still have zero measured failures.
+  GCC master 528cf258 committed and pushed, rebuilt and installed
+  on Basilisk, Charybdis, Phoinix, Kerberos, DevSpace2 and Tab 3.
+  All six produce byte-identical Os PDP-6 rotate-test assembly.
+  Basilisk's 12 installed AAP cells reproduce all 168 comparisons;
+  Charybdis passes its 12 installed AAP cells and rotate gates.
+  Build and warning diagnostics are saved per host under $HOME/tmp.
+  Evidence is in pdp10-testkit workdir/os-recheck; see pdp10-doc.
 - Earlier compiler source: pdp10-gcc master aae5a12c, including
   the former ka10-integration result 6f00d6ee. The previous source
   consolidation c118d416 qualified all four native hosts. Charybdis
