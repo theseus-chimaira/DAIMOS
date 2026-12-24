@@ -121,9 +121,13 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   66 SIMH affected-source replays pass, without new policy failures.
   Remaining measured O1-to-Os failures: 328 peak stack, 104 object
   and 104 resident on AAP; 284 object and 284 resident on SIMH.
-  Thirteen AAP stack comparisons are unverified. Basilisk and
-  Charybdis installed and smoke-verified; Basilisk's 16 installed
-  AAP replay cells match the qualified staged results exactly.
+  Thirteen AAP stack comparisons are unverified. Basilisk,
+  Charybdis, Phoinix and DevSpace2 (Termux) installed and smoke-
+  verified. Basilisk's 16 installed AAP cells match the qualified
+  staged results exactly; Charybdis passes the 16 installed AAP
+  cells. ARMv7 tablet SSH is unreachable. The Kerberos native
+  deployment is building in an isolated worktree; its original
+  dirty checkout remains untouched.
 - Earlier compiler source: pdp10-gcc master aae5a12c, including
   the former ka10-integration result 6f00d6ee. The previous source
   consolidation c118d416 qualified all four native hosts. Charybdis
