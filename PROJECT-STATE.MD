@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-24. Current implementation and scoped acceptance only.
+Updated 2026-12-27. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -97,6 +97,20 @@ migration, installation/recovery and clean native self-hosting are
 release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
+
+- DevSpace2 early-target GCC optimization repair (2026-12-27):
+  installed GCC 8494f8fc, testkit main 40794ea3. The verified-baseline
+  O0-to-O1, aggregate BLT and indexed-load pressure repairs resolve
+  110 distinct required rows from the saved handoff. Scoped SIMH,
+  AAP and PCjs qualification and installed smoke checks pass;
+  previous repair guards are unchanged and no required metric
+  worsens in the targeted comparisons. The comparison-chain Os
+  object shrinks by 2338 words on native PDP-6. All four libgcc
+  archives and the freestanding runtime retain their digests.
+  No RTL or new full sweep, and no DAIMOS release requalification
+  or other-host deployment is claimed. Remaining size, stack and
+  timing causes are open. See pdp10-doc
+  TOOLCHAIN/GCC-OPTIMIZATION-QUALITY-REPAIRS.MD for precise scope.
 
 - Basilisk GCC O0-to-O1 optimization repair (2026-12-24):
   staged candidate based on 7b513d7b eliminates all 18 measured
