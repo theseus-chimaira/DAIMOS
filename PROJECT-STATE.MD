@@ -24,6 +24,17 @@ HALT. Both final D6FS checks were CLEAN. These results belong to the
 tested source/toolchain/media, not every later checkout. Evidence:
 `$HOME/tmp/daimos-release-v20261213-1.Kxut2G`.
 
+2026-12-27 Basilisk: fresh GCC disk images booted on PDP-6 96KW and
+KA10 64KW. PDP-6 DCS passed 8/9 archived probes; CMP stack metadata
+was 000136 rather than 000137, and D6FS remained DIRTY after HALT.
+KA10 CTY passed 7/9, with CAT/CMP stack metadata 000126/000136 rather
+than 000127/000141, respectively; D6FS checked CLEAN. KA10 DCS
+connected but did not complete the login transport check. All seven
+functional shell probes passed on both. These are scoped observations,
+not a new release qualification; investigate the dirty shutdown and
+DCS transport before claiming the canonical sweep passes again.
+Evidence: `$HOME/tmp/daimos-deploy.CaYpujTT`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc
