@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-24. Current implementation and scoped acceptance only.
+Updated 2026-12-27. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -97,6 +97,20 @@ migration, installation/recovery and clean native self-hosting are
 release blockers. Manuals/SIXMD metadata are optional for execution.
 
 ## Toolchain and native self-hosting
+
+- DevSpace2 early-target GCC optimization repair (2026-12-27):
+  installed GCC 8494f8fc, testkit main 40794ea3. The verified-baseline
+  O0-to-O1, aggregate BLT and indexed-load pressure repairs resolve
+  110 distinct required rows from the saved handoff. Scoped SIMH,
+  AAP and PCjs qualification and installed smoke checks pass;
+  previous repair guards are unchanged and no required metric
+  worsens in the targeted comparisons. The comparison-chain Os
+  object shrinks by 2338 words on native PDP-6. All four libgcc
+  archives and the freestanding runtime retain their digests.
+  No RTL or new full sweep, and no DAIMOS release requalification
+  or other-host deployment is claimed. Remaining size, stack and
+  timing causes are open. See pdp10-doc
+  TOOLCHAIN/GCC-OPTIMIZATION-QUALITY-REPAIRS.MD for precise scope.
 
 - Basilisk GCC O0-to-O1 optimization repair (2026-12-24):
   staged candidate based on 7b513d7b eliminates all 18 measured
@@ -233,6 +247,31 @@ release blockers. Manuals/SIXMD metadata are optional for execution.
   The existing manual-root contract remains closed (52 reviewed
   versus 1006 registered); no Policy gate was relaxed. See
   pdp10-doc TOOLCHAIN/GCC-NARROW-FIELD-INDEX.MD.
+- December 23 host portability: KCC 245a34f and pdp10-testkit
+  f81b81db are tested on Charybdis and ARMv7. All 15 ARM KCC host
+  warnings are fixed; the unused native UCN helper warning is also
+  eliminated. Both hosted builds/installations report zero warnings,
+  C-SIX/packed/ASCII equivalence passes, and 28/28 invalid initial
+  UCN endpoints are rejected while all 28 pass in noninitial positions.
+  DAIMOS-tools main e04dbca retains the tablet's OVLPACK 4aade80 fix;
+  the Charybdis and ARM common-tools builds pass with -Werror and
+  install with zero compiler warnings. Testkit
+  e382145: 55/55 identity vectors on each of Charybdis and ARMv7;
+  both hosts produce the identical 82-word DOVL and manifest, with
+  exact resident relink verification. Native-target compilation passes;
+  full native guest I/O, native KCC self-hosting and a full sweep were
+  not rerun. Basilisk's active sweep was left untouched. See pdp10-doc
+  TOOLCHAIN/KCC-NATIVE-SOURCE.MD and TOOLCHAIN/DAS-OVERLAYS.MD.
+  Deployment subsequently completed on all four hosts (Charybdis,
+  DevSpace2/Android, Basilisk and ARMv7 tablet) using build.sh. KCC,
+  common tools and DAIMOS host helpers/libc, both testkit snapshots
+  and pdp10-doc are installed; all builds and installed C-SIX/UCN
+  regressions report zero warnings. Snapshot commit IDs match primary
+  branches. Basilisk had no active sweep at deployment; its local RTL
+  commits d59f230 (tools), 457e110 (docs) and f05d8652 (DAIMOS) remain
+  on their original branches. Their published main revisions were
+  installed from detached worktrees; no RTL model was rebuilt, no
+  local commits merged or discarded, and no new sweep was started.
 - The four Basilisk GCC base-O2 ICEs in TRO.c and immediate.c share
   an overly broad halfword-immediate recognition rule. The source
   repair is qualified in private builds: exact Basilisk replay 4/4,
