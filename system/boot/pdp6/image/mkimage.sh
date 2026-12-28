@@ -51,7 +51,9 @@ esac
 KINIT_CORE_TOP=$((0$core_words))
 KINIT_MIN_STACK_WORDS=$((0$stack_words))
 HALF_MASK=$((0777777))
-DAIMON_MAGIC=$((0444151555756))
+# 36-bit words are handled as text or as 18-bit halves: POSIX shell
+# arithmetic is only guaranteed to be long, which is 32 bits on ILP32 hosts.
+DAIMON_MAGIC=444151555756
 image_start=$((0$(sym "$map" __kinit_image_start)))
 image_end=$((0$(sym "$map" __kinit_image_end)))
 load_begin=$((0$(sym "$map" __kcore_load_begin)))
@@ -87,17 +89,18 @@ input_lines=$(wc -l < "$input" | tr -d ' ')
 kcore_lines=$(wc -l < "$kcore" | tr -d ' ')
 [ "$input_lines" -eq $((image_words + 2)) ] || fail "KINIT stream length mismatch"
 [ "$kcore_lines" -eq $((kcore_words + 2)) ] || fail "KCORE stream length mismatch"
-header=$(sed -n '1p' "$input")
-[ $((0$header)) -eq "$DAIMON_MAGIC" ] || fail "bad DAIMON stream header"
+header=$(sed -n '1s/^0*//p' "$input")
+[ "$header" = "$DAIMON_MAGIC" ] || fail "bad DAIMON stream header"
 
-descriptor=$((((image_words & HALF_MASK) * 01000000) + ((entry - IMAGE_BASE) & HALF_MASK)))
+descriptor_lh=$((image_words & HALF_MASK))
+descriptor_rh=$(((entry - IMAGE_BASE) & HALF_MASK))
 off=$((2 + load_begin - IMAGE_BASE))
 suffix=$((off + kcore_words + 1))
 tmp=${output}.tmp.$$
 trap 'rm -f "$tmp"' 0 1 2 3 15
 {
-        printf '%012o\n' "$DAIMON_MAGIC"
-        printf '%012o\n' "$descriptor"
+        printf '%s\n' "$DAIMON_MAGIC"
+        printf '%06o%06o\n' "$descriptor_lh" "$descriptor_rh"
         if [ "$off" -gt 2 ]; then sed -n "3,${off}p" "$input"; fi
         tail -n +3 "$kcore"
         if [ "$suffix" -le "$input_lines" ]; then tail -n +"$suffix" "$input"; fi
