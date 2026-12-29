@@ -16,31 +16,41 @@ int
 u_config_fields_s6(const kword_t *line, unsigned int len,
     unsigned int delimiter, struct u_s6_field *field, unsigned int max)
 {
-        unsigned int first, end, stop, n;
-        int pos;
+        int first, end, stop, n;
+        unsigned int ch;
 
-        first = 0U;
-        while (first < len && digit(line, first) == 0U)
-                ++first;
-        if (first == len || digit(line, first) == 003U)
-                return 0;
-        n = 0U;
+        first = 0;
+        /* The u_s6_find contract limits records to 0777777 characters. */
         for (;;) {
-                if (n == max)
+                if (first == (int)len)
+                        return 0;
+                ch = digit(line, first);
+                if (ch != 0U)
+                        break;
+                ++first;
+        }
+        if (ch == 003U)
+                return 0;
+        n = 0;
+        for (;;) {
+                if ((unsigned int)n == max)
                         return -1;
-                pos = u_s6_find(line, len, first, delimiter);
-                stop = pos < 0 ? len : (unsigned int)pos;
-                end = stop;
-                while (first < end && digit(line, first) == 0U)
+                stop = u_s6_find(line, len, first, delimiter);
+                if (stop < 0)
+                        stop = (int)len;
+                /* An inclusive end can be -1 for an empty first field. */
+                end = stop - 1;
+                while (first <= end && digit(line, first) == 0U)
                         ++first;
-                while (end > first && digit(line, end - 1U) == 0U)
+                while (end >= first && digit(line, end) == 0U)
                         --end;
-                field[n].first = first;
-                field[n].len = end - first;
+                field->first = first;
+                field->len = end + 1 - first;
                 ++n;
-                if (pos < 0)
-                        return (int)n;
-                first = stop + 1U;
+                ++field;
+                if (stop == (int)len)
+                        return n;
+                first = stop + 1;
         }
 }
 
