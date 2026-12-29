@@ -146,6 +146,7 @@ u_text_packed(struct u_text_reader *r, int fd, kword_t *buf,
                 }
                 return U_TEXT_ERROR;
         }
+        words -= (unsigned int)payload;
         dst = buf;
         while (left > 0) {
                 rc = r ? u_text_next_word(r, dst) :
@@ -155,7 +156,7 @@ u_text_packed(struct u_text_reader *r, int fd, kword_t *buf,
                 dst += rc;
                 left -= rc;
         }
-        while ((unsigned int)payload++ < words)
+        while (words-- != 0U)
                 *dst++ = 0;
         return len;
 }
