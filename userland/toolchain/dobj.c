@@ -383,30 +383,29 @@ nd_obj_symbol(int fd, const struct nd_obj *obj, unsigned int index,
 {
         kword_t off;
         kword_t h[2];
-        unsigned int i;
+        kword_t info;
         unsigned int len;
 
         if (index >= (unsigned int)obj->symbol_count)
                 return -1;
         off = obj->symbol_off;
-        for (i = 0U; i <= index; ++i) {
+        for (;;) {
                 if (nd_read_at(fd, off, h, 2U) != 0)
                         return -1;
-                len = (unsigned int)(nd_lh(h[0]) & 077UL);
+                info = nd_lh(h[0]);
+                len = (unsigned int)(info & 077UL);
                 if (len > ND_NAME_MAX)
                         return -1;
-                if (i == index) {
-                        sym->kind = (unsigned int)((nd_lh(h[0]) >> 15) & 07UL);
-                        sym->sec = (unsigned int)((nd_lh(h[0]) >> 12) & 07UL);
-                        sym->value = h[1];
-                        if (nd_seek(fd, off + 2UL) != 0 ||
-                            nd_read_name(fd, len, sym->name) != 0)
-                                return -1;
-                        return 0;
-                }
+                if (index == 0U)
+                        break;
+                --index;
                 off += 2UL + (kword_t)nd_name_words(len);
         }
-        return -1;
+        sym->kind = (unsigned int)((info >> 15) & 07UL);
+        sym->sec = (unsigned int)((info >> 12) & 07UL);
+        sym->value = h[1];
+        /* nd_read_at leaves the descriptor at the first name word. */
+        return nd_read_name(fd, len, sym->name);
 }
 
 /*
