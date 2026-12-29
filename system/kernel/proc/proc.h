@@ -357,6 +357,7 @@ void proc_sched_pi_tick(void);
         ((p)->meta = ((p)->meta & \
         ~((kword_t)PROC_PARENT_MASK << PROC_PARENT_SHIFT)) | \
         (((kword_t)(v) & PROC_PARENT_MASK) << PROC_PARENT_SHIFT))
+#define PROC_CTX_U_PC       020U
 #define PROC_UAREA_WORD(p, off) \
         (((kword_t *)(unsigned long)PROC_UAREA_BASE(p))[(off)])
 #define PROC_CTL_WORD(p) PROC_UAREA_WORD((p), PROC_FDCTL_OFFSET)

@@ -5,6 +5,23 @@ The fixed-KCORE size-only campaign is closed. Retain the approximately
 priority. No 8K/9K gate, artificial padding, feature removal or forced
 MRES extraction. Existing independent architectural limits remain.
 
+## Optimization goal: zero register spills
+
+Eliminate register spills in the kernel and userland under the current
+ABI. Shorten live ranges, reuse computed values and avoid carrying
+unneeded state across calls. Preserve correctness, features and
+reentrancy. Do not hide spills in globals or explicit scratch storage.
+
+Use allocator dumps to locate candidates and inspect generated code to
+confirm spill stores and reloads. Count required argument slots, local
+objects and callee saves separately. An unassigned pseudo alone does
+not prove a spill. Include functions without calls in the review.
+
+Retain the baseline for each supported build. Require passing tests and
+no regression in RAM, code size or execution time. Record unresolved
+spills and unmeasured paths. Close the goal only after confirming zero
+spills across the kernel and userland.
+
 ## Measure actual cost
 
 Use identical source, compiler, linker, machine, RAM and feature profile

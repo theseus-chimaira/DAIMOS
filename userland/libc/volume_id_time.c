@@ -3,27 +3,26 @@
  */
 #include "volume_id.h"
 
-/** @brief Determine whether the Gregorian year includes February 29. */
-static int leap(unsigned int y)
-{
-        return y % 4U == 0U && (y % 100U != 0U || y % 400U == 0U);
-}
-
 /** @brief Validate Gregorian UTC components and convert to four-second slots since 2000 within the supported range. */
 int volume_id_time(unsigned int year, unsigned int month,
     unsigned int day, unsigned int hour, unsigned int minute,
     unsigned int second, unsigned long *result)
 {
-        static const unsigned char days[] = {
-            31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+        /* Common-year offsets, with a sentinel for December's end. */
+        static const unsigned int start[] = {
+            0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365
         };
-        unsigned int y, m, limit;
+        unsigned int y, offset, limit;
+        int leap;
         unsigned long n;
 
         if (!result || year < 2000U || year > 2136U || month < 1U ||
             month > 12U || hour > 23U || minute > 59U || second > 59U)
                 return -1;
-        limit = days[month - 1U] + (month == 2U && leap(year));
+        /* In 2000 through 2136 the only skipped leap year is 2100. */
+        leap = (year & 3U) == 0U && year != 2100U;
+        offset = start[month - 1U];
+        limit = start[month] - offset + (month == 2U && leap);
         if (day < 1U || day > limit)
                 return -1;
         y = year - 2000U;
@@ -31,12 +30,11 @@ int volume_id_time(unsigned int year, unsigned int month,
         n = (unsigned long)y * 365UL + (y + 3U) / 4U;
         if (year > 2100U)
                 --n;
-        for (m = 1U; m < month; ++m)
-                n += days[m - 1U];
-        if (month > 2U && leap(year))
+        n += offset + day - 1U;
+        if (month > 2U && leap)
                 ++n;
-        n = (n + day - 1U) * 21600UL + hour * 900UL +
-            minute * 15UL + second / 4U;
+        n = (n * 24UL + hour) * 60UL + minute;
+        n = n * 15UL + second / 4U;
         if (n > VOLUME_ID_SLOT_MAX)
                 return -1;
         *result = n;

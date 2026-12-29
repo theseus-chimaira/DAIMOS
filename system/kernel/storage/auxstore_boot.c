@@ -46,8 +46,13 @@ auxstore_phys_write(unsigned int kind, unsigned int unit, kword_t block,
  * Test nonempty half-open region overlap; empty regions occupy no blocks.
  */
 static int
-auxstore_overlap(kword_t a, kword_t an, kword_t b, kword_t bn)
+auxstore_overlap(kword_t first, kword_t second)
 {
+        int a = (first >> 18U) & AUXSTORE_HALF_MASK;
+        int an = first & AUXSTORE_HALF_MASK;
+        int b = (second >> 18U) & AUXSTORE_HALF_MASK;
+        int bn = second & AUXSTORE_HALF_MASK;
+
         if (an == 0UL || bn == 0UL)
                 return 0;
         return a < b + bn && b < a + an;
@@ -58,8 +63,11 @@ auxstore_overlap(kword_t a, kword_t an, kword_t b, kword_t bn)
  * avoid full-width unsigned comparison code on PDP-6 and KA10. Empty
  * legacy regions retain their unused start address. */
 static int
-auxstore_range_valid(int start, int count, int limit)
+auxstore_range_valid(kword_t region, int limit)
 {
+        int start = (region >> 18U) & AUXSTORE_HALF_MASK;
+        int count = region & AUXSTORE_HALF_MASK;
+
         return count == 0 || (start > 0 && start < limit &&
             count <= limit - start);
 }
@@ -74,11 +82,8 @@ auxstore_try(unsigned int kind, unsigned int unit)
         kword_t *block;
         kword_t limit;
         kword_t s;
-        kword_t sn;
         kword_t l;
-        kword_t ln;
         kword_t c;
-        kword_t cn;
         kword_t d;
         kword_t dn;
         kword_t super_a;
@@ -91,42 +96,42 @@ auxstore_try(unsigned int kind, unsigned int unit)
                 return -1;
         limit = kind == AUXSTORE_KIND_DRM ? DRM236_BLOCKS_PER_UNIT :
             DSK270_SECTORS_PER_UNIT;
-        s = (block[AUXSTORE_DESC_BACKSTORE] >> 18U) & AUXSTORE_HALF_MASK;
-        sn = block[AUXSTORE_DESC_BACKSTORE] & AUXSTORE_HALF_MASK;
-        l = (block[AUXSTORE_DESC_LOGSTORE] >> 18U) & AUXSTORE_HALF_MASK;
-        ln = block[AUXSTORE_DESC_LOGSTORE] & AUXSTORE_HALF_MASK;
-        c = (block[AUXSTORE_DESC_CACHE] >> 18U) & AUXSTORE_HALF_MASK;
-        cn = block[AUXSTORE_DESC_CACHE] & AUXSTORE_HALF_MASK;
-        d = (block[AUXSTORE_DESC_D6FS] >> 18U) & AUXSTORE_HALF_MASK;
-        dn = block[AUXSTORE_DESC_D6FS] & AUXSTORE_HALF_MASK;
-        super_a = (block[AUXSTORE_DESC_D6SUPER] >> 18U) &
-            AUXSTORE_HALF_MASK;
-        super_b = block[AUXSTORE_DESC_D6SUPER] & AUXSTORE_HALF_MASK;
+        s = block[AUXSTORE_DESC_BACKSTORE];
+        l = block[AUXSTORE_DESC_LOGSTORE];
+        c = block[AUXSTORE_DESC_CACHE];
         /* Version 1 media may encode a zero-length region with its unused
          * would-be start position. Keep reading old descriptors: no consumer
          * may use that address when the corresponding block count is zero. */
-        if (!auxstore_range_valid(s, sn, limit) ||
-            !auxstore_range_valid(l, ln, limit) ||
-            !auxstore_range_valid(c, cn, limit) ||
-            auxstore_overlap(s, sn, l, ln) ||
-            auxstore_overlap(s, sn, c, cn) ||
-            auxstore_overlap(l, ln, c, cn) ||
-            (!auxstore_range_valid(d, dn, limit) ||
-            (dn != 0UL && (super_a >= dn || super_b >= dn ||
-                super_a == super_b))) ||
+        if (!auxstore_range_valid(s, limit) ||
+            !auxstore_range_valid(l, limit) ||
+            !auxstore_range_valid(c, limit) ||
+            auxstore_overlap(s, l) ||
+            auxstore_overlap(s, c) ||
+            auxstore_overlap(l, c))
+                return -1;
+
+        d = block[AUXSTORE_DESC_D6FS];
+        if (!auxstore_range_valid(d, limit))
+                return -1;
+        dn = d & AUXSTORE_HALF_MASK;
+        super_a = (block[AUXSTORE_DESC_D6SUPER] >> 18U) &
+            AUXSTORE_HALF_MASK;
+        super_b = block[AUXSTORE_DESC_D6SUPER] & AUXSTORE_HALF_MASK;
+        if ((dn != 0UL && (super_a >= dn || super_b >= dn ||
+            super_a == super_b)) ||
             (dn == 0UL && (d != 0UL || super_a != 0UL || super_b != 0UL)) ||
-            auxstore_overlap(d, dn, s, sn) ||
-            auxstore_overlap(d, dn, l, ln) ||
-            auxstore_overlap(d, dn, c, cn))
+            auxstore_overlap(d, s) ||
+            auxstore_overlap(d, l) ||
+            auxstore_overlap(d, c))
                 return -1;
         auxstore_kind = kind;
         auxstore_unit = unit;
-        auxstore_backstore_start = s;
-        auxstore_backstore_blocks = sn;
-        auxstore_logstore_start = l;
-        auxstore_logstore_blocks = ln;
-        auxstore_cache_start = c;
-        auxstore_cache_blocks = cn;
+        auxstore_backstore_start = (s >> 18U) & AUXSTORE_HALF_MASK;
+        auxstore_backstore_blocks = s & AUXSTORE_HALF_MASK;
+        auxstore_logstore_start = (l >> 18U) & AUXSTORE_HALF_MASK;
+        auxstore_logstore_blocks = l & AUXSTORE_HALF_MASK;
+        auxstore_cache_start = (c >> 18U) & AUXSTORE_HALF_MASK;
+        auxstore_cache_blocks = c & AUXSTORE_HALF_MASK;
         return 0;
 }
 

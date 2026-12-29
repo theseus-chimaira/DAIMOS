@@ -14,7 +14,6 @@
 #include "vm.h"
 
 #define PROC_USER_FLAG_BITS ((kword_t)010000UL << 18U)
-#define PROC_CTX_U_PC       020U
 #define PROC_CTX_U_KSP      021U
 #define PROC_CTX_STACK      PROC_USTACK_BASE
 #define PROC_UAREA_MM_OWNER_BASE 01000U

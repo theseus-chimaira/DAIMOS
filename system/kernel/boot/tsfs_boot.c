@@ -333,8 +333,6 @@ scan_metadata(const struct scan_info *scan, struct table_info *file,
             kinit_block_scratch[TD_CHECKSUM] != scan->seed.tdir_checksum ||
             tsfs_checksum(kinit_block_scratch, TD_CHECKSUM) != scan->seed.tdir_checksum)
                 return -1;
-        file_count = (unsigned int)kinit_block_scratch[TD_FILE_COUNT];
-        extent_count = (unsigned int)kinit_block_scratch[TD_EXTENT_COUNT];
         file_seen = 0U;
         extent_seen = 0U;
         for (i = 0U; i < (0200U - TD_FIRST_ENTRY) / TD_ENTRY_WORDS; ++i) {
@@ -358,6 +356,10 @@ scan_metadata(const struct scan_info *scan, struct table_info *file,
                         return -1;
                 }
         }
+        /* decode_table leaves the directory intact. The checksum reads
+         * below reuse the scratch block, so take both counts now. */
+        file_count = (unsigned int)kinit_block_scratch[TD_FILE_COUNT];
+        extent_count = (unsigned int)kinit_block_scratch[TD_EXTENT_COUNT];
         if (!file_seen || file->record_words != TSFS_FILE_WORDS ||
             file->records != file_count || !table_checksum_ok(scan, file))
                 return -1;

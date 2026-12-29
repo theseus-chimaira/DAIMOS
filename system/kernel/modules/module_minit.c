@@ -1042,7 +1042,6 @@ tty_minit(void)
 {
         kword_t name;
         unsigned int base;
-        unsigned int cty_putchar;
         unsigned int dcs_putchar;
         unsigned int ge_putchar;
         unsigned int cty_getchar;
@@ -1052,26 +1051,25 @@ tty_minit(void)
         unsigned int service;
 
         name = (kword_t)SIXBIT("TTY   ");
-        cty_putchar = diag_putchar_addr;
         dcs_putchar = module_service_get(MODULE_SERVICE_DCS_PUTCHAR);
         ge_putchar = module_service_get(MODULE_SERVICE_GE_PUTCHAR);
         cty_getchar = module_service_get(MODULE_SERVICE_CTY_GETCHAR);
         dcs_getchar = module_service_get(MODULE_SERVICE_DCS_GETCHAR);
         ge_getchar = module_service_get(MODULE_SERVICE_GE_GETCHAR);
-        dpy_putchar = module_service_get(MODULE_SERVICE_DPY_PUTCHAR);
-        if (cty_putchar == 0U && dcs_putchar == 0U && ge_putchar == 0U &&
+        if (diag_putchar_addr == 0U && dcs_putchar == 0U && ge_putchar == 0U &&
             cty_getchar == 0U && dcs_getchar == 0U && ge_getchar == 0U) {
                 minit_diag_nodev(name);
                 return;
         }
 
         base = minit_install(name);
-        minit_tty_bind(base, TTY_X_CTY_PUTCHAR_ADDR, cty_putchar);
+        minit_tty_bind(base, TTY_X_CTY_PUTCHAR_ADDR, diag_putchar_addr);
         minit_tty_bind(base, TTY_X_DCS_PUTCHAR_ADDR, dcs_putchar);
         minit_tty_bind(base, TTY_X_GE_PUTCHAR_ADDR, ge_putchar);
         minit_tty_bind(base, TTY_X_CTY_GETCHAR_ADDR, cty_getchar);
         minit_tty_bind(base, TTY_X_DCS_GETCHAR_ADDR, dcs_getchar);
         minit_tty_bind(base, TTY_X_GE_GETCHAR_ADDR, ge_getchar);
+        dpy_putchar = module_service_get(MODULE_SERVICE_DPY_PUTCHAR);
         minit_tty_bind(base, TTY_X_DPY_PUTCHAR_ADDR, dpy_putchar);
 
         service = minit_export(name, base, TTY_X_PUTCHAR);
@@ -1613,8 +1611,9 @@ badmap_minit(void)
         kword_t *state;
         unsigned int base;
         unsigned int count;
-        unsigned int i;
-        unsigned int members;
+        /* The handoff has at most BLOCKSET_BOOT_MEMBERS entries. */
+        int i;
+        int members;
         unsigned int unit;
         unsigned int read_addr;
         unsigned int write_addr;
@@ -1629,7 +1628,7 @@ badmap_minit(void)
                 return;
         }
         name = (kword_t)SIXBIT("BADMAP");
-        members = blockset_boot_member_count_hint();
+        members = (int)blockset_boot_member_count_hint();
         base = minit_install(name);
         service = minit_export(name, base, 0U);
         state = (kword_t *)(unsigned long)minit_export(name, base, 1U);
@@ -1650,18 +1649,18 @@ badmap_minit(void)
          * the packed permanent MRES block is complete. */
         state[1] = (kword_t)(unsigned long)entries;
         state[2] = (kword_t)members;
-        for (i = 0U; i < members; ++i) {
+        for (i = 0; i < members; ++i) {
                 if (!blockset_boot_member(i, &unit, &base_block, &blocks, &tail)) {
                         minit_diag_notok(name);
                         return;
                 }
                 state[3U + i] = (kword_t)unit;
-                if (i == 0U && members == 1U) {
+                if (members == 1) {
                         state[7] = base_block;
                         state[8] = blocks + tail;
                 }
         }
-        if (members > 1U)
+        if (members > 1)
                 storage_patch_module_jump(base, (kword_t *)(unsigned long)
                     minit_export(name, base, 6U),
                     module_service_get(MODULE_SERVICE_BLOCKSET));

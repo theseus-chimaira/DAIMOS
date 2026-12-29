@@ -365,18 +365,26 @@ qsort(void *base, unsigned int count, unsigned int size,
                         root = 0U;
                 }
                 for (;;) {
+                        unsigned char *selected;
+                        unsigned char *parent;
+
                         child = root * 2U + 1U;
                         if (child >= end)
                                 break;
-                        if (child + 1U < end &&
-                            compare(bytes + child * size,
-                                bytes + (child + 1U) * size) < 0)
-                                ++child;
-                        if (compare(bytes + root * size,
-                            bytes + child * size) >= 0)
+                        /* Reuse the selected child's address across both
+                         * comparisons and the swap.  */
+                        selected = bytes + child * size;
+                        if (child + 1U < end) {
+                                unsigned char *right = selected + size;
+                                if (compare(selected, right) < 0) {
+                                        ++child;
+                                        selected = right;
+                                }
+                        }
+                        parent = bytes + root * size;
+                        if (compare(parent, selected) >= 0)
                                 break;
-                        qsort_swap(bytes + root * size,
-                            bytes + child * size, size);
+                        qsort_swap(parent, selected, size);
                         root = child;
                 }
         }

@@ -147,17 +147,15 @@ mres_install(const kword_t *package, unsigned int *basep)
         unsigned int export_count;
         unsigned int export_words;
         unsigned int base;
-        unsigned int i;
-        unsigned int reloc_slot;
+        unsigned int remaining;
         unsigned int reloc_shift;
         const kword_t *image;
-        const kword_t *map;
         const kword_t *reloc_map;
         kword_t *dst;
         kword_t reloc_bits;
         kword_t word;
         unsigned int code;
-        unsigned int half;
+        int half;
 
 #ifdef KINIT_DEBUG
         KINIT_TRACE(MRES_INSTALL);
@@ -167,12 +165,8 @@ mres_install(const kword_t *package, unsigned int *basep)
         init_words = KINIT_LH(package[1]);
         bss_words = KINIT_RH(package[1]);
         map_words = KINIT_LH(package[2]);
-        export_count = KINIT_RH(package[2]);
         if (map_words != (init_words + 17U) / 18U)
                 return -1;
-        export_words = (export_count + 1U) / 2U;
-        image = package + MRES_HEADER_WORDS + export_words;
-        map = image + init_words;
         {
                 kword_t alloc_base;
                 kword_t image_words;
@@ -190,6 +184,9 @@ mres_install(const kword_t *package, unsigned int *basep)
                 if (base != mres_next_addr)
                         goto fail;
         }
+        export_count = KINIT_RH(package[2]);
+        export_words = (export_count + 1U) / 2U;
+        image = package + MRES_HEADER_WORDS + export_words;
         dst = (kword_t *)(unsigned long)base;
         /*
          * Each relocation-map word contains 18 two-bit entries, from bits
@@ -198,39 +195,36 @@ mres_install(const kword_t *package, unsigned int *basep)
          * particularly expensive on the PDP-6, and KCC does not combine the
          * quotient/remainder operations here.
          */
-        reloc_map = map;
-        reloc_slot = 18U;
+        reloc_map = image + init_words;
         reloc_shift = 0U;
         reloc_bits = 0UL;
-        for (i = 0U; i < init_words; ++i) {
-                if (reloc_slot == 18U) {
+        for (remaining = init_words; remaining != 0U; --remaining) {
+                if (reloc_shift == 0U) {
                         reloc_bits = *reloc_map++;
-                        reloc_slot = 0U;
-                        reloc_shift = 34U;
+                        reloc_shift = 36U;
                 }
-                word = image[i];
+                reloc_shift -= 2U;
+                word = *image++;
+                /* Two 18-bit operands fit in a signed 36-bit sum. */
                 code = (unsigned int)((reloc_bits >> reloc_shift) & 03UL);
                 if ((code & MRES_RELOC_LH18) != 0U) {
-                        half = KINIT_LH(word);
-                        if (half > KINIT_HALF_MASK - base)
+                        half = (int)KINIT_LH(word) + (int)base;
+                        if (half > (int)KINIT_HALF_MASK)
                                 goto fail;
-                        word = ((kword_t)(half + base) << 18) |
+                        word = ((kword_t)half << 18) |
                             (word & KINIT_HALF_MASK);
                 }
                 if ((code & MRES_RELOC_RH18) != 0U) {
-                        half = KINIT_RH(word);
-                        if (half > KINIT_HALF_MASK - base)
+                        half = (int)KINIT_RH(word) + (int)base;
+                        if (half > (int)KINIT_HALF_MASK)
                                 goto fail;
                         word = (word & ~((kword_t)KINIT_HALF_MASK)) |
-                            (kword_t)(half + base);
+                            (kword_t)half;
                 }
-                dst[i] = word;
-                ++reloc_slot;
-                if (reloc_shift != 0U)
-                        reloc_shift -= 2U;
+                *dst++ = word;
         }
-        for (i = 0U; i < bss_words; ++i)
-                dst[init_words + i] = 0;
+        for (remaining = bss_words; remaining != 0U; --remaining)
+                *dst++ = 0;
         if (mres_owner_next == 0U || mres_owner_next > MM_OWNER_MASK)
                 goto fail;
         /* Packed boot MRES is permanent.  Commit it out of the general MM
@@ -371,7 +365,6 @@ void
 module_run_minits(const kword_t *minit_table, unsigned int table_words)
 {
         const kword_t *p;
-        const kword_t *end;
         const kword_t *previous_package;
         const kword_t *package;
         unsigned int entry;
@@ -380,9 +373,8 @@ module_run_minits(const kword_t *minit_table, unsigned int table_words)
         KINIT_TRACE(MODULE_RUN_MINITS);
 #endif
         p = minit_table;
-        end = minit_table + table_words;
         previous_package = 0;
-        while (p < end) {
+        for (; table_words != 0U; --table_words) {
                 entry = KINIT_LH(*p);
                 package = (const kword_t *)(unsigned long)KINIT_RH(*p++);
                 /* MRES package sources are linked in last-use MINIT order.
@@ -397,9 +389,10 @@ module_run_minits(const kword_t *minit_table, unsigned int table_words)
                         previous_addr =
                             (kword_t)(unsigned long)previous_package;
                         package_addr = (kword_t)(unsigned long)package;
-                        if (package_addr < previous_addr)
+                        /* Both addresses came from 18-bit table fields. */
+                        if ((int)package_addr < (int)previous_addr)
                                 kinit_halt();
-                        if (package_addr > previous_addr &&
+                        if (package_addr != previous_addr &&
                             mm_add_free(previous_addr,
                             package_addr - previous_addr) != MM_OK)
                                 kinit_halt();

@@ -62,11 +62,6 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         unsigned int slot;
         kword_t entry;
         kword_t stack;
-        kword_t first_entry;
-        kword_t first_stack;
-        kword_t first_argc;
-        kword_t first_argv;
-        kword_t first_envp;
         kword_t late_base;
         kword_t late_end;
         kword_t image_end;
@@ -111,19 +106,12 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
                 load = exec_load_process(p, slot, init_path, 5U);
                 if (load < 0)
                         return;
-                entry = PROC_ENTRY(p);
                 if (vm_space_startup(p, ((kword_t)load & 0777777000000UL) |
                     (kword_t)(unsigned long)init_path,
                     (kword_t)1U << 18U, startup) != 0)
                         return;
+                entry = PROC_ENTRY(p);
                 stack = startup[3];
-                if (slot == 1U) {
-                        first_entry = entry;
-                        first_stack = stack;
-                        first_argc = startup[0];
-                        first_argv = startup[1];
-                        first_envp = startup[2];
-                }
                 if (proc_user_context_init(slot, entry, stack,
                     startup[0], startup[1], startup[2]) != 0)
                         return;
@@ -178,6 +166,9 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         if (mm_add_free(late_base, late_end - late_base) != MM_OK ||
             mm_add_free(image_end, reclaim_end - image_end) != MM_OK)
                 return;
-        vm_enter_initial_user(p, first_entry, first_stack,
-            first_argc, first_argv, first_envp);
+        /* proc_user_context_init saved INIT's entry and startup ACs
+         * before replacing the descriptor entry with the u-area base. */
+        uarea = (kword_t *)(unsigned long)PROC_UAREA_BASE(p);
+        vm_enter_initial_user(p, uarea[PROC_CTX_U_PC] & PROC_HALF_MASK,
+            uarea[017], uarea[1], uarea[2], uarea[3]);
 }

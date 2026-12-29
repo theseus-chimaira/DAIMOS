@@ -5,16 +5,6 @@
 #if !defined(KINIT_FULL) || KINIT_FULL
 #include "logstore.h"
 
-/** Clear the caller's entire record block before formatting a new record. */
-static void
-logstore_zero_block(kword_t block[BLOCKSET_BLOCK_WORDS])
-{
-        unsigned int i;
-
-        for (i = 0U; i < BLOCKSET_BLOCK_WORDS; ++i)
-                block[i] = 0UL;
-}
-
 /**
  * Derive the nonzero 36-bit trailer from record magic, sequence and payload
  * length.
@@ -96,7 +86,8 @@ logstore_append(struct logstore *log, unsigned int severity,
     unsigned int payload_words, kword_t scratch[BLOCKSET_BLOCK_WORDS])
 {
         kword_t sequence;
-        unsigned int i;
+        kword_t *out;
+        unsigned int left;
 
         if (log == 0 || scratch == 0 || log->capacity == 0U ||
             log->next_sequence == 0UL ||
@@ -107,14 +98,18 @@ logstore_append(struct logstore *log, unsigned int severity,
                 return -1;
 
         sequence = log->next_sequence;
-        logstore_zero_block(scratch);
         scratch[0] = LOGSTORE_RECORD_MAGIC;
         scratch[1] = sequence;
         scratch[2] = timestamp & LOGSTORE_WORD_MASK;
         scratch[3] = ((kword_t)severity << 30) |
             ((kword_t)source << 18) | (kword_t)payload_words;
-        for (i = 0U; i < payload_words; ++i)
-                scratch[4U + i] = payload[i] & LOGSTORE_WORD_MASK;
+        out = scratch + 4U;
+        for (left = payload_words; left != 0U; --left)
+                *out++ = *payload++ & LOGSTORE_WORD_MASK;
+        /* Clear only the unused payload. The header and commit word
+         * are always written, including for an empty record. */
+        for (left = LOGSTORE_PAYLOAD_WORDS - payload_words; left != 0U; --left)
+                *out++ = 0UL;
         scratch[BLOCKSET_BLOCK_WORDS - 1U] =
             logstore_record_commit(sequence, payload_words);
         if (logstore_boot_write((kword_t)(log->next_slot + 2U),

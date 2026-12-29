@@ -239,15 +239,16 @@ d6fs_boot_block_buffer(void)
 
 static int
 d6fs_boot_runtime_init(const struct d6fs_super_info *super,
-    kword_t alloc_cursor, kword_t summary_start, unsigned int flags,
+    const kword_t *selected, unsigned int flags,
     kword_t super_a, kword_t super_b, unsigned int copy)
 {
         struct d6fs_reader *reader;
         vnode_t root;
-        unsigned int id;
-        unsigned int writable;
+        const unsigned int root_id = 1U;
         kword_t *scratch;
         kword_t dirty_block;
+        kword_t alloc_cursor;
+        kword_t summary_start;
 
         if (super == 0 || copy > 1U || super_a == super_b ||
             super->total_blocks == 0UL || super->fcb_count == 0UL ||
@@ -256,9 +257,8 @@ d6fs_boot_runtime_init(const struct d6fs_super_info *super,
             d6fs_backing_read_addr == 0U)
                 return -1;
 
-        writable = (flags & VFS_MOUNT_RDONLY) == 0U &&
-            d6fs_backing_write_addr != 0U && blockset_boot_writable() > 0;
-        if (!writable)
+        if ((flags & VFS_MOUNT_RDONLY) == 0U &&
+            (d6fs_backing_write_addr == 0U || blockset_boot_writable() <= 0))
                 flags |= VFS_MOUNT_RDONLY;
 
         /* Disk boot owns initial namespace creation.  There is no
@@ -268,16 +268,19 @@ d6fs_boot_runtime_init(const struct d6fs_super_info *super,
         if (vfs_mount(VFS_NODE_NONE, D6FS_PROVIDER, D6FS_KIND_NODE,
             super->root_fcb, flags, &root) != 0)
                 return -1;
-        id = VFS_MOUNT_ID(root);
         reader = d6fs_active_reader;
-        if (reader == 0 || id != 1U || reader->opaque != 0) {
+        if (reader == 0 || VFS_MOUNT_ID(root) != root_id || reader->opaque != 0) {
                 (void)vfs_unmount(root);
                 return -1;
         }
 
+        summary_start = selected[D6FS_SB_SUMMARY_START];
+        alloc_cursor = summary_start + selected[D6FS_SB_SUMMARY_BLOCKS];
+        if (alloc_cursor >= super->total_blocks)
+                alloc_cursor = 0UL;
         reader->alloc_cursor = alloc_cursor;
         reader->opaque = (summary_start << D6FS_PROVIDER_SUMMARY_SHIFT) |
-            (kword_t)id |
+            (kword_t)root_id |
             (kword_t)(copy ? D6FS_PROVIDER_MOUNT_COPY : 0U);
         reader->sequence = super->sequence;
         reader->total_blocks = super->total_blocks;
@@ -290,7 +293,7 @@ d6fs_boot_runtime_init(const struct d6fs_super_info *super,
         D6FS_RUNTIME_SUPER_BLOCK(reader, 0U) = super_a;
         D6FS_RUNTIME_SUPER_BLOCK(reader, 1U) = super_b;
 
-        if (writable) {
+        if ((flags & VFS_MOUNT_RDONLY) == 0U) {
                 kword_t selected_block;
 
                 dirty_block = copy == 0U ? super_b : super_a;
@@ -313,9 +316,9 @@ d6fs_boot_runtime_init(const struct d6fs_super_info *super,
 
         /* Retain the selected volume identity in the existing tape-only
          * slab words. The root is not yet visible to a user process. */
-        dtfs_media_base[id - 1U] = 0UL;
-        tsfs_file_shape_base[id - 1U] = super->fs_uuid[0];
-        tsfs_extent_media_base[id - 1U] = super->fs_uuid[1];
+        dtfs_media_base[root_id - 1U] = 0UL;
+        tsfs_file_shape_base[root_id - 1U] = super->fs_uuid[0];
+        tsfs_extent_media_base[root_id - 1U] = super->fs_uuid[1];
         return 0;
 
 fail:
@@ -341,8 +344,6 @@ d6fs_boot_mount_root(unsigned int flags)
         kword_t super_a;
         kword_t super_b;
         kword_t total;
-        kword_t alloc_cursor;
-        kword_t summary_start;
         unsigned int copy;
         unsigned int i;
         int rc;
@@ -396,10 +397,6 @@ d6fs_boot_mount_root(unsigned int flags)
         } else if (d6fs_super_select(a, b, total, &super, &copy) != 0)
                 return -1;
         selected = copy == 0U ? a : b;
-        summary_start = selected[D6FS_SB_SUMMARY_START];
-        alloc_cursor = summary_start + selected[D6FS_SB_SUMMARY_BLOCKS];
-        if (alloc_cursor >= super.total_blocks)
-                alloc_cursor = 0UL;
         high = selected[D6FS_SB_RESERVATION_HIGH];
         swap_blocks = (((high >> D6FS_RES_SWAP_HI_SHIFT) &
             D6FS_RESERVATION_LEN_HIGH_MASK) << 12U) |
@@ -427,8 +424,8 @@ d6fs_boot_mount_root(unsigned int flags)
                 flags |= VFS_MOUNT_STORAGE_SWAP;
         if (log_blocks != 0UL)
                 flags |= VFS_MOUNT_STORAGE_LOGSTORE;
-        rc = d6fs_boot_runtime_init(&super, alloc_cursor, summary_start,
-            flags, super_a, super_b, copy);
+        rc = d6fs_boot_runtime_init(&super, selected, flags,
+            super_a, super_b, copy);
         if (rc != 0) {
                 blockset_direct_tail = 0UL;
                 logstore_boot_configure(0UL, 0UL);

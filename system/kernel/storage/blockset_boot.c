@@ -132,7 +132,7 @@ blockset_boot_member_count_hint(void)
  */
 static int
 blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
-    struct blockset_layout *layout)
+    struct blockset_layout *layout, unsigned int members)
 {
         kword_t range;
         kword_t unit_blocks;
@@ -144,14 +144,27 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
         range = block[BLOCKSET_LAYOUT_RANGE_WORD];
         layout->base = (range >> 18) & BLOCKSET_BOOT_HALF_MASK;
         layout->usable_blocks = range & BLOCKSET_BOOT_HALF_MASK;
-        layout->super_a = block[BLOCKSET_LAYOUT_SUPER_A];
-        layout->super_b = block[BLOCKSET_LAYOUT_SUPER_B];
-        layout->swap_tail_blocks = block[BLOCKSET_LAYOUT_SWAP_TAIL];
-        layout->bootstream_blocks = block[BLOCKSET_LAYOUT_BOOTSTREAM];
-        layout->logstore_start = block[BLOCKSET_LAYOUT_LOGSTORE_START];
-        layout->logstore_blocks = block[BLOCKSET_LAYOUT_LOGSTORE_BLOCKS];
-        layout->badmap_start = block[BLOCKSET_LAYOUT_BADMAP_START];
-        layout->badmap_blocks = block[BLOCKSET_LAYOUT_BADMAP_BLOCKS];
+        /* Only the physical range varies by member. Keep the first
+         * validated geometry and compare later descriptors directly. */
+        if (members == 0U) {
+                layout->super_a = block[BLOCKSET_LAYOUT_SUPER_A];
+                layout->super_b = block[BLOCKSET_LAYOUT_SUPER_B];
+                layout->swap_tail_blocks = block[BLOCKSET_LAYOUT_SWAP_TAIL];
+                layout->bootstream_blocks = block[BLOCKSET_LAYOUT_BOOTSTREAM];
+                layout->logstore_start = block[BLOCKSET_LAYOUT_LOGSTORE_START];
+                layout->logstore_blocks = block[BLOCKSET_LAYOUT_LOGSTORE_BLOCKS];
+                layout->badmap_start = block[BLOCKSET_LAYOUT_BADMAP_START];
+                layout->badmap_blocks = block[BLOCKSET_LAYOUT_BADMAP_BLOCKS];
+        } else if (layout->super_a != block[BLOCKSET_LAYOUT_SUPER_A] ||
+            layout->super_b != block[BLOCKSET_LAYOUT_SUPER_B] ||
+            layout->swap_tail_blocks != block[BLOCKSET_LAYOUT_SWAP_TAIL] ||
+            layout->bootstream_blocks != block[BLOCKSET_LAYOUT_BOOTSTREAM] ||
+            layout->logstore_start != block[BLOCKSET_LAYOUT_LOGSTORE_START] ||
+            layout->logstore_blocks != block[BLOCKSET_LAYOUT_LOGSTORE_BLOCKS] ||
+            layout->badmap_start != block[BLOCKSET_LAYOUT_BADMAP_START] ||
+            layout->badmap_blocks != block[BLOCKSET_LAYOUT_BADMAP_BLOCKS]) {
+                return -1;
+        }
         if (block[BLOCKSET_LAYOUT_FLAGS_WORD] !=
             BLOCKSET_LAYOUT_F_EXPLICIT)
                 return -1;
@@ -160,8 +173,11 @@ blockset_boot_layout_decode(const kword_t block[BLOCKSET_BLOCK_WORDS],
             layout->base >= unit_blocks ||
             layout->usable_blocks > unit_blocks - layout->base ||
             layout->swap_tail_blocks > unit_blocks -
-            layout->base - layout->usable_blocks ||
-            layout->super_a == layout->super_b ||
+            layout->base - layout->usable_blocks)
+                return -1;
+        if (members != 0U)
+                return 0;
+        if (layout->super_a == layout->super_b ||
             layout->super_a > BLOCKSET_BOOT_HALF_MASK ||
             layout->super_b > BLOCKSET_BOOT_HALF_MASK)
                 return -1;
@@ -278,14 +294,6 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
         unsigned int index;
         unsigned int members;
         unsigned int unit;
-        kword_t first_super_a;
-        kword_t first_super_b;
-        kword_t first_swap_tail;
-        kword_t first_bootstream;
-        kword_t first_logstore_start;
-        kword_t first_logstore_blocks;
-        kword_t first_badmap_start;
-        kword_t first_badmap_blocks;
         kword_t half;
         kword_t locator;
         int rc;
@@ -299,14 +307,6 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
         }
         descriptor = d6fs_boot_block_buffer();
         members = 0U;
-        first_super_a = 0UL;
-        first_super_b = 0UL;
-        first_swap_tail = 0UL;
-        first_bootstream = 0UL;
-        first_logstore_start = 0UL;
-        first_logstore_blocks = 0UL;
-        first_badmap_start = 0UL;
-        first_badmap_blocks = 0UL;
         for (index = 0U; index < BLOCKSET_BOOT_MEMBERS; ++index) {
                 half = blockset_boot_half(index);
                 if (half == BLOCKSET_BOOT_UNUSED_HALF)
@@ -319,27 +319,8 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
                 if (descriptor[BLOCKSET_LAYOUT_MAGIC_WORD] !=
                     BLOCKSET_LAYOUT_MAGIC)
                         return members == 0U ? 1 : -1;
-                if (blockset_boot_layout_decode(descriptor, &layout) != 0)
+                if (blockset_boot_layout_decode(descriptor, &layout, members) != 0)
                         return -1;
-                if (members == 0U) {
-                        first_super_a = layout.super_a;
-                        first_super_b = layout.super_b;
-                        first_swap_tail = layout.swap_tail_blocks;
-                        first_bootstream = layout.bootstream_blocks;
-                        first_logstore_start = layout.logstore_start;
-                        first_logstore_blocks = layout.logstore_blocks;
-                        first_badmap_start = layout.badmap_start;
-                        first_badmap_blocks = layout.badmap_blocks;
-                } else if (layout.super_a != first_super_a ||
-                    layout.super_b != first_super_b ||
-                    layout.swap_tail_blocks != first_swap_tail ||
-                    layout.bootstream_blocks != first_bootstream ||
-                    layout.logstore_start != first_logstore_start ||
-                    layout.logstore_blocks != first_logstore_blocks ||
-                    layout.badmap_start != first_badmap_start ||
-                    layout.badmap_blocks != first_badmap_blocks) {
-                        return -1;
-                }
                 if (members >= BLOCKSET_MAX_MEMBERS)
                         return -1;
                 config.unit[members] = unit;
@@ -351,13 +332,13 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
                 return -1;
         config.members = members;
         config.policy = BLOCKSET_POLICY_INTERLEAVE;
-        config.tail_blocks = first_swap_tail;
+        config.tail_blocks = layout.swap_tail_blocks;
         rc = blockset_boot_configure(&config);
         if (rc != 0)
                 return rc;
 #if KINIT_BADMAP
-        blockset_boot_badmap_start = first_badmap_start;
-        blockset_boot_badmap_blocks = first_badmap_blocks;
+        blockset_boot_badmap_start = layout.badmap_start;
+        blockset_boot_badmap_blocks = layout.badmap_blocks;
 #endif
         {
                 kword_t packed;
@@ -368,16 +349,16 @@ blockset_boot_discover(kword_t *super_ap, kword_t *super_bp)
                             (3U + 3U * index);
                 mfsdev_d6set_members = packed;
         }
-        blockset_boot_super_a = first_super_a;
-        blockset_boot_super_b = first_super_b;
+        blockset_boot_super_a = layout.super_a;
+        blockset_boot_super_b = layout.super_b;
         /* The validated descriptor owns raw LOGSTORE placement.  Publish it
          * during MINIT so the runtime LOGSTORE MRES can recover before KINIT
          * later mounts D6FS. */
         if (auxstore_logstore_blocks == 0UL)
-                logstore_boot_configure(first_logstore_start,
-                    first_logstore_blocks);
-        *super_ap = first_super_a;
-        *super_bp = first_super_b;
+                logstore_boot_configure(layout.logstore_start,
+                    layout.logstore_blocks);
+        *super_ap = layout.super_a;
+        *super_bp = layout.super_b;
         return 0;
 }
 
@@ -514,18 +495,20 @@ blockset_boot_badmap_staged(void)
 int
 blockset_boot_badmap_load(kword_t *entries, unsigned int count)
 {
-        kword_t previous;
-        unsigned int copied;
+        int previous;
+        kword_t unit_limit;
         unsigned int b;
         unsigned int i;
 
         if (entries == 0 || count == 0U ||
             count != blockset_boot_badmap_count())
                 return -1;
-        copied = 0U;
-        previous = 0UL;
+        /* The selected root device is fixed throughout this scan. */
+        unit_limit = blockset_boot_unit_limit();
+        /* Every source is an unsigned halfword, so -1 precedes all. */
+        previous = -1;
         for (b = 0U; b < (unsigned int)blockset_boot_badmap_blocks &&
-            copied < count; ++b) {
+            count != 0U; ++b) {
                 unsigned int first;
                 unsigned int limit;
 
@@ -534,7 +517,7 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                         return -1;
                 first = b == 0U ? BADMAP_HEADER_WORDS : 0U;
                 limit = BLOCKSET_BLOCK_WORDS;
-                for (i = first; i < limit && copied < count; ++i) {
+                for (i = first; i < limit && count != 0U; ++i) {
                         kword_t word;
                         kword_t source;
                         kword_t replacement;
@@ -550,16 +533,17 @@ blockset_boot_badmap_load(kword_t *entries, unsigned int count)
                             BADMAP_LOC_MEMBER_MASK);
                         if (sm >= blockset_boot_state.members ||
                             rm >= blockset_boot_state.members ||
-                            (source & BADMAP_LOC_BLOCK_MASK) >= blockset_boot_unit_limit() ||
-                            (replacement & BADMAP_LOC_BLOCK_MASK) >= blockset_boot_unit_limit() ||
+                            (source & BADMAP_LOC_BLOCK_MASK) >= unit_limit ||
+                            (replacement & BADMAP_LOC_BLOCK_MASK) >= unit_limit ||
                             source == replacement ||
-                            (copied != 0U && source <= previous))
+                            (int)source <= previous)
                                 return -1;
-                        entries[copied++] = word;
+                        *entries++ = word;
+                        --count;
                         previous = source;
                 }
         }
-        return copied == count ? 0 : -1;
+        return count == 0U ? 0 : -1;
 }
 
 #endif

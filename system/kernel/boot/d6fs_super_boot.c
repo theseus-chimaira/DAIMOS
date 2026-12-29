@@ -116,12 +116,12 @@ d6fs_super_decode_valid(const kword_t sb[D6FS_SUPER_WORDS],
             (swap_blocks == 0UL ? swap_start != 0UL :
             (swap_start != blockset_blocks ||
             swap_blocks > D6FS_LOGICAL_BLOCK_MASK + 1UL - swap_start)) ||
+            summary_blocks != 1UL ||
             info->root_fcb >= info->fcb_count ||
             !d6fs_range_valid(info->fcb_start, fcb_blocks,
             info->total_blocks) ||
             !d6fs_range_valid(info->freemap_start, info->freemap_blocks,
             info->total_blocks) ||
-            summary_blocks != 1UL ||
             !d6fs_range_valid(summary_start, summary_blocks,
             info->total_blocks) ||
             !d6fs_optional_range_valid(log_start, log_blocks,
