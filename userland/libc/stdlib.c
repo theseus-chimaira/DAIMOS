@@ -336,48 +336,54 @@ qsort(void *base, unsigned int count, unsigned int size,
     int (*compare)(const void *, const void *))
 {
         unsigned char *bytes;
-        unsigned int start;
-        unsigned int end;
-        unsigned int root;
-        unsigned int child;
+        unsigned char *parent;
+        long start;
+        long end;
+        long root;
+        long child;
+        long stride = (long)size;
 
         if (base == 0 || compare == 0 || count < 2U || size == 0U)
                 return;
         bytes = (unsigned char *)base;
-        start = count / 2U;
-        end = count;
+        /* Use character offsets to avoid multiplying at each level.
+         * Even twice the DAIMOS address space fits in a signed word. */
+        start = (long)(count / 2U) * stride;
+        end = (long)count * stride;
         for (;;) {
-                if (start != 0U) {
-                        --start;
+                if (start != 0) {
+                        start -= stride;
                         root = start;
+                        parent = bytes + root;
                 } else {
-                        if (--end == 0U)
+                        end -= stride;
+                        if (end == 0)
                                 return;
-                        qsort_swap(bytes, bytes + end * size, size);
-                        root = 0U;
+                        qsort_swap(bytes, bytes + end, stride);
+                        root = 0;
+                        parent = bytes;
                 }
                 for (;;) {
                         unsigned char *selected;
-                        unsigned char *parent;
 
-                        child = root * 2U + 1U;
+                        child = root * 2 + stride;
                         if (child >= end)
                                 break;
                         /* Reuse the selected child's address across both
                          * comparisons and the swap.  */
-                        selected = bytes + child * size;
-                        if (child + 1U < end) {
-                                unsigned char *right = selected + size;
+                        selected = bytes + child;
+                        if (child < end - stride) {
+                                unsigned char *right = selected + stride;
                                 if (compare(selected, right) < 0) {
-                                        ++child;
+                                        child += stride;
                                         selected = right;
                                 }
                         }
-                        parent = bytes + root * size;
                         if (compare(parent, selected) >= 0)
                                 break;
-                        qsort_swap(parent, selected, size);
+                        qsort_swap(parent, selected, stride);
                         root = child;
+                        parent = selected;
                 }
         }
 }
