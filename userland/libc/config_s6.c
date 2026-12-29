@@ -16,18 +16,18 @@ int
 u_config_fields_s6(const kword_t *line, unsigned int len,
     unsigned int delimiter, struct u_s6_field *field, unsigned int max)
 {
-        int first, end, stop, n;
+        int cursor, stop, n;
         unsigned int ch;
 
-        first = 0;
+        cursor = 0;
         /* The u_s6_find contract limits records to 0777777 characters. */
         for (;;) {
-                if (first == (int)len)
+                if (cursor == (int)len)
                         return 0;
-                ch = digit(line, first);
+                ch = digit(line, cursor);
                 if (ch != 0U)
                         break;
-                ++first;
+                ++cursor;
         }
         if (ch == 003U)
                 return 0;
@@ -35,22 +35,26 @@ u_config_fields_s6(const kword_t *line, unsigned int len,
         for (;;) {
                 if ((unsigned int)n == max)
                         return -1;
-                stop = u_s6_find(line, len, first, delimiter);
+                stop = u_s6_find(line, len, cursor, delimiter);
                 if (stop < 0)
                         stop = (int)len;
-                /* An inclusive end can be -1 for an empty first field. */
-                end = stop - 1;
-                while (first <= end && digit(line, first) == 0U)
-                        ++first;
-                while (end >= first && digit(line, end) == 0U)
-                        --end;
-                field->first = first;
-                field->len = end + 1 - first;
+                while (cursor < stop && digit(line, cursor) == 0U)
+                        ++cursor;
+                field->first = cursor;
+                if (cursor < stop) {
+                        /* The first non-space bounds the reverse scan. */
+                        cursor = stop;
+                        do {
+                                --cursor;
+                        } while (digit(line, cursor) == 0U);
+                        ++cursor;
+                }
+                field->len = cursor - field->first;
                 ++n;
                 ++field;
                 if (stop == (int)len)
                         return n;
-                first = stop + 1;
+                cursor = stop + 1;
         }
 }
 
