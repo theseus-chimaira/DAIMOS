@@ -18,12 +18,8 @@ struct heap_block {
 static struct heap_block *heap_free;
 
 /* Round the heap block header size up to whole kword_t words. */
-static unsigned int
-heap_header_words(void)
-{
-        return (sizeof(struct heap_block) + sizeof(kword_t) - 1U) /
-            sizeof(kword_t);
-}
+#define HEAP_HEADER_WORDS \
+        ((sizeof(struct heap_block) + sizeof(kword_t) - 1U) / sizeof(kword_t))
 
 /* Round a size expressed in C character units up to whole kword_t words. */
 static unsigned int
@@ -133,7 +129,7 @@ malloc(unsigned int chars)
 
         if (chars == 0U)
                 chars = 1U;
-        header = heap_header_words();
+        header = HEAP_HEADER_WORDS;
         if (chars > (~0U) - (sizeof(kword_t) - 1U))
                 return 0;
         need = header + heap_data_words(chars);
@@ -187,7 +183,7 @@ free(void *ptr)
 
         if (ptr == 0)
                 return;
-        header = heap_header_words();
+        header = HEAP_HEADER_WORDS;
         block = (struct heap_block *)((kword_t *)ptr - header);
         prev = 0;
         cur = heap_free;
@@ -257,14 +253,13 @@ realloc(void *ptr, unsigned int chars)
                 free(ptr);
                 return 0;
         }
-        header = heap_header_words();
+        header = HEAP_HEADER_WORDS;
         block = (struct heap_block *)((kword_t *)ptr - header);
         if (chars > (~0U) - (sizeof(kword_t) - 1U))
                 return 0;
         need = header + heap_data_words(chars);
         if (need < header)
                 return 0;
-        oldchars = (block->words - header) * sizeof(kword_t);
         if (need <= block->words) {
                 /* Return a sufficiently large tail to the allocator. */
                 remain = block->words - need;
@@ -298,28 +293,25 @@ realloc(void *ptr, unsigned int chars)
                         }
                         return ptr;
                 }
-                /* A free neighbor reaches the break: grow it as one block. */
-                current = dsys_brk(0UL);
-                if ((kword_t *)nextfree + nextfree->words == (kword_t *)(unsigned long)current &&
-                    (kword_t)(extra - nextfree->words) <= LIBC_USER_ADDR_MASK - current &&
-                    dsys_brk(current + (kword_t)(extra - nextfree->words)) ==
-                        current + (kword_t)(extra - nextfree->words)) {
-                        *link = nextfree->next;
-                        block->words = need;
-                        return ptr;
-                }
+                /* Keep the neighbor on the free list until brk succeeds. */
+                extra -= nextfree->words;
         } else {
-                current = dsys_brk(0UL);
-                if ((kword_t *)block + block->words == (kword_t *)(unsigned long)current &&
-                    (kword_t)extra <= LIBC_USER_ADDR_MASK - current &&
-                    dsys_brk(current + (kword_t)extra) == current + (kword_t)extra) {
-                        block->words = need;
-                        return ptr;
-                }
+                link = 0;
+        }
+        /* The existing span is need minus the remaining growth. */
+        current = dsys_brk(0UL);
+        if ((kword_t *)block + (need - extra) == (kword_t *)(unsigned long)current &&
+            (kword_t)extra <= LIBC_USER_ADDR_MASK - current &&
+            dsys_brk(current + (kword_t)extra) == current + (kword_t)extra) {
+                if (link)
+                        *link = (*link)->next;
+                block->words = need;
+                return ptr;
         }
         newptr = malloc(chars);
         if (newptr == 0)
                 return 0;
+        oldchars = (block->words - header) * sizeof(kword_t);
         (void)memcpy(newptr, ptr, oldchars);
         free(ptr);
         return newptr;
