@@ -62,26 +62,29 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         unsigned int slot;
         kword_t entry;
         kword_t stack;
-        kword_t late_base;
-        kword_t late_end;
-        kword_t image_end;
-        kword_t source_begin;
-        kword_t source_end;
+        long late_base;
+        long late_end;
+        long image_end;
+        long source_begin;
+        long source_end;
         kword_t init_path[3];
         kword_t startup[4];
         int load;
 
-        late_base = (kword_t)(unsigned long)&__kinit_late_begin;
-        late_end = (kword_t)(unsigned long)&__kinit_late_end;
-        image_end = (kword_t)(unsigned long)&__kinit_image_end;
-        source_begin = (kword_t)(unsigned long)&cty_mres_package;
-        source_end = mres_source_end;
-        if (late_base <= (kword_t)(unsigned long)&__kinit_image_start || late_end <= late_base ||
-            source_begin < late_end || source_end < source_begin ||
-            image_end < source_end || reclaim_end <= image_end)
+        /* Physical word addresses and the one-past-end boundary fit
+         * in a signed word. Use signed comparisons for these bounds. */
+        late_base = (long)(unsigned long)&__kinit_late_begin;
+        late_end = (long)(unsigned long)&__kinit_late_end;
+        image_end = (long)(unsigned long)&__kinit_image_end;
+        source_begin = (long)(unsigned long)&cty_mres_package;
+        source_end = (long)mres_source_end;
+        if (late_base <= (long)(unsigned long)&__kinit_image_start ||
+            late_end <= late_base || source_begin < late_end ||
+            source_end < source_begin ||
+            image_end < source_end || (long)reclaim_end <= image_end)
                 return;
-        if (mm_add_free((kword_t)(unsigned long)&__kcore_load_end,
-            late_base - (kword_t)(unsigned long)&__kcore_load_end) != MM_OK ||
+        if (mm_add_free((long)(unsigned long)&__kcore_load_end,
+            late_base - (long)(unsigned long)&__kcore_load_end) != MM_OK ||
             (source_begin > late_end && mm_add_free(late_end,
             source_begin - late_end) != MM_OK) ||
             (image_end > source_end && mm_add_free(source_end,
@@ -163,6 +166,11 @@ kinit_late_start(kword_t idle_stack_base, kword_t reclaim_end)
         }
 #endif
         mach_kernel_stack_base = idle_stack_base;
+        /* Recompute linker constants here so they need no registers
+         * across process creation and the optional watermark check. */
+        late_base = (long)(unsigned long)&__kinit_late_begin;
+        late_end = (long)(unsigned long)&__kinit_late_end;
+        image_end = (long)(unsigned long)&__kinit_image_end;
         if (mm_add_free(late_base, late_end - late_base) != MM_OK ||
             mm_add_free(image_end, reclaim_end - image_end) != MM_OK)
                 return;
