@@ -45,10 +45,13 @@ DD spill and resource optimization also remain deferred. These
 focused results do not replace the canonical release sweep.
 
 The PDP-6 GCC -Os register-pressure census after the shared-code
-changes identifies 93 distinct userland spills (95 compiled instances),
+changes identified 93 distinct userland spills (95 compiled instances),
 down from 102 (122 instances) before the DD functionality update.
 DTFS option parsing, EXPR/BC argument joining and SIXMD lookup are
-spill-free; the editor undo path and qsort retain two spills each.
+spill-free. EDCORE's SIXBIT and ASCII7 key dispatchers are now also
+spill-free in GCC -Os PDP-6 builds, with smaller or unchanged TEXT
+on PDP-6 and KA10. The same build inventory therefore has 91 distinct
+spills (93 compiled instances); qsort remains open.
 DSH proper retains 40, and DD has two after its functionality update.
 Host regressions and targeted PDP-6/KA10 builds passed; native timing
 and the full release sweep remain open. See SIZEOPT.MD for the policy.

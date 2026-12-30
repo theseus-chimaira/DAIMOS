@@ -2,11 +2,11 @@
  * accept printable characters and backspace; no full screen shadow.
  */
 static int
-get_char(const kword_t *words, unsigned int pos)
+get_code(const kword_t *words, unsigned int pos)
 {
         int p = (int)pos;
         return (int)((words[p / SLOTS] >>
-            (36 - BITS * (p % SLOTS + 1))) & ((1L << BITS) - 1L)) + BASE;
+            (36 - BITS * (p % SLOTS + 1))) & ((1L << BITS) - 1L));
 }
 
 static void
@@ -17,19 +17,22 @@ move_cursor(struct edcore_line *line, const kword_t *words, int to)
                 --line->cursor;
         }
         while ((int)line->cursor < to) {
-                (void)u_putc(line->fd, get_char(words, line->cursor));
+                (void)u_putc(line->fd, get_code(words, line->cursor) + BASE);
                 ++line->cursor;
         }
 }
 
 /* VI small-word classes: whitespace, identifiers and punctuation. */
 static int
-word_class(int ch)
+word_at(const kword_t *words, int pos)
 {
-        if (ch == ' ' || ch == '\t')
+        int ch = get_code(words, pos);
+        int letter = BASE == 040 ? ch : ch & ~040;
+
+        if (ch == ' ' - BASE || (BASE == 0 && ch == '\t'))
                 return 0;
-        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
-            (ch >= '0' && ch <= '9') || ch == '_')
+        if ((letter >= 'A' - BASE && letter <= 'Z' - BASE) ||
+            (ch >= '0' - BASE && ch <= '9' - BASE) || ch == '_' - BASE)
                 return 1;
         return 2;
 }
@@ -42,12 +45,13 @@ next_word(const kword_t *words, int pos, int len,
         int kind;
 
         if (pos < len) {
-                kind = word_class(get_char(words, pos));
-                while (pos < len && word_class(get_char(words, pos)) == kind)
+                kind = word_at(words, pos);
+                do {
                         ++pos;
+                } while (pos < len && word_at(words, pos) == kind);
                 /* cw on nonblank text changes only that small word. */
-                if (!change || kind == 0)
-                        while (pos < len && word_class(get_char(words, pos)) == 0)
+                if (!change && kind != 0)
+                        while (pos < len && word_at(words, pos) == 0)
                                 ++pos;
         }
         return pos;
@@ -78,19 +82,19 @@ int
 KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
     unsigned int capacity, int key, struct edcore_undo *undo)
 {
-        int pos, end, old, target;
+        int pos, end, target;
         int code, kind;
 
         pos = line->cursor;
-        old = *len;
+        /* Packed line lengths and capacities are bounded to 18 bits.
+         * Validate once; only insertion can consume extra capacity. */
+        if (*len > capacity || (capacity & ~0777777U) != 0)
+                return -1;
         target = pos;
         if (key == 033) {
                 if (undo && undo->state==2) undo->state=1;
-                if (!line->command) {
-                        line->command = 1;
-                        if (pos != 0)
-                                --target;
-                }
+                if (!line->command && pos != 0)
+                        --target;
                 line->command = 1;
                 move_cursor(line, words, target);
                 return 0;
@@ -104,11 +108,11 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                         if (key >= 'a' && key <= 'z')
                                 key -= 'a' - 'A';
 #endif
-                        if (pos >= old || key < 040 || key > MAX_PRINT)
+                        if (pos >= (int)*len || key < 040 || key > MAX_PRINT)
                                 return -1;
-                        if (key == get_char(words,pos)) return 0;
-                        UNDO_SAVE(undo,words,old,line->cursor,0);
-                        if (REPLACE(words, old, pos, key - BASE) != 0)
+                        if (key - BASE == get_code(words,pos)) return 0;
+                        UNDO_SAVE(undo,words,(int)*len,line->cursor,0);
+                        if (REPLACE(words, (int)*len, pos, key - BASE) != 0)
                                 return -1;
                         (void)u_putc(line->fd, key);
                         (void)u_putc(line->fd, '\b');
@@ -117,17 +121,15 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                 if (key != 'w')
                         return -1;
                 key = pending;
-                target = next_word(words, pos, old, key == 'c');
+                target = next_word(words, pos, (int)*len, key == 'c');
                 goto erase_range;
         }
-        end = old;
-        if (line->command && end != 0)
-                --end;
+        end = (int)*len;
         if (key == 002 || (line->command && key == 'h')) {
                 if (pos != 0)
                         --target;
         } else if (key == 006 || (line->command && key == 'l')) {
-                if (pos < end)
+                if (pos + (line->command != 0) < end)
                         ++target;
         } else if (line->command) {
                 switch (key) {
@@ -136,37 +138,40 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                         break;
                 case 'I':
                         target = 0;
-                        while (target < old &&
-                            word_class(get_char(words, target)) == 0)
+                        while (target < end &&
+                            word_at(words, target) == 0)
                                 ++target;
-                        break;
+                        goto insert_mode;
                 case '$':
-                        target = end;
+                        target = end != 0 ? end - 1 : 0;
                         break;
                 case 'A':
-                        target = old;
-                        break;
+                        target = end;
+                        goto insert_mode;
                 case 'a':
-                        if (old != 0)
+                        if (end != 0)
                                 ++target;
-                        break;
+                        /* FALLTHROUGH */
                 case 'i':
+insert_mode:
+                        line->command = 0;
                         break;
                 case 'w':
-                        target = next_word(words, pos, old, 0);
-                        if (target > end)
-                                target = end;
+                        target = next_word(words, pos, end, 0);
+                        if (target >= end && end != 0)
+                                target = end - 1;
                         break;
                 case 'e':
+                        --end;
                         if (target < end)
                                 ++target;
                         while (target < end &&
-                            word_class(get_char(words, target)) == 0)
+                            word_at(words, target) == 0)
                                 ++target;
                         if (target < end) {
-                                kind = word_class(get_char(words, target));
+                                kind = word_at(words, target);
                                 while (target < end &&
-                                    word_class(get_char(words, target + 1)) == kind)
+                                    word_at(words, target + 1) == kind)
                                         ++target;
                         }
                         break;
@@ -181,24 +186,24 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                 case 'r':
                 case 'c':
                 case 'd':
-                        if (pos >= old)
+                        if (pos >= end)
                                 return -1;
                         line->command = key;
                         return 0;
                 case 'C':
                 case 'D':
                         key = key == 'C' ? 'c' : 'd';
-                        target = old;
+                        target = end;
                         goto erase_range;
                 case 'b':
                         if (target != 0) {
                                 --target;
                                 while (target != 0 &&
-                                    word_class(get_char(words, target)) == 0)
+                                    word_at(words, target) == 0)
                                         --target;
-                                kind = word_class(get_char(words, target));
+                                kind = word_at(words, target);
                                 while (target != 0 &&
-                                    word_class(get_char(words, target - 1)) == kind)
+                                    word_at(words, target - 1) == kind)
                                         --target;
                         }
                         break;
@@ -206,25 +211,19 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                         if (pos == 0)
                                 return -1;
                         --pos;
-                        code = EDCORE_ERASE;
-                        goto edit;
+                        goto erase_char;
                 case 'x':
-                        if (pos >= old)
-                                return -1;
-                        code = EDCORE_ERASE;
-                        goto edit;
+                        goto erase_char;
                 /** @brief Reject an unsupported command-mode keystroke. */
                 default:
                         return -1;
                 }
-                if (key == 'i' || key == 'I' || key == 'a' || key == 'A')
-                        line->command = 0;
         } else {
                 if (key == 010 || key == 0177) {
                         if (pos == 0)
                                 return 0;
                         --pos;
-                        code = EDCORE_ERASE;
+                        goto erase_char;
                 } else {
 #if BASE == 040
                         if (key >= 'a' && key <= 'z')
@@ -232,6 +231,8 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
 #endif
                         if (key < 040 || key > MAX_PRINT)
                                 return 0;
+                        if ((unsigned int)end == capacity)
+                                return -1;
                         code = key - BASE;
                 }
                 goto edit;
@@ -241,49 +242,61 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
 
 /** @brief Commit a checked range deletion/change and redraw the surviving suffix once. */
 erase_range:
-        /* Copy the surviving suffix left once. Clear vacated fields;
-         * preserve the untouched prefix and zero padding.
-         * Redisplay the changed suffix once, not once per deleted char. */
-        if (target < pos || target > old)
-                return -1;
-        if (target != pos) {
-                UNDO_SAVE(undo,words,old,line->cursor,key=='c');
-                if (ERASE_RANGE(words, len, pos, target - pos) != 0)
+        {
+                int old = *len;
+                /* Copy the surviving suffix left once. Clear vacated fields;
+                 * preserve the untouched prefix and zero padding.
+                 * Redisplay the changed suffix once, not once per deleted char. */
+                if (target < pos || target > old)
                         return -1;
+                if (target != pos) {
+                        UNDO_SAVE(undo,words,old,line->cursor,key=='c');
+                        if (ERASE_RANGE(words, len, pos, target - pos) != 0)
+                                return -1;
+                        move_cursor(line, words, *len);
+                        while ((int)line->cursor < old) {
+                                (void)u_putc(line->fd, ' ');
+                                ++line->cursor;
+                        }
+                }
+                if (key == 'c')
+                        line->command = 0;
+                else if (pos == (int)*len && pos != 0)
+                        --pos;
+                move_cursor(line, words, pos);
+                return 0;
+
+        }
+
+/* Single-character edits share a checkpoint and redisplay path. */
+erase_char:
+        if (pos >= end)
+                return -1;
+        code = EDCORE_ERASE;
+edit:
+        {
+                int old = *len;
+                /* Commit the edit before changing the terminal. The old prefix
+                 * remains valid, so moving left needs no old text copy.
+                 */
+                UNDO_SAVE(undo,words,old,line->cursor,!line->command);
+                /* An insertion needs exactly one additional slot; erasure
+                 * cannot grow the buffer. Do not retain capacity across save. */
+                if (EDIT(words, len, old + (code != EDCORE_ERASE), pos, code) != 0)
+                        return -1;
+                move_cursor(line, words, pos);
                 move_cursor(line, words, *len);
-                while ((int)line->cursor < old) {
+                if (code == EDCORE_ERASE) {
                         (void)u_putc(line->fd, ' ');
                         ++line->cursor;
+                        if (line->command && pos == (int)*len && pos != 0)
+                                --pos;
+                } else {
+                        ++pos;
                 }
+                move_cursor(line, words, pos);
+                return 0;
         }
-        if (key == 'c')
-                line->command = 0;
-        else if (pos == (int)*len && pos != 0)
-                --pos;
-        move_cursor(line, words, pos);
-        return 0;
-
-/** @brief Commit a single insertion or erasure with undo checkpoint before updating terminal display. */
-edit:
-        /* Commit the edit before changing the terminal. The old prefix
-         * remains valid, so moving left needs no old text copy.
-         */
-        if (code==EDCORE_ERASE ? pos>=old : old==(int)capacity) return -1;
-        UNDO_SAVE(undo,words,old,line->cursor,!line->command);
-        if (EDIT(words, len, capacity, pos, code) != 0)
-                return -1;
-        move_cursor(line, words, pos);
-        move_cursor(line, words, *len);
-        if (code == EDCORE_ERASE) {
-                (void)u_putc(line->fd, ' ');
-                ++line->cursor;
-                if (line->command && pos == (int)*len && pos != 0)
-                        --pos;
-        } else {
-                ++pos;
-        }
-        move_cursor(line, words, pos);
-        return 0;
 }
 
 /* Preserve the original no-undo entry point for query editors and other
