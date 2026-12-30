@@ -1100,43 +1100,51 @@ util_cmd_sort(int argc, kword_t **argv, struct u_io *io)
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
 static int
+dd_position(int fd, unsigned int blocks, unsigned int bs)
+{
+        kword_t offset;
+
+        offset = (kword_t)blocks * bs;
+        return offset / bs != blocks ||
+            dsys_seek(fd, offset, SYS_SEEK_SET) != offset;
+}
+
+static int
 util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
 {
         kword_t buf[UTIL_WORD_BUF];
         kword_t *inpath;
         kword_t *outpath;
         kword_t copied;
-        kword_t offset;
-        unsigned int count, blocks, bs, skip, seek, left, want;
-        int in, out, i, n, failed, notrunc;
+
+        unsigned int count, bs, skip, seek, left, want;
+        int in, out, n, failed, notrunc;
+        unsigned int owned;
 
         inpath = outpath = 0;
         count = skip = seek = 0U;
         bs = 1U;
         notrunc = 0;
-        for (i = 1; i < argc; ++i) {
-                if (i + 1 >= argc) return 2;
-                if (u_s6_eq(argv[i], "IF")) inpath = argv[++i];
-                else if (u_s6_eq(argv[i], "OF")) outpath = argv[++i];
-                else if (u_s6_eq(argv[i], "COUNT")) {
-                        if (util_parse_uint(argv[++i], &count) != 0) return 2;
-                } else if (u_s6_eq(argv[i], "BS")) {
-                        if (util_parse_uint(argv[++i], &bs) != 0 || !bs) return 2;
-                } else if (u_s6_eq(argv[i], "SKIP")) {
-                        if (util_parse_uint(argv[++i], &skip) != 0) return 2;
-                } else if (u_s6_eq(argv[i], "SEEK")) {
-                        if (util_parse_uint(argv[++i], &seek) != 0) return 2;
-                } else if (u_s6_eq(argv[i], "CONV")) {
-                        if (!u_s6_eq(argv[++i], "NOTRUNC")) return 2;
+        if (!(argc & 1)) return 2;
+        for (; argc > 1; argc -= 2, argv += 2) {
+                if (u_s6_eq(argv[1], "IF")) inpath = argv[2];
+                else if (u_s6_eq(argv[1], "OF")) outpath = argv[2];
+                else if (u_s6_eq(argv[1], "COUNT")) {
+                        if (util_parse_uint(argv[2], &count) != 0) return 2;
+                } else if (u_s6_eq(argv[1], "BS")) {
+                        if (util_parse_uint(argv[2], &bs) != 0 || !bs) return 2;
+                } else if (u_s6_eq(argv[1], "SKIP")) {
+                        if (util_parse_uint(argv[2], &skip) != 0) return 2;
+                } else if (u_s6_eq(argv[1], "SEEK")) {
+                        if (util_parse_uint(argv[2], &seek) != 0) return 2;
+                } else if (u_s6_eq(argv[1], "CONV")) {
+                        if (!u_s6_eq(argv[2], "NOTRUNC")) return 2;
                         notrunc = 1;
                 } else return 2;
         }
         in = inpath == 0 ? io->in_fd : dsys_open(inpath, SYS_O_RDONLY);
         if (in < 0) return util_error(io, "DD", inpath);
-        failed = 0;
-        offset = (kword_t)skip * bs;
-        if (skip && (offset / bs != skip ||
-            dsys_seek(in, offset, SYS_SEEK_SET) != offset)) {
+        if (skip && dd_position(in, skip, bs)) {
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD SKIP", inpath);
         }
@@ -1146,26 +1154,34 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD", outpath);
         }
-        offset = (kword_t)seek * bs;
-        if (seek && (offset / bs != seek ||
-            dsys_seek(out, offset, SYS_SEEK_SET) != offset)) failed = 1;
+        /* Keep only descriptor ownership across the copy loop. */
+        owned = (inpath ? 1U : 0U) | (outpath ? 2U : 0U);
         copied = 0UL;
-        blocks = 0U;
-        left = bs;
-        while (!failed && (count == 0U || blocks < count)) {
-                want = left < UTIL_WORD_BUF ? left : UTIL_WORD_BUF;
-                n = dsys_read_words(in, buf, want);
-                if (n < 0) { failed = 1; break; }
-                if (n == 0) break;
-                if (u_write_words_all(out, buf, (unsigned int)n) != 0) {
-                        failed = 1; break;
-                }
-                copied += (unsigned int)n;
-                left -= (unsigned int)n;
-                if (!left) { ++blocks; left = bs; }
+        if (seek && dd_position(out, seek, bs))
+                goto error;
+        /* Short reads consume only part of a block. COUNT zero is unlimited. */
+        for (;;) {
+                left = bs;
+                do {
+                        want = left < UTIL_WORD_BUF ? left : UTIL_WORD_BUF;
+                        n = dsys_read_words(in, buf, want);
+                        if (n < 0) goto error;
+                        if (!n) goto done;
+                        if (u_write_words_all(out, buf, (unsigned int)n))
+                                goto error;
+                        copied += (unsigned int)n;
+                        left -= (unsigned int)n;
+                } while (left);
+                if (count && !--count) break;
         }
-        if (inpath != 0 && dsys_close(in) != 0) failed = 1;
-        if (outpath != 0 && dsys_close(out) != 0) failed = 1;
+done:
+        failed = 0;
+        goto close_files;
+error:
+        failed = 1;
+close_files:
+        if ((owned & 1U) && dsys_close(in) != 0) failed = 1;
+        if ((owned & 2U) && dsys_close(out) != 0) failed = 1;
         if (u_put_uint(io->err_fd, copied) != 0 ||
             u_puts(io->err_fd, " WORDS COPIED") != 0 ||
             u_crlf(io->err_fd) != 0) failed = 1;
