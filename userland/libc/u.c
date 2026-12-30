@@ -37,31 +37,33 @@ static kword_t u_text_sink_record[U_TEXT_SINK_DATA_WORDS + 1U];
  * Write the complete word buffer, retrying partial positive writes and
  * rejecting invalid write counts.
  */
-int
-u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
+unsigned int
+u_write_words_count(int fd, const kword_t *words, unsigned int nwords)
 {
         unsigned int done;
         int rc;
 
         if (fd < 0 || (words == 0 && nwords != 0U))
-                return -1;
-        if (nwords == 0U)
                 return 0;
-        rc = dsys_write_words(fd, (kword_t *)words, nwords);
-        if (rc == (int)nwords)
-                return 0;
-        if (rc <= 0 || (unsigned int)rc > nwords)
-                return -1;
-        done = (unsigned int)rc;
+        done = 0U;
         while (done < nwords) {
                 rc = dsys_write_words(fd, (kword_t *)&words[done],
                     nwords - done);
                 if (rc <= 0 || (unsigned int)rc > nwords - done)
-                        return -1;
+                        break;
                 done += (unsigned int)rc;
         }
-        return 0;
+        return done;
 }
+
+int
+u_write_words_all(int fd, const kword_t *words, unsigned int nwords)
+{
+        if (fd < 0)
+                return -1;
+        return u_write_words_count(fd, words, nwords) == nwords ? 0 : -1;
+}
+
 #endif
 
 /*

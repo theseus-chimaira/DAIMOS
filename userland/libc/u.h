@@ -19,6 +19,8 @@ int u_put_s6(int fd, const kword_t *s);
 int u_put_uint(int fd, kword_t v);
 int u_put_octal(int fd, kword_t v, unsigned int digits);
 int u_crlf(int fd);
+/* Return the actual number of words accepted before completion or failure. */
+unsigned int u_write_words_count(int fd, const kword_t *words, unsigned int nwords);
 int u_write_words_all(int fd, const kword_t *words, unsigned int nwords);
 /* -1 denotes invalid/busy, -2 denotes optional allocator refusal. */
 int u_text_sink_attach(int fd);

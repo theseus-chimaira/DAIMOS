@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-27. Current implementation and scoped acceptance only.
+Updated 2026-12-30. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -34,6 +34,15 @@ functional shell probes passed on both. These are scoped observations,
 not a new release qualification; investigate the dirty shutdown and
 DCS transport before claiming the canonical sweep passes again.
 Evidence: `$HOME/tmp/daimos-deploy.CaYpujTT`.
+
+2026-12-30: DD functional acceptance passed on PDP-6 96KW DCS and
+KA10 64KW CTY, using GCC kernels and GCC/KCC DD executables. Each
+native run passed 21 probes including 16 DD checks and orderly HALT;
+postflight filesystem checks passed. Host DD/CAT/CMP passed 183 cases.
+DSH contextual keyword depth correction passed grammar and parser
+oracle tests in both profiles. KA10 DCS login remains deferred;
+DD spill and resource optimization also remain deferred. These
+focused results do not replace the canonical release sweep.
 
 ## Kernel and storage
 

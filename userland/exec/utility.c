@@ -20,6 +20,10 @@
 #define DAIMOS_UTILITY_PROGRAM 0
 #endif
 
+#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
+#include "s6-number.h"
+#endif
+
 #define UTIL_NEEDS_S6_TEXT \
     (DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_WHICH || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD || \
@@ -44,8 +48,7 @@
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_BC || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_TEST || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_BRACKET || \
-    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CAL || \
-    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD)
+    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CAL)
 
 #if UTIL_NEEDS_S6
 static unsigned int
@@ -182,6 +185,15 @@ util_write_s6rec_line(int fd, const char *line)
 static int
 util_parse_uint(const kword_t *arg, unsigned int *out)
 {
+#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
+        kword_t value;
+
+        if (u_s6_number(arg, 10U, 0777777777777UL, &value, 0U) ||
+            value != (unsigned int)value)
+                return -1;
+        *out = (unsigned int)value;
+        return 0;
+#else
         unsigned int n;
         unsigned int i;
         unsigned int v;
@@ -199,6 +211,7 @@ util_parse_uint(const kword_t *arg, unsigned int *out)
         }
         *out = v;
         return 0;
+#endif
 }
 #endif
 
@@ -1099,14 +1112,34 @@ util_cmd_sort(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
+/* The kernel rejects offsets with the 36-bit sign bit set. */
 static int
-dd_position(int fd, unsigned int blocks, unsigned int bs)
+dd_offset(unsigned int blocks, unsigned int size, kword_t *offset)
 {
-        kword_t offset;
+        if (blocks > 0377777777777UL / size)
+                return -1;
+        *offset = (kword_t)blocks * size;
+        return 0;
+}
 
-        offset = (kword_t)blocks * bs;
-        return offset / bs != blocks ||
-            dsys_seek(fd, offset, SYS_SEEK_SET) != offset;
+/* Failed seeks leave the cursor unchanged. Stream inputs can be skipped
+ * by consuming words with the same bounded buffer used for copying. */
+static int
+dd_skip(int fd, kword_t offset, kword_t *buf)
+{
+        unsigned int want;
+        int n;
+
+        if (dsys_seek(fd, offset, SYS_SEEK_SET) == offset)
+                return 0;
+        while (offset) {
+                want = offset < UTIL_WORD_BUF ? (unsigned int)offset : UTIL_WORD_BUF;
+                n = dsys_read_words(fd, buf, want);
+                if (n <= 0 || (unsigned int)n > want)
+                        return -1;
+                offset -= (unsigned int)n;
+        }
+        return 0;
 }
 
 static int
@@ -1115,15 +1148,15 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
         kword_t buf[UTIL_WORD_BUF];
         kword_t *inpath;
         kword_t *outpath;
-        kword_t copied;
+        kword_t copied, skip_offset, seek_offset;
 
-        unsigned int count, bs, skip, seek, left, want;
+        unsigned int count, ibs, obs, skip, seek, left, want, output_left;
         int in, out, n, failed, notrunc;
         unsigned int owned;
 
         inpath = outpath = 0;
         count = skip = seek = 0U;
-        bs = 1U;
+        ibs = obs = 1U;
         notrunc = 0;
         if (!(argc & 1)) return 2;
         for (; argc > 1; argc -= 2, argv += 2) {
@@ -1132,7 +1165,12 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
                 else if (u_s6_eq(argv[1], "COUNT")) {
                         if (util_parse_uint(argv[2], &count) != 0) return 2;
                 } else if (u_s6_eq(argv[1], "BS")) {
-                        if (util_parse_uint(argv[2], &bs) != 0 || !bs) return 2;
+                        if (util_parse_uint(argv[2], &ibs) != 0 || !ibs) return 2;
+                        obs = ibs;
+                } else if (u_s6_eq(argv[1], "IBS")) {
+                        if (util_parse_uint(argv[2], &ibs) != 0 || !ibs) return 2;
+                } else if (u_s6_eq(argv[1], "OBS")) {
+                        if (util_parse_uint(argv[2], &obs) != 0 || !obs) return 2;
                 } else if (u_s6_eq(argv[1], "SKIP")) {
                         if (util_parse_uint(argv[2], &skip) != 0) return 2;
                 } else if (u_s6_eq(argv[1], "SEEK")) {
@@ -1142,9 +1180,11 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
                         notrunc = 1;
                 } else return 2;
         }
+        if (dd_offset(skip, ibs, &skip_offset) ||
+            dd_offset(seek, obs, &seek_offset)) return 2;
         in = inpath == 0 ? io->in_fd : dsys_open(inpath, SYS_O_RDONLY);
         if (in < 0) return util_error(io, "DD", inpath);
-        if (skip && dd_position(in, skip, bs)) {
+        if (skip_offset && dd_skip(in, skip_offset, buf)) {
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD SKIP", inpath);
         }
@@ -1157,20 +1197,24 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
         /* Keep only descriptor ownership across the copy loop. */
         owned = (inpath ? 1U : 0U) | (outpath ? 2U : 0U);
         copied = 0UL;
-        if (seek && dd_position(out, seek, bs))
+        if (seek_offset && dsys_seek(out, seek_offset, SYS_SEEK_SET) != seek_offset)
                 goto error;
         /* Short reads consume only part of a block. COUNT zero is unlimited. */
+        output_left = obs;
         for (;;) {
-                left = bs;
+                left = ibs;
                 do {
                         want = left < UTIL_WORD_BUF ? left : UTIL_WORD_BUF;
+                        if (want > output_left) want = output_left;
                         n = dsys_read_words(in, buf, want);
-                        if (n < 0) goto error;
+                        if (n < 0 || (unsigned int)n > want) goto error;
                         if (!n) goto done;
-                        if (u_write_words_all(out, buf, (unsigned int)n))
-                                goto error;
-                        copied += (unsigned int)n;
+                        want = u_write_words_count(out, buf, (unsigned int)n);
+                        copied += want;
+                        if (want != (unsigned int)n) goto error;
                         left -= (unsigned int)n;
+                        output_left -= (unsigned int)n;
+                        if (!output_left) output_left = obs;
                 } while (left);
                 if (count && !--count) break;
         }

@@ -412,13 +412,13 @@ utility supports them, subject to native descriptor limits and semantics.
   sorted-order verification, merge sorted inputs, multiple inputs and
   output selection. Implement bounded-memory external merge sorting after
   atomic temporary-file creation and shared LIBC helper are available.
-- [ ] **DD** - review.
-  Correct the documented copy-loop error-status defect: the current
-  source can return success on a read/write failure with COUNT omitted
-  or zero. Preserve native word counts and test short I/O, EOF, failures
-  and destination integrity. Add configurable native-word block sizes,
-  SKIP/SEEK, transfer statistics and non-truncating output. Review conversion
-  options separately; do not assume Unix byte encodings.
+- [x] **DD** - agreed functional scope accepted: BS/IBS/OBS,
+  SKIP/SEEK, CONV NOTRUNC, checked numeric operands and offsets,
+  non-seekable input, partial I/O accounting, word-transfer statistics
+  and reliable error status. GCC/KCC builds and native PDP-6 DCS and
+  KA10 CTY acceptance pass (16 DD probes per machine); host DD/CAT/CMP
+  regressions pass. DD.SIXMD updated. Other conversions are out of scope.
+- [ ] DD register-spill, RAM and speed optimization (deferred).
 - [ ] **STRINGS** - review.
 - [ ] **HEXDUMP** - review.
 - [ ] **TR** - source integrated; native guest acceptance open.
