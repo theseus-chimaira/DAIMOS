@@ -493,6 +493,49 @@ cmd_pwd(int argc, kword_t **argv, struct u_io *io)
 }
 #endif
 
+#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_READLINK
+/* Print a stored link target or the resolved absolute SIXBIT path. */
+static int
+cmd_readlink(int argc, kword_t **argv, struct u_io *io)
+{
+        kword_t path[U_PATH_WORDS];
+        int canonical = 0, first = 1, rc;
+
+        if (argc > 1 && u_s6_eq(argv[1], "-F")) {
+                canonical = 1;
+                ++first;
+        }
+        if (argc > first && u_s6_eq(argv[first], "--")) ++first;
+        if (argc != first + 1) return cmd_err(io, "READLINK", 0);
+        if (canonical)
+                rc = dsys_realpath(argv[first], path, U_PATH_WORDS);
+        else
+                rc = dsys_readlink(argv[first], path, U_PATH_WORDS);
+        if (rc < 0) return cmd_err(io, "READLINK", argv[first]);
+        return u_put_s6(io->out_fd, path) != 0 || u_crlf(io->out_fd) != 0;
+}
+#endif
+
+#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_REALPATH
+/* Print the canonical path of an existing native object. */
+static int
+cmd_realpath(int argc, kword_t **argv, struct u_io *io)
+{
+        kword_t path[U_PATH_WORDS];
+        int quiet = 0, first = 1;
+
+        if (argc > 1 && u_s6_eq(argv[1], "-Q")) {
+                quiet = 1;
+                ++first;
+        }
+        if (argc > first && u_s6_eq(argv[first], "--")) ++first;
+        if (argc != first + 1) return cmd_err(io, "REALPATH", 0);
+        if (dsys_realpath(argv[first], path, U_PATH_WORDS) < 0)
+                return quiet ? 1 : cmd_err(io, "REALPATH", argv[first]);
+        return u_put_s6(io->out_fd, path) != 0 || u_crlf(io->out_fd) != 0;
+}
+#endif
+
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_STAT
 /** @brief Print VFS type, word length, permissions, ownership and timestamp for each operand. */
 static int
@@ -1620,6 +1663,10 @@ CMD_PROGRAM_ENTRY(DAIMOS_CMD_TOKEN)(int argc, kword_t **argv,
         return cmd_rm(argc, argv, io);
 #elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_PWD
         return cmd_pwd(argc, argv, io);
+#elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_READLINK
+        return cmd_readlink(argc, argv, io);
+#elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_REALPATH
+        return cmd_realpath(argc, argv, io);
 #elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_STAT
         return cmd_stat(argc, argv, io);
 #elif DAIMOS_CMD_PROGRAM == CMD_PROGRAM_TOUCH

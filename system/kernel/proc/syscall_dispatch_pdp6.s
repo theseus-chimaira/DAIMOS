@@ -531,7 +531,7 @@ native_sys_extctl:
         hrrz    5,1
         subi    5,020
         jumpl   5,native_sys_procctl
-        caile   5,034                  ; now includes ext 054
+        caile   5,036                  ; includes ext 056
         jrst    native_sys_procctl
         move    6,5
         andi    5,1
@@ -559,7 +559,61 @@ native_sys_clock_table_word:
         .word   native_sys_memfs_mount,,native_sys_storagectl
         .word   native_sys_ttyctl,,native_sys_fsinfo
         .word   native_sys_brk,,native_sys_d6fs_read_block
-        .word   native_sys_dtfs_recover,,native_sys_procctl
+        .word   native_sys_dtfs_recover,,native_sys_readlink
+        .word   native_sys_readlink,,native_sys_procctl
+
+ ; READLINK: AC2=counted path, AC3=destination, AC4=capacity.
+; Keep one mapping hold across both span checks and the provider call.
+native_sys_readlink:
+        cail    4,2
+        caile   4,022
+        jrst    kret_neg1
+        hrrz    5,1
+        push    17,5                    ; extension selects lookup mode
+        push    17,3
+        push    17,4
+        move    1,2
+        pushj   17,native_sys_map_one
+        jumpe   1,native_sys_readlink_bad
+        move    6,1
+        move    5,(1)
+        jumple  5,native_sys_readlink_release_bad
+        caile   5,0146
+        jrst    native_sys_readlink_release_bad
+        addi    5,5
+        move    0,5
+        idivi   0,6
+        move    5,0
+        aoj     5,
+        add     5,6
+        add     3,4
+        camle   5,3
+        jrst    native_sys_readlink_release_bad
+        move    1,-1(17)
+        pushj   17,vm_user_words
+        jumpe   1,native_sys_readlink_release_bad
+        move    5,(17)
+        add     5,1
+        add     3,4
+        camle   5,3
+        jrst    native_sys_readlink_release_bad
+        move    2,1
+        move    1,6
+        move    3,(17)
+        sub     17,kconst_2_2
+        pop     17,5
+        caie    5,056
+        jrst    native_sys_readlink_call
+        pushj   17,file_realpath
+        jrst    native_sys_mapped_return
+native_sys_readlink_call:
+        pushj   17,file_readlink
+        jrst    native_sys_mapped_return
+native_sys_readlink_release_bad:
+        pushj   17,vm_user_mapping_release
+native_sys_readlink_bad:
+        sub     17,[3,,3]
+        jrst    kret_neg1
 
 ; Explicit destructive administration of a quarantined noncritical DTFS/D6FS.
 ; This is deliberately *not* the retired DTFS_FORMAT UUO: there is no

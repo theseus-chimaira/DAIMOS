@@ -386,12 +386,18 @@ util_cmd_head(int argc, kword_t **argv, struct u_io *io)
 
         limit = 10U;
         first = 1;
-        if (argc > 1 && util_parse_uint(argv[1], &limit) == 0)
+        if (argc > 1 && u_s6_eq(argv[1], "-N")) {
+                if (argc < 3 || util_parse_uint(argv[2], &limit) != 0)
+                        return 1;
+                first = 3;
+        } else if (argc > 1 && util_parse_uint(argv[1], &limit) == 0)
                 first = 2;
+        if (argc > first && u_s6_eq(argv[first], "--")) ++first;
         if (argc == first) {
                 if (u_text_open_fd(&r, io->in_fd) != 0)
                         return 1;
                 count = 0U;
+                rc = 0;
                 while (count < limit && (rc = u_text_getline(&r, line,
                     sizeof(line))) >= 0) {
                         if (util_put_line(io->out_fd, line) != 0) {
@@ -407,6 +413,7 @@ util_cmd_head(int argc, kword_t **argv, struct u_io *io)
                 if (util_open_text_arg(&r, argv[a]) != 0)
                         return util_error(io, "HEAD", argv[a]);
                 count = 0U;
+                rc = 0;
                 while (count < limit && (rc = u_text_getline(&r, line,
                     sizeof(line))) >= 0) {
                         if (util_put_line(io->out_fd, line) != 0) {
@@ -458,7 +465,10 @@ util_cmd_grep(int argc, kword_t **argv, struct u_io *io)
         if (argc != 3 || util_s6_text(argv[1], pattern, sizeof(pattern)) != 0)
                 return 2;
         if (util_open_text_arg(&r, argv[2]) != 0)
-                return util_error(io, "GREP", argv[2]);
+                {
+                (void)util_error(io, "GREP", argv[2]);
+                return 2;
+        }
         found = 0;
         while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
                 if (util_contains(line, pattern)) {
@@ -488,11 +498,33 @@ util_cmd_wc(int argc, kword_t **argv, struct u_io *io)
         unsigned int i;
         int inword;
         int rc;
+        int first;
+        int flags;
+        int a;
+        kword_t totals[3];
 
-        if (argc != 2)
-                return 2;
-        if (util_open_text_arg(&r, argv[1]) != 0)
-                return util_error(io, "WC", argv[1]);
+        flags = 0;
+        first = 1;
+        while (first < argc && util_s6_ch(argv[first], 0U) == '-') {
+                if (u_s6_eq(argv[first], "--")) { ++first; break; }
+                if (u_s6_eq(argv[first], "-")) break;
+                for (i = 1U; i < util_s6_len(argv[first]); ++i) {
+                        rc = util_s6_ch(argv[first], i);
+                        if (rc == 'L') flags |= 1;
+                        else if (rc == 'W') flags |= 2;
+                        else if (rc == 'C' || rc == 'M') flags |= 4;
+                        else return 2;
+                }
+                ++first;
+        }
+        if (flags == 0) flags = 7;
+        totals[0] = totals[1] = totals[2] = 0UL;
+        a = first;
+        do {
+        if (a == argc || u_s6_eq(argv[a], "-")) {
+                if (u_text_open_fd(&r, io->in_fd) != 0) return 1;
+        } else if (util_open_text_arg(&r, argv[a]) != 0)
+                return util_error(io, "WC", argv[a]);
         lines = words = chars = 0UL;
         while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
                 ++lines;
@@ -511,10 +543,27 @@ util_cmd_wc(int argc, kword_t **argv, struct u_io *io)
         u_text_close(&r);
         if (rc == U_TEXT_ERROR)
                 return 1;
-        if (u_put_uint(io->out_fd, lines) != 0 || u_putc(io->out_fd, ' ') != 0 ||
-            u_put_uint(io->out_fd, words) != 0 || u_putc(io->out_fd, ' ') != 0 ||
-            u_put_uint(io->out_fd, chars) != 0 || u_crlf(io->out_fd) != 0)
-                return 1;
+        totals[0] += lines;
+        totals[1] += words;
+        totals[2] += chars;
+        if ((flags & 1) && u_put_uint(io->out_fd, lines) != 0) return 1;
+        if ((flags & 2) && ((flags & 1 && u_putc(io->out_fd, ' ') != 0) ||
+            u_put_uint(io->out_fd, words) != 0)) return 1;
+        if ((flags & 4) && ((flags & 3 && u_putc(io->out_fd, ' ') != 0) ||
+            u_put_uint(io->out_fd, chars) != 0)) return 1;
+        if (argc - first > 1 && (u_putc(io->out_fd, ' ') != 0 ||
+            u_put_s6(io->out_fd, argv[a]) != 0)) return 1;
+        if (u_crlf(io->out_fd) != 0) return 1;
+        } while (++a < argc);
+        if (argc - first > 1) {
+                for (i = 0U; i < 3U; ++i) {
+                        if (!(flags & (1 << i))) continue;
+                        if (u_put_uint(io->out_fd, totals[i]) != 0 ||
+                            u_putc(io->out_fd, ' ') != 0) return 1;
+                }
+                if (u_puts(io->out_fd, "TOTAL") != 0 ||
+                    u_crlf(io->out_fd) != 0) return 1;
+        }
         return 0;
 }
 #endif
@@ -545,7 +594,7 @@ util_cmd_tee(int argc, kword_t **argv, struct u_io *io)
                 }
         }
         u_text_close(&r);
-        (void)dsys_close(out);
+        if (dsys_close(out) != 0) return 1;
         return rc == U_TEXT_ERROR ? 1 : 0;
 }
 #endif
@@ -1056,46 +1105,71 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
         kword_t buf[UTIL_WORD_BUF];
         kword_t *inpath;
         kword_t *outpath;
-        unsigned int count;
-        unsigned int copied;
-        int in;
-        int out;
-        int i;
-        int n;
+        kword_t copied;
+        kword_t offset;
+        unsigned int count, blocks, bs, skip, seek, left, want;
+        int in, out, i, n, failed, notrunc;
 
-        inpath = 0;
-        outpath = 0;
-        count = 0U;
+        inpath = outpath = 0;
+        count = skip = seek = 0U;
+        bs = 1U;
+        notrunc = 0;
         for (i = 1; i < argc; ++i) {
-                if (u_s6_eq(argv[i], "IF") && i + 1 < argc) inpath = argv[++i];
-                else if (u_s6_eq(argv[i], "OF") && i + 1 < argc) outpath = argv[++i];
-                else if (u_s6_eq(argv[i], "COUNT") && i + 1 < argc) {
+                if (i + 1 >= argc) return 2;
+                if (u_s6_eq(argv[i], "IF")) inpath = argv[++i];
+                else if (u_s6_eq(argv[i], "OF")) outpath = argv[++i];
+                else if (u_s6_eq(argv[i], "COUNT")) {
                         if (util_parse_uint(argv[++i], &count) != 0) return 2;
+                } else if (u_s6_eq(argv[i], "BS")) {
+                        if (util_parse_uint(argv[++i], &bs) != 0 || !bs) return 2;
+                } else if (u_s6_eq(argv[i], "SKIP")) {
+                        if (util_parse_uint(argv[++i], &skip) != 0) return 2;
+                } else if (u_s6_eq(argv[i], "SEEK")) {
+                        if (util_parse_uint(argv[++i], &seek) != 0) return 2;
+                } else if (u_s6_eq(argv[i], "CONV")) {
+                        if (!u_s6_eq(argv[++i], "NOTRUNC")) return 2;
+                        notrunc = 1;
                 } else return 2;
         }
         in = inpath == 0 ? io->in_fd : dsys_open(inpath, SYS_O_RDONLY);
         if (in < 0) return util_error(io, "DD", inpath);
-        out = outpath == 0 ? io->out_fd :
-            dsys_open(outpath, SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC);
+        failed = 0;
+        offset = (kword_t)skip * bs;
+        if (skip && (offset / bs != skip ||
+            dsys_seek(in, offset, SYS_SEEK_SET) != offset)) {
+                if (inpath != 0) (void)dsys_close(in);
+                return util_error(io, "DD SKIP", inpath);
+        }
+        out = outpath == 0 ? io->out_fd : dsys_open(outpath,
+            SYS_O_WRONLY | SYS_O_CREAT | ((notrunc || seek) ? 0 : SYS_O_TRUNC));
         if (out < 0) {
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD", outpath);
         }
-        copied = 0U;
-        while (count == 0U || copied < count) {
-                unsigned int want = UTIL_WORD_BUF;
-                if (count != 0U && count - copied < want) want = count - copied;
+        offset = (kword_t)seek * bs;
+        if (seek && (offset / bs != seek ||
+            dsys_seek(out, offset, SYS_SEEK_SET) != offset)) failed = 1;
+        copied = 0UL;
+        blocks = 0U;
+        left = bs;
+        while (!failed && (count == 0U || blocks < count)) {
+                want = left < UTIL_WORD_BUF ? left : UTIL_WORD_BUF;
                 n = dsys_read_words(in, buf, want);
-                if (n < 0) { copied = 0U; break; }
+                if (n < 0) { failed = 1; break; }
                 if (n == 0) break;
                 if (u_write_words_all(out, buf, (unsigned int)n) != 0) {
-                        copied = 0U; break;
+                        failed = 1; break;
                 }
                 copied += (unsigned int)n;
+                left -= (unsigned int)n;
+                if (!left) { ++blocks; left = bs; }
         }
-        if (inpath != 0) (void)dsys_close(in);
-        if (outpath != 0) (void)dsys_close(out);
-        return copied == 0U && count != 0U ? 1 : 0;
+        if (inpath != 0 && dsys_close(in) != 0) failed = 1;
+        if (outpath != 0 && dsys_close(out) != 0) failed = 1;
+        if (u_put_uint(io->err_fd, copied) != 0 ||
+            u_puts(io->err_fd, " WORDS COPIED") != 0 ||
+            u_crlf(io->err_fd) != 0) failed = 1;
+        return failed ? 1 : 0;
 }
 #endif
 #endif

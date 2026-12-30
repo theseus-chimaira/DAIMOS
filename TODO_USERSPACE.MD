@@ -37,13 +37,16 @@ TEXT/DATA/BSS, stack, heap, peak rounded VM and speed; update SIXMD and
 pdp10-doc for tested behavior. No scope expansion without discussion.
 Ask whether existing Policy can do the job before new verification.
 
-C first. Utility-private assembly requires roughly 50% reduction in
-affected code including helpers, positive net linked RAM benefit and
-no useful shared-library factoring. Reusable libraries and DSH hot paths
-have no fixed percentage threshold: compare equivalent optimized C and
-ASM, call cost, native speed, RAM, ABI and maintenance; retain C unless
-benefit warrants assembly. No blanket conversion or workaround for
-compiler/assembler bugs. RAM first, execution speed second, disk third.
+C first. Use assembly only for measured performance-critical algorithms
+or primitives, such as sorting, searching and packed word processing.
+Compare optimized C and assembly for speed, linked RAM, ABI and maintenance.
+Do not convert trivial commands or ordinary routines to assembly solely
+for size. Factor likely shared functionality into LIBC or the appropriate
+native library; use OpenBSD library organization and algorithms as a
+reference without importing Unix-only infrastructure. Keep archive members
+and dependencies sufficiently granular to avoid linking unused code.
+No workaround for compiler/assembler bugs. RAM first, execution speed
+second, disk third.
 
 English only, fixed C locale semantics, SIXBIT/ASCII7 source encoding;
 no locale catalogs or translated manuals. Markdown and native SIXMD/S6REC
@@ -237,8 +240,32 @@ exceeds the image limit. See PROJECT-STATE.MD for measured baseline.
 
 Review/implementation/acceptance backlog, not a list of mandatory
 rewrites. Apply the one-tool cycle above; do not re-port accepted code.
-CAT and CMP completed their scoped utility reviews; release integration
-remains part of the final matrix.
+Completed scoped utility reviews (release integration remains open):
+
+- [x] **CAT** - native stream utility review and qualification.
+- [x] **CMP** - native stream utility review and qualification.
+
+### Coreutils and baseutils review procedure
+
+Use the existing inventory below as the single backlog. For each selected
+utility, compare its current source and manual with the OpenBSD equivalent
+(or identify that no direct equivalent exists). Present each option and
+operand, default behavior, output, error and exit status, and classify it
+as retain, adapt, omit or requiring an operator decision. Agree the scope
+before implementation; do not assume OpenBSD compatibility.
+
+Normal text is native SIXBIT S6REC, with record boundaries rather than
+newline bytes. Binary data uses native 36-bit word streams. Explicitly
+agree character, record and word units, padding, delimiters and conversion
+behavior. Do not introduce Unix byte streams, filesystem or process
+semantics merely to reproduce an option. Check whether existing Policy
+suffices before introducing verification or authorization mechanisms.
+
+Start with TRUE, FALSE, PWD, BASENAME, DIRNAME, ECHO, YES, SEQ, SLEEP,
+TTY and CLEAR, then select progressively more complex existing utilities
+from the inventory. This is a proposed review order, not approval of
+individual command changes. CAT and CMP retain their scoped acceptance.
+System-dependent base utilities follow their actual native dependencies.
 
 ### System, session and configuration
 
@@ -333,14 +360,18 @@ remains part of the final matrix.
 - [ ] **CHECK** - review.
 - [ ] **LN** - source integrated; native guest acceptance open.
 - [ ] **MKFIFO** - source integrated; native guest acceptance open.
-- [ ] **MKTEMP** - create unique temporary files (and directories if
+- [ ] **MKTEMP** - prerequisite for external SORT; prioritize atomic exclusive
+  creation and a shared LIBC temporary-file helper before external sorting.
+  Create unique temporary files (and directories if
   supported) under the selected temporary directory. Require atomic
   exclusive creation; no check-then-create race. Establish provider
   prerequisites and permissions before implementing the command.
 - [ ] **REALPATH** - resolve native paths with the actual VFS symbolic
   link, mount and directory semantics; reuse existing path resolution
   where available and preserve access restrictions and bounded paths.
-- [ ] **FLOCK** - command-level native file locking using SYS_FLOCK and
+- [ ] **FLOCK** - DEFERRED: current file_lock only updates process-local
+  descriptor state; interprocess conflict detection and acquisition
+  semantics are prerequisites. Command-level native file locking using SYS_FLOCK and
   dsys_flock. Agree shared/exclusive acquisition, waiting/refusal,
   file/FD lifetime across RUN/EXEC and cleanup on failure or termination.
   Verify actual ownership and provider semantics; do not assume Unix
@@ -348,19 +379,46 @@ remains part of the final matrix.
 
 ### Text, streams and conversion
 
-- [ ] **HEAD** - review.
-- [ ] **GREP** - review.
-- [ ] **WC** - review.
-- [ ] **TEE** - review.
-- [ ] **TAIL** - review.
-- [ ] **CUT** - review.
-- [ ] **SORT** - review.
+Support multiple input/output operands wherever the corresponding OpenBSD
+utility supports them, subject to native descriptor limits and semantics.
+
+- [ ] **HEAD** - add raw SIXBIT character count, historical count syntax and
+  multiple-file headers; numeric overflow checking is lower priority.
+- [ ] **REGEX library (LIBC)** - shared prerequisite for GREP and ED,
+  also required by SED and AWK. Implement compact POSIX-style basic regular
+  expressions first, then extended expressions. Provide compilation,
+  execution, match offsets, subexpressions, error reporting and cleanup.
+  Account for backreferences required by BRE and editor substitutions;
+  use bounded working memory and avoid unbounded recursion. Keep C89
+  compatibility and measure PDP-6/KA10 code size and resident memory.
+  Add host and native regression tests before integrating consumers.
+- [ ] **GREP** - DEFERRED until the shared REGEX library is available.
+  Retain the existing literal filter and corrected error exit status.
+  Review OpenBSD options when integrating the library.
+- [ ] **SED** - DEFERRED until the shared REGEX library is available.
+  Retain existing implementation; review BRE and substitution semantics.
+- [ ] **AWK** - DEFERRED until the shared REGEX library supports ERE.
+- [ ] **WC** - add human-readable counts (-H); distinguish logical characters
+  from physical storage words.
+- [ ] **TEE** - transparent raw 36-bit stream duplication by default; append
+  (-A), multiple outputs, stdout-only operation and independent errors.
+- [ ] **TAIL** - record and raw SIXBIT character counts (-N/-C), start-relative
+  counts, reverse records, multiple inputs, remove 31-record limit; follow
+  descriptor/pathname (-F/-FF), detect truncation and replacement. Verify
+  seek, identity and timed-wait prerequisites.
+- [ ] **CUT** - multiple/open-ended column ranges, field selection (-F),
+  configurable delimiter (-D), suppress undelimited records (-S), multiple inputs.
+- [ ] **SORT** - numeric/reverse/unique sorting, keys, field delimiters,
+  sorted-order verification, merge sorted inputs, multiple inputs and
+  output selection. Implement bounded-memory external merge sorting after
+  atomic temporary-file creation and shared LIBC helper are available.
 - [ ] **DD** - review.
   Correct the documented copy-loop error-status defect: the current
   source can return success on a read/write failure with COUNT omitted
   or zero. Preserve native word counts and test short I/O, EOF, failures
-  and destination integrity. Consider word-based SKIP/SEEK options when
-  the tool's requirements are agreed.
+  and destination integrity. Add configurable native-word block sizes,
+  SKIP/SEEK, transfer statistics and non-truncating output. Review conversion
+  options separately; do not assume Unix byte encodings.
 - [ ] **STRINGS** - review.
 - [ ] **HEXDUMP** - review.
 - [ ] **TR** - source integrated; native guest acceptance open.
@@ -904,8 +962,8 @@ source/license selection and qualification. Do not treat these as a
 bulk small-tool port or start them in phase 2. The user approves the
 implementation scope before each begins.
 
-- [ ] AWK
-- [ ] SED - existing native implementation; audit, extend, optimize and
+- [ ] AWK - deferred pending shared REGEX ERE support.
+- [ ] SED - deferred pending shared REGEX library; audit, extend, optimize and
   test it, not a new unconditional port.
 - [ ] CRON
 - [ ] PROF

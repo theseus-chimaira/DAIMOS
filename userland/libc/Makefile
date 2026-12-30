@@ -17,13 +17,13 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 	-I$(LIBC_ROOT)/../../system/kernel/storage \
 	-I$(PDP10_PREFIX)/include
 
-ASM_SRCS = s6_getopt.s syscall.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
+ASM_SRCS = s6_getopt.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
 	puts.s put-s6.s put-octal.s put-uint.s
 C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c volume_id.c volume_id_time.c volume_id_text.c
 ASM_OBJS = $(BUILD)/s6_getopt.dobj $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/memset.dobj $(BUILD)/memcmp.dobj \
 	$(BUILD)/strlen.dobj $(BUILD)/strcmp.dobj \
-	$(BUILD)/strncmp.dobj $(BUILD)/syscall.dobj \
+	$(BUILD)/strncmp.dobj \
 	$(BUILD)/sprintf.dobj $(BUILD)/dformat-f0.dobj \
 	$(BUILD)/s6_join.dobj $(BUILD)/s6_slice.dobj $(BUILD)/s6_find.dobj $(BUILD)/s6_uint.dobj $(BUILD)/uint-s6.dobj \
 	$(BUILD)/puts.dobj $(BUILD)/put-s6.dobj $(BUILD)/put-octal.dobj $(BUILD)/put-uint.dobj \
@@ -35,9 +35,11 @@ C_OBJS = $(BUILD)/stdlib.dobj \
 	$(BUILD)/volume_id_time.dobj $(BUILD)/volume_id_text.dobj
 OBJS = $(ASM_OBJS) $(C_OBJS)
 LIBC = $(BUILD)/libc.a
+LIBSYS = $(BUILD)/libsys.a
+SYS_OBJS = $(BUILD)/syscall.dobj $(BUILD)/syscall_helpers.dobj
 
 .PHONY: build install clean check-prefix
-build: check-prefix $(LIBC)
+build: check-prefix $(LIBC) $(LIBSYS)
 
 check-prefix:
 	@test -n "$(PDP10_PREFIX)" || { echo "PDP10_PREFIX must be set" >&2; exit 1; }
@@ -47,7 +49,7 @@ check-prefix:
 
 # Explicit dependencies avoid dialect-specific pattern rules. Preserve
 # the DAIMOS object names while assembling the common memory and string sources.
-$(ASM_OBJS):
+$(ASM_OBJS) $(SYS_OBJS):
 	@mkdir -p "$(BUILD)"
 	@src="$@"; src=$${src##*/}; src=$${src%.dobj}.s; \
 		case "$$src" in memcpy.s|memmove.s|memset.s|memcmp.s|strlen.s|strcmp.s|strncmp.s|strcpy.s|strncpy.s|strcat.s|strncat.s|strchr.s|strrchr.s|strcspn.s|strtok.s) \
@@ -70,6 +72,7 @@ $(BUILD)/strlen.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strlen.s
 $(BUILD)/strcmp.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcmp.s
 $(BUILD)/strncmp.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strncmp.s
 $(BUILD)/syscall.dobj: syscall.s
+$(BUILD)/syscall_helpers.dobj: syscall_helpers.s
 $(BUILD)/sprintf.dobj: sprintf.s
 $(BUILD)/dformat-f0.dobj: dformat-f0.s
 $(BUILD)/s6_join.dobj: s6_join.s
@@ -99,7 +102,10 @@ $(BUILD)/process_ctype.dobj: process_ctype.c
 $(BUILD)/u.dobj: u.c u.h Makefile
 $(BUILD)/s6_getopt.dobj: s6_getopt.s s6_getopt.h
 
-$(LIBC): $(OBJS)
+$(LIBSYS): $(SYS_OBJS) Makefile
+	"$(DARC)" -o "$@" $(SYS_OBJS)
+
+$(LIBC): $(OBJS) Makefile
 	"$(DARC)" -o "$@" $(OBJS)
 
 install: build
@@ -109,6 +115,7 @@ install: build
 install-built:
 	mkdir -p "$(PDP10_PREFIX)/lib"
 	install -m 644 "$(LIBC)" "$(PDP10_PREFIX)/lib/libc.a"
+	install -m 644 "$(LIBSYS)" "$(PDP10_PREFIX)/lib/libsys.a"
 
 clean:
 	rm -rf "$(BUILD)"

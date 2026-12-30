@@ -21,6 +21,6 @@ make -j"$JOBS" -C tools/host build BUILD_ROOT="$work" PDP10_PREFIX="$PDP10_PREFI
 make -j"$JOBS" -C userland/libc build BUILD_ROOT="$work" PDP10_PREFIX="$PDP10_PREFIX" \
     CC="$PDP10_PREFIX/bin/kcc" DAS="$PDP10_PREFIX/bin/das" DARC="$PDP10_PREFIX/bin/darc"
 p10_install_select "$PDP10_PREFIX/bin" "$PDP10_PREFIX/bin/mkauxstore" \
-    "$PDP10_PREFIX/bin/mkdtfs" "$PDP10_PREFIX/bin/csix" "$PDP10_PREFIX/lib/libc.a"
+    "$PDP10_PREFIX/bin/mkdtfs" "$PDP10_PREFIX/bin/csix" "$PDP10_PREFIX/lib/libc.a" "$PDP10_PREFIX/lib/libsys.a"
 p10_install_run make -C tools/host install-built BUILD_ROOT="$work" PDP10_PREFIX="$PDP10_PREFIX"
 p10_install_run make -C userland/libc install-built BUILD_ROOT="$work" PDP10_PREFIX="$PDP10_PREFIX"

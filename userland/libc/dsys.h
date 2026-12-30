@@ -34,6 +34,11 @@ int dsys_dup(int fd);
 int dsys_dup2(int oldfd, int newfd);
 kword_t dsys_seek(int fd, kword_t offset, unsigned int whence);
 int dsys_symlink(kword_t *t, kword_t *p);
+/* Return zero on success, or -1 on failure. */
+int dsys_realpath(const kword_t *path, kword_t *target, unsigned int capacity);
+/* Return counted SIXBIT target words, or -1 on failure. */
+int dsys_readlink(const kword_t *path, kword_t *target,
+    unsigned int capacity);
 int dsys_nice(int n);
 int dsys_run(struct sys_run *args);
 int dsys_wait(unsigned int selector, kword_t *status, unsigned int flags);

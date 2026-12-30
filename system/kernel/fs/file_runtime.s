@@ -1319,6 +1319,81 @@ file_symlink:
         movei   010,vfs_symlink
         jrst    file_make_node
 
+; Resolve an existing object, then format its absolute counted SIXBIT path.
+; The walker and formatter execute sequentially, sharing no live scratch.
+        .globl  file_realpath
+file_realpath:
+        push    17,2
+        push    17,3
+        push    17,0
+        movei   2,(17)
+        pushj   17,file_lookup_path
+        jumpn   1,file_realpath_fail
+        pop     17,1
+        pop     17,3
+        pop     17,2
+        jrst    file_getpath
+file_realpath_fail:
+        sub     17,[3,,3]
+        jrst    kret_neg1
+
+; int file_readlink(const kword_t *path, kword_t *target, unsigned capacity)
+; Resolve only the parent. Reuse seven scratch words for name and stat.
+; The caller supplies a validated, writable kernel-addressed buffer.
+        .globl  file_readlink
+file_readlink:
+        jumpe   2,kret_neg1
+        push    17,2
+        push    17,3
+        add     17,kconst_10_10
+        movei   2,-7(17)
+        movei   3,-6(17)
+        pushj   17,file_parent_path
+        jumpn   1,file_readlink_fail
+        move    1,-7(17)
+        movei   2,-6(17)
+        movei   3,-7(17)
+        pushj   17,vfs_lookup
+        jumpn   1,file_readlink_fail
+        move    1,-7(17)
+        movei   2,-6(17)
+        pushj   17,vfs_stat
+        jumpn   1,file_readlink_fail
+        move    3,-6(17)
+        cain    3,6
+        jrst    file_readlink_size
+        jrst    file_readlink_fail
+file_readlink_size:
+        move    4,-3(17)
+        cail    4,2
+        caile   4,022
+        jrst    file_readlink_fail
+        camle   4,-010(17)
+        jrst    file_readlink_fail
+        movem   4,-010(17)
+        move    1,-7(17)
+        movei   2,0
+        move    3,-011(17)
+        pushj   17,vfs_read_words
+        came    1,-010(17)
+        jrst    file_readlink_fail
+        move    3,-011(17)
+        move    4,(3)
+        jumple  4,file_readlink_fail
+        caile   4,0146
+        jrst    file_readlink_fail
+        addi    4,5
+        idivi   4,6
+        aoj     4,
+        came    4,1
+        jrst    file_readlink_fail
+        jrst    file_readlink_done
+file_readlink_fail:
+        seto    1,
+file_readlink_done:
+        sub     17,[012,,012]
+        popj    17,
+
 ; int file_rename(const kword_t *oldpath, const kword_t *newpath)
 ; Save newpath below two parent-vnode/name records.
         .globl  vfs_rename

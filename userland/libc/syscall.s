@@ -34,6 +34,8 @@
         .globl dsys_dup2
         .globl dsys_seek
         .globl dsys_symlink
+        .globl dsys_readlink
+        .globl dsys_realpath
         .globl dsys_nice
         .globl dsys_run
         .globl dsys_wait
@@ -108,6 +110,21 @@ dsys_unmount:          uuo 067,0(1)
 dsys_flock:            uuo 070,0(1)
                        popj 17,
 dsys_dup:              uuo 071,0(1)
+                       popj 17,
+ ; UUO 077, extension 055: path, target buffer, capacity in words.
+dsys_realpath:
+                       move 4,3
+                       move 3,2
+                       move 2,1
+                       movei 1,056
+                       uuo 077,0(1)
+                       popj 17,
+dsys_readlink:
+                       move 4,3
+                       move 3,2
+                       move 2,1
+                       movei 1,055
+                       uuo 077,0(1)
                        popj 17,
 dsys_symlink:          uuo 072,0(1)
                        popj 17,

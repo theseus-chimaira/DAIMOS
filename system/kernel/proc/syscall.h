@@ -87,6 +87,8 @@
  * access or repair; a later MOUNT independently validates its medium.
  * Other providers and unpoisoned mounts always reject these commands. */
 #define SYS_EXT_DTFS_RECOVER 054U
+#define SYS_EXT_READLINK     055U
+#define SYS_EXT_REALPATH     056U
 #define SYS_DTFS_DROP_FD       1U
 #define SYS_DTFS_REPLACE_SLOT  2U
 

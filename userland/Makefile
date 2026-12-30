@@ -165,7 +165,8 @@ DSH_MAP = $(USERLAND_BUILD)/dsh.map
 DSH_FOLD_PLAN = $(USERLAND_BUILD)/dsh.fold
 DSH_FEATURE_STAMP = $(USERLAND_BUILD)/.dsh-features
 
-COMMAND_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/command/%.dobj)
+COMMON_STARTUP_SRCS = $(filter-out libc/syscall.s libc/syscall_helpers.s,$(COMMON_S_SRCS))
+COMMAND_S_OBJS = $(COMMON_STARTUP_SRCS:%.s=$(USERLAND_BUILD)/common/%.dobj)
 
 UTILITY_C_SRCS = $(COMMON_C_SRCS) exec/utility.c exec/utility_standalone.c
 UTILITY_MISC_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-misc/%.dobj)
@@ -209,7 +210,7 @@ LOGDUMP_DXR = $(USERLAND_BUILD)/program/LOGDUMP.dxr
 # kept in static archives so shared implementation code is a link-time detail,
 # not a runtime command-map ABI.  The archives can later become shared
 # libraries without changing /SYSTEM/EXEC or command lookup semantics.
-COMMAND_PROGRAMS = ECHO CAT LS MKDIR RM PWD STAT TOUCH DATE RMDIR CP CHMOD INSTALL \
+COMMAND_PROGRAMS = ECHO CAT LS MKDIR RM PWD READLINK REALPATH STAT TOUCH DATE RMDIR CP CHMOD INSTALL \
 	CHOWN MKFS.DTFS FSCK.DTFS MOUNT MOUNT.DTFS UNMOUNT MV HEXDUMP PS DEVS \
 	MODS MOUNTS FREE MEMSTAT DF TTYOUT HALT CLEAR DPYVIEW KILL
 UTILITY_MISC_PROGRAMS = TRUE FALSE CHECK BASENAME DIRNAME ENV WHICH EXPR BC \
@@ -224,22 +225,20 @@ UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
 HELP_LIB = $(USERLAND_BUILD)/libhelp.darc
 HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render.dobj sixmd-topic.dobj)
 COMMAND_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/command-member/,$(addsuffix .dobj,$(COMMAND_PROGRAMS)))
-COMMAND_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/command/%.dobj)
-# CAT's long-line stream forwarding is needed only by CAT.  A separate
-# archive member avoids adding its TEXT to unrelated commands and MAKE.
-COMMAND_CAT_STREAM_OBJ = $(USERLAND_BUILD)/command/libc/cat_stream.dobj
-COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS) $(COMMAND_COMMON_OBJS) $(COMMAND_CAT_STREAM_OBJ) \
-	$(addprefix $(USERLAND_BUILD)/command/libc/,cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj)
+# Common ordinary utility library, built once per target compiler.
+# Compact stream and DSH profiles retain their explicitly selected objects.
+USER_LIBC = $(USERLAND_BUILD)/libc.a
+USER_LIBSYS = $(USERLAND_BUILD)/libsys.a
+USER_LIBSYS_OBJS = $(addprefix $(USERLAND_BUILD)/common/libc/,syscall.dobj syscall_helpers.dobj)
+USER_LIBC_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/common/%.dobj) \
+        $(addprefix $(USERLAND_BUILD)/common/libc/,cat_stream.dobj cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj cmp.dobj)
+COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS)
 UTILITY_MISC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-misc/,$(addsuffix .dobj,$(UTILITY_MISC_PROGRAMS)))
 UTILITY_TEXT_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-text/,$(addsuffix .dobj,$(UTILITY_TEXT_PROGRAMS)))
 UTILITY_DOC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-doc/,$(addsuffix .dobj,$(UTILITY_DOC_PROGRAMS)))
-UTILITY_MISC_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-misc/%.dobj)
-UTILITY_TEXT_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-text/%.dobj)
-UTILITY_DOC_COMMON_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/utility-doc/%.dobj)
-UTILITY_MISC_LIB_OBJS = $(UTILITY_MISC_MEMBER_OBJS) $(UTILITY_MISC_COMMON_OBJS)
-UTILITY_TEXT_LIB_OBJS = $(UTILITY_TEXT_MEMBER_OBJS) $(UTILITY_TEXT_COMMON_OBJS) \
-	$(addprefix $(USERLAND_BUILD)/utility-text/libc/,cmp.dobj)
-UTILITY_DOC_LIB_OBJS = $(UTILITY_DOC_MEMBER_OBJS) $(UTILITY_DOC_COMMON_OBJS)
+UTILITY_MISC_LIB_OBJS = $(UTILITY_MISC_MEMBER_OBJS)
+UTILITY_TEXT_LIB_OBJS = $(UTILITY_TEXT_MEMBER_OBJS)
+UTILITY_DOC_LIB_OBJS = $(UTILITY_DOC_MEMBER_OBJS)
 
 # Compact stream programs use the same libc implementations, but omit
 # unrelated string conversion/dirent code and unused syscall veneers.
@@ -596,13 +595,28 @@ $(USERLAND_BUILD)/command/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(COMMAND_LIB): $(COMMAND_LIB_OBJS)
+$(USERLAND_BUILD)/common/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP) Makefile
+	mkdir -p $(dir $@)
+	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+
+$(USERLAND_BUILD)/common/%.dobj: %.s Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+$(USER_LIBSYS): $(USER_LIBSYS_OBJS) Makefile
+	$(DARC) -o $@ $(USER_LIBSYS_OBJS)
+
+$(USER_LIBC): $(USER_LIBC_OBJS) Makefile
+	$(DARC) -o $@ $(USER_LIBC_OBJS)
+
+$(COMMAND_LIB): $(COMMAND_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(COMMAND_LIB_OBJS)
 
-$(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS)
+$(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_MISC_LIB_OBJS)
 
-$(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS)
+$(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
 
 $(HELP_LIB): $(HELP_LIB_OBJS)
@@ -610,7 +624,7 @@ $(HELP_LIB): $(HELP_LIB_OBJS)
 
 $(HELP_LIB_OBJS): libhelp/sixmd.h libc/text.h libc/u.h
 
-$(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS)
+$(UTILITY_DOC_LIB): $(UTILITY_DOC_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_DOC_LIB_OBJS)
 
 # Every small tool is compiled to its own main; shared libc objects are linked
@@ -659,8 +673,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/standalone.c exec/cmd.h $(KCC_TOOL_DEP
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CAT,$(1)),$$(STREAM_CAT) $$(STACK_LINK_DEP),$(COMMAND_S_OBJS)) $(COMMAND_LIB)
-	$$(DLINK) $$(if $$(filter CAT,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CAT,$(1)),$$(STREAM_CAT),$$(COMMAND_S_OBJS)) $$< $$(COMMAND_LIB) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CAT,$(1)),$$(STREAM_CAT) $$(STACK_LINK_DEP),$(COMMAND_S_OBJS)) $(COMMAND_LIB) $(USER_LIBC) $$(if $$(filter CAT,$(1)),,$$(USER_LIBSYS))
+	$$(DLINK) $$(if $$(filter CAT,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CAT,$(1)),$$(STREAM_CAT),$$(COMMAND_S_OBJS)) $$< $$(COMMAND_LIB) $$(USER_LIBC) $$(if $$(filter CAT,$(1)),,$$(USER_LIBSYS)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
@@ -681,8 +695,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC))
-	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMON_S_SRCS:%.s=$$(USERLAND_BUILD)/utility-$(2)/%.dobj)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMAND_S_OBJS)) $(UTILITY_$(3)_LIB) $(USER_LIBC) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC))
+	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMAND_S_OBJS)) $$< $$(UTILITY_$(3)_LIB) $(USER_LIBC) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
