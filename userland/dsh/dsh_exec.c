@@ -756,6 +756,7 @@ dsh_alias_store(kword_t *pair,const kword_t *name,
 /* One authoritative builtin-name table, shared by ordinary execution
  * and the pipeline-child admission check. The enum follows table order. */
 enum dsh_builtin_id {
+        DSH_BI_ASSIGNMENT = -2, /* pipeline-only language operation */
         DSH_BI_NONE = -1,
         DSH_BI_EXIT,
         DSH_BI_CD,
@@ -2364,10 +2365,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
         int saved[3];
         unsigned int oldpipes=dsh_pipe_mask;
         int own_sink=0;
-        int eq=0;
         int builtin;
-        int command = 0;
-        unsigned int original_argc=argc;
         kword_t **original_argv=argv;
         int rc;
         const struct dsh_function_store *fn = 0;
@@ -2382,9 +2380,9 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
          * language operations, not external command lookup. */
         builtin = dsh_builtin_id(name);
         /* COMMAND bypasses functions and does not expand a second alias.
-         * Strip prefixes from the counted vector, without reevaluation. */
+         * Strip prefixes from the counted vector, without reevaluation.
+         * The vector displacement also records whether COMMAND appeared. */
         while (builtin == DSH_BI_COMMAND) {
-                command = 1;
                 if (--argc == 0U || !(name=dsh_name_view(*++argv)))
                         return DSH_ERROR;
                 if (dsh_s6_equal_record(name,dsh_word_verbose)) {
@@ -2398,12 +2396,17 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                         return DSH_ERROR;
                 builtin = dsh_builtin_id(name);
         }
-        if (builtin == DSH_BI_NONE && !command) {
+        if (builtin == DSH_BI_NONE && argv == original_argv) {
                 fn = dsh_find_function(name);
                 if (fn != 0 && !fn->name) fn = 0;
-                if (fn == 0 && argc == 1U && (eq = dsh_find_equal(name->words,name->len)) > 0)
-                        if (!pidp) return dsh_exec_assignment(st, name,
-                            (unsigned int)eq);
+                if (fn == 0 && argc == 1U) {
+                        int eq = dsh_find_equal(name->words,name->len);
+                        if (eq > 0) {
+                                if (!pidp)
+                                        return dsh_exec_assignment(st,name,(unsigned int)eq);
+                                builtin = DSH_BI_ASSIGNMENT;
+                        }
+                }
         }
         /* Flush the current text sink before a redirection changes FD 1.
          * Inactive sinks are a no-op; failure must not replace the image. */
@@ -2414,8 +2417,11 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 return dsh_fd_status(st,1);
         }
         if (pidp) {
-                if (builtin != DSH_BI_NONE || fn || eq>0)
-                        rc = dsh_launch_pipeline_worker(st,original_argc,original_argv,pgrp_mode,pgrp,pidp,builtin,0,0U);
+                if (builtin != DSH_BI_NONE || fn)
+                        /* Workers replay the entire original counted vector. */
+                        rc = dsh_launch_pipeline_worker(st,
+                            argc + (unsigned int)(argv - original_argv),
+                            original_argv,pgrp_mode,pgrp,pidp,builtin,0,0U);
                 else
                         rc = dsh_launch_external(st, argc, argv, name,
                             pgrp_mode, pgrp, pidp);
@@ -2972,10 +2978,8 @@ static int dsh_launch_background_tree(struct dsh_state *,const kword_t *);
 static int
 dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
 {
-        const kword_t *label;
         const kword_t *stages[DSH_PIPE_MAX_STAGES];
         unsigned int count;
-        unsigned int i;
         unsigned int pgrp;
         int prev_read;
         int next_read;
@@ -2992,19 +2996,20 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
         if (dsh_pipeline_collect(root, stages, &count) != 0 ||
             count == 0U)
                 return 126;
-        label=PF62_START(stages[0]);
         pgrp = 0U;
         prev_read = -1;
-        for (i = 0U; i < count; ++i) {
+        /* On successful launches the next stage is exactly the number
+         * of owned children. A partial failure still records its child. */
+        while (started < count) {
                 int infd;
                 int outfd;
                 unsigned int mode = SYS_RUN_SCOPED | (dsh_pipeline_worker_active ?
-                    SYS_RUN_PGRP_INHERIT : (i == 0U ?
+                    SYS_RUN_PGRP_INHERIT : (started == 0U ?
                     SYS_RUN_PGRP_NEW : SYS_RUN_PGRP_JOIN));
 
                 next_read = -1;
                 next_write = -1;
-                if (i + 1U < count) {
+                if (started + 1U < count) {
                         pair = dsh_fd_pipe();
                         if (pair == (kword_t)-1) {
                                 rc = DSH_ERROR;
@@ -3016,7 +3021,7 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
                 infd = prev_read >= 0 ? prev_read : 0;
                 outfd = next_write >= 0 ? next_write : 1;
                 pid = -1;
-                rc = dsh_exec_simple_node(st, stages[i], infd,
+                rc = dsh_exec_simple_node(st, stages[started], infd,
                     outfd, mode, pgrp, &pid);
                 /* A post-RUN descriptor restoration failure still owns
                  * the child; record it before testing the launch status. */
@@ -3033,7 +3038,7 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
                 if (next_write >= 0)
                         (void)dsh_fd_close(next_write);
                 prev_read = next_read;
-                if (i == 0U && !dsh_pipeline_worker_active) {
+                if (started == 1U && !dsh_pipeline_worker_active) {
                         pgrp = (unsigned int)pid;
                         /* Noninteractive group workers cannot steal the
                          * original shell's foreground TTY ownership. */
@@ -3045,9 +3050,9 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
         if (dsh_pipeline_worker_active)
                 return dsh_wait_inner_pipeline(inner_pids,started,0);
         if (background)
-                return dsh_publish_background(st, pgrp,inner_pids,count,label);
+                return dsh_publish_background(st, pgrp,inner_pids,count,PF62_START(stages[0]));
         return dsh_wait_fresh(st,pgrp,(unsigned int)inner_pids[count-1U],count,
-            label,0);
+            PF62_START(stages[0]),0);
 
 pipeline_launch_fail:
         if (prev_read >= 0)

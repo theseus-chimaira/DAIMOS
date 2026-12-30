@@ -57,9 +57,17 @@ The refreshed GCC -Os PDP-6 census has 89 distinct userland spills
 fixture passed GCC/KCC callers on PDP-6 and KA10. PDP-6 AAP instruction
 counts improved on mixed, aligned and narrow-record workloads; these
 are not calibrated physical timings.
-DSH proper retains 40, and DD has two after its functionality update.
-Host regressions and targeted PDP-6/KA10 builds passed; native timing
-and the full release sweep remain open. See SIZEOPT.MD for the policy.
+DSH command-prefix dispatch now derives the original argument count
+from the counted-vector displacement, classifies pipeline-only assignments
+without a separate live flag, and uses the owned-child count as its stage
+index. No ABI or worker-format change. The GCC -Os PDP-6 census now has
+85 distinct userland spills (85 compiled instances), 36 in DSH proper
+(down from 40); DD retains two. DSH executor TEXT decreased by seven
+words on GCC PDP-6 and two on KCC KA10; the affected GCC stack frames
+are smaller. Executor, grammar, parser oracle, FD ownership, builtin
+dispatch and semantic host suites passed, as did PDP-6/KA10 DSH builds.
+Live command/pipeline acceptance, native timing and the full release
+sweep remain open. See SIZEOPT.MD for the policy.
 
 ## Kernel and storage
 
