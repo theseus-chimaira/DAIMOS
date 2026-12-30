@@ -2,12 +2,13 @@
 #include <string.h>
 #include "sixmd.h"
 #include "text.h"
+#include "pdp10-sixbit.h"
 
 #define SIXMD_LINE_CHARS 256U
 
 /* The heading delimiter is restored before rendering the source record. */
 static int
-match_topic(char *line, const kword_t *topic, int bracket)
+match_topic(char *line, const kword_t *topic)
 {
         char *end;
         char saved;
@@ -22,7 +23,7 @@ match_topic(char *line, const kword_t *topic, int bracket)
                 ++end;
         saved = *end;
         *end = 0;
-        found = bracket ? (strcmp(line, "BRACKET") == 0) : u_s6_eq(topic, line);
+        found = u_s6_eq(topic, line);
         *end = saved;
         return found;
 }
@@ -32,25 +33,30 @@ int
 sixmd_render_topic(const char *path, const kword_t *topic,
     int fd, int short_help)
 {
+        static const kword_t bracket[] = {
+                7UL, PDP10_SIX6('B','R','A','C','K','E'),
+                PDP10_SIX6('T',' ',' ',' ',' ',' ')
+        };
         struct u_text_reader r;
         char line[SIXMD_LINE_CHARS];
-        int found, selected, bracket, rc;
+        int selected, rc;
 
         if (!topic || (topic[0] & 0777777UL) >= U_ARG_WORDS * 6U)
                 return 1;
-        bracket = u_s6_eq(topic, "[");
+        if (u_s6_eq(topic, "["))
+                topic = bracket;
         if (u_text_open(&r, path) != 0)
                 return -1;
-        found = 0;
-        selected = 0;
+        /* Full mode keeps every record. Short mode tracks section headings. */
+        selected = short_help ? 0 : -1;
         while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
-                if (found && line[0] == '%' && line[1] == 'S')
+                if (!topic && line[0] == '%' && line[1] == 'S')
                         break;
-                if (!found) {
-                        if (!match_topic(line, topic, bracket))
+                if (topic) {
+                        if (!match_topic(line, topic))
                                 continue;
-                        found = 1;
-                } else if (short_help) {
+                        topic = 0;
+                } else if (selected >= 0) {
                         if (line[0] == '#' && line[1] == '#' && line[2] == ' ') {
                                 const char *section = line + 3;
                                 /* Ordinary interface headings document a
@@ -62,11 +68,16 @@ sixmd_render_topic(const char *path, const kword_t *topic,
                                     (strcmp(section, "OPTIONS ANYWHERE") == 0) ||
                                     (strcmp(section, "OPERANDS") == 0);
                         }
-                        if (!selected && !(line[0] == 'U' && line[1] == 'S' &&
-                            line[2] == 'A' && line[3] == 'G' && line[4] == 'E' &&
-                            line[5] == ' ' && line[6] == 'I' && line[7] == 'S' &&
-                            line[8] == ' '))
-                                continue;
+                        if (!selected) {
+                                const char *usage = "USAGE IS ";
+                                const char *s = line;
+                                while (*usage && *s == *usage) {
+                                        ++s;
+                                        ++usage;
+                                }
+                                if (*usage)
+                                        continue;
+                        }
                 }
                 if (sixmd_render_line(fd, line) != 0) {
                         u_text_close(&r);
@@ -76,5 +87,5 @@ sixmd_render_topic(const char *path, const kword_t *topic,
         u_text_close(&r);
         if (rc == U_TEXT_ERROR)
                 return 2;
-        return found ? 0 : 1;
+        return topic ? 1 : 0;
 }

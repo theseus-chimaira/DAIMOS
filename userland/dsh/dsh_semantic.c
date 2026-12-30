@@ -6,6 +6,7 @@
 #if DSH_ENABLE_COMPLETION
 #include "sixmd-bundle.h"
 #include "text.h"
+#include "pdp10-sixbit.h"
 
 #define CT_END 0
 #define CT_WORD 1
@@ -102,13 +103,14 @@ semantic_options(const unsigned long *desc,const struct dsh_s6 *word,
     struct dsh_s6 *match)
 {
         struct dsh_s6 candidate;
-        unsigned int i,n=SCD_OPTIONS(desc[0]);
+        int i,n=(int)SCD_OPTIONS(desc[0]);
         int found=0,rc,ch;
-        for(i=0U;i<=n;++i){
+        dsh_s6_clear(&candidate);
+        candidate.len=2U;
+        for(i=0;i<=n;++i){
                 if(i==n){if(!(desc[0]&SCD_ENDOPT))break;ch='-';}
                 else ch=(int)(sixmd_desc_option(desc,i)>>6)+040;
-                dsh_s6_clear(&candidate);(void)dsh_s6_append(&candidate,'-');
-                (void)dsh_s6_append(&candidate,ch);
+                candidate.words[0]=PDP10_SIX6('-',ch,' ',' ',' ',' ');
                 rc=dsh_candidate(word,&candidate,match,0U,found,0);
                 if(rc<0)return 0;
                 found|=rc;
@@ -123,20 +125,23 @@ semantic_options(const unsigned long *desc,const struct dsh_s6 *word,
 static int
 semantic_processes(const struct dsh_s6 *word,struct dsh_s6 *match)
 {
-        struct sys_procinfo p;
-        struct sys_meminfo m;
+        /* The slot limits are consumed before querying any process. */
+        union {
+                struct sys_procinfo proc;
+                struct sys_meminfo mem;
+        } info;
         struct dsh_s6 candidate;
-        unsigned int slots=SYS_PROC_SLOTS,i,used=SYS_PROC_SLOTS;
+        int slots=SYS_PROC_SLOTS,i,used=SYS_PROC_SLOTS;
         unsigned long v,d;
         int found=0,rc;
-        if(dsys_meminfo(&m)==0 && m.process_slots_total<=slots){
-                slots=(unsigned int)m.process_slots_total;
-                if(m.process_slots_used<=slots)used=(unsigned int)m.process_slots_used;
+        if(dsys_meminfo(&info.mem)==0 && info.mem.process_slots_total<=SYS_PROC_SLOTS){
+                slots=(int)info.mem.process_slots_total;
+                if(info.mem.process_slots_used<=(unsigned int)slots)used=(int)info.mem.process_slots_used;
         }
         for(i=0U;i<slots&&used;++i){
-                if(dsys_procinfo(i,&p)!=0)continue;
-                --used;if(!p.pid)continue;
-                dsh_s6_clear(&candidate);v=p.pid;d=1UL;
+                if(dsys_procinfo(i,&info.proc)!=0)continue;
+                --used;if(!info.proc.pid)continue;
+                dsh_s6_clear(&candidate);v=info.proc.pid;d=1UL;
                 while(v/d>=10UL)d*=10UL;
                 while(d){(void)dsh_s6_append(&candidate,'0'+(int)(v/d));v%=d;d/=10UL;}
                 rc=dsh_candidate(word,&candidate,match,0U,found,0);
@@ -196,39 +201,46 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
     struct dsh_s6 *match)
 {
         unsigned long desc[SCD_MAX_WORDS];
-        unsigned int pos=0U,segment=0U,active=0U,before,special,kind=0U,
-            count=0U,op=0U,n=0U,i,a,cell,allow=0U;
-        int t,have=0,redir=0,here=0;
+        unsigned int pos=0U,command,active,before,special,kind=0U;
+        unsigned int count=0U,i,cell,allow;
+        int t,redir=0;
+
         if(!line||!word||line->len>DSH_LINE_MAX_CHARS)return 0;
-        /* Locate the final segment without opening descriptors of earlier
-         * commands. Explicitly decline incomplete here-doc delimiters. */
+        /* Remember the command itself, skipping leading redirections.
+         * No completed command can start at the end of the line. */
+        command=line->len;
         for(;;){
-                before=pos;t=semantic_scan(line,&pos,word,&special);
+                before=pos;
+                t=semantic_scan(line,&pos,word,&special);
                 if(t==CT_BAD)return 0;
                 if(t==CT_END){active=pos;break;}
                 if(t==CT_WORD&&pos==line->len){
                         if(special&2U)return 0;
                         active=before;break;
                 }
-                if(t==CT_SEP){segment=pos;have=redir=here=0;}
-                else if(t==CT_REDIR||t==CT_HERE){redir=1;here=t==CT_HERE;}
-                else if(t==CT_WORD){if(redir){redir=here=0;}else have=1;}
+                if(t==CT_SEP){command=line->len;redir=0;}
+                else if(t==CT_REDIR||t==CT_HERE)redir=t;
+                else if(t==CT_WORD){
+                        if(!redir&&command==line->len)command=before;
+                        redir=0;
+                }
         }
-        if(here)return 0;
+        if(redir==CT_HERE)return 0;
         if(redir)return complete_kind(SCD_PATH,word,match);
-        if(!have)return complete_kind(SCD_COMMAND,word,match);
-        /* Parse only completed words, preserving the active prefix for the
-         * final scan. Unrecognized or missing metadata is path fallback. */
-        pos=segment;have=redir=0;
+        if(command==line->len)return complete_kind(SCD_COMMAND,word,match);
+
+        /* The first pass has already checked the complete segment.
+         * Unknown syntax can go directly to the active prefix. */
+        pos=command;
+        if(semantic_scan(line,&pos,word,&special)!=CT_WORD)return 0;
+        if((special&2U)||!semantic_load(word,desc))goto fallback;
+        allow=SCD_OPTIONS(desc[0]) || (desc[0]&SCD_ENDOPT);
         while(pos<active){
                 t=semantic_scan(line,&pos,word,&special);
-                if(t<0)return 0;
                 if(t==CT_REDIR||t==CT_HERE){redir=1;continue;}
                 if(t!=CT_WORD)continue;
                 if(redir){redir=0;continue;}
-                if(!have){n=(special&2U)?0U:semantic_load(word,desc);have=1;allow=n!=0U && (SCD_OPTIONS(desc[0]) || (desc[0]&SCD_ENDOPT));continue;}
-                if(special&2U)n=0U;
-                if(!n)continue;
+                if(special&2U)goto fallback;
                 if(kind){kind=0U;continue;}
                 if(allow&&word->len==2U&&dsh_s6_get(word,0U)=='-'){
                         int ch=dsh_s6_get(word,1U);
@@ -243,16 +255,19 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
                         }
                 }
                 if(!(desc[0]&SCD_ANYWHERE))allow=0U;
-                a=SCD_OPERANDS(desc[0]);
-                if(count<a&&!(sixmd_desc_operand(desc,count)&SCD_REPEAT))++count;
-                else if(count>=a)op=1U;
+                if(count<SCD_OPERANDS(desc[0])&&
+                    !(sixmd_desc_operand(desc,count)&SCD_REPEAT))++count;
         }
         pos=active;t=semantic_scan(line,&pos,word,&special);
         if(t!=CT_WORD&&t!=CT_END)return 0;
-        if(!n)return word->len?complete_kind(SCD_PATH,word,match):0;
         if(kind)return complete_kind(kind,word,match);
         if(allow&&word->len&&dsh_s6_get(word,0U)=='-')return semantic_options(desc,word,match);
-        if(op||count>=SCD_OPERANDS(desc[0]))return 0;
+        if(count>=SCD_OPERANDS(desc[0]))return 0;
         return complete_kind(sixmd_desc_operand(desc,count)&017U,word,match);
+
+fallback:
+        pos=active;
+        if(semantic_scan(line,&pos,word,&special)!=CT_WORD||!word->len)return 0;
+        return complete_kind(SCD_PATH,word,match);
 }
 #endif
