@@ -14,6 +14,7 @@
 #define CT_REDIR 3
 #define CT_DUP 4
 #define CT_HERE 5
+#define CT_EXPANSION 6
 #define CT_BAD (-1)
 
 /* Native counted paths, shared packed-only libc needs no character packer. */
@@ -27,12 +28,11 @@ static kword_t passwd_path[] = { 14U, 0174357564651UL, 0471760416363UL, 06744000
  * append only safe literal suffix characters, leaving quotes as entered.
  * Expansion in completed arguments makes semantic placement uncertain. */
 static int
-semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word,
-    unsigned int *special)
+semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word)
 {
         unsigned int p=*pos;
-        int ch,q,next;
-        *special=0U;dsh_s6_clear(word);
+        int ch,q,next,type=CT_WORD;
+        dsh_s6_clear(word);
         while(dsh_line_get(line,p)==' ')++p;
         ch=dsh_line_get(line,p);
         if(!ch){*pos=p;return CT_END;}
@@ -60,20 +60,19 @@ semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word,
                 ++p;
                 if(ch=='$' && q!='\''){
                         if(dsh_line_get(line,p)=='(')return CT_BAD;
-                        *special|=2U;
+                        type=CT_EXPANSION;
                 }
-                if(!q && (ch=='*'||ch=='?'||ch=='['))*special|=2U;
-                if(!q && (ch=='\''||ch=='"')){q=ch;*special|=1U;continue;}
+                if(!q && (ch=='*'||ch=='?'||ch=='['))type=CT_EXPANSION;
+                if(!q && (ch=='\''||ch=='"')){q=ch;continue;}
                 if(q==ch){q=0;continue;}
                 if(ch=='\\' && q!='\''){
                         next=dsh_line_get(line,p);
                         if(!next)return CT_BAD;
-                        *special|=1U;
                         if(!q||next=='"'||next=='\\'||next=='$'){ch=next;++p;}
                 }
                 if(dsh_s6_append(word,ch)!=0)return CT_BAD;
         }
-        *pos=p;return CT_WORD;
+        *pos=p;return type;
 }
 
 /* Use the basename only; no freshness/identity verification. */
@@ -207,8 +206,8 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
     struct dsh_s6 *match)
 {
         unsigned long desc[SCD_MAX_WORDS];
-        unsigned int pos=0U,command,active,before,special,kind=0U;
-        unsigned int count=0U,i,cell,allow;
+        unsigned int pos=0U,command,active,before,kind=0U;
+        unsigned int count=0U,allow;
         int t,redir=0;
 
         if(!line||!word||line->len>DSH_LINE_MAX_CHARS)return 0;
@@ -217,16 +216,16 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
         command=line->len;
         for(;;){
                 before=pos;
-                t=semantic_scan(line,&pos,word,&special);
+                t=semantic_scan(line,&pos,word);
                 if(t==CT_BAD)return 0;
                 if(t==CT_END){active=pos;break;}
-                if(t==CT_WORD&&pos==line->len){
-                        if(special&2U)return 0;
+                if((t==CT_WORD||t==CT_EXPANSION)&&pos==line->len){
+                        if(t==CT_EXPANSION)return 0;
                         active=before;break;
                 }
                 if(t==CT_SEP){command=line->len;redir=0;}
                 else if(t==CT_REDIR||t==CT_HERE)redir=t;
-                else if(t==CT_WORD){
+                else if(t==CT_WORD||t==CT_EXPANSION){
                         if(!redir&&command==line->len)command=before;
                         redir=0;
                 }
@@ -238,24 +237,37 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
         /* The first pass has already checked the complete segment.
          * Unknown syntax can go directly to the active prefix. */
         pos=command;
-        if(semantic_scan(line,&pos,word,&special)!=CT_WORD)return 0;
-        if((special&2U)||!semantic_load(word,desc))goto fallback;
+        if(semantic_scan(line,&pos,word)!=CT_WORD||!semantic_load(word,desc))goto fallback;
         allow=SCD_OPTIONS(desc[0]) || (desc[0]&SCD_ENDOPT);
         while(pos<active){
-                t=semantic_scan(line,&pos,word,&special);
-                if(t==CT_REDIR||t==CT_HERE){redir=1;continue;}
+                t=semantic_scan(line,&pos,word);
+                if(t==CT_REDIR||t==CT_HERE){
+                        /* Skip the redirection target, including intervening
+                         * operators, without consuming an option argument. */
+                        do {
+                                t=semantic_scan(line,&pos,word);
+                        } while(pos<active && t!=CT_WORD && t!=CT_EXPANSION);
+                        continue;
+                }
+                if(t==CT_EXPANSION)goto fallback;
                 if(t!=CT_WORD)continue;
-                if(redir){redir=0;continue;}
-                if(special&2U)goto fallback;
                 if(kind){kind=0U;continue;}
-                if(allow&&word->len==2U&&dsh_s6_get(word,0U)=='-'){
-                        int ch=dsh_s6_get(word,1U);
-                        if(ch=='-'&&(desc[0]&SCD_ENDOPT)){allow=0U;continue;}
-                        for(i=0U;i<SCD_OPTIONS(desc[0]);++i){
-                                cell=sixmd_desc_option(desc,i);
-                                if((int)(cell>>6)+040==ch){kind=cell&017U;break;}
+                if(allow && word->len==2U &&
+                    (word->words[0]>>30)==PDP10_SIXCHAR('-')){
+                        int ch=(int)((word->words[0]>>24)&077UL);
+                        int i;
+                        if(ch==PDP10_SIXCHAR('-') && (desc[0]&SCD_ENDOPT)){
+                                allow=0U;
+                                continue;
                         }
-                        if(i<SCD_OPTIONS(desc[0])){
+                        for(i=0;i<(int)SCD_OPTIONS(desc[0]);++i){
+                                unsigned int cell=sixmd_desc_option(desc,i);
+                                if((int)(cell>>6)==ch){
+                                        kind=cell&017U;
+                                        break;
+                                }
+                        }
+                        if(i<(int)SCD_OPTIONS(desc[0])){
                                 if(desc[0]&SCD_ONCE)allow=0U;
                                 continue;
                         }
@@ -264,16 +276,17 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
                 if(count<SCD_OPERANDS(desc[0])&&
                     !(sixmd_desc_operand(desc,count)&SCD_REPEAT))++count;
         }
-        pos=active;t=semantic_scan(line,&pos,word,&special);
+        pos=active;t=semantic_scan(line,&pos,word);
         if(t!=CT_WORD&&t!=CT_END)return 0;
         if(kind)return complete_kind(kind,word,match);
-        if(allow&&word->len&&dsh_s6_get(word,0U)=='-')return semantic_options(desc,word,match);
+        if(allow&&word->len&&(word->words[0]>>30)==PDP10_SIXCHAR('-'))
+                return semantic_options(desc,word,match);
         if(count>=SCD_OPERANDS(desc[0]))return 0;
         return complete_kind(sixmd_desc_operand(desc,count)&017U,word,match);
 
 fallback:
         pos=active;
-        if(semantic_scan(line,&pos,word,&special)!=CT_WORD||!word->len)return 0;
+        if(semantic_scan(line,&pos,word)!=CT_WORD||!word->len)return 0;
         return complete_kind(SCD_PATH,word,match);
 }
 #endif
