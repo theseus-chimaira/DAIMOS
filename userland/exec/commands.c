@@ -2,6 +2,7 @@
  * @brief Implement separately linked native commands using counted SIXBIT arguments and explicit I/O descriptors.
  */
 #include "cmd.h"
+#include "pdp10-sixbit.h"
 
 #ifndef DAIMOS_CMD_PROGRAM
 #define DAIMOS_CMD_PROGRAM 0
@@ -926,10 +927,7 @@ cmd_date(int argc, kword_t **argv, struct u_io *io)
 }
 #endif
 
-#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MKFS_DTFS || \
-    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FSCK_DTFS || \
-    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT_DTFS || \
-    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT
+#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MKFS_DTFS
 static unsigned int
 cmd_arg_char(const kword_t *arg, unsigned int off)
 {
@@ -941,27 +939,11 @@ cmd_arg_char(const kword_t *arg, unsigned int off)
         return (unsigned int)(((arg[wi] >> sh) & 077UL) + 040U);
 }
 
-/** @brief Compare a bounded packed option substring with a case-insensitive option name. */
-static int
-cmd_opt_name(const kword_t *arg, unsigned int off, unsigned int len,
-    const char *name)
-{
-        unsigned int i;
-        unsigned int ch;
-        unsigned int want;
+#endif
 
-        for (i = 0U; i < len; ++i) {
-                if (name[i] == 0)
-                        return 0;
-                ch = cmd_arg_char(arg, off + i);
-                want = (unsigned int)name[i];
-                if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-                if (want >= 'a' && want <= 'z') want -= 'a' - 'A';
-                if (ch != want)
-                        return 0;
-        }
-        return name[len] == 0;
-}
+#if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_FSCK_DTFS || \
+    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT_DTFS || \
+    DAIMOS_CMD_PROGRAM == CMD_PROGRAM_MOUNT
 
 /** @brief Calculate the counted string's header and payload word count. */
 static unsigned int
@@ -975,43 +957,48 @@ static int
 cmd_dtfs_options(const kword_t *arg, unsigned int *flagsp,
     unsigned int *typep)
 {
-        unsigned int n;
-        unsigned int start;
-        unsigned int i;
-        unsigned int flags;
-        int seen_access;
-        unsigned int type;
+        kword_t access, format;
+        unsigned int flags = SYS_MOUNT_RDONLY;
+        unsigned int type = SYS_DTFS_TYPE_AUTO;
 
-        if (arg == 0 || flagsp == 0 || typep == 0)
+        if (!arg || !flagsp || !typep)
                 return -1;
-        n = (unsigned int)(arg[0] & 0777777UL);
-        if (n == 0U)
-                return -1;
-        flags = SYS_MOUNT_RDONLY;
-        seen_access = 0;
-        type = SYS_DTFS_TYPE_AUTO;
-        start = 0U;
-        for (i = 0U; i <= n; ++i) {
-                if (i != n && cmd_arg_char(arg, i) != ',')
-                        continue;
-                if (i == start)
+        /* RO/RW and NATIVE may each occur once, in either order. The
+         * two-option form consists of three packed halfwords. Ignore
+         * padding beyond the counted characters. */
+        switch (arg[0] & 0777777UL) {
+        case 2:
+                access = arg[1] >> 24;
+                break;
+        case 6:
+                if (arg[1] != PDP10_SIX6('N','A','T','I','V','E'))
                         return -1;
-                if (cmd_opt_name(arg, start, i - start, "RO")) {
-                        if (seen_access) return -1;
-                        flags = SYS_MOUNT_RDONLY;
-                        seen_access = 1;
-                } else if (cmd_opt_name(arg, start, i - start, "RW")) {
-                        if (seen_access) return -1;
-                        flags = SYS_MOUNT_RW;
-                        seen_access = 1;
-                } else if (cmd_opt_name(arg, start, i - start, "NATIVE")) {
-                        if (type != SYS_DTFS_TYPE_AUTO) return -1;
-                        type = SYS_DTFS_TYPE_NATIVE;
+                type = SYS_DTFS_TYPE_NATIVE;
+                access = PDP10_SIX3(' ','R','O');
+                break;
+        case 9:
+                if ((arg[1] >> 18) == PDP10_SIX3('N','A','T')) {
+                        if ((arg[2] >> 30) != PDP10_SIXCHAR(','))
+                                return -1;
+                        format = arg[1];
+                        access = (arg[2] >> 18) & 07777U;
                 } else {
-                        return -1;
+                        if (((arg[1] >> 18) & 077U) != PDP10_SIXCHAR(','))
+                                return -1;
+                        access = arg[1] >> 24;
+                        format = ((arg[1] & 0777777UL) << 18) | (arg[2] >> 18);
                 }
-                start = i + 1U;
+                if (format != PDP10_SIX6('N','A','T','I','V','E'))
+                        return -1;
+                type = SYS_DTFS_TYPE_NATIVE;
+                break;
+        default:
+                return -1;
         }
+        if (access == PDP10_SIX3(' ','R','W'))
+                flags = SYS_MOUNT_RW;
+        else if (access != PDP10_SIX3(' ','R','O'))
+                return -1;
         *flagsp = flags;
         *typep = type;
         return 0;

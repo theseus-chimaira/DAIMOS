@@ -70,7 +70,8 @@ util_s6_ch(const kword_t *s, unsigned int pos)
 }
 #endif
 
-#if UTIL_NEEDS_S6_TEXT
+#if UTIL_NEEDS_S6_TEXT || DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_EXPR || \
+    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_BC
 /** @brief Convert a counted SIXBIT string to a bounded NUL-terminated character buffer. */
 static int
 util_s6_text(const kword_t *s, char *dst, unsigned int size)
@@ -791,33 +792,22 @@ util_expr_cmp(struct util_expr *st)
 
 /** @brief Decode and join counted operands with spaces in a bounded character buffer. */
 static int
-util_join_args(int argc, kword_t **argv, int first, char *buf,
-    unsigned int size)
+util_join_args(int argc, kword_t **argv, char *buf, int size)
 {
-        unsigned int used;
-        int a;
+        int n;
 
-        used = 0U;
-        for (a = first; a < argc; ++a) {
-                unsigned int i;
-                unsigned int n;
-
-                if (a != first) {
-                        if (used + 1U >= size)
-                                return -1;
-                        buf[used++] = ' ';
-                }
-                n = util_s6_len(argv[a]);
-                for (i = 0U; i < n; ++i) {
-                        if (used + 1U >= size)
-                                return -1;
-                        buf[used++] = (char)util_s6_ch(argv[a], i);
-                }
+        while (--argc > 0) {
+                ++argv;
+                if (util_s6_text(*argv, buf, size) != 0)
+                        return -1;
+                if (argc == 1)
+                        return 0;
+                n = (int)util_s6_len(*argv);
+                buf[n++] = ' ';
+                size -= n;
+                buf += n;
         }
-        if (used >= size)
-                return -1;
-        buf[used] = 0;
-        return 0;
+        return -1;
 }
 
 /** @brief Evaluate a complete expression and reject parser errors or trailing text. */
@@ -852,7 +842,7 @@ util_cmd_expr(int argc, kword_t **argv, struct u_io *io)
         char expr[UTIL_LINE_CHARS];
         int value;
 
-        if (argc < 2 || util_join_args(argc, argv, 1, expr,
+        if (argc < 2 || util_join_args(argc, argv, expr,
             sizeof(expr)) != 0 || util_eval_expr_text(expr, &value) != 0)
                 return 2;
         if (util_put_int(io->out_fd, value) != 0 || u_crlf(io->out_fd) != 0)
@@ -869,7 +859,7 @@ util_cmd_bc(int argc, kword_t **argv, struct u_io *io)
         int rc;
 
         if (argc > 1) {
-                if (util_join_args(argc, argv, 1, expr, sizeof(expr)) != 0 ||
+                if (util_join_args(argc, argv, expr, sizeof(expr)) != 0 ||
                     util_eval_expr_text(expr, &value) != 0)
                         return 2;
                 return util_put_int(io->out_fd, value) != 0 ||

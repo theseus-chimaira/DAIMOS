@@ -76,20 +76,23 @@ semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word)
 }
 
 /* Use the basename only; no freshness/identity verification. */
+/* Reuse the descriptor buffer for the search key, which is dead on a hit. */
 static unsigned int
 semantic_load(const struct dsh_s6 *name,unsigned long *desc)
 {
-        unsigned long key[SCB_NAME_WORDS];
-        unsigned int i,start=0U,n;
+        int i, start = 0, len = (int)name->len;
+        unsigned int n;
         int fd;
-        for(i=0U;i<name->len;++i)if(dsh_s6_get(name,i)=='/')start=i+1U;
-        if(start==name->len||name->len-start>SCB_NAME_CHARS)return 0;
-        for(i=0U;i<SCB_NAME_WORDS;++i)key[i]=0UL;
-        for(i=start;i<name->len;++i)
-                key[(i-start)/6U]|=(unsigned long)(dsh_s6_get(name,i)-040) <<
-                    (30U-6U*((i-start)%6U));
+
+        while ((i = u_s6_find(name->words, len, start, PDP10_SIXCHAR('/'))) >= 0)
+                start = i + 1;
+        if (start == len || len - start > (int)SCB_NAME_CHARS)
+                return 0;
+        for (i = 0; i < (int)SCB_NAME_WORDS; ++i)
+                desc[i] = 0UL;
+        u_s6_slice(desc, name->words, start, len - start);
         fd=dsh_fd_open(semantic_bundle_path,SYS_O_RDONLY);if(fd<0)return 0;
-        n=sixmd_bundle_find(fd,key,desc);
+        n=sixmd_bundle_find(fd,desc,desc);
         return dsh_fd_close(fd)==0?n:0U;
 }
 
