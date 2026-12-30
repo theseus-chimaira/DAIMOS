@@ -50,8 +50,13 @@ down from 102 (122 instances) before the DD functionality update.
 DTFS option parsing, EXPR/BC argument joining and SIXMD lookup are
 spill-free. EDCORE's SIXBIT and ASCII7 key dispatchers are now also
 spill-free in GCC -Os PDP-6 builds, with smaller or unchanged TEXT
-on PDP-6 and KA10. The same build inventory therefore has 91 distinct
-spills (93 compiled instances); qsort remains open.
+on PDP-6 and KA10. Native qsort now uses the seven callee-preserved
+accumulators with no spill slots; its public callback ABI is unchanged.
+The refreshed GCC -Os PDP-6 census has 89 distinct userland spills
+(89 compiled instances), with 40 in DSH proper. The native qsort
+fixture passed GCC/KCC callers on PDP-6 and KA10. PDP-6 AAP instruction
+counts improved on mixed, aligned and narrow-record workloads; these
+are not calibrated physical timings.
 DSH proper retains 40, and DD has two after its functionality update.
 Host regressions and targeted PDP-6/KA10 builds passed; native timing
 and the full release sweep remain open. See SIZEOPT.MD for the policy.

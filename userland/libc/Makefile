@@ -18,7 +18,7 @@ CPPFLAGS = -I$(LIBC_ROOT) -I$(PDP10_PREFIX)/lib/kcc/include \
 	-I$(PDP10_PREFIX)/include
 
 ASM_SRCS = s6_getopt.s sprintf.s dformat-f0.s s6_join.s s6_slice.s s6_find.s s6_uint.s uint-s6.s \
-	puts.s put-s6.s put-octal.s put-uint.s
+	puts.s put-s6.s put-octal.s put-uint.s qsort.s
 C_SRCS = stdlib.c printf.c stat_time.c process_ctype.c u.c volume_id.c volume_id_time.c volume_id_text.c
 ASM_OBJS = $(BUILD)/s6_getopt.dobj $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/memset.dobj $(BUILD)/memcmp.dobj \
@@ -28,7 +28,8 @@ ASM_OBJS = $(BUILD)/s6_getopt.dobj $(BUILD)/memcpy.dobj $(BUILD)/memmove.dobj \
 	$(BUILD)/s6_join.dobj $(BUILD)/s6_slice.dobj $(BUILD)/s6_find.dobj $(BUILD)/s6_uint.dobj $(BUILD)/uint-s6.dobj \
 	$(BUILD)/puts.dobj $(BUILD)/put-s6.dobj $(BUILD)/put-octal.dobj $(BUILD)/put-uint.dobj \
 	$(BUILD)/strcpy.dobj $(BUILD)/strncpy.dobj $(BUILD)/strcat.dobj $(BUILD)/strncat.dobj \
-	$(BUILD)/strchr.dobj $(BUILD)/strrchr.dobj $(BUILD)/strcspn.dobj $(BUILD)/strtok.dobj
+	$(BUILD)/strchr.dobj $(BUILD)/strrchr.dobj $(BUILD)/strcspn.dobj $(BUILD)/strtok.dobj \
+	$(BUILD)/qsort.dobj
 C_OBJS = $(BUILD)/stdlib.dobj \
 	$(BUILD)/printf.dobj \
 	$(BUILD)/stat_time.dobj $(BUILD)/process_ctype.dobj $(BUILD)/u.dobj $(BUILD)/volume_id.dobj \
@@ -85,6 +86,7 @@ $(BUILD)/put-s6.dobj: put-s6.s
 $(BUILD)/put-octal.dobj: put-octal.s
 $(BUILD)/put-uint.dobj: put-uint.s
 $(BUILD)/stdlib.dobj: stdlib.c
+$(BUILD)/qsort.dobj: qsort.s
 $(BUILD)/strcpy.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcpy.s
 $(BUILD)/strncpy.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strncpy.s
 $(BUILD)/strcat.dobj: $(P10_COMMON_LIBC_DIR)/kcc-libc-strcat.s
