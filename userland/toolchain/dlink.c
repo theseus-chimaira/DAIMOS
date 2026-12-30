@@ -836,14 +836,24 @@ definite_text_write(kword_t w, kword_t off)
             ea - nl_image_base < nl_text_words;
 }
 
+/* One lookahead record. next is the index after the current record. */
+struct nl_cursor {
+        struct nd_reloc rel;
+        unsigned int next;
+        unsigned int oi;
+        unsigned int sec;
+        int fd;
+        kword_t base;
+};
+
 /*
  * Apply local/symbol RH18, LH18 or WORD36 relocation with range checks, DXR
  * representability checks and optional UUO-call relaxation.
  */
 static int
-apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
-    kword_t *word, int fd, unsigned int ri)
+apply_reloc(const struct nl_cursor *c, kword_t *word)
 {
+        const struct nd_reloc *r;
         int add;
         kword_t target;
         int relative;
@@ -851,6 +861,7 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
         const struct nl_veneer *v;
         int di;
 
+        r = &c->rel;
         if (r->type == ND_RELOC_WORD36) {
                 if (r->target_sec == ND_SEC_ABS) {
                         if (r->symbol == 0UL || r->symbol > nl_local_count)
@@ -871,7 +882,7 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                             &target, &relative) != 0)
                                 return -1;
                 } else {
-                        target = section_base(oi, r->target_sec) + r->symbol;
+                        target = section_base(c->oi, r->target_sec) + r->symbol;
                         relative = 1;
                         if (target > NL_HALF_MASK)
                                 return -1;
@@ -888,7 +899,7 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
             r->type == ND_RELOC_LOCAL_LH18) {
                 if (r->target_sec < ND_SEC_TEXT || r->target_sec > ND_SEC_BSS)
                         return -1;
-                target = section_base(oi, r->target_sec);
+                target = section_base(c->oi, r->target_sec);
                 relative = nl_image_base == 0UL;
         } else if (r->type == ND_RELOC_SYMBOL_RH18 ||
             r->type == ND_RELOC_SYMBOL_LH18) {
@@ -899,8 +910,8 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                 if (v != 0 && veneer_site(r->loc_sec, r->type,
                     (unsigned int)r->symbol - 1U, r->addend) && *word == NL_DIRECT_PUSHJ) {
                         int conflict;
-                        conflict = other_text_reloc(fd, &nl_objects[oi].obj,
-                            ri, r->offset);
+                        conflict = other_text_reloc(c->fd, &nl_objects[c->oi].obj,
+                            c->next - 1U, r->offset);
                         if (conflict < 0) return -1;
                         if (!conflict) {
                                 *word = nd_halves(((kword_t)v->opcode << 9) |
@@ -942,7 +953,7 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
         } else {
                 *word = nd_halves(nd_lh(*word), (kword_t)((int)target + add));
                 if (relative)
-                        set_relbit(global_off);
+                        set_relbit(c->base + r->offset);
         }
         return 0;
 }
@@ -950,15 +961,25 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
 /* DOBJ1 preserves input order, including interleaved TEXT/DATA records.
  * Return the next record for this section, skipping other sections. */
 static int
-next_section_reloc(int fd, const struct nd_obj *o, unsigned int sec,
-    unsigned int *ri, struct nd_reloc *rel)
+next_section_reloc(struct nl_cursor *c)
 {
-        while (*ri < (unsigned int)o->reloc_count) {
-                if (nd_obj_reloc(fd, o, (*ri)++, rel) != 0)
+        const struct nd_obj *o;
+        o = &nl_objects[c->oi].obj;
+        while (c->next < (unsigned int)o->reloc_count) {
+                if (nd_obj_reloc(c->fd, o, c->next++, &c->rel) != 0)
                         return -1;
-                if (rel->loc_sec == sec)
+                if (c->rel.loc_sec == c->sec)
                         return 1;
         }
+        return 0;
+}
+
+static int
+window_writes_text(const kword_t *buf, unsigned int n, kword_t off)
+{
+        while (n-- != 0U)
+                if (definite_text_write(*buf++, off++))
+                        return 1;
         return 0;
 }
 
@@ -971,91 +992,84 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
     int *text_write)
 {
         struct nd_obj *o;
-        struct nd_reloc rel;
+        struct nl_cursor c;
         kword_t buf[ND_IO_WORDS];
         kword_t words;
         kword_t section_off;
-        kword_t global_base;
         kword_t pos;
-        unsigned int ri;
         unsigned int n;
-        unsigned int j;
         int have;
         int unordered;
         int fd;
-        int rfd;
 
         o = &nl_objects[oi].obj;
         words = sec == ND_SEC_TEXT ? o->text_words : o->data_words;
         section_off = sec == ND_SEC_TEXT ? o->text_off : o->data_off;
-        global_base = sec == ND_SEC_TEXT ? nl_objects[oi].text_base :
+        c.base = sec == ND_SEC_TEXT ? nl_objects[oi].text_base :
             nl_objects[oi].data_base;
         if (words == 0UL)
                 return 0;
         if (load_local(oi) != 0)
                 return -1;
         fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
-        rfd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
-        if (fd < 0 || rfd < 0) {
-                if (fd >= 0) (void)dsys_close(fd);
-                if (rfd >= 0) (void)dsys_close(rfd);
+        if (fd < 0)
+                return -1;
+        c.fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
+        if (c.fd < 0) {
+                (void)dsys_close(fd);
                 return -1;
         }
         if (nd_seek(fd, section_off) != 0)
                 goto bad;
         unordered = (o->unordered & (1U << sec)) != 0U;
-        ri = 0U;
+        c.oi = oi;
+        c.sec = sec;
         have = 0;
-        if (!unordered) {
-                have = next_section_reloc(rfd, o, sec, &ri, &rel);
-                if (have < 0) goto bad;
-        }
         pos = 0UL;
         while (pos < words) {
                 n = words - pos > ND_IO_WORDS ? ND_IO_WORDS :
                     (unsigned int)(words - pos);
                 if (nd_read_exact(fd, buf, n) != 0)
                         goto bad;
-                if (unordered) {
-                        /* Arbitrarily ordered DOBJ1 records: apply this
-                         * window in original order without a RAM-sized
-                         * relocation table. Normal objects need one scan. */
-                        ri = 0U;
-                        while ((have = next_section_reloc(rfd, o, sec,
-                            &ri, &rel)) > 0) {
-                                if (rel.offset >= pos && rel.offset - pos < n &&
-                                    apply_reloc(oi, &rel, global_base + rel.offset,
-                                    &buf[(unsigned int)(rel.offset - pos)], rfd, ri - 1U) != 0)
-                                        goto bad;
-                        }
-                        if (have < 0) goto bad;
-                } else {
-                        while (have && rel.offset - pos < n && rel.offset >= pos) {
-                                if (apply_reloc(oi, &rel, global_base + rel.offset,
-                                    &buf[(unsigned int)(rel.offset - pos)], rfd, ri - 1U) != 0)
-                                        goto bad;
-                                have = next_section_reloc(rfd, o, sec, &ri, &rel);
-                                if (have < 0) goto bad;
-                        }
-                        if (have && rel.offset < pos)
-                                goto bad;
+                /* Ordered input keeps one pending record across windows.
+                 * Unordered input restarts each window in file order. */
+                if (unordered || pos == 0UL) {
+                        c.next = 0U;
+                        have = next_section_reloc(&c);
                 }
-                if (sec == ND_SEC_TEXT)
-                        for (j = 0U; j < n; ++j)
-                                if (definite_text_write(buf[j], global_base + pos + j))
-                                        *text_write = 1;
+                while (have > 0) {
+                        if (c.rel.offset >= pos && c.rel.offset - pos < n) {
+                                if (apply_reloc(&c,
+                                    &buf[(unsigned int)(c.rel.offset - pos)]) != 0)
+                                        goto bad;
+                        } else if (!unordered) {
+                                if (c.rel.offset < pos)
+                                        goto bad;
+                                break;
+                        }
+                        have = next_section_reloc(&c);
+                }
+                if (have < 0)
+                        goto bad;
+                if (sec == ND_SEC_TEXT && !*text_write &&
+                    window_writes_text(buf, n, c.base + pos))
+                        *text_write = 1;
                 if (nd_write_exact(outfd, buf, n) != 0)
                         goto bad;
                 pos += (kword_t)n;
         }
         if (have)
                 goto bad;
-        if (dsys_close(fd) != 0 || dsys_close(rfd) != 0)
+        if (dsys_close(fd) != 0) {
+                (void)dsys_close(c.fd);
+                return -1;
+        }
+        if (dsys_close(c.fd) != 0)
                 return -1;
         return 0;
 bad:
         (void)dsys_close(fd);
-        (void)dsys_close(rfd);
+        (void)dsys_close(c.fd);
         return -1;
 }
 
