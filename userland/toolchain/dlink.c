@@ -521,21 +521,16 @@ try_extract(const char *name)
     return 0;
 }
 
-/* Match the host's direct-call predicate for both archive resolution
- * and relocation. DATA words and defined symbols are not call sites. */
+/* Only an unindexed, direct PUSHJ 17,0 can be replaced as a unit. */
+#define NL_DIRECT_PUSHJ ((0260UL << 27) | (017UL << 23))
+
+/* Check the relocation before fetching the instruction from TEXT. */
 static int
-direct_veneer_call(unsigned int sec, unsigned int type, unsigned int si,
-    kword_t addend, kword_t word)
+veneer_site(unsigned int sec, unsigned int type, unsigned int si,
+    kword_t addend)
 {
-        kword_t lh;
-        if (sec != ND_SEC_TEXT || type != ND_RELOC_SYMBOL_RH18 ||
-            (nl_local[si] & 07UL) != ND_SYM_UNDEF || addend != 0UL)
-                return 0;
-        lh = nd_lh(word);
-        return ((lh >> 9) & 0777UL) == 0260UL &&
-            ((lh >> 5) & 017UL) == 017UL &&
-            ((lh >> 4) & 1UL) == 0UL && (lh & 017UL) == 0UL &&
-            nd_rh(word) == 0UL;
+        return sec == ND_SEC_TEXT && type == ND_RELOC_SYMBOL_RH18 &&
+            (nl_local[si] & 07UL) == ND_SYM_UNDEF && addend == 0UL;
 }
 
 /* A whole-instruction rewrite owns both halves. Check adjacent TEXT
@@ -592,7 +587,6 @@ load_references(unsigned int oi)
         unsigned int type;
         unsigned int si;
         int fd;
-        int rc;
 
         for (i = 0U; i < 2U * nl_ref_words; ++i)
                 nl_refs[i] = 0UL;
@@ -602,24 +596,21 @@ load_references(unsigned int oi)
         fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
         if (fd < 0)
                 return -1;
-        rc = nd_seek(fd, o->reloc_off);
-        for (ri = 0U; rc == 0 && ri < (unsigned int)o->reloc_count; ++ri) {
-                if (nd_read_exact(fd, row, 3U) != 0) {
-                        rc = -1;
-                        break;
-                }
-                type = (unsigned int)((nd_lh(row[0]) >> 12) & 07UL);
+        if (nd_seek(fd, o->reloc_off) != 0)
+                goto fail;
+        for (ri = 0U; ri < (unsigned int)o->reloc_count; ++ri) {
+                if (nd_read_exact(fd, row, 3U) != 0)
+                        goto fail;
+                type = (unsigned int)((row[0] >> 30) & 07UL);
                 if (type != ND_RELOC_SYMBOL_RH18 &&
                     type != ND_RELOC_SYMBOL_LH18 &&
                     !(type == ND_RELOC_WORD36 &&
-                      ((nd_lh(row[0]) >> 9) & 07UL) == ND_SEC_ABS))
+                      ((row[0] >> 27) & 07UL) == ND_SEC_ABS))
                         continue;
-                if (nd_rh(row[1]) == 0UL ||
-                    nd_rh(row[1]) > (kword_t)nl_local_count) {
-                        rc = -1;
-                        break;
-                }
-                si = (unsigned int)nd_rh(row[1]) - 1U;
+                si = (unsigned int)(row[1] & NL_HALF_MASK);
+                if (si == 0U || si > nl_local_count)
+                        goto fail;
+                --si;
                 nl_refs[si / 36U] |= 1UL << (si % 36U);
                 /* The second bitmap marks any use requiring a real
                  * definition. Inspect TEXT only for possible veneers;
@@ -627,32 +618,26 @@ load_references(unsigned int oi)
                 if (nl_relax && find_veneer(local_name(si)) != 0) {
                         kword_t word;
                         unsigned int sec;
-                        sec = (unsigned int)((nd_lh(row[0]) >> 15) & 07UL);
-                        if (sec == ND_SEC_TEXT &&
-                            type == ND_RELOC_SYMBOL_RH18 && row[2] == 0UL &&
-                            (nl_local[si] & 07UL) == ND_SYM_UNDEF) {
+                        sec = (unsigned int)(row[0] >> 33);
+                        if (veneer_site(sec, type, si, row[2])) {
                                 int conflict;
-                                if (nd_read_at(fd, o->text_off + nd_rh(row[0]),
-                                    &word, 1U) != 0) {
-                                        rc = -1;
-                                        break;
-                                }
-                                conflict = direct_veneer_call(sec, type, si,
-                                    row[2], word) ?
-                                    other_text_reloc(fd, o, ri, nd_rh(row[0])) : 1;
+                                if (nd_read_at(fd, o->text_off + (row[0] & NL_HALF_MASK),
+                                    &word, 1U) != 0)
+                                        goto fail;
+                                conflict = word == NL_DIRECT_PUSHJ ?
+                                    other_text_reloc(fd, o, ri, (row[0] & NL_HALF_MASK)) : 1;
                                 if (conflict < 0 || nd_seek(fd, o->reloc_off +
-                                    (kword_t)(ri + 1U) * 3UL) != 0) {
-                                        rc = -1;
-                                        break;
-                                }
+                                    (kword_t)(ri + 1U) * 3UL) != 0)
+                                        goto fail;
                                 if (!conflict) continue;
                         }
                         nl_refs[nl_ref_words + si / 36U] |= 1UL << (si % 36U);
                 }
         }
-        if (dsys_close(fd) != 0)
-                rc = -1;
-        return rc;
+        return dsys_close(fd) == 0 ? 0 : -1;
+fail:
+        (void)dsys_close(fd);
+        return -1;
 }
 
 /*
@@ -911,8 +896,8 @@ apply_reloc(unsigned int oi, const struct nd_reloc *r, kword_t global_off,
                         return -1;
                 name = local_name((unsigned int)r->symbol - 1U);
                 v = nl_relax ? find_veneer(name) : 0;
-                if (v != 0 && direct_veneer_call(r->loc_sec, r->type,
-                    (unsigned int)r->symbol - 1U, r->addend, *word)) {
+                if (v != 0 && veneer_site(r->loc_sec, r->type,
+                    (unsigned int)r->symbol - 1U, r->addend) && *word == NL_DIRECT_PUSHJ) {
                         int conflict;
                         conflict = other_text_reloc(fd, &nl_objects[oi].obj,
                             ri, r->offset);
