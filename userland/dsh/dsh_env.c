@@ -179,7 +179,6 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
         unsigned int last;
         unsigned int n;
         int ch;
-        int quoted;
 
 #if DSH_MINIMAL_PROFILE
         (void)depth;
@@ -188,22 +187,26 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
         while (i < len) {
                 ch = dsh_record_get(in, i++);
                 /* Stored prompt templates have no lexer quote masks. */
-                if (!DSH_MINIMAL_PROFILE && prompt && ch == '\\' && i < len &&
-                    (dsh_record_get(in, i) == '$' ||
-                     dsh_record_get(in, i) == '\\')) {
-                        if (dsh_s6_append(out, dsh_record_get(in, i++)) != 0)
-                                return -1;
-                        continue;
+                if (!DSH_MINIMAL_PROFILE && prompt && ch == '\\' && i < len) {
+                        int next = dsh_record_get(in, i);
+
+                        if (next == '$' || next == '\\') {
+                                ++i;
+                                if (dsh_s6_append(out, next) != 0)
+                                        return -1;
+                                continue;
+                        }
                 }
-                quoted = out_quote_mask != 0 && dsh_mask_test(&masks[1], i - 1U);
-                if (ch != '$' || dsh_mask_test(&masks[0], i - 1U) ||
-                    i >= len) {
+                /* An unquoted character contributes an empty mask range,
+                 * even when a nested operand marks some of its own text. */
+                begin = DSH_S6_MAX_CHARS;
+                if (out_quote_mask && dsh_mask_test(&masks[1], i - 1U))
                         begin = out->len;
+                if (ch != '$' || i >= len || dsh_mask_test(&masks[0], i - 1U)) {
                         if (dsh_s6_append(out, ch) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
-                begin = out->len;
                 ch = dsh_record_get(in, i);
                 if (dsh_charclass(ch)&32) {
                         ++i;
@@ -283,9 +286,8 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 if (value != 0 && dsh_s6_append_words(out, value_len, value) != 0)
                         return -1;
 mark_quotes:
-                if (quoted)
-                        for (n = begin; n < out->len; ++n)
-                                dsh_mask_set(out_quote_mask, n);
+                for (n = begin; n < out->len; ++n)
+                        dsh_mask_set(out_quote_mask, n);
         }
         return 0;
 }
