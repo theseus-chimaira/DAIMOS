@@ -19,13 +19,6 @@ For native worker builds and distributed regression jobs, use
 is qualified on Basilisk and Android; candidate deployment remains
 separate. Use the specified versioned prefixes and one job per worker.
 
-- Minimum reasoning effort: medium for every agent, provider, task and
-  evaluation. Never select low, minimal or off, including smoke tests,
-  research, direct Pi calls, Codex and DevSpace delegation. Use medium,
-  high or a higher supported level. Pass the effort explicitly where
-  supported; if the minimum cannot be selected, do not dispatch. Do not
-  reduce reasoning to fit a timeout or quota; use bounded longer timeouts
-  or stop on provider/availability errors.
 - Model inference timeout: 1800 seconds (30 minutes) total per request.
   For streaming requests retain 120 seconds to the first token and
   90 seconds of stream inactivity. Do not stop a productive stream
