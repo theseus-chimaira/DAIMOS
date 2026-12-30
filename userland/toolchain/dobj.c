@@ -256,6 +256,9 @@ nd_word36_valid(const struct nd_obj *obj, const kword_t *r)
         return index <= limit;
 }
 
+#define ND_FMT_EXTENDED 1U
+#define ND_FMT_WEAK 2U
+
 /*
  * Read DOBJ1/DOBJ3 header and symbol framing, compute section offsets and
  * validate relocation kinds and sites; DOBJ3 also checks ordering and
@@ -265,23 +268,35 @@ int
 nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
 {
         kword_t h[5];
-        kword_t sh[2];
+        /* Names are consumed during framing, then weak references
+         * are resolved during relocation validation. */
+        union {
+                kword_t packed[(ND_NAME_MAX + 3U) / 4U];
+                struct nd_symbol sym;
+        } scratch;
         kword_t off;
-        char name[ND_NAME_MAX + 1U];
-        unsigned int i;
+        kword_t info;
+        int i;
         unsigned int len;
-        int extended;
-        int weak_format;
-        kword_t prev;
-        kword_t last[2];
+        unsigned int flags;
+        /* Counts and offsets are 18 bits. Even the combined section
+         * and offset sort key fits in a signed word. */
+        long prev;
+        long last[2];
         unsigned int sec;
         unsigned int used;
 
         if (nd_read_at(fd, base, h, 5U) != 0)
                 return -1;
-        weak_format = h[0] == nd_magic("DOBJ1W") || h[0] == nd_magic("DOBJ3W");
-        extended = h[0] == nd_magic("DOBJ3 ") || h[0] == nd_magic("DOBJ3W");
-        if (!extended && h[0] != nd_magic("DOBJ1 ") && !weak_format)
+        if (h[0] == nd_magic("DOBJ1 "))
+                flags = 0U;
+        else if (h[0] == nd_magic("DOBJ3 "))
+                flags = ND_FMT_EXTENDED;
+        else if (h[0] == nd_magic("DOBJ1W"))
+                flags = ND_FMT_WEAK;
+        else if (h[0] == nd_magic("DOBJ3W"))
+                flags = ND_FMT_EXTENDED | ND_FMT_WEAK;
+        else
                 return -1;
         obj->base = base;
         obj->unordered = 0U;
@@ -299,75 +314,83 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         off = obj->symbol_off;
         if (nd_seek(fd, off) != 0)
                 return -1;
-        for (i = 0U; i < (unsigned int)obj->symbol_count; ++i) {
-                if (nd_read_exact(fd, sh, 2U) != 0)
+        for (i = 0; i < (int)obj->symbol_count; ++i) {
+                if (nd_read_exact(fd, h, 2U) != 0)
                         return -1;
-                sec = (unsigned int)((nd_lh(sh[0]) >> 12) & 07UL);
-                used = (unsigned int)((nd_lh(sh[0]) >> 15) & 07UL);
+                info = h[0] >> 18;
+                sec = (unsigned int)((info >> 12) & 07UL);
+                used = (unsigned int)((info >> 15) & 07UL);
                 if (used < ND_SYM_DEF ||
-                    used > (weak_format ? ND_SYM_WEAK_UNDEF : ND_SYM_UNDEF) ||
+                    used > ((flags & ND_FMT_WEAK) ? ND_SYM_WEAK_UNDEF : ND_SYM_UNDEF) ||
                     sec > ND_SEC_BSS || (!ND_SYMBOL_DEFINED(used) &&
-                    (sec != ND_SEC_ABS || sh[1] != 0UL))) return -1;
-                len = (unsigned int)(nd_lh(sh[0]) & 077UL);
-                if (len > ND_NAME_MAX || nd_read_name(fd, len, name) != 0)
+                    (sec != ND_SEC_ABS || h[1] != 0UL))) return -1;
+                len = (unsigned int)(info & 077UL);
+                if (len > ND_NAME_MAX)
                         return -1;
-                off += 2UL + (kword_t)nd_name_words(len);
+                /* Consume the entire payload to detect truncation. */
+                len = nd_name_words(len);
+                if (len && nd_read_exact(fd, scratch.packed, len) != 0)
+                        return -1;
+                off += 2UL + (kword_t)len;
         }
         obj->reloc_off = off;
-        obj->object_words = obj->reloc_off - base + obj->reloc_count * 3UL;
+        obj->object_words = obj->reloc_off - obj->base + obj->reloc_count * 3UL;
         /* Validate even records the caller will never inspect (DARC
          * copies entire members). Reuse the existing header buffer. */
         if (obj->reloc_count != 0UL) {
-                if (nd_seek(fd, off) != 0)
-                        return -1;
-                prev = 0UL;
-                last[0] = last[1] = 0UL;
+                prev = 0;
+                last[0] = last[1] = 0;
                 used = 0U;
-                for (i = 0U; i < (unsigned int)obj->reloc_count; ++i) {
-                        kword_t site;
+                for (i = 0; i < (int)obj->reloc_count; ++i) {
+                        long site;
                         unsigned int mask;
+
                         if (nd_read_exact(fd, h, 3U) != 0)
                                 return -1;
-                        len = (unsigned int)((nd_lh(h[0]) >> 12) & 07UL);
+                        if ((flags & ND_FMT_EXTENDED) && !nd_word36_valid(obj, h))
+                                return -1;
+                        info = h[0] >> 18;
+                        len = (unsigned int)((info >> 12) & 07UL);
                         if (len < ND_RELOC_LOCAL_RH18 ||
                             (len > ND_RELOC_SYMBOL_LH18 &&
-                             !(extended && len == ND_RELOC_WORD36)))
+                             !((flags & ND_FMT_EXTENDED) && len == ND_RELOC_WORD36)))
                                 return -1;
-                        sec = (unsigned int)((nd_lh(h[0]) >> 15) & 07UL);
-                        if (sec != ND_SEC_TEXT && sec != ND_SEC_DATA)
-                                return -1;
-                        if (nd_rh(h[0]) >= (sec == ND_SEC_TEXT ?
-                            obj->text_words : obj->data_words))
-                                return -1;
-                        if (nd_rh(h[0]) < last[sec - 1U])
-                                obj->unordered |= 1U << sec;
-                        last[sec - 1U] = nd_rh(h[0]);
-                        if (((nd_lh(h[0]) >> 9) & 07UL) == ND_SEC_WEAK_PTR) {
-                                struct nd_symbol sym;
-                                kword_t index = nd_rh(h[1]);
-                                if (!weak_format || len != ND_RELOC_SYMBOL_RH18 ||
+                        sec = (unsigned int)((info >> 15) & 07UL);
+                        site = (long)(h[0] & ND_HALF_MASK);
+                        if (!(flags & ND_FMT_EXTENDED)) {
+                                if (sec != ND_SEC_TEXT && sec != ND_SEC_DATA)
+                                        return -1;
+                                if ((kword_t)site >= (sec == ND_SEC_TEXT ?
+                                    obj->text_words : obj->data_words))
+                                        return -1;
+                                if (site < last[sec - 1U])
+                                        obj->unordered |= 1U << sec;
+                                last[sec - 1U] = site;
+                        } else {
+                                /* DOBJ3 requires global ordering, so no
+                                 * per-section disorder flag is needed. */
+                                site |= (long)sec << 18;
+                                if (site < prev)
+                                        return -1;
+                                if (site != prev)
+                                        used = 0U;
+                                mask = len == ND_RELOC_WORD36 ||
+                                    ((info >> 9) & 07UL) == ND_SEC_WEAK_PTR ? 3U :
+                                    len <= ND_RELOC_SYMBOL_RH18 ? 1U : 2U;
+                                if (used & mask)
+                                        return -1;
+                                used |= mask;
+                                prev = site;
+                        }
+                        if (((info >> 9) & 07UL) == ND_SEC_WEAK_PTR) {
+                                kword_t index = h[1] & ND_HALF_MASK;
+                                if (!(flags & ND_FMT_WEAK) || len != ND_RELOC_SYMBOL_RH18 ||
                                     index == 0UL || index > obj->symbol_count ||
-                                    nd_obj_symbol(fd, obj, (unsigned int)index - 1U, &sym) != 0 ||
-                                    (sym.kind != ND_SYM_WEAK_DEF && sym.kind != ND_SYM_WEAK_UNDEF) ||
-                                    nd_seek(fd, off + (kword_t)(i + 1U) * 3UL) != 0)
+                                    nd_obj_symbol(fd, obj, (unsigned int)index - 1U, &scratch.sym) != 0 ||
+                                    (scratch.sym.kind != ND_SYM_WEAK_DEF && scratch.sym.kind != ND_SYM_WEAK_UNDEF) ||
+                                    nd_seek(fd, obj->reloc_off + (kword_t)(i + 1U) * 3UL) != 0)
                                         return -1;
                         }
-                        if (!extended)
-                                continue;
-                        if (!nd_word36_valid(obj, h))
-                                return -1;
-                        site = nd_halves(nd_lh(h[0]) >> 15, nd_rh(h[0]));
-                        if (site < prev)
-                                return -1;
-                        if (site != prev)
-                                used = 0U;
-                        mask = len == ND_RELOC_WORD36 ||
-                            ((nd_lh(h[0]) >> 9) & 07UL) == ND_SEC_WEAK_PTR ? 3U :
-                            len <= ND_RELOC_SYMBOL_RH18 ? 1U : 2U;
-                        if (used & mask)
-                                return -1;
-                        used |= mask;
-                        prev = site;
                 }
         }
         return 0;
