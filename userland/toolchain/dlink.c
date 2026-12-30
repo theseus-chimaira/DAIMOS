@@ -983,14 +983,19 @@ window_writes_text(const kword_t *buf, unsigned int n, kword_t off)
         return 0;
 }
 
+struct nl_output {
+        int fd;
+        int pure_possible;
+};
+
 /*
  * Read one input section in bounded windows, apply relevant relocations,
  * screen TEXT writes and stream linked words to output.
  */
 static int
-stream_section(unsigned int oi, unsigned int sec, int outfd,
-    int *text_write)
+stream_section(unsigned int oi, unsigned int sec, struct nl_output *out)
 {
+        struct nl_object *input;
         struct nd_obj *o;
         struct nl_cursor c;
         kword_t buf[ND_IO_WORDS];
@@ -1002,33 +1007,39 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
         int unordered;
         int fd;
 
-        o = &nl_objects[oi].obj;
-        words = sec == ND_SEC_TEXT ? o->text_words : o->data_words;
-        section_off = sec == ND_SEC_TEXT ? o->text_off : o->data_off;
-        c.base = sec == ND_SEC_TEXT ? nl_objects[oi].text_base :
-            nl_objects[oi].data_base;
+        input = &nl_objects[oi];
+        o = &input->obj;
+        c.oi = oi;
+        c.sec = sec;
+        unordered = (o->unordered & (1U << sec)) != 0U;
+        if (sec == ND_SEC_TEXT) {
+                words = o->text_words;
+                section_off = o->text_off;
+                c.base = input->text_base;
+        } else {
+                words = o->data_words;
+                section_off = o->data_off;
+                c.base = input->data_base;
+        }
         if (words == 0UL)
                 return 0;
         if (load_local(oi) != 0)
                 return -1;
-        fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
+        fd = dsys_open(input->path, SYS_O_RDONLY);
         if (fd < 0)
                 return -1;
-        c.fd = dsys_open(nl_objects[oi].path, SYS_O_RDONLY);
+        c.fd = dsys_open(input->path, SYS_O_RDONLY);
         if (c.fd < 0) {
                 (void)dsys_close(fd);
                 return -1;
         }
         if (nd_seek(fd, section_off) != 0)
                 goto bad;
-        unordered = (o->unordered & (1U << sec)) != 0U;
-        c.oi = oi;
-        c.sec = sec;
         have = 0;
         pos = 0UL;
-        while (pos < words) {
-                n = words - pos > ND_IO_WORDS ? ND_IO_WORDS :
-                    (unsigned int)(words - pos);
+        do {
+                n = words > ND_IO_WORDS ? ND_IO_WORDS :
+                    (unsigned int)words;
                 if (nd_read_exact(fd, buf, n) != 0)
                         goto bad;
                 /* Ordered input keeps one pending record across windows.
@@ -1051,13 +1062,14 @@ stream_section(unsigned int oi, unsigned int sec, int outfd,
                 }
                 if (have < 0)
                         goto bad;
-                if (sec == ND_SEC_TEXT && !*text_write &&
+                if (c.sec == ND_SEC_TEXT && out->pure_possible &&
                     window_writes_text(buf, n, c.base + pos))
-                        *text_write = 1;
-                if (nd_write_exact(outfd, buf, n) != 0)
+                        out->pure_possible = 0;
+                if (nd_write_exact(out->fd, buf, n) != 0)
                         goto bad;
                 pos += (kword_t)n;
-        }
+                words -= (kword_t)n;
+        } while (words != 0UL);
         if (have)
                 goto bad;
         if (dsys_close(fd) != 0) {
@@ -1124,8 +1136,7 @@ write_dxr(const kword_t *path, int pure_request, int rt_required,
         kword_t rw;
         kword_t flags;
         unsigned int i;
-        int fd;
-        int text_write;
+        struct nl_output out;
 
         iw = nl_text_words + nl_data_words;
         rw = (iw + 35UL) / 36UL;
@@ -1133,9 +1144,9 @@ write_dxr(const kword_t *path, int pure_request, int rt_required,
                 return -1;
         for (i = 0U; i < NL_MAX_RELMAP_WORDS; ++i)
                 nl_relmap[i] = 0UL;
-        fd = dsys_open((kword_t *)path,
+        out.fd = dsys_open((kword_t *)path,
             SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC);
-        if (fd < 0)
+        if (out.fd < 0)
                 return -1;
         flags = rt_required ? NL_DXR_F_RT_REQUIRED : 0UL;
         h[0] = nd_magic("DXR   ");
@@ -1143,33 +1154,33 @@ write_dxr(const kword_t *path, int pure_request, int rt_required,
         h[1] = nd_halves(iw, (nl_bss_words & NL_DXR_BSS_MASK) | flags);
         h[2] = nd_halves(nl_text_words,
             stack_words);
-        if (nd_write_exact(fd, h, 3U) != 0)
+        if (nd_write_exact(out.fd, h, 3U) != 0)
                 goto bad;
-        text_write = 0;
+        out.pure_possible = pure_request;
         for (i = 0U; i < nl_object_count; ++i)
-                if (stream_section(i, ND_SEC_TEXT, fd, &text_write) != 0)
+                if (stream_section(i, ND_SEC_TEXT, &out) != 0)
                         goto bad;
         for (i = 0U; i < nl_object_count; ++i)
-                if (stream_section(i, ND_SEC_DATA, fd, &text_write) != 0)
+                if (stream_section(i, ND_SEC_DATA, &out) != 0)
                         goto bad;
-        if (nd_write_exact(fd, nl_relmap, (unsigned int)rw) != 0)
+        if (nd_write_exact(out.fd, nl_relmap, (unsigned int)rw) != 0)
                 goto bad;
         if (pure_request) {
-                if (text_write) {
+                if (!out.pure_possible) {
                         (void)diag_path("--PURE CONTRADICTED BY TEXT WRITE", 0);
                         goto bad;
                 }
                 flags |= NL_DXR_F_PURE;
                 h[1] = nd_halves(iw,
                     (nl_bss_words & NL_DXR_BSS_MASK) | flags);
-                if (nd_write_at(fd, 1UL, &h[1], 1U) != 0)
+                if (nd_write_at(out.fd, 1UL, &h[1], 1U) != 0)
                         goto bad;
         }
-        if (dsys_close(fd) != 0)
+        if (dsys_close(out.fd) != 0)
                 return -1;
         return 0;
 bad:
-        (void)dsys_close(fd);
+        (void)dsys_close(out.fd);
         (void)dsys_unlink((kword_t *)path);
         return -1;
 }
