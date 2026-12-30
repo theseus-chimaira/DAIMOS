@@ -23,7 +23,6 @@ struct dsh_parser {
         struct dsh_pull *input;
         unsigned int pos,ntokens,depth,kw;
         kword_t saved_header;
-        int bad_depth;
         /* Positive: live lookahead; zero: EOF; negative: reader/lexer error. */
         int status;
         kword_t *body;
@@ -128,7 +127,7 @@ static void
 pf_next(struct dsh_parser *p)
 {
         int n;
-        unsigned int separator,kw;
+        unsigned int separator;
         if(p->saved_header) {
                 p->cursor[0]=p->saved_header;
                 p->saved_header=0;
@@ -141,7 +140,6 @@ pf_next(struct dsh_parser *p)
                 n=dsh_lex_next(p->input->line,&p->pos,p->cursor);
                 if(n>0) break;
                 if(n<0) goto end;
-                if(p->bad_depth) {n=DSH_E_SYNTAX;goto end;}
                 if(p->input->mode==2 || !p->depth) goto end;
                 n=dsh_pull_line(p->input);
                 if(n<0) goto end;
@@ -152,14 +150,7 @@ pf_next(struct dsh_parser *p)
                 n=DSH_E_OVERFLOW;
                 goto end;
         }
-        kw=p->kw=dsh_record_kw(p->cursor);
-        if(p->input->mode!=2) {
-                if(kw>=DSH_K_IF && kw<=DSH_K_BEGIN) ++p->depth;
-                else if(kw>=DSH_K_FI && kw<=DSH_K_END) {
-                        if(!p->depth) p->bad_depth=1;
-                        else --p->depth;
-                }
-        }
+        p->kw=dsh_record_kw(p->cursor);
         if(separator) {
                 p->saved_header=p->cursor[0];
                 p->cursor[0]=(kword_t)DSH_T_SEMI<<DSH_RECORD_TYPE_SHIFT;
@@ -175,6 +166,8 @@ static int
 dsh_accept_word(struct dsh_parser *p, unsigned int kw)
 {
         if (p->status>0 && p->kw == kw) {
+                if (kw>=DSH_K_FI && kw<=DSH_K_END && p->depth)
+                        --p->depth;
                 (void)pf_next(p);
                 return 1;
         }
@@ -568,6 +561,10 @@ dsh_parse_command(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         if (dsh_at_stop(p, stops))
                 return dsh_mark_error(p, DSH_E_SYNTAX, DSH_PE_COMMAND);
         t = p->cursor;
+        if(p->kw>=DSH_K_FI && p->kw<=DSH_K_END)
+                return DSH_E_SYNTAX;
+        /* Only a compound command in command position opens a unit. */
+        if(p->kw>=DSH_K_IF && p->kw<=DSH_K_BEGIN) ++p->depth;
         switch (p->kw) {
         case DSH_K_IF: return dsh_parse_if(p, out);
         case DSH_K_FOR: return dsh_parse_named(p, out, DSH_N_FOR);
@@ -680,7 +677,6 @@ dsh_parse_reader(struct dsh_pull *input,unsigned int max_nodes,
         p.input=input;
         p.pos=p.ntokens=p.depth=0;
         p.saved_header=0;
-        p.bad_depth=0;
         p.status=1;
         p.body=input->script->tokens;
         p.capacity=p.words=p.pending=0;
@@ -693,7 +689,14 @@ dsh_parse_reader(struct dsh_pull *input,unsigned int max_nodes,
         /* Never execute before the entire old input unit is admitted.
          * Even on early grammar/resource failure, drain through its
          * remaining lexical records and continuation lines. */
-        while(p.status>0) pf_next(&p);
+        while(p.status>0) {
+                /* On rejection, drain outstanding compound delimiters. */
+                if(p.kw>=DSH_K_FI && p.kw<=DSH_K_END && p.depth)
+                        --p.depth;
+                else if(p.kw>=DSH_K_IF && p.kw<=DSH_K_BEGIN && p.depth)
+                        ++p.depth;
+                pf_next(&p);
+        }
         if(p.status<0) return p.status;
         if(rc) return rc;
         *used=p.used;
