@@ -546,30 +546,34 @@ static int
 other_text_reloc(int fd, const struct nd_obj *o, unsigned int ri,
     kword_t offset)
 {
-        unsigned int i;
-        unsigned int direction;
+        enum { BACKWARD, FORWARD, FULL };
+        int scan, i;
         kword_t row;
-        int unordered;
-        unordered = (o->unordered & (1U << ND_SEC_TEXT)) != 0U;
-        for (direction = 0U; direction < (unordered ? 1U : 2U); ++direction) {
-                i = unordered ? 0U : (direction ? ri + 1U : ri);
-                while (direction || unordered ?
-                    i < (unsigned int)o->reloc_count : i != 0U) {
-                        if (!direction && !unordered) --i;
-                        if (i != ri) {
+
+        /* DOBJ relocation counts are 18-bit. A signed index also
+         * represents the position before the first record. */
+        scan = (o->unordered & (1U << ND_SEC_TEXT)) ? FULL : BACKWARD;
+        i = scan == FULL ? 0 : (int)ri - 1;
+        for (;;) {
+                while (i >= 0 && i < (int)o->reloc_count) {
+                        if (i != (int)ri) {
                                 if (nd_read_at(fd, o->reloc_off +
                                     (kword_t)i * 3UL, &row, 1U) != 0)
                                         return -1;
-                                if ((nd_lh(row) >> 15) == ND_SEC_TEXT) {
-                                        if (nd_rh(row) == offset)
+                                if ((row >> 33) == ND_SEC_TEXT) {
+                                        if ((row & NL_HALF_MASK) == offset)
                                                 return 1;
-                                        if (!unordered) break;
+                                        if (scan != FULL)
+                                                break;
                                 }
                         }
-                        if (direction || unordered) ++i;
+                        i += scan == BACKWARD ? -1 : 1;
                 }
+                if (scan != BACKWARD)
+                        return 0;
+                scan = FORWARD;
+                i = (int)ri + 1;
         }
-        return 0;
 }
 
 /* Reconstruct a bounded 36-bit use bitmap from the object's on-disk DOBJ1
