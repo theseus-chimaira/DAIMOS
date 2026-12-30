@@ -8,7 +8,7 @@ dsh_pipe_send_functions(struct dsh_pipe_writer *w)
                 if(!f->name) continue;
                 if(dsh_pipe_record(w,f->name)) return -1;
                 n=PF62_SPAN(f->name[-1]);
-                if(dsh_pipe_put(w,n) || dsh_pipe_words(w,f->name-n,n)) return -1;
+                if(dsh_pipe_put(w,n) || !dsh_pipe_words(w,f->name-n,n)) return -1;
         }
         return dsh_pipe_put(w,0U);
 }

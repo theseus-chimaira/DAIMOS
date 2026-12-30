@@ -27,18 +27,20 @@ dsh_pipe_put(struct dsh_pipe_writer *w, kword_t value)
         return 0;
 }
 
-static int
-dsh_pipe_words(struct dsh_pipe_writer *w,const kword_t *p,unsigned int n)
+/* Emit a bounded span of native words. Return the next source word,
+ * or null on admission failure. The empty span leaves p unchanged. */
+static const kword_t *
+dsh_pipe_words(struct dsh_pipe_writer *w,const kword_t *p,int n)
 {
-        while(n--) if(dsh_pipe_put(w,*p++)) return -1;
-        return 0;
+        while(--n>=0) if(dsh_pipe_put(w,*p++)) return 0;
+        return p;
 }
 
 static int
 dsh_pipe_record(struct dsh_pipe_writer *w,const kword_t *p)
 {
         if(p[0]>DSH_S6_MAX_CHARS) return -1;
-        return dsh_pipe_words(w,p,1U+dsh_q6((unsigned int)p[0]+5U));
+        return dsh_pipe_words(w,p,1U+dsh_q6((unsigned int)p[0]+5U)) ? 0 : -1;
 }
 
 /* Variant-specific functions use the same validated pointer-free postfix
@@ -79,7 +81,7 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
     const kword_t *body,unsigned int body_words)
 #endif
 {
-        unsigned int i,positions;
+        int i,positions;
 
 #if DSH_MINIMAL_PROFILE
         if (!argc) return -1;
@@ -98,31 +100,32 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
             dsh_pipe_record(w,(const kword_t *)&st->identity) ||
 #endif
             dsh_pipe_put(w,positions)) return -1;
-        for(i=0U;i<positions;++i) {
-                if(dsh_pipe_record(w,st->counted_args[i])) return -1;
+        {
+                kword_t **posargs=st->counted_args;
+                while(positions--) if(dsh_pipe_record(w,*posargs++)) return -1;
         }
         /* A zero kind terminates each bounded list. Export and local
          * visibility are captured, but restoration frames are not shared. */
-        if(sections&DSH_SNAP_VAR) for(i=0U;i<DSH_MAX_VARS;++i) {
+        if(sections&DSH_SNAP_VAR) for(i=0;i<(int)DSH_MAX_VARS;++i) {
                 const struct dsh_var *var=dsh_var_at(st,i);
                 kword_t meta=var?var->meta:0;
                 const kword_t *p;
-                unsigned int nl,vl,nw;
+                unsigned int length;
                 /* The payload is canonical packed name then value.
-                 * Borrow it only until the synchronous encoder returns. */
+                 * The returned cursor is the value start: no separate
+                 * name word count is live across encoder calls. */
                 if(!meta || (meta&DSH_VAR_HIDDEN)) continue;
-                nl=(unsigned int)((meta>>DSH_VAR_NAME_SHIFT)&DSH_VAR_LENGTH_MASK);
-                vl=(unsigned int)((meta>>DSH_VAR_VALUE_SHIFT)&DSH_VAR_LENGTH_MASK);
-                p=DSH_VAR_PAYLOAD(var);
-                nw=dsh_q6(nl+5U);
+                length=(unsigned int)((meta>>DSH_VAR_NAME_SHIFT)&DSH_VAR_LENGTH_MASK);
                 if(dsh_pipe_put(w,(meta&DSH_VAR_EXPORTED)?2U:1U) ||
-                    dsh_pipe_put(w,nl) || dsh_pipe_words(w,p,nw) ||
-                    dsh_pipe_put(w,vl) ||
-                    dsh_pipe_words(w,p+nw,dsh_q6(vl+5U)))
+                    dsh_pipe_put(w,length)) return -1;
+                p=dsh_pipe_words(w,DSH_VAR_PAYLOAD(var),dsh_q6(length+5U));
+                length=(unsigned int)((meta>>DSH_VAR_VALUE_SHIFT)&DSH_VAR_LENGTH_MASK);
+                if(!p || dsh_pipe_put(w,length) ||
+                    !dsh_pipe_words(w,p,dsh_q6(length+5U)))
                         return -1;
         }
         if(dsh_pipe_put(w,0U)) return -1;
-        if(sections&DSH_SNAP_ALIAS) for(i=0U;i<DSH_MAX_ALIASES;++i) {
+        if(sections&DSH_SNAP_ALIAS) for(i=0;i<(int)DSH_MAX_ALIASES;++i) {
                 if(!st->aliases[i]) continue;
                 if(dsh_pipe_record(w,st->aliases[i]) ||
                     dsh_pipe_record(w,dsh_alias_value(st->aliases[i]))) return -1;
@@ -132,9 +135,9 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
             dsh_pipe_put(w,argc)) return -1;
 #if !DSH_MINIMAL_PROFILE
         if(!argc) return dsh_pipe_put(w,body_words) ||
-            dsh_pipe_words(w,body,body_words);
+            !dsh_pipe_words(w,body,body_words);
 #endif
-        for(i=0U;i<argc;++i) if(dsh_pipe_record(w,argv[i])) return -1;
+        while(argc--) if(dsh_pipe_record(w,*argv++)) return -1;
         return 0;
 }
 

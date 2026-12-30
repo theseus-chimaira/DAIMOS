@@ -66,8 +66,17 @@ index. No ABI or worker-format change. The GCC -Os PDP-6 census now has
 words on GCC PDP-6 and two on KCC KA10; the affected GCC stack frames
 are smaller. Executor, grammar, parser oracle, FD ownership, builtin
 dispatch and semantic host suites passed, as did PDP-6/KA10 DSH builds.
-Live command/pipeline acceptance, native timing and the full release
-sweep remain open. See SIZEOPT.MD for the policy.
+Pipeline snapshot serialization now carries the packed source cursor
+between name and value and walks argument vectors with bounded counters.
+The private RUN encoding is unchanged. The updated GCC -Os PDP-6
+census identifies 83 userland spills (83 compiled instances), 34 in DSH;
+serialization itself retains two (previously four). Executor TEXT fell
+another eight GCC PDP-6 words and five KCC KA10 words. Standard DSH
+DXR files fell from 112240 to 112184 bytes (PDP-6) and 152832 to 152792
+bytes (KA10). Profile wire differential, FD, RUN/EXEC and executor host
+suites passed, including every cursor and limit combination in the new
+span test. Live command/pipeline acceptance, native timing and the full
+release sweep remain open. See SIZEOPT.MD for the policy.
 
 ## Kernel and storage
 
