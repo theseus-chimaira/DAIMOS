@@ -256,8 +256,9 @@ nd_word36_valid(const struct nd_obj *obj, const kword_t *r)
         return index <= limit;
 }
 
-#define ND_FMT_EXTENDED 1U
-#define ND_FMT_WEAK 2U
+/* Basic formats precede extended formats. The low bit enables weak symbols. */
+#define ND_FMT_EXTENDED 2
+#define ND_FMT_WEAK 1
 
 /*
  * Read DOBJ1/DOBJ3 header and symbol framing, compute section offsets and
@@ -278,24 +279,23 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
         kword_t info;
         int i;
         unsigned int len;
-        unsigned int flags;
+        int format;
         /* Counts and offsets are 18 bits. Even the combined section
          * and offset sort key fits in a signed word. */
         long prev;
-        long last[2];
         unsigned int sec;
         unsigned int used;
 
         if (nd_read_at(fd, base, h, 5U) != 0)
                 return -1;
         if (h[0] == nd_magic("DOBJ1 "))
-                flags = 0U;
+                format = 0;
         else if (h[0] == nd_magic("DOBJ3 "))
-                flags = ND_FMT_EXTENDED;
+                format = ND_FMT_EXTENDED;
         else if (h[0] == nd_magic("DOBJ1W"))
-                flags = ND_FMT_WEAK;
+                format = ND_FMT_WEAK;
         else if (h[0] == nd_magic("DOBJ3W"))
-                flags = ND_FMT_EXTENDED | ND_FMT_WEAK;
+                format = ND_FMT_EXTENDED | ND_FMT_WEAK;
         else
                 return -1;
         obj->base = base;
@@ -321,7 +321,7 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                 sec = (unsigned int)((info >> 12) & 07UL);
                 used = (unsigned int)((info >> 15) & 07UL);
                 if (used < ND_SYM_DEF ||
-                    used > ((flags & ND_FMT_WEAK) ? ND_SYM_WEAK_UNDEF : ND_SYM_UNDEF) ||
+                    used > ((format & ND_FMT_WEAK) ? ND_SYM_WEAK_UNDEF : ND_SYM_UNDEF) ||
                     sec > ND_SEC_BSS || (!ND_SYMBOL_DEFINED(used) &&
                     (sec != ND_SEC_ABS || h[1] != 0UL))) return -1;
                 len = (unsigned int)(info & 077UL);
@@ -339,7 +339,9 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
          * copies entire members). Reuse the existing header buffer. */
         if (obj->reloc_count != 0UL) {
                 prev = 0;
-                last[0] = last[1] = 0;
+                /* A relocation uses h[0..2]. Keep the last text and
+                 * data offsets in the two remaining header words. */
+                h[3] = h[4] = 0UL;
                 used = 0U;
                 for (i = 0; i < (int)obj->reloc_count; ++i) {
                         long site;
@@ -347,25 +349,32 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
 
                         if (nd_read_exact(fd, h, 3U) != 0)
                                 return -1;
-                        if ((flags & ND_FMT_EXTENDED) && !nd_word36_valid(obj, h))
+                        if (format >= ND_FMT_EXTENDED && !nd_word36_valid(obj, h))
                                 return -1;
                         info = h[0] >> 18;
                         len = (unsigned int)((info >> 12) & 07UL);
                         if (len < ND_RELOC_LOCAL_RH18 ||
                             (len > ND_RELOC_SYMBOL_LH18 &&
-                             !((flags & ND_FMT_EXTENDED) && len == ND_RELOC_WORD36)))
+                             !(format >= ND_FMT_EXTENDED && len == ND_RELOC_WORD36)))
                                 return -1;
                         sec = (unsigned int)((info >> 15) & 07UL);
                         site = (long)(h[0] & ND_HALF_MASK);
-                        if (!(flags & ND_FMT_EXTENDED)) {
-                                if (sec != ND_SEC_TEXT && sec != ND_SEC_DATA)
+                        if (format < ND_FMT_EXTENDED) {
+                                if (sec == ND_SEC_TEXT) {
+                                        if (site >= (long)obj->text_words)
+                                                return -1;
+                                        if (site < (long)h[3])
+                                                obj->unordered |= 1U << ND_SEC_TEXT;
+                                        h[3] = site;
+                                } else if (sec == ND_SEC_DATA) {
+                                        if (site >= (long)obj->data_words)
+                                                return -1;
+                                        if (site < (long)h[4])
+                                                obj->unordered |= 1U << ND_SEC_DATA;
+                                        h[4] = site;
+                                } else {
                                         return -1;
-                                if ((kword_t)site >= (sec == ND_SEC_TEXT ?
-                                    obj->text_words : obj->data_words))
-                                        return -1;
-                                if (site < last[sec - 1U])
-                                        obj->unordered |= 1U << sec;
-                                last[sec - 1U] = site;
+                                }
                         } else {
                                 /* DOBJ3 requires global ordering, so no
                                  * per-section disorder flag is needed. */
@@ -384,7 +393,7 @@ nd_obj_parse(int fd, kword_t base, struct nd_obj *obj)
                         }
                         if (((info >> 9) & 07UL) == ND_SEC_WEAK_PTR) {
                                 kword_t index = h[1] & ND_HALF_MASK;
-                                if (!(flags & ND_FMT_WEAK) || len != ND_RELOC_SYMBOL_RH18 ||
+                                if (!(format & ND_FMT_WEAK) || len != ND_RELOC_SYMBOL_RH18 ||
                                     index == 0UL || index > obj->symbol_count ||
                                     nd_obj_symbol(fd, obj, (unsigned int)index - 1U, &scratch.sym) != 0 ||
                                     (scratch.sym.kind != ND_SYM_WEAK_DEF && scratch.sym.kind != ND_SYM_WEAK_UNDEF) ||
