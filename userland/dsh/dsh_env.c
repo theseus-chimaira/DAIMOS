@@ -53,44 +53,22 @@ dsh_param_assign(struct dsh_state *st, const kword_t *in,
     unsigned int begin)
 {
         struct dsh_s6 name, value;
-        unsigned int i;
 
-        dsh_s6_clear(&name);
-        dsh_s6_clear(&value);
-        for (i = first; i < last; ++i)
-                if (dsh_s6_append(&name, dsh_record_get(in, i)) != 0)
-                        return -1;
-        for (i = begin; i < out->len; ++i)
-                if (dsh_s6_append(&value, dsh_s6_get(out, i)) != 0)
-                        return -1;
+        if (dsh_copy_range(&name, in + 1U, first, last) ||
+            dsh_copy_range(&value, out->words, begin, out->len))
+                return -1;
         /* Preserve export status and reset the GETOPTS cursor if needed. */
         return dsh_assign_var(st, &name, &value, -1);
 }
 
-/*
- * Evaluate a bounded bracketed parameter operator, locating its matching
- * delimiter before selecting and expanding the operand.
- */
-static int
-dsh_param_expand(struct dsh_state *st, const kword_t *in,
-    struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
-    const struct dsh_mask *masks, unsigned int first, unsigned int last,
-    unsigned int *pos, unsigned int len, unsigned int depth)
+/* Return the closing bracket or len on malformed input. */
+static unsigned int
+dsh_param_end(const kword_t *in, const struct dsh_mask *masks,
+    unsigned int start, unsigned int len, unsigned int depth)
 {
-        const kword_t *value;
-        unsigned int value_len;
-        unsigned int start, end, nesting, begin, j;
-        int op, ch, nonempty;
+        unsigned int end, nesting;
+        int ch;
 
-        if (depth >= DSH_PARAM_DEPTH || *pos + 1U >= len)
-                return -1;
-        op = dsh_record_get(in, *pos + 1U);
-        if (op != '-' && op != '=' && op != '+' && op != '?')
-                return -1;
-        if (dsh_mask_test(&masks[0], *pos) ||
-            dsh_mask_test(&masks[0], *pos + 1U))
-                return -1;
-        start = *pos + 2U;
         nesting = 1U;
         /* Find the matching delimiter before evaluating either branch.
          * Literal dollars/brackets are data; $$ consumes both dollars. */
@@ -106,13 +84,40 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
                         }
                         if (ch == '[') {
                                 if (++nesting + depth > DSH_PARAM_DEPTH)
-                                        return -1;
+                                        return len;
                                 ++end;
                                 continue;
                         }
                 } else if (ch == ']' && --nesting == 0U)
                         break;
         }
+        return end;
+}
+
+/*
+ * Evaluate a bounded bracketed parameter operator, locating its matching
+ * delimiter before selecting and expanding the operand.
+ */
+static int
+dsh_param_expand(struct dsh_state *st, const kword_t *in,
+    struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
+    const struct dsh_mask *masks, unsigned int first, unsigned int last,
+    unsigned int *pos, unsigned int len, unsigned int depth)
+{
+        const kword_t *value;
+        unsigned int value_len;
+        unsigned int end, begin, j;
+        int op, nonempty;
+
+        if (depth >= DSH_PARAM_DEPTH || last + 1U >= len)
+                return -1;
+        op = dsh_record_get(in, last + 1U);
+        if (op != '-' && op != '=' && op != '+' && op != '?')
+                return -1;
+        if (dsh_mask_test(&masks[0], last) ||
+            dsh_mask_test(&masks[0], last + 1U))
+                return -1;
+        end = dsh_param_end(in, masks, last + 2U, len, depth);
         if (end == len)
                 return -1;
         *pos = end + 1U;
@@ -124,7 +129,7 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
                 return 0;
         begin = out->len;
         if (dsh_expand_range(st, in, out, out_quote_mask, masks,
-            start, end, 0, depth + 1U) != 0)
+            last + 2U, end, 0, depth + 1U) != 0)
                 return -1;
         if (op == '=')
                 return dsh_param_assign(st, in, first, last, out, begin);
@@ -144,6 +149,17 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
         return 0;
 }
 
+/* Keep the path buffer off the recursive expansion stack. */
+static int
+dsh_append_cwd(struct dsh_s6 *out)
+{
+        kword_t cwd[U_PATH_WORDS];
+
+        if (dsys_getcwd(cwd, U_PATH_WORDS) != 0 ||
+            DSH_RECORD_LEN(cwd) > DSH_S6_MAX_CHARS)
+                return -1;
+        return dsh_s6_append_record(out, cwd);
+}
 #endif
 
 /*
@@ -205,15 +221,9 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                                 return -1;
                         goto mark_quotes;
                 }
-                if (ch == '?') {
+                if (ch == '?' || ch == '#') {
                         ++i;
-                        if (dsh_append_uint(out, st->status) != 0)
-                                return -1;
-                        goto mark_quotes;
-                }
-                if (ch == '#') {
-                        ++i;
-                        if (dsh_append_uint(out, st->argc) != 0)
+                        if (dsh_append_uint(out, ch == '?' ? st->status : st->argc) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
@@ -257,25 +267,23 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                                 ++i;
                         }
                 }
+#if !DSH_MINIMAL_PROFILE
                 /* PWD is virtual only in a prompt, never a shell-table
                  * entry. Query the kernel after CD (or directory rename). */
-                if (!DSH_MINIMAL_PROFILE && prompt && last - first == 3 &&
+                if (prompt && last - first == 3 &&
                     dsh_record_get(in, first) == 'P' &&
                     dsh_record_get(in, first + 1U) == 'W' &&
                     dsh_record_get(in, first + 2U) == 'D') {
-                        kword_t cwd[U_PATH_WORDS];
-
-                        if (dsys_getcwd(cwd, U_PATH_WORDS) != 0 ||
-                            DSH_RECORD_LEN(cwd) > DSH_S6_MAX_CHARS ||
-                            dsh_s6_append_record(out, cwd) != 0)
+                        if (dsh_append_cwd(out) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
+#endif
                 value = dsh_var_get_range(st, in, first, last, &value_len);
                 if (value != 0 && dsh_s6_append_words(out, value_len, value) != 0)
                         return -1;
 mark_quotes:
-                if (quoted && out_quote_mask != 0)
+                if (quoted)
                         for (n = begin; n < out->len; ++n)
                                 dsh_mask_set(out_quote_mask, n);
         }
