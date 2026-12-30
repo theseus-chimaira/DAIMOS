@@ -32,7 +32,7 @@ cat_word(struct cat_output *o, kword_t word)
         return o->used == U_TEXT_READ_WORDS ? cat_flush(o) : 0;
 }
 
-/* Append up to six left-aligned digits, keeping the pending output word
+/* Append one to six left-aligned digits, keeping the pending output word
  * left-aligned as well. Clear unused input bits (formatted records are
  * canonical). A full input word now costs at most one output-word splice,
  * not six calls through the character accumulator. */
@@ -41,8 +41,6 @@ cat_packed(struct cat_output *o, kword_t word, int count)
 {
         int free, bits;
 
-        if (count == 0)
-                return 0;
         if (o->tty) {
                 do {
                         if (u_putc(o->fd, (int)((word >> 30U) & 077UL) + 040))
@@ -52,7 +50,7 @@ cat_packed(struct cat_output *o, kword_t word, int count)
                 return 0;
         }
         bits = count * 6;
-        if (bits != 36)
+        if (count < 6)
                 word &= 0777777777777UL << (36 - bits);
         free = 36 - o->bits;
         o->word |= word >> o->bits;
@@ -77,6 +75,8 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
         kword_t header, word, number[3];
         int remaining, count, prefix, digits, flags, rc;
 
+        o.fd = out_fd;
+        o.tty = tty;
         rc = u_cat_header(r, &header);
         if (rc != 1)
                 return rc;
@@ -96,18 +96,18 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
                 digits = (int)number[0];
                 prefix = (digits < 6 ? 6 : digits) + 1;
         }
-        count = prefix + ((flags & U_CAT_E) != 0U);
+        count = prefix;
+        if (flags & U_CAT_E)
+                ++count;
         if (remaining > (int)U_CAT_LENGTH_MASK - count)
                 return U_TEXT_ERROR;
-        o.fd = out_fd;
-        o.tty = tty;
         o.bits = 0;
         o.used = 0U;
         o.word = 0UL;
         if (!tty && cat_word(&o, U_CAT_HEADER | (kword_t)(remaining + count)) != 0)
                 return U_CAT_WRITE_ERROR;
         if (prefix != 0) {
-                if (cat_packed(&o, 0UL, prefix - digits - 1) ||
+                if ((digits < 6 && cat_packed(&o, 0UL, 6 - digits)) ||
                     cat_packed(&o, number[1], digits > 6 ? 6 : digits) ||
                     (digits > 6 && cat_packed(&o, number[2], digits - 6)) ||
                     cat_packed(&o, 0UL, 1))
@@ -125,7 +125,7 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
             (kword_t)('$' - 040) << 30U, 1) != 0)
                 return U_CAT_WRITE_ERROR;
         if (tty)
-                return u_crlf(out_fd) == 0 ? 1 : U_CAT_WRITE_ERROR;
+                return u_crlf(o.fd) == 0 ? 1 : U_CAT_WRITE_ERROR;
         if (o.bits != 0 && cat_word(&o, o.word) != 0)
                 return U_CAT_WRITE_ERROR;
         return cat_flush(&o) == 0 ? 1 : U_CAT_WRITE_ERROR;

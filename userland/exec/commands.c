@@ -63,6 +63,8 @@ cmd_echo(int argc, kword_t **argv, struct u_io *io)
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CAT
 #include "cat_stream.h"
+/* Private mode bit above the six option bits returned by u_s6_getflags. */
+#define U_CAT_TTY 64U
 #include "s6-getflags.h"
 
 /** @brief Route CAT diagnostics through the text sink when appropriate without altering its data stream. */
@@ -88,55 +90,66 @@ cmd_cat(int argc, kword_t **argv, struct u_io *io)
         struct u_cat_state state;
         /* Alphabet order matches the U_CAT_* bit definitions. */
         static const kword_t options = PDP10_SIX6('B','E','N','S','6','R');
-        kword_t *path;
-        int i, rc, next, fd, tty, own, text;
+        kword_t *path, *standard_input;
+        int i, rc, next, fd, own;
 
         state.number = 0UL;
         state.blank = 0;
         i = u_s6_getflags(argc, argv, options, &state.flags);
         if (i < 0)
                 return cat_err(io, "CAT: INVALID OPTION", 0);
-        tty = dsys_isatty(io->out_fd) >= 0;
-        text = tty || (state.flags & (U_CAT_TEXT | U_CAT_FORMAT)) != 0U;
-        if (text && (state.flags & U_CAT_RAW))
-                return cat_err(io, "CAT: RAW MODE CONFLICT", 0);
+        if (dsys_isatty(io->out_fd) >= 0)
+                state.flags |= U_CAT_TEXT | U_CAT_TTY;
+        /* Normalize explicit raw mode to the default word copy. */
+        if (state.flags & U_CAT_RAW) {
+                if (state.flags != U_CAT_RAW)
+                        return cat_err(io, "CAT: RAW MODE CONFLICT", 0);
+                state.flags = 0U;
+        }
 
         /* No operands means one borrowed stdin. A literal '-' also
          * borrows stdin; never close it between operands. */
+        argv += i;
+        argc -= i;
+        if (!argc) {
+                standard_input = 0;
+                argv = &standard_input;
+        }
         rc = 0;
         do {
-                path = i < argc ? argv[i] : 0;
-                own = path != 0 && !U_S6_IS_DASH(path);
-                fd = own ? dsys_open(path, SYS_O_RDONLY) : io->in_fd;
+                path = *argv++;
+                own = path && !U_S6_IS_DASH(path);
+                fd = own ?
+                    dsys_open(path, SYS_O_RDONLY) : io->in_fd;
                 if (fd < 0) {
-                        rc = cat_err(io, "CAT: OPEN FAILED", path);
-                        ++i;
+                        rc = cat_err(io, "CAT: OPEN FAILED", argv[-1]);
                         continue;
                 }
-                if (!text)
+                if (!state.flags)
                         next = u_copy_words(fd, io->out_fd, r.words,
                             U_TEXT_READ_WORDS);
                 else {
                         U_TEXT_READER_INIT(&r, fd);
                         do {
                                 next = (state.flags & U_CAT_FORMAT) ?
-                                    u_cat_format(&r, io->out_fd, tty, &state) :
-                                    u_cat_plain(&r, io->out_fd, tty);
+                                    u_cat_format(&r, io->out_fd,
+                                        state.flags & U_CAT_TTY, &state) :
+                                    u_cat_plain(&r, io->out_fd,
+                                        state.flags & U_CAT_TTY);
                         } while (next == 1);
                 }
                 if (own && dsys_close(fd) != 0)
-                        rc = cat_err(io, "CAT: CLOSE FAILED", path);
+                        rc = cat_err(io, "CAT: CLOSE FAILED", argv[-1]);
                 if (next == U_CAT_WRITE_ERROR)
                         return cat_err(io, "CAT: OUTPUT FAILED", 0);
                 if (next != U_TEXT_EOF) {
-                        rc = cat_err(io, "CAT: INPUT FAILED", path);
+                        rc = cat_err(io, "CAT: INPUT FAILED", argv[-1]);
                         /* A partial S6REC output cannot safely be followed
                          * by another header. Raw I/O may continue. */
-                        if (text)
+                        if (state.flags)
                                 return rc;
                 }
-                ++i;
-        } while (i < argc);
+        } while (--argc > 0);
         return rc;
 }
 #endif

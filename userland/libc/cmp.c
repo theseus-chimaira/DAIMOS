@@ -9,6 +9,7 @@
 #define CMP_WORD_MAX 0777777777777UL
 #define CMP_LIST 1U
 #define CMP_SILENT 2U
+#define CMP_DIFFER 4U
 
 /* A raw stream may return a short successful read, not necessarily EOF.
  * Retain its unconsumed words independently of the other input. */
@@ -91,23 +92,22 @@ cmp_skip(struct u_text_reader *r, kword_t count, struct u_io *io,
 
 /** @brief Compare buffered word prefixes, report requested differences and detect unequal lengths or offset overflow. */
 static int
-cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
+cmp_streams(struct u_text_reader readers[2],
     struct u_io *io, unsigned int flags)
 {
-        int na, nb, status, n, left, equal;
+        int na, nb, n, left, equal;
         kword_t pos, *pa, *pb;
 
         pos = 0UL;
-        status = 0;
         for (;;) {
-                na = cmp_fill(a);
+                na = cmp_fill(&readers[0]);
                 if (na < 0)
                         return cmp_error(io, flags, "CMP: READ FAILED", 0);
-                nb = cmp_fill(b);
+                nb = cmp_fill(&readers[1]);
                 if (nb < 0)
                         return cmp_error(io, flags, "CMP: READ FAILED", 0);
                 if (na == 0 && nb == 0)
-                        return status;
+                        return (flags & CMP_DIFFER) != 0U;
                 if (na == 0 || nb == 0) {
                         if (!(flags & CMP_SILENT) && cmp_report(io->out_fd,
                             na == 0 ? "INPUT 1 EOF AT WORD " :
@@ -118,14 +118,19 @@ cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
                 /* Both available counts are bounded by 16. Signed
                  * counters avoid full-word unsigned ordering in the
                  * inner loop; compute an offset only on a mismatch. */
-                n = (int)(a->used - a->pos);
-                if ((int)(b->used - b->pos) < n)
-                        n = (int)(b->used - b->pos);
-                pa = a->words + a->pos;
-                pb = b->words + b->pos;
+                n = (int)(readers[0].used - readers[0].pos);
+                if ((int)(readers[1].used - readers[1].pos) < n)
+                        n = (int)(readers[1].used - readers[1].pos);
+                pa = readers[0].words + readers[0].pos;
+                pb = readers[1].words + readers[1].pos;
                 /* Check once per chunk, not once per equal word. */
                 if ((kword_t)n > CMP_WORD_MAX - pos)
                         return cmp_error(io, flags, "CMP: OFFSET OVERFLOW", 0);
+                /* Advance both cursors now. The remaining count gives
+                 * the distance back from the end of this chunk. */
+                readers[0].pos += (unsigned int)n;
+                readers[1].pos += (unsigned int)n;
+                pos += (kword_t)n;
                 left = n;
                 while (left != 0) {
                         equal = u_word_equal_prefix(pa, pb, left);
@@ -134,12 +139,12 @@ cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
                                 break;
                         pa += equal;
                         pb += equal;
-                        status = 1;
+                        flags |= CMP_DIFFER;
                         if (flags & CMP_SILENT)
                                 return 1;
                         if (cmp_report(io->out_fd,
                             flags & CMP_LIST ? 0 : "DIFFER WORD ",
-                            pos + (kword_t)(n - left), 0,
+                            pos - (kword_t)left, 0,
                             flags & CMP_LIST ? pa : 0, pb) != 0)
                                 return 2;
                         if (!(flags & CMP_LIST))
@@ -148,9 +153,6 @@ cmp_streams(struct u_text_reader *a, struct u_text_reader *b,
                         ++pb;
                         --left;
                 }
-                pos += (kword_t)n;
-                a->pos += (unsigned int)n;
-                b->pos += (unsigned int)n;
         }
 }
 
@@ -159,7 +161,7 @@ int
 u_cmp(int argc, kword_t **argv, struct u_io *io)
 {
         static const kword_t options = PDP10_SIX6('L','S',' ',' ',' ',' ');
-        struct u_text_reader a, b;
+        struct u_text_reader readers[2];
         kword_t skip1, skip2;
         unsigned int flags;
         int i, rc, fa, fb, own1, own2;
@@ -172,30 +174,31 @@ u_cmp(int argc, kword_t **argv, struct u_io *io)
             (argc - i >= 3 && u_s6_decimal36(argv[i+2], &skip1)) ||
             (argc - i == 4 && u_s6_decimal36(argv[i+3], &skip2)))
                 return cmp_error(io, flags, "CMP: INVALID USAGE", 0);
-        own1 = !U_S6_IS_DASH(argv[i]);
-        own2 = !U_S6_IS_DASH(argv[i+1]);
+        argv += i;
+        own1 = !U_S6_IS_DASH(argv[0]);
+        own2 = !U_S6_IS_DASH(argv[1]);
         if (!own1 && !own2)
                 return cmp_error(io, flags, "CMP: TWO STDIN OPERANDS", 0);
-        fa = own1 ? dsys_open(argv[i], SYS_O_RDONLY) : io->in_fd;
+        fa = own1 ? dsys_open(argv[0], SYS_O_RDONLY) : io->in_fd;
         if (fa < 0)
-                return cmp_error(io, flags, "CMP: OPEN FAILED: ", argv[i]);
-        fb = own2 ? dsys_open(argv[i+1], SYS_O_RDONLY) : io->in_fd;
+                return cmp_error(io, flags, "CMP: OPEN FAILED: ", argv[0]);
+        fb = own2 ? dsys_open(argv[1], SYS_O_RDONLY) : io->in_fd;
         if (fb < 0) {
-                rc = cmp_error(io, flags, "CMP: OPEN FAILED: ", argv[i+1]);
+                rc = cmp_error(io, flags, "CMP: OPEN FAILED: ", argv[1]);
                 if (own1)
                         (void)dsys_close(fa);
                 return rc;
         }
-        U_TEXT_READER_INIT(&a, fa);
-        U_TEXT_READER_INIT(&b, fb);
-        rc = cmp_skip(&a, skip1, io, flags, "INPUT 1 EOF BEFORE SKIP ");
+        U_TEXT_READER_INIT(&readers[0], fa);
+        U_TEXT_READER_INIT(&readers[1], fb);
+        rc = cmp_skip(&readers[0], skip1, io, flags, "INPUT 1 EOF BEFORE SKIP ");
         if (rc == 0)
-                rc = cmp_skip(&b, skip2, io, flags, "INPUT 2 EOF BEFORE SKIP ");
+                rc = cmp_skip(&readers[1], skip2, io, flags, "INPUT 2 EOF BEFORE SKIP ");
         if (rc == 0)
-                rc = cmp_streams(&a, &b, io, flags);
-        if (own1 && dsys_close(fa) != 0)
-                rc = cmp_error(io, flags, "CMP: CLOSE FAILED: ", argv[i]);
-        if (own2 && dsys_close(fb) != 0)
-                rc = cmp_error(io, flags, "CMP: CLOSE FAILED: ", argv[i+1]);
+                rc = cmp_streams(readers, io, flags);
+        if (!U_S6_IS_DASH(argv[0]) && dsys_close(readers[0].fd) != 0)
+                rc = cmp_error(io, flags, "CMP: CLOSE FAILED: ", argv[0]);
+        if (own2 && dsys_close(readers[1].fd) != 0)
+                rc = cmp_error(io, flags, "CMP: CLOSE FAILED: ", argv[1]);
         return rc;
 }
