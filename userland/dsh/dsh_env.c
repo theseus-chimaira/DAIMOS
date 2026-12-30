@@ -4,6 +4,7 @@
  */
 
 #include "dsh.h"
+#include "pdp10-sixbit.h"
 
 /*
  * Test a variable-name character using the initial or subsequent
@@ -15,22 +16,25 @@ dsh_name_char(int ch,int first)
         return dsh_charclass(ch)&(first?16:48);
 }
 
-/* Borrow a canonical counted positional record. */
-static int
-dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
-    unsigned int index)
-{
-        return dsh_s6_append_record(out, st->counted_args[index]);
-}
+/* Nested operands use the same source, destination and lexer masks. */
+struct dsh_expansion {
+        struct dsh_mask masks[2];
+        struct dsh_mask *quotes;
+        int prompt;
+        const kword_t *in;
+        struct dsh_state *st;
+};
 
 /* Copy a bounded variable-name slice and borrow its current packed value. */
 static const kword_t *
-dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
+dsh_var_get_range(const struct dsh_expansion *x,
     unsigned int first, unsigned int last, unsigned int *len)
 {
         struct dsh_s6 name;
-        if(dsh_copy_range(&name,in+1U,first,last)) return 0;
-        return dsh_var_view(st, &name, len);
+
+        if (dsh_copy_range(&name, x->in + 1U, first, last))
+                return 0;
+        return dsh_var_view(x->st, &name, len);
 }
 
 #if !DSH_MINIMAL_PROFILE
@@ -38,27 +42,25 @@ dsh_var_get_range(const struct dsh_state *st, const kword_t *in,
  * lexer, temporary token, or variable-scratch pointer survives recursion. */
 #define DSH_PARAM_DEPTH 4U
 
-static int dsh_expand_range(struct dsh_state *st, const kword_t *in,
-    struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
-    const struct dsh_mask *masks, unsigned int i, unsigned int len,
-    int prompt, unsigned int depth);
+static int dsh_expand_range(struct dsh_s6 *out, const struct dsh_expansion *x,
+    unsigned int i, unsigned int len, unsigned int depth);
 
 /*
  * Assign the expanded operand slice to the named variable, preserving its
  * export state.
  */
 static int
-dsh_param_assign(struct dsh_state *st, const kword_t *in,
+dsh_param_assign(const struct dsh_expansion *x,
     unsigned int first, unsigned int last, const struct dsh_s6 *out,
     unsigned int begin)
 {
         struct dsh_s6 name, value;
 
-        if (dsh_copy_range(&name, in + 1U, first, last) ||
+        if (dsh_copy_range(&name, x->in + 1U, first, last) ||
             dsh_copy_range(&value, out->words, begin, out->len))
                 return -1;
         /* Preserve export status and reset the GETOPTS cursor if needed. */
-        return dsh_assign_var(st, &name, &value, -1);
+        return dsh_assign_var(x->st, &name, &value, -1);
 }
 
 /* Return the closing bracket or len on malformed input. */
@@ -99,9 +101,8 @@ dsh_param_end(const kword_t *in, const struct dsh_mask *masks,
  * delimiter before selecting and expanding the operand.
  */
 static int
-dsh_param_expand(struct dsh_state *st, const kword_t *in,
-    struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
-    const struct dsh_mask *masks, unsigned int first, unsigned int last,
+dsh_param_expand(struct dsh_s6 *out, const struct dsh_expansion *x,
+    unsigned int first, unsigned int last,
     unsigned int *pos, unsigned int len, unsigned int depth)
 {
         const kword_t *value;
@@ -111,32 +112,31 @@ dsh_param_expand(struct dsh_state *st, const kword_t *in,
 
         if (depth >= DSH_PARAM_DEPTH || last + 1U >= len)
                 return -1;
-        op = dsh_record_get(in, last + 1U);
+        op = dsh_record_get(x->in, last + 1U);
         if (op != '-' && op != '=' && op != '+' && op != '?')
                 return -1;
-        if (dsh_mask_test(&masks[0], last) ||
-            dsh_mask_test(&masks[0], last + 1U))
+        if (dsh_mask_test(&x->masks[0], last) ||
+            dsh_mask_test(&x->masks[0], last + 1U))
                 return -1;
-        end = dsh_param_end(in, masks, last + 2U, len, depth);
+        end = dsh_param_end(x->in, x->masks, last + 2U, len, depth);
         if (end == len)
                 return -1;
         *pos = end + 1U;
-        value = dsh_var_get_range(st, in, first, last, &value_len);
+        value = dsh_var_get_range(x, first, last, &value_len);
         nonempty = value != 0 && value_len != 0U;
         if (nonempty && op != '+')
                 return dsh_s6_append_words(out, value_len, value);
         if (!nonempty && op == '+')
                 return 0;
         begin = out->len;
-        if (dsh_expand_range(st, in, out, out_quote_mask, masks,
-            last + 2U, end, 0, depth + 1U) != 0)
+        if (dsh_expand_range(out, x, last + 2U, end, depth + 1U) != 0)
                 return -1;
         if (op == '=')
-                return dsh_param_assign(st, in, first, last, out, begin);
+                return dsh_param_assign(x, first, last, out, begin);
         if (op == '?') {
                 (void)u_puts(2, "DSH: PARAMETER: ");
                 for (j = first; j < last; ++j)
-                        (void)u_putc(2, dsh_record_get(in, j));
+                        (void)u_putc(2, dsh_record_get(x->in, j));
                 (void)u_puts(2, ": ");
                 if (begin == out->len)
                         (void)u_puts(2, "UNSET OR EMPTY");
@@ -167,10 +167,8 @@ dsh_append_cwd(struct dsh_s6 *out)
  * and applying the selected profile's parameter rules.
  */
 static int
-dsh_expand_range(struct dsh_state *st, const kword_t *in,
-    struct dsh_s6 *out, struct dsh_mask *out_quote_mask,
-    const struct dsh_mask *masks, unsigned int i, unsigned int len,
-    int prompt, unsigned int depth)
+dsh_expand_range(struct dsh_s6 *out, const struct dsh_expansion *x,
+    unsigned int i, unsigned int len, unsigned int depth)
 {
         const kword_t *value;
         unsigned int value_len;
@@ -185,10 +183,10 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
 #endif
 
         while (i < len) {
-                ch = dsh_record_get(in, i++);
+                ch = dsh_record_get(x->in, i++);
                 /* Stored prompt templates have no lexer quote masks. */
-                if (!DSH_MINIMAL_PROFILE && prompt && ch == '\\' && i < len) {
-                        int next = dsh_record_get(in, i);
+                if (!DSH_MINIMAL_PROFILE && x->prompt && ch == '\\' && i < len) {
+                        int next = dsh_record_get(x->in, i);
 
                         if (next == '$' || next == '\\') {
                                 ++i;
@@ -200,43 +198,43 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                 /* An unquoted character contributes an empty mask range,
                  * even when a nested operand marks some of its own text. */
                 begin = DSH_S6_MAX_CHARS;
-                if (out_quote_mask && dsh_mask_test(&masks[1], i - 1U))
+                if (x->quotes && dsh_mask_test(&x->masks[1], i - 1U))
                         begin = out->len;
-                if (ch != '$' || i >= len || dsh_mask_test(&masks[0], i - 1U)) {
+                if (ch != '$' || i >= len || dsh_mask_test(&x->masks[0], i - 1U)) {
                         if (dsh_s6_append(out, ch) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
-                ch = dsh_record_get(in, i);
+                ch = dsh_record_get(x->in, i);
                 if (dsh_charclass(ch)&32) {
                         ++i;
                         n = (unsigned int)(ch - '0');
                         if (n == 0U) {
 #ifdef DSH_PACKED_STATE
-                                if (st->identity && dsh_s6_append_record(out, st->identity) != 0)
+                                if (x->st->identity && dsh_s6_append_record(out, x->st->identity) != 0)
                                         return -1;
 #else
-                                if (dsh_s6_append_s6(out, &st->identity) != 0)
+                                if (dsh_s6_append_s6(out, &x->st->identity) != 0)
                                         return -1;
 #endif
-                        } else if (n <= st->argc &&
-                            dsh_append_arg(out, st, n - 1U) != 0)
+                        } else if (n <= x->st->argc &&
+                            dsh_s6_append_record(out, x->st->counted_args[n - 1U]) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
-                if (ch == '?' || ch == '#') {
-                        ++i;
-                        if (dsh_append_uint(out, ch == '?' ? st->status : st->argc) != 0)
-                                return -1;
-                        goto mark_quotes;
-                }
-                if (ch == '$') {
-                        int pid;
+                if (ch == '?' || ch == '#' || ch == '$') {
+                        unsigned int number;
 
                         ++i;
-                        pid = dsys_getpid();
-                        if (pid < 0 ||
-                            dsh_append_uint(out, (unsigned int)pid) != 0)
+                        if (ch == '$') {
+                                int pid = dsys_getpid();
+
+                                if (pid < 0)
+                                        return -1;
+                                number = (unsigned int)pid;
+                        } else
+                                number = ch == '?' ? x->st->status : x->st->argc;
+                        if (dsh_append_uint(out, number) != 0)
                                 return -1;
                         goto mark_quotes;
                 }
@@ -244,9 +242,10 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         unsigned int a;
 
                         ++i;
-                        for (a = 0U; a < st->argc; ++a) {
-                                if ((a && dsh_s6_append(out,' ')) ||
-                                    dsh_append_arg(out,st,a)) return -1;
+                        for (a = 0U; a < x->st->argc; ++a) {
+                                if ((a && dsh_s6_append(out, ' ')) ||
+                                    dsh_s6_append_record(out, x->st->counted_args[a]))
+                                        return -1;
                         }
                         goto mark_quotes;
                 }
@@ -254,15 +253,16 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
                         int bracket=ch=='[';
                         if(bracket) ++i;
                         first=i;
-                        while(i<len && dsh_name_char(dsh_record_get(in,i),i==first)) ++i;
+                        while(i<len && dsh_name_char(dsh_record_get(x->in,i),i==first)) ++i;
                         last=i;
                         if(bracket) {
                                 if(i==first || i>=len) return -1;
-                                ch=dsh_record_get(in,i);
+                                ch=dsh_record_get(x->in,i);
 #if !DSH_MINIMAL_PROFILE
                                 if(ch==':') {
-                                        if(prompt || dsh_param_expand(st,in,out,
-                                            out_quote_mask,masks,first,last,&i,len,depth)) return -1;
+                                        if (x->prompt || dsh_param_expand(out, x,
+                                            first, last, &i, len, depth))
+                                                return -1;
                                         goto mark_quotes;
                                 }
 #endif
@@ -273,21 +273,23 @@ dsh_expand_range(struct dsh_state *st, const kword_t *in,
 #if !DSH_MINIMAL_PROFILE
                 /* PWD is virtual only in a prompt, never a shell-table
                  * entry. Query the kernel after CD (or directory rename). */
-                if (prompt && last - first == 3 &&
-                    dsh_record_get(in, first) == 'P' &&
-                    dsh_record_get(in, first + 1U) == 'W' &&
-                    dsh_record_get(in, first + 2U) == 'D') {
-                        if (dsh_append_cwd(out) != 0)
-                                return -1;
-                        goto mark_quotes;
+                if (x->prompt && last - first == 3U) {
+                        kword_t name;
+
+                        u_s6_slice(&name, x->in + 1U, first, 3U);
+                        if ((name >> 18) == PDP10_SIX3('P','W','D')) {
+                                if (dsh_append_cwd(out) != 0)
+                                        return -1;
+                                goto mark_quotes;
+                        }
                 }
 #endif
-                value = dsh_var_get_range(st, in, first, last, &value_len);
+                value = dsh_var_get_range(x, first, last, &value_len);
                 if (value != 0 && dsh_s6_append_words(out, value_len, value) != 0)
                         return -1;
 mark_quotes:
                 for (n = begin; n < out->len; ++n)
-                        dsh_mask_set(out_quote_mask, n);
+                        dsh_mask_set(x->quotes, n);
         }
         return 0;
 }
@@ -300,14 +302,17 @@ static int
 dsh_expand(struct dsh_state *st, const kword_t *in,
     struct dsh_s6 *out, struct dsh_mask *out_quote_mask, int prompt)
 {
-        struct dsh_mask masks[2];
+        struct dsh_expansion x;
 
-        dsh_record_masks(in, masks);
+        x.quotes = out_quote_mask;
+        x.prompt = prompt;
+        x.in = in;
+        x.st = st;
+        dsh_record_masks(in, x.masks);
         dsh_s6_clear(out);
         if (out_quote_mask != 0)
                 dsh_mask_clear(out_quote_mask);
-        return dsh_expand_range(st, in, out, out_quote_mask, masks,
-            0U, DSH_RECORD_LEN(in), prompt, 0U);
+        return dsh_expand_range(out, &x, 0U, DSH_RECORD_LEN(in), 0U);
 }
 
 /* Expand one counted shell token without prompt-specific substitutions. */
