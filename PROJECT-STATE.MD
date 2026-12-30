@@ -75,8 +75,20 @@ another eight GCC PDP-6 words and five KCC KA10 words. Standard DSH
 DXR files fell from 112240 to 112184 bytes (PDP-6) and 152832 to 152792
 bytes (KA10). Profile wire differential, FD, RUN/EXEC and executor host
 suites passed, including every cursor and limit combination in the new
-span test. Live command/pipeline acceptance, native timing and the full
-release sweep remain open. See SIZEOPT.MD for the policy.
+span test. Wildcard matching, directory walking and argument expansion
+are now spill-free: packed backtracking and rewind coordinates replace
+separate live counters, and the original quote masks advance with a
+bounded argument countdown. A terminal star consumes the remaining
+value without repeated retry. The full GCC -Os PDP-6 census confirms
+78 userland spills (78 compiled instances), 29 in DSH. Executor TEXT
+fell another 14 GCC PDP-6 words and nine KCC KA10 words; standard DXR
+files are 112120 and 152712 bytes respectively. The host matcher oracle
+passed 12192 cases; the native oracle passed 612 on GCC and KCC for
+PDP-6 and KA10 (SIMH). PDP-6 GCC AAP full-oracle instruction count fell
+from 9438183 to 9432126; this is not calibrated physical timing. The
+extended recursive-glob/quote/ownership host fixture and related suites
+passed. Live shell acceptance and the full release sweep remain open.
+See SIZEOPT.MD for the policy.
 
 ## Kernel and storage
 

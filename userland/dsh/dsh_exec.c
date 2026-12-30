@@ -1681,10 +1681,12 @@ static int
 dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
     const struct dsh_mask *quote_mask, int first, int last)
 {
-        /* Star is the first position after the last unquoted '*'.
-         * Zero denotes no star because the admitted range is nonnegative.
-         * Retry advances only while a value character remains. */
-        int vi = 0, pi = first, star = 0, retry = 0;
+        /* The two bounded backtracking coordinates fit in one word:
+         * LH is the pattern position after the most recent unquoted '*',
+         * RH is its current value position. Zero means no star.
+         * Retry increments RH only while a value character remains. */
+        int vi = 0, pi = first;
+        unsigned int retry = 0U;
         int pc;
 
         for (;;) {
@@ -1693,15 +1695,15 @@ dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
                         if ((pc == '*' || pc == '?') &&
                             !dsh_mask_test(quote_mask, pi)) {
                                 if (pc == '*') {
-                                        star = ++pi;
-                                        retry = vi;
+                                        ++pi;
+                                        retry = ((unsigned int)pi << 18U) | (unsigned int)vi;
                                         continue;
                                 }
                                 if (vi >= (int)value->len)
-                                        return 0;
+                                        goto no_match;
                         } else {
                                 if (vi >= (int)value->len)
-                                        return 0;
+                                        goto no_match;
                                 if (pc != dsh_s6_get(value, vi))
                                         goto retry_match;
                         }
@@ -1709,14 +1711,19 @@ dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
                         ++vi;
                         continue;
                 }
-                if (vi >= (int)value->len)
-                        return pi == last;
+                /* A terminal unquoted star consumes all remaining text. */
+                if (pi == last && ((retry && (int)(retry>>18U)==last) ||
+                    vi >= (int)value->len)) return 1;
+                if (vi >= (int)value->len) goto no_match;
 retry_match:
-                if (!star)
-                        return 0;
-                pi = star;
-                vi = ++retry;
+                if (!retry)
+                        goto no_match;
+                ++retry;
+                pi = (int)(retry >> 18U);
+                vi = (int)(retry & 0777777U);
         }
+no_match:
+        return 0;
 }
 
 /* Each command frame owns its complete pointer vector. All admitted
@@ -1904,25 +1911,28 @@ dsh_prefix_separator(struct dsh_s6 *s)
 
 /*
  * Walk literal and wildcard path components, enumerate matching directory
- * entries and append bounded argument results.
+ * entries and append bounded argument results. The caller admits only
+ * patterns containing an unquoted wildcard, so every completed path
+ * needs existence verification. The existing transient directory scratch
+ * is shared by recursive calls; an entry is copied before recursing.
  */
 static int
 dsh_glob_walk(const struct dsh_s6 *pattern,const struct dsh_mask *quote_mask,
-    int pos,struct dsh_s6 *prefix,int saw_wild,
-    struct dsh_argv *out,unsigned int *countp,
-    struct dsh_glob_scratch *scratch)
+    int pos,struct dsh_s6 *prefix,
+    struct dsh_argv *out,unsigned int *countp)
 {
-        unsigned int saved;
+        struct dsh_glob_scratch *scratch=&dsh_transient.glob;
+        unsigned int span;
         int first,i,ch,wildcard,fd,rc;
 
 next_component:
         while(pos<(int)pattern->len && dsh_s6_get(pattern,pos)=='/') ++pos;
         if(pos>=(int)pattern->len) {
 #ifdef DSH_NATIVE_RUN
-                if(saw_wild && dsys_stat((kword_t *)prefix,&scratch->io.stbuf)) return 0;
+                if(dsys_stat((kword_t *)prefix,&scratch->io.stbuf)) return 0;
 #else
-                if(saw_wild && (dsh_s6_pack(prefix,scratch->record,U_PATH_WORDS) ||
-                    dsys_stat(scratch->record,&scratch->io.stbuf))) return 0;
+                if(dsh_s6_pack(prefix,scratch->record,U_PATH_WORDS) ||
+                    dsys_stat(scratch->record,&scratch->io.stbuf)) return 0;
 #endif
                 if(dsh_argv_insert(out,*countp,prefix)) return -1;
                 ++*countp;
@@ -1957,7 +1967,9 @@ next_component:
         fd=dsh_fd_open(scratch->record,SYS_O_RDONLY);
 #endif
         if(fd<0) return 0;
-        saved=prefix->len;
+        /* Keep the component start and the prefix rewind length in one
+         * word. Both are bounded by DSH_S6_MAX_CHARS. */
+        span=((unsigned int)first<<18U)|prefix->len;
         while(dsys_dirread(fd,&scratch->io.ent)>0) {
                 const struct dsh_s6 *entry;
                 if(u_s6_from_dirent(scratch->record,U_PATH_WORDS,&scratch->io.ent)) continue;
@@ -1968,13 +1980,13 @@ next_component:
                 if(dsh_s6_from_counted(&scratch->name,scratch->record)) continue;
                 entry=&scratch->name;
 #endif
-                if(!dsh_wild_match(entry,pattern,quote_mask,first,pos))
+                if(!dsh_wild_match(entry,pattern,quote_mask,(int)(span>>18U),pos))
                         continue;
                 if(dsh_prefix_separator(prefix) ||
                     dsh_s6_append_words(prefix,entry->len,entry->words))
                         rc=-1;
-                else rc=dsh_glob_walk(pattern,quote_mask,pos,prefix,1,out,countp,scratch);
-                dsh_prefix_rewind(prefix,saved);
+                else rc=dsh_glob_walk(pattern,quote_mask,pos,prefix,out,countp);
+                dsh_prefix_rewind(prefix,span&0777777U);
                 if(rc) {
                         (void)dsh_fd_close(fd);
                         return -1;
@@ -1992,13 +2004,15 @@ static int
 dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
 {
         struct dsh_s6 pattern, prefix;
-        unsigned int i, j, pos, matches, original;
+        unsigned int j, pos, matches;
+        /* Each original argument consumes exactly one quote mask, even
+         * when expansion changes the owned vector length. */
+        int left = (int)v->argc;
 
-        original = v->argc;
         pos = 0U;
-        for (i = 0U; (int)i < (int)original; ++i) {
+        for (; left > 0; --left, ++quote_masks) {
                 (void)dsh_s6_from_counted(&pattern, v->index[pos]);
-                if (!dsh_has_wild(&pattern, &quote_masks[i])) {
+                if (!dsh_has_wild(&pattern, quote_masks)) {
                         ++pos;
                         continue;
                 }
@@ -2011,8 +2025,8 @@ dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
                         j = 1U;
                 }
                 matches = pos;
-                if (dsh_glob_walk(&pattern, &quote_masks[i], j, &prefix, 0,
-                    v, &pos,&dsh_transient.glob) != 0)
+                if (dsh_glob_walk(&pattern, quote_masks, j, &prefix,
+                    v, &pos) != 0)
                         return -1;
                 if (pos == matches) {
                         if (dsh_argv_insert(v, pos, &pattern) != 0)
