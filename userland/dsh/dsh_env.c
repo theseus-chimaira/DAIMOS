@@ -23,30 +23,6 @@ dsh_append_arg(struct dsh_s6 *out, const struct dsh_state *st,
         return dsh_s6_append_record(out, st->counted_args[index]);
 }
 
-/* Append an unsigned decimal value to a bounded SIXBIT output word. */
-static int
-dsh_append_uint(struct dsh_s6 *out, unsigned int value)
-{
-#ifdef DSH_NATIVE_OUTPUT
-        kword_t digits[3];
-        u_uint_s6(digits,(kword_t)value);
-        return dsh_s6_append_record(out,digits);
-#else
-        char digits[12];
-        unsigned int n;
-
-        n = 0U;
-        do {
-                digits[n++] = (char)('0' + value % 10U);
-                value /= 10U;
-        } while (value != 0U && n < sizeof(digits));
-        while (n != 0U)
-                if (dsh_s6_append(out, digits[--n]) != 0)
-                        return -1;
-        return 0;
-#endif
-}
-
 /* Copy a bounded variable-name slice and borrow its current packed value. */
 static const kword_t *
 dsh_var_get_range(const struct dsh_state *st, const kword_t *in,

@@ -50,10 +50,9 @@ dsh_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
                         (void)dsh_s6_copy(match, candidate);
                 } else {
                         dsh_s6_clear(match);
-                        for (j = 0U; j < start; ++j)
-                                (void)dsh_s6_append(match, dsh_s6_get(word, j));
-                        for (j = 0U; j < candidate->len; ++j)
-                                (void)dsh_s6_append(match, dsh_s6_get(candidate, j));
+                        if (dsh_s6_append_words(match, start, word->words) ||
+                            dsh_s6_append_words(match, candidate->len, candidate->words))
+                                return -1;
                 }
         } else {
                 while (i < match->len && i - start < candidate->len &&
@@ -109,53 +108,63 @@ dsh_complete_command(const struct dsh_s6 *word, struct dsh_s6 *match)
 int
 dsh_complete_path(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *match)
 {
-        struct vfs_dirent ent;
         struct dsh_s6 candidate;
-        kword_t record[U_PATH_WORDS];
-        unsigned int slash, i;
+        /* The directory path is consumed before the first entry arrives. */
+        union {
+                kword_t path[U_PATH_WORDS];
+                struct vfs_dirent entry;
+        } dir;
+        unsigned int slash;
         int fd, rc, accepted, found;
 
         slash = word->len;
         while (slash && dsh_s6_get(word, slash - 1U) != '/')
                 --slash;
         if (!slash) {
-                if (dsys_getcwd(record, U_PATH_WORDS) != 0)
+                if (dsys_getcwd(dir.path, U_PATH_WORDS) != 0)
                         return 0;
         } else {
                 dsh_s6_clear(&candidate);
-                for (i = 0U; i < (slash == 1U ? 1U : slash - 1U); ++i)
-                        (void)dsh_s6_append(&candidate, dsh_s6_get(word, i));
-                if (dsh_s6_pack(&candidate, record, U_PATH_WORDS) != 0)
+                if (dsh_s6_append_words(&candidate, slash == 1U ? 1U : slash - 1U,
+                    word->words) != 0 ||
+                    dsh_s6_pack(&candidate, dir.path, U_PATH_WORDS) != 0)
                         return 0;
         }
-        fd = dsh_fd_open(record, SYS_O_RDONLY);
+        fd = dsh_fd_open(dir.path, SYS_O_RDONLY);
         if (fd < 0)
                 return 0;
         found = 0;
-        while ((rc = dsys_dirread(fd, &ent)) > 0) {
-                if (kind == SCD_DIR && ent.type != VFS_TYPE_DIR)
+        for (;;) {
+                rc = dsys_dirread(fd, &dir.entry);
+                if (rc <= 0) {
+                        if (rc < 0) found = 0;
+                        break;
+                }
+                if (kind == SCD_DIR && dir.entry.type != VFS_TYPE_DIR)
                         continue;
-                if (kind == SCD_FILE && ent.type != VFS_TYPE_DIR &&
-                    ent.type != VFS_TYPE_REG && ent.type != VFS_TYPE_SYMLINK)
+                if (kind == SCD_FILE && dir.entry.type != VFS_TYPE_DIR &&
+                    dir.entry.type != VFS_TYPE_REG && dir.entry.type != VFS_TYPE_SYMLINK)
                         continue;
-                if (kind == SCD_DEVICE && ent.type != VFS_TYPE_DIR &&
-                    ent.type != VFS_TYPE_CHAR && ent.type != VFS_TYPE_BLOCK &&
-                    ent.type != VFS_TYPE_MOUNTSRC)
+                if (kind == SCD_DEVICE && dir.entry.type != VFS_TYPE_DIR &&
+                    dir.entry.type != VFS_TYPE_CHAR && dir.entry.type != VFS_TYPE_BLOCK &&
+                    dir.entry.type != VFS_TYPE_MOUNTSRC)
                         continue;
-                if (ent.name.chars > DSH_S6_MAX_CHARS - slash ||
-                    ent.name.chars > VFS_NAME_WORDS * 6U ||
-                    u_s6_from_dirent(record, U_PATH_WORDS, &ent) != 0 ||
-                    dsh_s6_from_counted(&candidate, record) != 0)
+                if (dir.entry.name.chars > DSH_S6_MAX_CHARS - slash ||
+                    dir.entry.name.chars > VFS_NAME_MAX_CHARS)
+                        continue;
+                dsh_s6_clear(&candidate);
+                if (dsh_s6_append_words(&candidate, dir.entry.name.chars,
+                    dir.entry.name.words) != 0)
                         continue;
                 accepted = dsh_candidate(word, &candidate, match, slash, found,
-                    ent.type == VFS_TYPE_DIR);
+                    dir.entry.type == VFS_TYPE_DIR);
                 if (accepted < 0) {
                         found = 0;
                         break;
                 }
                 found |= accepted;
         }
-        return dsh_fd_close(fd) == 0 && rc == 0 && found;
+        return dsh_fd_close(fd) == 0 && found;
 }
 
 /*

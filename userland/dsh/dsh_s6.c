@@ -154,3 +154,27 @@ dsh_diag_line(const char *s)
         (void)u_puts(2,s);
         (void)u_crlf(2);
 }
+
+/* Append an unsigned decimal value to a bounded SIXBIT output word. */
+int
+dsh_append_uint(struct dsh_s6 *out, unsigned int value)
+{
+#ifdef DSH_NATIVE_OUTPUT
+        kword_t digits[3];
+        u_uint_s6(digits,(kword_t)value);
+        return dsh_s6_append_record(out,digits);
+#else
+        char digits[12];
+        unsigned int n;
+
+        n = 0U;
+        do {
+                digits[n++] = (char)('0' + value % 10U);
+                value /= 10U;
+        } while (value != 0U && n < sizeof(digits));
+        while (n != 0U)
+                if (dsh_s6_append(out, digits[--n]) != 0)
+                        return -1;
+        return 0;
+#endif
+}

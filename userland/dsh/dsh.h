@@ -291,6 +291,7 @@ int dsh_assign_var(struct dsh_state *st, const struct dsh_s6 *name,
  * returns NULL. The view has no counted header or unused padding. */
 const kword_t *dsh_var_view(const struct dsh_state *,
     const struct dsh_s6 *, unsigned int *);
+int dsh_append_uint(struct dsh_s6 *, unsigned int);
 int dsh_s6_append_words(struct dsh_s6 *, unsigned int,
     const kword_t *);
 int dsh_expand_record(struct dsh_state *st, const kword_t *record,

@@ -132,7 +132,6 @@ semantic_processes(const struct dsh_s6 *word,struct dsh_s6 *match)
         } info;
         struct dsh_s6 candidate;
         int slots=SYS_PROC_SLOTS,i,used=SYS_PROC_SLOTS;
-        unsigned long v,d;
         int found=0,rc;
         if(dsys_meminfo(&info.mem)==0 && info.mem.process_slots_total<=SYS_PROC_SLOTS){
                 slots=(int)info.mem.process_slots_total;
@@ -141,9 +140,8 @@ semantic_processes(const struct dsh_s6 *word,struct dsh_s6 *match)
         for(i=0U;i<slots&&used;++i){
                 if(dsys_procinfo(i,&info.proc)!=0)continue;
                 --used;if(!info.proc.pid)continue;
-                dsh_s6_clear(&candidate);v=info.proc.pid;d=1UL;
-                while(v/d>=10UL)d*=10UL;
-                while(d){(void)dsh_s6_append(&candidate,'0'+(int)(v/d));v%=d;d/=10UL;}
+                dsh_s6_clear(&candidate);
+                if(dsh_append_uint(&candidate,(unsigned int)info.proc.pid)!=0)continue;
                 rc=dsh_candidate(word,&candidate,match,0U,found,0);
                 if(rc<0)return 0;
                 found|=rc;
@@ -158,17 +156,25 @@ semantic_users(const struct dsh_s6 *word,struct dsh_s6 *match)
 {
         kword_t record[43];
         struct dsh_s6 candidate;
-        unsigned int i;
-        int fd,n,ch,found=0,rc;
+        int fd,n,found=0,rc;
         fd=dsh_fd_open(passwd_path,SYS_O_RDONLY);if(fd<0)return 0;
         while((n=u_text_getpacked_fd(fd,record,43U))>=0){
-                dsh_s6_clear(&candidate);
-                for(i=0U;i<(unsigned int)n;++i){
-                        ch=(int)((record[i/6U]>>(30U-6U*(i%6U)))&077UL)+040;
-                        if(ch==':')break;
-                        if(ch==' '||ch=='#'||dsh_s6_append(&candidate,ch)!=0)break;
+                int i,shift;
+                const kword_t *p=record;
+                /* Scan at most one name and its colon, six characters per word. */
+                if(n>(int)DSH_S6_MAX_CHARS+1)n=DSH_S6_MAX_CHARS+1;
+                for(i=0,shift=30;i<n;++i){
+                        int ch=(int)((*p>>shift)&077UL);
+                        if(ch==':'-040)goto name;
+                        if(!ch||ch=='#'-040)break;
+                        shift-=6;
+                        if(shift<0){shift=30;++p;}
                 }
-                if(i==(unsigned int)n||ch!=':'||!candidate.len)continue;
+                continue;
+name:
+                if(!i)continue;
+                dsh_s6_clear(&candidate);
+                if(dsh_s6_append_words(&candidate,i,record)!=0)continue;
                 rc=dsh_candidate(word,&candidate,match,0U,found,0);
                 if(rc<0){found=0;break;}found|=rc;
         }
