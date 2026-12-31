@@ -56,6 +56,13 @@ void u_s6_truncate(kword_t *counted, unsigned int len,
  */
 int u_s6_find(const kword_t *src, unsigned int len,
     unsigned int first, unsigned int digit);
+/* Compare count raw SIXBIT digits at pattern[first] against source
+ * positions 0 through last, inclusive. Return 1 on a match, 0 otherwise.
+ * Caller bounds last+count and first+count within their respective
+ * payloads, each <= 0777777 characters. Zero count accesses neither
+ * payload and always matches. No allocation or writes. */
+int u_s6_match(const kword_t *src, unsigned int last,
+    const kword_t *pattern, unsigned int first, unsigned int count);
 /* Parse unsigned raw SIXBIT digits in [first,len), radix 2..10.
  * Caller supplies valid indices (<= 0777777), source and radix;
  * max <= 077777777 ensures intermediate multiplication is safe.

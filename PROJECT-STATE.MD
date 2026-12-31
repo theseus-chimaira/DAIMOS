@@ -180,6 +180,23 @@ History cache, exact record and VI search/undo host suites pass;
 native history qualification remains blocked by the initial VM gate.
 Evidence: `$TMPDIR/dsh-history-pressure.Qz1tPH`.
 
+2026-12-31: GCC PDP-6 standard-111 history matching now uses the
+reusable bounded raw SIXBIT libc matcher. The leaf uses two native
+byte-pointer cursors and only volatile registers; the caller frame
+falls from 13 to one word and all four matching spills disappear.
+Interactive TEXT falls from 1647 to 1601 words, with a 24-word new
+libc leaf and unchanged BSS. A fresh 18-unit census finds 16 DSH
+spills; the two disk-history spills remain. Folding produces a net
+15-word initial VM reduction to 16942 (558 above the 16KW gate).
+History-off standard and minimal links are unchanged at 15768 and
+11487 words, with no matcher linked. GCC PDP-6 SIMH/AAP range tests,
+history cache/record/VI and both host profiles pass; the unrelated
+libc archive link is byte-identical. The matched AAP range workload
+against the portable C reference reduces modeled logical ticks by
+21.13%, not a full-shell timing measurement. Native history-enabled
+DSH remains unadmitted; KA10 work is deferred. Evidence:
+`$TMPDIR/dsh-history-match.7fZoNb`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

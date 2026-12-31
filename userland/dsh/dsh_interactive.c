@@ -253,18 +253,15 @@ static int
 dsh_history_match(const struct dsh_line *line,
     const struct dsh_line *pattern, unsigned int first, int prefix)
 {
-        unsigned int i, j, count, last;
+        int count,last;
 
         if (!pattern) return 1;
-        count=pattern->len-first;
-        if (count>line->len) return 0;
-        last=prefix?0U:line->len-count;
-        for(i=0U;i<=last;++i) {
-                for(j=0U;j<count;++j)
-                        if(dsh_line_get(line,i+j)!=dsh_line_get(pattern,first+j)) break;
-                if(j==count) return 1;
-        }
-        return 0;
+        /* Line lengths and first are bounded by DSH_LINE_MAX_CHARS. */
+        count=(int)pattern->len-(int)first;
+        last=(int)line->len-count;
+        if (count<0 || last<0) return 0;
+        return u_s6_match(line->words,prefix?0U:(unsigned int)last,
+            pattern->words,first,(unsigned int)count);
 }
 
 /* Cache lookup never allocates or retains a pointer across file I/O. */
