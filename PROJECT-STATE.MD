@@ -167,6 +167,19 @@ KCC native validation and calibrated timing were not performed for
 this change. Evidence: `$TMPDIR/dsh-validator-validation.3Jno83`,
 `$TMPDIR/spill-count.UHbF52BX`, `$TMPDIR/userland-pressure.a3K5Hg`.
 
+2026-12-31: Subsequent standard DSH spill optimization includes history,
+editor and completion (feature key standard-111). Preserve the minimal
+profile's existing policy; it deliberately disables interactive features.
+Fresh GCC -Os DSH censuses of 18 units per target find 20 spills on
+PDP-6 (14 without history) and 30 on KA10 (23 without history). All
+additional spills are in dsh_history_match (four on both targets) and
+dsh_history_disk (two PDP-6, three KA10). The regular 16KW initial VM
+gate rejects both history-enabled links: PDP-6 16957 words (573 over),
+KA10 17129 words (745 over). No reserve or admission limit was changed.
+History cache, exact record and VI search/undo host suites pass;
+native history qualification remains blocked by the initial VM gate.
+Evidence: `$TMPDIR/dsh-history-pressure.Qz1tPH`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc
