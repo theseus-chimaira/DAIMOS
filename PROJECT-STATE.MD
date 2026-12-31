@@ -121,6 +121,33 @@ executor profiles pass. Refreshed GCC -Os PDP-6 census: 70 distinct
 userland spills (70 compiled instances), 23 in DSH, DD zero. Full
 release sweep and timing comparison remain open. See SIZEOPT.MD.
 
+2026-12-31: DSH READ, external PATH traversal, loop execution and
+semantic completion remove eight further GCC PDP-6 spills (three,
+one, two and two respectively). The affected executor and completion
+units now retain 15 spills combined. A fresh GCC -Os PDP-6 census of
+231 compilation units confirms 62 userland spills, 15 in DSH, DD zero.
+Executor TEXT falls from 6611 to 6608 words (GCC PDP-6), 9105 to 9102
+(KCC KA10); semantic TEXT falls from 753 to 748 and 965 to 963 words.
+Standard DSH linked images shrink eight words on PDP-6 and five on
+KA10, with unchanged BSS; the minimal PDP-6 image size is unchanged.
+READ reference and candidate pass all 26 host cases, both executor
+profiles pass, and completion passes 21 cases and exact FD ownership.
+Both baseline and candidate minimal GCC PDP-6 96KW DCS images pass all
+24 native probes with clean post-HALT filesystems. The PATH probe
+restores the original export flag explicitly before child-shell tests;
+otherwise both binaries fail DSH -C and command substitution. Shell
+language, ABI and worker format are unchanged. Both standard GCC PDP-6
+96KW DCS builds pass all 35 native probes, including command, option,
+option-argument and file-operand completion with identical descriptors.
+Both filesystems are CLEAN after HALT, and PS reports 16384 logical VM
+words for each shell (initial VM requirement 15776 to 15768 words).
+Whole-system opcode dispatch totals fell by 2.60% in the interactive
+replay, but include variable idle/scheduler activity; these are not
+isolated shell execution-time measurements. Calibrated timing remains
+open. Evidence: `$TMPDIR/dsh-path-retest.T8KYUd`,
+`$TMPDIR/dsh-path-retest.DHd67p`, `$TMPDIR/spill-count.UHbF52BX`,
+`$TMPDIR/userland-pressure.LmncUE`, `$TMPDIR/dsh-semantic-native.beyYiB`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

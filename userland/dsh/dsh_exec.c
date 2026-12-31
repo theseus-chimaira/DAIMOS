@@ -846,7 +846,7 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
         struct dsh_s6 line, value;
         unsigned int i, pos, end, first;
-        int ch, status = 0, overflow = 0;
+        int ch, status = 0;
 
         if (argc < 2U || argc > DSH_MAX_ARGS)
                 return DSH_ERROR;
@@ -872,30 +872,32 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
                         }
                         if (ch == '\r' || ch == '\n') break;
                         if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-                        if (ch >= 040 && ch <= 0137 && !overflow &&
-                            dsh_s6_append(&line,ch) != 0) overflow = 1;
+                        /* An out-of-range length is a terminal-only overflow
+                         * sentinel. Drain to the boundary before returning. */
+                        if (ch >= 040 && ch <= 0137 &&
+                            line.len<=DSH_S6_MAX_CHARS &&
+                            dsh_s6_append(&line,ch) != 0)
+                                line.len=DSH_S6_MAX_CHARS+1U;
                 }
                 /* Drain oversized terminal lines, including their boundary. */
-                if (overflow) return 1;
+                if (line.len>DSH_S6_MAX_CHARS) return 1;
         }
         pos=0U;
         end=line.len;
-        if(argc!=2U)
-                while(end && dsh_s6_get(&line,end-1U)==' ') --end;
-        for(i=1U;i<argc;++i) {
-                const struct dsh_s6 *v=&line;
-                if(argc!=2U) {
-                        while(pos<end && dsh_s6_get(&line,pos)==' ') ++pos;
-                        first=pos;
-                        if(i+1U==argc) pos=end;
-                        else {
-                                int next=u_s6_find(line.words,end,pos,0U);
-                                pos=next<0?end:(unsigned int)next;
-                        }
-                        if(dsh_copy_range(&value,line.words,first,pos)) return 1;
-                        v=&value;
+        if(argc==2U)
+                return dsh_assign_var(st,(const struct dsh_s6 *)argv[1],&line,0)?1:status;
+        while(end && dsh_s6_get(&line,end-1U)==' ') --end;
+        ++argv;
+        while(--argc) {
+                while(pos<end && dsh_s6_get(&line,pos)==' ') ++pos;
+                first=pos;
+                if(argc==1U) pos=end;
+                else {
+                        int next=u_s6_find(line.words,end,pos,0U);
+                        pos=next<0?end:(unsigned int)next;
                 }
-                if(dsh_assign_var(st,(const struct dsh_s6 *)argv[i],v,0)) return 1;
+                if(dsh_copy_range(&value,line.words,first,pos)) return 1;
+                if(dsh_assign_var(st,(const struct dsh_s6 *)*argv++,&value,0)) return 1;
         }
         return status;
 }
@@ -1518,7 +1520,7 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
         struct dsh_s6 path;
         const kword_t *pval;
         unsigned int len;
-        unsigned int i,start=0;
+        unsigned int i,range;
         int rc;
 
         if(u_s6_find(name->words,name->len,0U,'/'-040)>=0)
@@ -1526,16 +1528,18 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
                     mode,pgrp,pidp);
         pval=dsh_path_view(st,&len);
         if(!pval || len>DSH_S6_MAX_CHARS) return DSH_NOT_FOUND;
+        /* Both coordinates are bounded by DSH_S6_MAX_CHARS + 1.
+         * Keep the PATH length and next component start in one word. */
+        range=len<<18U;
         for(;;) {
-                int next=u_s6_find(pval,len,start,':'-040);
-                i=next<0?len:(unsigned int)next;
-                if(dsh_make_path(&path,pval,start,i,name)) return DSH_ERROR;
+                int next=u_s6_find(pval,range>>18U,range&0777777U,':'-040);
+                i=next<0?(range>>18U):(unsigned int)next;
+                if(dsh_make_path(&path,pval,range&0777777U,i,name)) return DSH_ERROR;
+                range=(range&~0777777U)|(i+1U);
                 rc=dsh_launch_candidate(st,&path,argc,argv,mode,pgrp,pidp);
-                if(rc!=DSH_NOT_FOUND) return rc;
-                if(i==len) break;
-                start=i+1U;
+                if(rc!=DSH_NOT_FOUND || (range&0777777U)>(range>>18U))
+                        return rc;
         }
-        return DSH_NOT_FOUND;
 }
 
 /* WHENCE and COMMAND -V inspect one name using the ordinary resolution
@@ -3101,27 +3105,28 @@ dsh_for_assign(struct dsh_state *st,const kword_t *name,
 static int
 dsh_exec_loop(struct dsh_state *st,const kword_t *n,int type)
 {
-        const kword_t *name=0,*p=0,*body;
-        unsigned int left=0U;
-        int cond,flow,status=0;
-        if(type==DSH_N_FOR) {
-                name=ir58_arg(n,0U);
-                p=ir58_arg(n,1U);
-                left=PF62_ARGC(*n)-1U;
-        }
-        body=pf62_child(n,type==DSH_N_FOR?0U:1U);
+        /* The validated postfix layout puts the body immediately before
+         * the loop root in all three forms; the test precedes the body. */
+        const kword_t *body=n-1U;
+        int status=0;
         ++dsh_loop_depth;
-        for(;;) {
-                if(type==DSH_N_FOR) {
-                        if(!left) break;
-                        --left;
+        if(type==DSH_N_FOR) {
+                const kword_t *name=PF62_START(n);
+                const kword_t *p=name+dsh_record_words(name);
+                unsigned int left=PF62_ARGC(*n)-1U;
+                while(left--) {
                         if(dsh_for_assign(st,name,p)) {
                                 status=DSH_ERROR;break;
                         }
                         p+=dsh_record_words(p);
-                } else {
-                        cond=dsh_exec_node(st,pf62_child(n,0U));
-                        flow=dsh_loop_flow(st);
+                        status=dsh_exec_node(st,body);
+                        if(dsh_loop_flow(st)<0) break;
+                }
+        } else {
+                const kword_t *test=body-PF62_SPAN(*body);
+                for(;;) {
+                        int cond=dsh_exec_node(st,test);
+                        int flow=dsh_loop_flow(st);
                         if(flow) {
                                 status=cond;
                                 if(flow<0) break;
@@ -3129,9 +3134,9 @@ dsh_exec_loop(struct dsh_state *st,const kword_t *n,int type)
                         }
                         if((type==DSH_N_WHILE && cond!=0) ||
                             (type==DSH_N_UNTIL && cond==0)) break;
+                        status=dsh_exec_node(st,body);
+                        if(dsh_loop_flow(st)<0) break;
                 }
-                status=dsh_exec_node(st,body);
-                if(dsh_loop_flow(st)<0) break;
         }
         --dsh_loop_depth;
         return status;
