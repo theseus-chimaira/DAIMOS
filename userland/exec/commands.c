@@ -615,23 +615,14 @@ cmd_cp(int argc, kword_t **argv, struct u_io *io)
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CHMOD || \
     DAIMOS_CMD_PROGRAM == CMD_PROGRAM_INSTALL
 static int
-cmd_octal_mode(const kword_t *arg, unsigned int *modep)
+cmd_octal_mode(const kword_t *arg)
 {
-        unsigned int i, n, wi, sh, ch, mode;
+        unsigned int n;
 
-        if (arg == 0 || modep == 0) return -1;
+        if (arg == 0) return -1;
         n = (unsigned int)(arg[0] & 0777777UL);
-        if (n == 0U || n > 4U) return -1;
-        mode = 0U;
-        for (i = 0U; i < n; ++i) {
-                wi = 1U + i / 6U;
-                sh = 30U - (i % 6U) * 6U;
-                ch = (unsigned int)(((arg[wi] >> sh) & 077UL) + 040U);
-                if (ch < '0' || ch > '7') return -1;
-                mode = (mode << 3) | (ch - '0');
-        }
-        *modep = mode;
-        return 0;
+        if (n > 4U) return -1;
+        return u_s6_uint(arg + 1U, n, 0U, 8U, 07777U);
 }
 
 #if DAIMOS_CMD_PROGRAM == CMD_PROGRAM_CHMOD
@@ -639,8 +630,8 @@ cmd_octal_mode(const kword_t *arg, unsigned int *modep)
 static int
 cmd_chmod(int argc, kword_t **argv, struct u_io *io)
 {
-        unsigned int mode;
-        if (argc != 3 || cmd_octal_mode(argv[1], &mode) != 0)
+        int mode;
+        if (argc != 3 || (mode = cmd_octal_mode(argv[1])) < 0)
                 return cmd_err(io, "CHMOD", 0);
         return dsys_chmod(argv[2], mode) == 0 ? 0 :
             cmd_err(io, "CHMOD", argv[2]);
@@ -655,7 +646,7 @@ cmd_chmod(int argc, kword_t **argv, struct u_io *io)
 static int
 cmd_install(int argc, kword_t **argv, struct u_io *io)
 {
-        unsigned int mode;
+        int mode;
         unsigned int i;
         unsigned int first;
         int directory;
@@ -674,7 +665,7 @@ cmd_install(int argc, kword_t **argv, struct u_io *io)
                         directory = 1;
                         ++i;
                 } else if (u_s6_eq(argv[i], "-M") && i + 1U < (unsigned int)argc) {
-                        if (cmd_octal_mode(argv[i + 1U], &mode) != 0)
+                        if ((mode = cmd_octal_mode(argv[i + 1U])) < 0)
                                 return cmd_err(io, "INSTALL MODE", argv[i + 1U]);
                         i += 2U;
                 } else
@@ -728,24 +719,14 @@ cmd_install(int argc, kword_t **argv, struct u_io *io)
     DAIMOS_CMD_PROGRAM == CMD_PROGRAM_TTYOUT || \
     DAIMOS_CMD_PROGRAM == CMD_PROGRAM_KILL
 static int
-cmd_uint_arg(const kword_t *arg, unsigned int *vp)
+cmd_uint_arg(const kword_t *arg)
 {
-        unsigned int i, n, wi, sh, ch, v;
+        unsigned int n;
 
-        if (arg == 0 || vp == 0) return -1;
+        if (arg == 0) return -1;
         n = (unsigned int)(arg[0] & 0777777UL);
-        if (n == 0U || n > 6U) return -1;
-        v = 0U;
-        for (i = 0U; i < n; ++i) {
-                wi = 1U + i / 6U;
-                sh = 30U - (i % 6U) * 6U;
-                ch = (unsigned int)(((arg[wi] >> sh) & 077UL) + 040U);
-                if (ch < '0' || ch > '9') return -1;
-                v = v * 10U + (ch - '0');
-                if (v > 0777U) return -1;
-        }
-        *vp = v;
-        return 0;
+        if (n > 6U) return -1;
+        return u_s6_uint(arg + 1U, n, 0U, 10U, 0777U);
 }
 #endif
 
@@ -754,9 +735,9 @@ cmd_uint_arg(const kword_t *arg, unsigned int *vp)
 static int
 cmd_kill(int argc, kword_t **argv, struct u_io *io)
 {
-        unsigned int pid;
+        int pid;
 
-        if (argc != 2 || cmd_uint_arg(argv[1], &pid) != 0 || pid == 0U)
+        if (argc != 2 || (pid = cmd_uint_arg(argv[1])) <= 0)
                 return cmd_err(io, "KILL", 0);
         if (dsys_procctl(SYS_PROCCTL_EVENT_PID,
             SYS_EVENT_ARG(pid, SYS_EVENT_TERM)) != 0)
@@ -770,11 +751,11 @@ cmd_kill(int argc, kword_t **argv, struct u_io *io)
 static int
 cmd_chown(int argc, kword_t **argv, struct u_io *io)
 {
-        unsigned int uid, gid;
+        int uid, gid;
         int i, rc;
 
-        if (argc < 4 || cmd_uint_arg(argv[1], &uid) != 0 ||
-            cmd_uint_arg(argv[2], &gid) != 0)
+        if (argc < 4 || (uid = cmd_uint_arg(argv[1])) < 0 ||
+            (gid = cmd_uint_arg(argv[2])) < 0)
                 return cmd_err(io, "CHOWN", 0);
         rc = 0;
         for (i = 3; i < argc; ++i)
@@ -1467,12 +1448,12 @@ cmd_free(int argc, kword_t **argv, struct u_io *io)
 static int
 cmd_ttyout(int argc, kword_t **argv, struct u_io *io)
 {
-        unsigned int tty;
-        unsigned int sink;
+        int tty;
+        int sink;
         int rc;
 
         if ((argc != 2 && argc != 3) ||
-            cmd_uint_arg(argv[1], &tty) != 0 || tty > SYS_TTY_ID_MAX)
+            (tty = cmd_uint_arg(argv[1])) < 0 || tty > SYS_TTY_ID_MAX)
                 return cmd_err(io, "TTYOUT", 0);
         if (argc == 2) {
                 rc = dsys_ttyctl(SYS_TTYCTL_GETOUT, tty, 0U);
@@ -1487,7 +1468,7 @@ cmd_ttyout(int argc, kword_t **argv, struct u_io *io)
                 sink = SYS_TTY_SINK_CTY;
         } else if (u_s6_eq(argv[2], "DPY")) {
                 sink = SYS_TTY_SINK_DPY;
-        } else if (cmd_uint_arg(argv[2], &sink) != 0 ||
+        } else if ((sink = cmd_uint_arg(argv[2])) < 0 ||
             sink > SYS_TTY_SINK_DPY) {
                 return cmd_err(io, "TTYOUT", 0);
         }

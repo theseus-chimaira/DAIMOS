@@ -57,37 +57,6 @@ parse_uint(const char *s, unsigned int *vp)
         return 0;
 }
 
-/** @brief Parse a counted SIXBIT decimal TTY number within the supported logical-terminal range. */
-static int
-parse_s6_uint(const kword_t *s, unsigned int *vp)
-{
-        unsigned int i;
-        unsigned int n;
-        unsigned int wi;
-        unsigned int sh;
-        unsigned int ch;
-        unsigned int v;
-
-        if (s == 0 || vp == 0)
-                return -1;
-        n = (unsigned int)(s[0] & 0777777UL);
-        if (n == 0U || n > 6U)
-                return -1;
-        v = 0U;
-        for (i = 0U; i < n; ++i) {
-                wi = 1U + i / 6U;
-                sh = 30U - (i % 6U) * 6U;
-                ch = (unsigned int)(((s[wi] >> sh) & 077UL) + 040UL);
-                if (ch < '0' || ch > '9')
-                        return -1;
-                v = v * 10U + ch - '0';
-                if (v > SYS_TTY_ID_MAX)
-                        return -1;
-        }
-        *vp = v;
-        return 0;
-}
-
 /** @brief Read printable terminal characters through newline; report input failure or drained overlong line distinctly. */
 static int
 login_getline(char *buf, unsigned int size)
@@ -344,12 +313,15 @@ main(int argc, kword_t **argv, kword_t **envp)
         struct login_account account;
         char name[LOGIN_NAME_MAX + 1U];
         char password[LOGIN_PASS_MAX + 1U];
-        unsigned int tty;
+        unsigned int n;
+        int tty;
         int auth;
 
         (void)envp;
-        if (argc < 2 || argv == 0 || parse_s6_uint(argv[1], &tty) != 0 ||
-            setup_tty(tty) != 0) {
+        if (argc < 2 || argv == 0 || argv[1] == 0 ||
+            (n = (unsigned int)(argv[1][0] & 0777777UL)) > 6U ||
+            (tty = u_s6_uint(argv[1] + 1U, n, 0U, 10U,
+                SYS_TTY_ID_MAX)) < 0 || setup_tty((unsigned int)tty) != 0) {
                 (void)u_puts(2, "LOGIN: TTY FAILED");
                 (void)u_crlf(2);
                 (void)dsys_exit(1);
