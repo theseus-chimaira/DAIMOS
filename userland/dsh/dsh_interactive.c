@@ -30,6 +30,13 @@ static unsigned int dsh_history_cost;
 static struct dsh_s6 dsh_history_path;
 static unsigned int dsh_history_persistent;
 static int dsh_history_disk_dirty;
+
+/* The packed path is consumed by OPEN before the reader is initialized.
+ * These two roles never overlap; the offset ring and record remain separate. */
+union dsh_history_io {
+        kword_t path[U_PATH_WORDS];
+        struct u_text_reader reader;
+};
 #endif
 
 void dsh_put_prompt(struct dsh_state *st, unsigned int more);
@@ -247,21 +254,21 @@ dsh_history_path_init(struct dsh_state *st)
 }
 
 /* One matching policy for !PREFIX and interactive literal search.
- * A null pattern selects every record. first skips the designator in
- * !PREFIX; ordinary search is a substring, not a regular expression. */
+ * A null pattern selects every record. designator is one for !PREFIX
+ * (skip its leading exclamation mark), zero for literal substring search. */
 static int
 dsh_history_match(const struct dsh_line *line,
-    const struct dsh_line *pattern, unsigned int first, int prefix)
+    const struct dsh_line *pattern, int designator)
 {
         int count,last;
 
         if (!pattern) return 1;
-        /* Line lengths and first are bounded by DSH_LINE_MAX_CHARS. */
-        count=(int)pattern->len-(int)first;
+        /* Line lengths are bounded; designator is zero or one. */
+        count=(int)pattern->len-designator;
         last=(int)line->len-count;
         if (count<0 || last<0) return 0;
-        return u_s6_match(line->words,prefix?0U:(unsigned int)last,
-            pattern->words,first,(unsigned int)count);
+        return u_s6_match(line->words,designator?0U:(unsigned int)last,
+            pattern->words,(unsigned int)designator,(unsigned int)count);
 }
 
 /* Cache lookup never allocates or retains a pointer across file I/O. */
@@ -309,25 +316,25 @@ dsh_history_scan(struct u_text_reader *reader,kword_t *words,kword_t *offsets)
  * result before closing its owned reader. */
 static int
 dsh_history_disk(int index,int step,const struct dsh_line *pattern,
-    unsigned int first,int prefix,struct dsh_line *line)
+    int designator,struct dsh_line *line)
 {
-        struct u_text_reader reader;
-        kword_t path[U_PATH_WORDS], offsets[DSH_HISTORY_MAX];
+        union dsh_history_io io;
+        kword_t offsets[DSH_HISTORY_MAX];
         kword_t offset;
         unsigned int count,slot,age;
-        int fd,n,rc=0;
+        int fd,n;
 
         if(!dsh_history_persistent ||
             (dsh_history_disk_dirty && dsh_history_persistent!=DSH_HISTORY_PREFIX) ||
-            dsh_s6_pack(&dsh_history_path,path,U_PATH_WORDS)!=0) return 0;
-        fd=dsh_fd_open(path,SYS_O_RDONLY);
+            dsh_s6_pack(&dsh_history_path,io.path,U_PATH_WORDS)!=0) return 0;
+        fd=dsh_fd_open(io.path,SYS_O_RDONLY);
         if(fd<0) return 0;
         if(dsys_seek(fd,0UL,SYS_SEEK_SET)!=0UL) {
                 (void)dsh_fd_close(fd);
                 return 0;
         }
-        (void)u_text_open_fd(&reader,fd);
-        count=dsh_history_scan(&reader,line->words,offsets);
+        (void)u_text_open_fd(&io.reader,fd);
+        count=dsh_history_scan(&io.reader,line->words,offsets);
         while(index>=(int)dsh_history_count && index<(int)DSH_HISTORY_MAX) {
                 age=(unsigned int)index;
                 /* A damaged file found before our first write has no
@@ -337,40 +344,42 @@ dsh_history_disk(int index,int step,const struct dsh_line *pattern,
                 if(age<count) {
                         slot=(count-age-1U)&(DSH_HISTORY_MAX-1U);
                         offset=offsets[slot];
-                        if(dsys_seek(fd,offset,SYS_SEEK_SET)!=offset) break;
-                        (void)u_text_open_fd(&reader,fd);
-                        n=u_text_getpacked(&reader,line->words,DSH_LINE_MAX_WORDS);
+                        if(dsys_seek(io.reader.fd,offset,SYS_SEEK_SET)!=offset) break;
+                        (void)u_text_open_fd(&io.reader,io.reader.fd);
+                        n=u_text_getpacked(&io.reader,line->words,DSH_LINE_MAX_WORDS);
                         if(n<=0) break;
                         line->len=(unsigned int)n;
-                        if(dsh_history_match(line,pattern,first,prefix)) {
-                                rc=index+1;
-                                break;
-                        }
+                        if(dsh_history_match(line,pattern,designator))
+                                goto found;
                 }
                 if(!step) break;
                 index+=step;
         }
-        if(dsh_fd_close(fd)!=0) return 0;
-        return rc;
+        index=-1;
+found:
+        /* Publish a match only after closing the descriptor in the reader. */
+        if(dsh_fd_close(io.reader.fd)!=0) return 0;
+        return index+1;
 }
 
 /* Return the one-based age of the closest match, or zero. step==0
- * selects exactly one record, +1 older and -1 newer. A disk miss never
+ * selects exactly one record, +1 older and -1 newer. designator is
+ * one for !PREFIX, zero for literal search. A disk miss never
  * causes repeated full-file scans. Output is scratch on failure. */
 static int
 dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
-    unsigned int first,int prefix,struct dsh_line *line)
+    int designator,struct dsh_line *line)
 {
         int rc;
 
         while(index>=0 && index<(int)DSH_HISTORY_MAX) {
                 if(index>=(int)dsh_history_count) {
-                        rc=dsh_history_disk(index,step,pattern,first,prefix,line);
+                        rc=dsh_history_disk(index,step,pattern,designator,line);
                         if(rc || step>=0 || !dsh_history_count) return rc;
                         index=(int)dsh_history_count-1;
                 } else {
                         if(dsh_history_cached((unsigned int)index,line) &&
-                            dsh_history_match(line,pattern,first,prefix)) return index+1;
+                            dsh_history_match(line,pattern,designator)) return index+1;
                         if(!step) break;
                         index+=step;
                 }
@@ -386,7 +395,7 @@ static int
 dsh_history_get(unsigned int index,struct dsh_line *line)
 {
         if(index>=DSH_HISTORY_MAX) return 0;
-        return dsh_history_lookup((int)index,0,0,0U,0,line)!=0;
+        return dsh_history_lookup((int)index,0,0,0,line)!=0;
 }
 
 /* Whole-line, one-pass substitution. !1 is the latest record, !16 the
@@ -416,7 +425,7 @@ dsh_history_expand(struct dsh_line *line)
                         if (!(ch>='A'&&ch<='Z') && !(ch>='0'&&ch<='9') &&
                             ch!='_' && ch!='/' && ch!='.' && ch!='-') return 0;
                 }
-                if(dsh_history_lookup(0,1,line,1U,1,&found)) {
+                if(dsh_history_lookup(0,1,line,1,&found)) {
                         *line=found;
                         return 1;
                 }
@@ -434,8 +443,7 @@ dsh_history_expand(struct dsh_line *line)
 static void
 dsh_history_add(void)
 {
-        struct u_text_reader reader;
-        kword_t path[U_PATH_WORDS];
+        union dsh_history_io io;
         kword_t rec[DSH_LINE_MAX_WORDS + 1U];
         unsigned int i;
         unsigned int count;
@@ -447,7 +455,7 @@ dsh_history_add(void)
                 return;
         dsh_history_remember(&dsh_input_line);
         if (!dsh_history_persistent ||
-            dsh_s6_pack(&dsh_history_path, path, U_PATH_WORDS) != 0)
+            dsh_s6_pack(&dsh_history_path, io.path, U_PATH_WORDS) != 0)
                 return;
         if (dsh_history_persistent >= DSH_HISTORY_PREFIX) {
                 dsh_history_disk_dirty = dsh_history != 0;
@@ -456,7 +464,7 @@ dsh_history_add(void)
         /* Validate through the same descriptor that will append. Once
          * checked, cooperating record writers preserve the valid prefix.
          * Never attempt automatic repair or append behind a damaged tail. */
-        fd = dsh_fd_open(path, SYS_O_RDWR | SYS_O_CREAT | SYS_O_APPEND);
+        fd = dsh_fd_open(io.path, SYS_O_RDWR | SYS_O_CREAT | SYS_O_APPEND);
         if (fd < 0) {
                 dsh_history_disk_dirty = dsh_history != 0;
                 return;
@@ -466,8 +474,8 @@ dsh_history_add(void)
                         dsh_history_persistent=DSH_HISTORY_BLOCKED;
                         dsh_diag_line("DSH: HISTFILE CHECK FAILED");
                 } else {
-                        (void)u_text_open_fd(&reader,fd);
-                        (void)dsh_history_scan(&reader,rec+1U,0);
+                        (void)u_text_open_fd(&io.reader,fd);
+                        (void)dsh_history_scan(&io.reader,rec+1U,0);
                         if (dsh_history_persistent==DSH_HISTORY_CHECK)
                                 dsh_history_persistent=DSH_HISTORY_READY;
                 }
@@ -630,7 +638,7 @@ dsh_history_navigate(struct dsh_state *st,struct edcore_line *line,
                 if(nav->step) {
                         int start=nav->pos+nav->step;
                         if(nav->pos<0) start=nav->step>0?0:(int)DSH_HISTORY_MAX-1;
-                        age=dsh_history_lookup(start,nav->step,&nav->pattern,0U,0,&recalled);
+                        age=dsh_history_lookup(start,nav->step,&nav->pattern,0,&recalled);
                 } else age=0;
         } else {
                 age=dsh_history_get((unsigned int)(nav->pos+1),&recalled)?nav->pos+2:0;

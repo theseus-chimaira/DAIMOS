@@ -197,6 +197,21 @@ against the portable C reference reduces modeled logical ticks by
 DSH remains unadmitted; KA10 work is deferred. Evidence:
 `$TMPDIR/dsh-history-match.7fZoNb`.
 
+2026-12-31: GCC PDP-6 standard-111 shares nonoverlapping history
+path and reader storage in disk lookup and append validation. The
+lookup uses the descriptor held by its initialized reader, reuses
+its index for the result, and uses one designator flag for the two
+existing matching modes. Both remaining history-disk spills are
+eliminated; history code now has no classified spills, and the fresh
+18-unit DSH census finds 14 outside history. The disk frame falls
+62 to 42 words, append frame 71 to 53 words, and interactive TEXT
+1601 to 1589 with unchanged BSS. Initial VM falls 12 words to 16930
+(546 above 16KW). History cache/record/VI and both host profiles pass,
+including exact packed paths, open/seek/close refusals and literal
+versus designator matching. Native history-enabled shell remains
+unadmitted; no timing claim or KA10 qualification. Evidence:
+`$TMPDIR/dsh-history-disk.Eyn1oN`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc
