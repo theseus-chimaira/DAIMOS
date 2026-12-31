@@ -148,6 +148,25 @@ open. Evidence: `$TMPDIR/dsh-path-retest.T8KYUd`,
 `$TMPDIR/dsh-path-retest.DHd67p`, `$TMPDIR/spill-count.UHbF52BX`,
 `$TMPDIR/userland-pressure.LmncUE`, `$TMPDIR/dsh-semantic-native.beyYiB`.
 
+2026-12-31: The postfix worker validator walks child roots backward
+within their admitted spans and combines the independent node and
+record budgets into one guarded word. GCC PDP-6 recursive frame size
+falls from 13 to 11 words; validator spills fall from five to four.
+Executor TEXT remains 6608 words on GCC PDP-6 and falls from 9102 to
+9099 on KCC KA10; BSS is unchanged. Current GCC PDP-6 userspace census:
+61 spills, 14 in DSH, DD zero. The parser oracle now rejects corrupted
+node counts at every relocated subtree; baseline and candidate pass
+168550 inputs, 48704 relocated subtrees and 356362 negative checks per
+profile. Host grammar, profile, packed RUN/EXEC and FD suites pass.
+Fresh GCC PDP-6 96KW DCS standard and minimal images pass 35/35 and
+24/24 probes respectively with clean post-HALT media. Standard initial
+VM remains 15768 words; minimal increases from 11484 to 11487 words
+in exchange for reducing recursive stack demand. Observed logical VM
+remains 16384/12288 words respectively, not a peak-memory proof.
+KCC native validation and calibrated timing were not performed for
+this change. Evidence: `$TMPDIR/dsh-validator-validation.3Jno83`,
+`$TMPDIR/spill-count.UHbF52BX`, `$TMPDIR/userland-pressure.a3K5Hg`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

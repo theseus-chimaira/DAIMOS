@@ -30,30 +30,37 @@ pf62_child(const kword_t *root,unsigned int slot)
         return root;
 }
 
+/* The bounded node and record budgets occupy the right and left
+ * halfwords of a single shared word. Check each half before decrementing
+ * so neither subtraction can borrow from the other half. */
+#define DSH_IR_NODE_MASK 0777777U
+#define DSH_IR_RECORD_SHIFT 18U
+#define DSH_IR_RECORD_UNIT (1U<<DSH_IR_RECORD_SHIFT)
+
 /* Return zero only after verifying the claimed span, node count,
  * contextual arm type, all operand extents, and exact partition.
- * Signed internal counters are bounded by the initial unsigned guard
- * and masked header fields. Each recursive call is to a strictly
- * smaller, disjoint interval.
- * A decreasing shared budget also bounds depth before recursion.
- */
+ * The caller admits the root span before entry. Walk the child roots
+ * backwards within that interval; each recursive call has an already
+ * bounded, strictly smaller span. The remaining distance after the
+ * children locates the first operand without retaining a second pointer.
+ * The shared node budget also bounds recursion depth. */
 static int
-check(const kword_t *body,int words,int arm,
-    int *budget,int *records)
+check(const kword_t *root,int arm,
+    unsigned int *budget)
 {
         kword_t h;
         int type,argc,flags,n,layout,left,len,i,count;
         const kword_t *r;
 
-        if(!words || !*budget)
+        if(!(*budget&DSH_IR_NODE_MASK))
                 return -1;
         --*budget;
-        count=*budget;
-        h=body[words-1];
+        count=(int)(*budget&DSH_IR_NODE_MASK);
+        h=*root;
         type=PF62_TYPE(h);argc=PF62_ARGC(h);flags=PF62_FLAGS(h);
         if(type>=(int)(sizeof(shape)/sizeof(shape[0])) ||
             !(layout=shape[type]) || h>>34U ||
-            (int)PF62_SPAN(h)!=words || argc>(int)DSH_MAX_ARGS ||
+            argc>(int)DSH_MAX_ARGS ||
             ((type==DSH_N_CASE_ARM)!=(arm!=0U)) ||
             ((layout&4U)? !argc : argc!=0U) ||
             ((layout&8U) && argc!=1U))
@@ -64,27 +71,28 @@ check(const kword_t *body,int words,int arm,
                 argc+=flags&DSH_REDIR_COUNT;
         } else if((unsigned int)flags>((type==DSH_N_IF || type==DSH_N_CASE_ARM)?1U:0U))
                 return -1;
-        left=words-1;
+        left=(int)PF62_SPAN(h)-1;
         n=children(h);
         while(n) {
                 --n;
                 if(!left)
                         return -1;
-                len=PF62_SPAN(body[left-1]);
+                len=PF62_SPAN(root[-1]);
                 if(!len || len>left)
                         return -1;
                 left-=len;
-                if(check(body+left,len,type==DSH_N_CASE ||
-                    (type==DSH_N_CASE_ARM && n==1U),budget,records))
+                if(check(root-1,type==DSH_N_CASE ||
+                    (type==DSH_N_CASE_ARM && n==1U),budget))
                         return -1;
+                root-=len;
         }
-        if((int)PF62_COUNT(h)!=count-*budget+1)
+        if((int)PF62_COUNT(h)!=count-(int)(*budget&DSH_IR_NODE_MASK)+1)
                 return -1;
-        r=body;
+        r=root-left;
         for(i=0;i<argc;++i) {
-                if(!left || !*records)
+                if(!left || !(*budget>>DSH_IR_RECORD_SHIFT))
                         return -1;
-                --*records;
+                *budget-=DSH_IR_RECORD_UNIT;
                 if(DSH_RECORD_LEN(r)>DSH_S6_MAX_CHARS ||
                     (i<(int)PF62_ARGC(h) ? DSH_RECORD_TYPE(r)!=DSH_T_WORD :
                         (!DSH_IS_REDIR(DSH_RECORD_TYPE(r)) ||
@@ -114,10 +122,12 @@ check(const kword_t *body,int words,int arm,
 static int
 pf62_validate(const kword_t *body,unsigned int words)
 {
-        int budget=DSH_PARSE_MAX_NODES, records=DSH_SCRIPT_MAX_TOKENS;
+        unsigned int budget=(DSH_SCRIPT_MAX_TOKENS<<DSH_IR_RECORD_SHIFT)|DSH_PARSE_MAX_NODES;
         if(!body || !words || words>PF62_MAX_WORDS)
                 return -1;
-        return check(body,(int)words,0,&budget,&records);
+        body+=words-1U;
+        if(PF62_SPAN(*body)!=words) return -1;
+        return check(body,0,&budget);
 }
 
 
