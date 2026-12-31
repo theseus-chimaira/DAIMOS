@@ -11,21 +11,11 @@ sixmd_bundle_find(int fd, const unsigned long *key, unsigned long *words)
         unsigned long entry[SCB_ENTRY_WORDS], off;
         long size;
         long bounds;
-        int lo = 0, hi, mid, i;
+        unsigned long range;
+        int hi, mid, i;
+        unsigned long half;
         int n;
 
-        /* Reuse the caller's descriptor buffer for the four-word search
-         * key. Read all four words before writing for overlapping inputs.
-         * The descriptor is valid only on a successful return. */
-        if (key != words) {
-                unsigned long a = key[0], b = key[1];
-                unsigned long c = key[2], d = key[3];
-
-                words[0] = a;
-                words[1] = b;
-                words[2] = c;
-                words[3] = d;
-        }
         size = (long)dsys_seek(fd,0UL,SYS_SEEK_END);
         if (size > (long)SCB_FILE_MAX ||
             dsys_seek(fd,0UL,SYS_SEEK_SET) != 0UL ||
@@ -39,21 +29,28 @@ sixmd_bundle_find(int fd, const unsigned long *key, unsigned long *words)
          * fewer than 17 bits, so signed comparisons remain valid. */
         bounds = ((unsigned long)(hi * (int)SCB_ENTRY_WORDS) << 18) |
             (unsigned long)size;
-        /* The 14-bit count bounds both the midpoint sum and index offset. */
+        /* Pack the first remaining index (left half) and remaining count
+         * (right half). Both are bounded by the 14-bit entry count.
+         * Keep the key borrowed until a match: it may alias words. */
+        range = (unsigned long)hi;
 next_entry:
-        while (lo < hi) {
-                mid = (hi + lo) >> 1;
+        while (range & SCB_COUNT_MASK) {
+                half = (range & SCB_COUNT_MASK) >> 1;
+                mid = (int)((range >> 18) + half);
                 off = (unsigned long)(1 + mid * (int)SCB_ENTRY_WORDS);
                 if (dsys_seek(fd,off,SYS_SEEK_SET) != off ||
                     dsys_read_words(fd,entry,SCB_ENTRY_WORDS) !=
                     SCB_ENTRY_WORDS) return 0;
                 for (i = 0; i < (int)SCB_NAME_WORDS; ++i) {
-                        if (entry[i] == words[i])
+                        if (entry[i] == key[i])
                                 continue;
-                        if (entry[i] < words[i])
-                                lo = mid + 1;
+                        if (entry[i] < key[i])
+                                /* Advance the first index and reduce count.
+                                 * The skipped entries cannot exceed count. */
+                                range += ((half + 1) << 18) - (half + 1);
                         else
-                                hi = mid;
+                                range = (range & ~SCB_COUNT_MASK) |
+                                    half;
                         goto next_entry;
                 }
                 off = entry[SCB_NAME_WORDS] & SCB_FILE_MAX;

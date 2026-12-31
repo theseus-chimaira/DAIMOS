@@ -101,11 +101,25 @@ private postfix header index directly. GCC PDP-6 TEXT for these three
 units falls by 7 words in total; KCC KA10 by 27 words. Full GCC -Os
 PDP-6 census: 72 distinct userland spills (72 compiled instances),
 25 in DSH, DD zero. Host grammar and parser oracle pass 168550 cases
-in each profile; profile and executor checks pass. Semantic host
-fixture is blocked by the shared SIXMD host word typedef mismatch,
-unrelated to these changes. GCC minimal DSH native smoke passes on
-PDP-6 and KA10; KCC standard DSH builds and DXR validation pass.
-Full release sweep remains open. See SIZEOPT.MD for the policy.
+in each profile; profile and executor checks pass. GCC minimal DSH
+native smoke passes on PDP-6 and KA10; KCC standard DSH builds and
+DXR validation pass.
+
+2026-12-31: SIXMD uses the same unsigned-long descriptor word type as
+hosted DAIMOS on LP64, retaining a wide type on ILP32 hosts. The host
+semantic fixture now passes all cases and exact FD ownership. Generated
+manual bundles and native PDP-6 GCC/KCC decoder assembly are unchanged.
+Bundle lookup borrows its key until a hit and packs the bounded search
+range; descriptor tails are preserved, including alias and overlapping
+key/result buffers. The host and GCC/KCC SIMH/AAP bundle and decoder
+fixtures pass; bundle TEXT falls from 131 to 128 (GCC PDP-6) and 165 to
+155 (KCC KA10), with no spills. DSH's three saved pipe bits and private
+sink-ownership bit now share one cleanup word, with the snapshot taken
+at the redirection boundary. Two spills are removed; executor TEXT is
+6611 words unchanged (GCC PDP-6) and 9104 to 9105 (KCC KA10). Both host
+executor profiles pass. Refreshed GCC -Os PDP-6 census: 70 distinct
+userland spills (70 compiled instances), 23 in DSH, DD zero. Full
+release sweep and timing comparison remain open. See SIZEOPT.MD.
 
 ## Kernel and storage
 

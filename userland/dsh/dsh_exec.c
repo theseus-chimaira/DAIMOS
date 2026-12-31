@@ -2377,8 +2377,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
 {
         const struct dsh_s6 *name;
         int saved[3];
-        unsigned int oldpipes=dsh_pipe_mask;
-        int own_sink=0;
+        unsigned int oldpipes;
         int builtin;
         kword_t **original_argv=argv;
         int rc;
@@ -2426,6 +2425,9 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
          * Inactive sinks are a no-op; failure must not replace the image. */
         if (builtin == DSH_BI_EXEC && !pidp && u_text_sink_flush() != 0)
                 return DSH_ERROR;
+        /* Save the three pipe bits just before changing the descriptors.
+         * Bit 3 is private to this frame: it records sink ownership. */
+        oldpipes=dsh_pipe_mask;
         if (dsh_open_node_fds(flags, paths, basein, baseout, saved) != 0) {
                 dsh_pipe_mask=oldpipes;
                 return dsh_fd_status(st,1);
@@ -2448,7 +2450,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                                 rc=DSH_ERROR;
                                 goto sink_cleanup;
                         }
-                        own_sink=rc==0;
+                        if (rc==0) oldpipes|=010U;
                 }
                 {
                         if (fn != 0)
@@ -2467,10 +2469,10 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 }
                 dsh_diagnostic(dsh_diag_not_found,name);
         }
-        if (own_sink && u_text_sink_detach()!=0) rc=DSH_ERROR;
+        if ((oldpipes&010U) && u_text_sink_detach()!=0) rc=DSH_ERROR;
 sink_cleanup:
         dsh_redirect_restore(saved);
-        dsh_pipe_mask=oldpipes;
+        dsh_pipe_mask=oldpipes&7U;
         rc = dsh_fd_status(st,rc);
         return rc;
 }
