@@ -418,7 +418,10 @@ utility supports them, subject to native descriptor limits and semantics.
   and reliable error status. GCC/KCC builds and native PDP-6 DCS and
   KA10 CTY acceptance pass (16 DD probes per machine); host DD/CAT/CMP
   regressions pass. DD.SIXMD updated. Other conversions are out of scope.
-- [ ] DD register-spill, RAM and speed optimization (deferred).
+- [x] DD register-spill elimination: GCC -Os PDP-6 zero, TEXT 530 to
+  521 words, frame 48 to 46. KCC KA10 TEXT unchanged; frame +1 word.
+  Host and native GCC/KCC functional acceptance pass.
+- [ ] DD before/after execution-time measurement on PDP-6 and KA10.
 - [ ] **STRINGS** - review.
 - [ ] **HEXDUMP** - review.
 - [ ] **TR** - source integrated; native guest acceptance open.

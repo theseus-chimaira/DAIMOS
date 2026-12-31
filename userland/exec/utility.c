@@ -1140,9 +1140,9 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
         kword_t *outpath;
         kword_t copied, skip_offset, seek_offset;
 
-        unsigned int count, ibs, obs, skip, seek, left, want, output_left;
-        int in, out, n, failed, notrunc;
-        unsigned int owned;
+        unsigned int count, ibs, obs, skip, seek, left, output_left;
+        int in, out, n, want, failed, notrunc;
+        unsigned int ownership, fds;
 
         inpath = outpath = 0;
         count = skip = seek = 0U;
@@ -1184,41 +1184,50 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD", outpath);
         }
-        /* Keep only descriptor ownership across the copy loop. */
-        owned = (inpath ? 1U : 0U) | (outpath ? 2U : 0U);
+        /* Descriptors are kernel-allocated indices (0..SYS_RUN_FD_MAX-1).
+         * Keep input/output in one pair of halfwords, and the diagnostic
+         * descriptor with ownership in another.  This frees accumulators
+         * for the full-width block counters and the copied-word tally. */
+        ownership = ((unsigned int)io->err_fd << 18U) |
+            (inpath ? 1U : 0U) | (outpath ? 2U : 0U);
+        fds = ((unsigned int)in << 18U) | (unsigned int)out;
         copied = 0UL;
         if (seek_offset && dsys_seek(out, seek_offset, SYS_SEEK_SET) != seek_offset)
                 goto error;
         /* Short reads consume only part of a block. COUNT zero is unlimited. */
         output_left = obs;
-        for (;;) {
+        do {
                 left = ibs;
                 do {
-                        want = left < UTIL_WORD_BUF ? left : UTIL_WORD_BUF;
-                        if (want > output_left) want = output_left;
-                        n = dsys_read_words(in, buf, want);
-                        if (n < 0 || (unsigned int)n > want) goto error;
+                        want = (int)UTIL_WORD_BUF;
+                        if (left < UTIL_WORD_BUF) want = (int)left;
+                        if ((unsigned int)want > output_left)
+                                want = (int)output_left;
+                        n = dsys_read_words((int)(fds >> 18U), buf, want);
+                        if (n < 0 || n > want) goto error;
                         if (!n) goto done;
-                        want = u_write_words_count(out, buf, (unsigned int)n);
+                        want = (int)u_write_words_count((int)(fds & 0777777U),
+                            buf, (unsigned int)n);
                         copied += want;
-                        if (want != (unsigned int)n) goto error;
+                        if (want != n) goto error;
                         left -= (unsigned int)n;
                         output_left -= (unsigned int)n;
                         if (!output_left) output_left = obs;
                 } while (left);
-                if (count && !--count) break;
-        }
+        } while (!count || --count);
 done:
         failed = 0;
         goto close_files;
 error:
         failed = 1;
 close_files:
-        if ((owned & 1U) && dsys_close(in) != 0) failed = 1;
-        if ((owned & 2U) && dsys_close(out) != 0) failed = 1;
-        if (u_put_uint(io->err_fd, copied) != 0 ||
-            u_puts(io->err_fd, " WORDS COPIED") != 0 ||
-            u_crlf(io->err_fd) != 0) failed = 1;
+        if ((ownership & 1U) && dsys_close((int)(fds >> 18U)) != 0)
+                failed = 1;
+        if ((ownership & 2U) && dsys_close((int)(fds & 0777777U)) != 0)
+                failed = 1;
+        if (u_put_uint((int)(ownership >> 18U), copied) != 0 ||
+            u_puts((int)(ownership >> 18U), " WORDS COPIED") != 0 ||
+            u_crlf((int)(ownership >> 18U)) != 0) failed = 1;
         return failed ? 1 : 0;
 }
 #endif
