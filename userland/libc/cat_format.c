@@ -77,7 +77,7 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
 
         o.fd = out_fd;
         o.tty = tty;
-        rc = u_cat_header(r, &header);
+        rc = u_s6rec_header(r, &header);
         if (rc != 1)
                 return rc;
         /* S6REC lengths are 24-bit; signed native integers suffice. */
@@ -114,7 +114,7 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
                         return U_CAT_WRITE_ERROR;
         }
         while (remaining != 0) {
-                if (u_cat_next_word(r, &word) != 1)
+                if (u_s6rec_next_word(r, &word) != 1)
                         return U_TEXT_ERROR;
                 count = remaining > 6 ? 6 : remaining;
                 if (cat_packed(&o, word, count) != 0)
@@ -129,21 +129,4 @@ u_cat_format(struct u_text_reader *r, int out_fd, int tty,
         if (o.bits != 0 && cat_word(&o, o.word) != 0)
                 return U_CAT_WRITE_ERROR;
         return cat_flush(&o) == 0 ? 1 : U_CAT_WRITE_ERROR;
-}
-
-/** @brief Copy opaque words until EOF; distinguish read failures from incomplete writes. */
-int
-u_copy_words(int in_fd, int out_fd, kword_t *scratch,
-    unsigned int capacity)
-{
-        int n;
-        if (capacity == 0U || scratch == 0)
-                return U_TEXT_ERROR;
-        while ((n = dsys_read_words(in_fd, scratch, capacity)) > 0) {
-                if ((unsigned int)n > capacity)
-                        return U_TEXT_ERROR;
-                if (u_write_words_all(out_fd, scratch, (unsigned int)n) != 0)
-                        return U_CAT_WRITE_ERROR;
-        }
-        return n == 0 ? U_TEXT_EOF : U_TEXT_ERROR;
 }

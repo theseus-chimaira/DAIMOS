@@ -22,6 +22,7 @@
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
 #include "s6-number.h"
+#include "word-stream.h"
 #endif
 
 #define UTIL_NEEDS_S6_TEXT \
@@ -184,12 +185,17 @@ util_write_s6rec_line(int fd, const char *line)
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_CAL
 static int
+
+#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
+dd_parse_uint(const kword_t *arg, unsigned int *out, unsigned int first)
+#else
 util_parse_uint(const kword_t *arg, unsigned int *out)
+#endif
 {
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DD
         kword_t value;
 
-        if (u_s6_number(arg, 10U, 0777777777777UL, &value, 0U) ||
+        if (u_s6_number(arg, 10U, 0777777777777UL, &value, first) ||
             value != (unsigned int)value)
                 return -1;
         *out = (unsigned int)value;
@@ -1112,30 +1118,15 @@ dd_offset(unsigned int blocks, unsigned int size, kword_t *offset)
         return 0;
 }
 
-/* Failed seeks leave the cursor unchanged. Stream inputs can be skipped
- * by consuming words with the same bounded buffer used for copying. */
-static int
-dd_skip(int fd, kword_t offset, kword_t *buf)
-{
-        unsigned int want;
-        int n;
-
-        if (dsys_seek(fd, offset, SYS_SEEK_SET) == offset)
-                return 0;
-        while (offset) {
-                want = offset < UTIL_WORD_BUF ? (unsigned int)offset : UTIL_WORD_BUF;
-                n = dsys_read_words(fd, buf, want);
-                if (n <= 0 || (unsigned int)n > want)
-                        return -1;
-                offset -= (unsigned int)n;
-        }
-        return 0;
-}
-
 static int
 util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
 {
         kword_t buf[UTIL_WORD_BUF];
+        kword_t inbuf[U_PATH_WORDS], outbuf[U_PATH_WORDS];
+        kword_t key[2];
+        kword_t *arg;
+        int sep;
+        unsigned int len, first;
         kword_t *inpath;
         kword_t *outpath;
         kword_t copied, skip_offset, seek_offset;
@@ -1148,25 +1139,38 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
         count = skip = seek = 0U;
         ibs = obs = 1U;
         notrunc = 0;
-        if (!(argc & 1)) return 2;
-        for (; argc > 1; argc -= 2, argv += 2) {
-                if (u_s6_eq(argv[1], "IF")) inpath = argv[2];
-                else if (u_s6_eq(argv[1], "OF")) outpath = argv[2];
-                else if (u_s6_eq(argv[1], "COUNT")) {
-                        if (util_parse_uint(argv[2], &count) != 0) return 2;
-                } else if (u_s6_eq(argv[1], "BS")) {
-                        if (util_parse_uint(argv[2], &ibs) != 0 || !ibs) return 2;
+        for (; argc > 1; --argc, ++argv) {
+                arg = argv[1];
+                len = (unsigned int)(arg[0] & 0777777UL);
+                sep = u_s6_find(arg + 1, len, 0U, '=' - 040U);
+                if (sep <= 0 || sep > 5 || (unsigned int)sep + 1U >= len)
+                        return 2;
+                key[0] = (unsigned int)sep;
+                u_s6_slice(key + 1, arg + 1, 0U, (unsigned int)sep);
+                first = (unsigned int)sep + 1U;
+                if (u_s6_eq(key, "IF") || u_s6_eq(key, "OF")) {
+                        if (len - first > (U_PATH_WORDS - 1U) * 6U) return 2;
+                        {
+                                kword_t *dst;
+                                if (u_s6_eq(key, "IF")) dst = inpath = inbuf;
+                                else dst = outpath = outbuf;
+                                dst[0] = len - first;
+                                u_s6_slice(dst + 1, arg + 1, first, len - first);
+                        }
+                } else if (u_s6_eq(key, "COUNT")) {
+                        if (dd_parse_uint(arg, &count, first) != 0) return 2;
+                } else if (u_s6_eq(key, "BS")) {
+                        if (dd_parse_uint(arg, &ibs, first) != 0 || !ibs) return 2;
                         obs = ibs;
-                } else if (u_s6_eq(argv[1], "IBS")) {
-                        if (util_parse_uint(argv[2], &ibs) != 0 || !ibs) return 2;
-                } else if (u_s6_eq(argv[1], "OBS")) {
-                        if (util_parse_uint(argv[2], &obs) != 0 || !obs) return 2;
-                } else if (u_s6_eq(argv[1], "SKIP")) {
-                        if (util_parse_uint(argv[2], &skip) != 0) return 2;
-                } else if (u_s6_eq(argv[1], "SEEK")) {
-                        if (util_parse_uint(argv[2], &seek) != 0) return 2;
-                } else if (u_s6_eq(argv[1], "CONV")) {
-                        if (!u_s6_eq(argv[2], "NOTRUNC")) return 2;
+                } else if (u_s6_eq(key, "IBS")) {
+                        if (dd_parse_uint(arg, &ibs, first) != 0 || !ibs) return 2;
+                } else if (u_s6_eq(key, "OBS")) {
+                        if (dd_parse_uint(arg, &obs, first) != 0 || !obs) return 2;
+                } else if (u_s6_eq(key, "SKIP")) {
+                        if (dd_parse_uint(arg, &skip, first) != 0) return 2;
+                } else if (u_s6_eq(key, "SEEK")) {
+                        if (dd_parse_uint(arg, &seek, first) != 0) return 2;
+                } else if (u_s6_eq(arg, "CONV=NOTRUNC")) {
                         notrunc = 1;
                 } else return 2;
         }
@@ -1174,7 +1178,7 @@ util_cmd_dd(int argc, kword_t **argv, struct u_io *io)
             dd_offset(seek, obs, &seek_offset)) return 2;
         in = inpath == 0 ? io->in_fd : dsys_open(inpath, SYS_O_RDONLY);
         if (in < 0) return util_error(io, "DD", inpath);
-        if (skip_offset && dd_skip(in, skip_offset, buf)) {
+        if (skip_offset && u_skip_words(in, skip_offset, buf, UTIL_WORD_BUF)) {
                 if (inpath != 0) (void)dsys_close(in);
                 return util_error(io, "DD SKIP", inpath);
         }

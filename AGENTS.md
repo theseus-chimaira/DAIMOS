@@ -51,7 +51,8 @@ separate. Use the specified versioned prefixes and one job per worker.
   read_only for reviews and an isolated worktree with write-mode
   allowed for implementation. No further delegation or automatic merge.
 - Read PROJECT-STATE.MD and relevant pdp10-doc material first. Prioritize
-  compiler/assembler correctness, RAM words, then execution speed. Tests
+  compiler/assembler correctness. For userspace prioritize execution speed,
+  then RAM words; for kernel work retain RAM first. Tests
   belong in daimos-testkit. Check whether Policy suffices before adding
   verification mechanisms. Reuse library functions, avoid workarounds and
   feature creep, and preserve unrelated working-tree changes.

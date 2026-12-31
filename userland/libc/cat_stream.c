@@ -1,13 +1,13 @@
 /** @file cat_stream.c
  * @brief Provide plain CAT stream forwarding and SIXBIT record header decoding.
  */
-#include "cat_stream.h"
+#include "s6rec-stream.h"
 
-/* CAT-only S6REC forwarding.  Other native commands must not pay for
+/* Shared S6REC forwarding.  Other native commands must not pay for
  * this path in their resident TEXT image.  Keep it in a separate DARC
  * member which is extracted only by clients of the stream API. */
 int
-u_cat_next_word(struct u_text_reader *r, kword_t *wordp)
+u_s6rec_next_word(struct u_text_reader *r, kword_t *wordp)
 {
         int rc;
         if (r->pos == r->used) {
@@ -25,12 +25,12 @@ u_cat_next_word(struct u_text_reader *r, kword_t *wordp)
 
 /** @brief Read and validate the next TEXT record header, distinguishing EOF from a malformed or failed read. */
 int
-u_cat_header(struct u_text_reader *r, kword_t *header)
+u_s6rec_header(struct u_text_reader *r, kword_t *header)
 {
         int rc;
         if (r == 0 || r->fd < 0)
                 return U_TEXT_ERROR;
-        rc = u_cat_next_word(r, header);
+        rc = u_s6rec_next_word(r, header);
         if (rc == 0)
                 return U_TEXT_EOF;
         if (rc != 1 || (*header >> 30U) != 1UL)
@@ -45,7 +45,7 @@ u_cat_header(struct u_text_reader *r, kword_t *header)
  * one call, while the bounded u_text_sink cannot hold long source lines.
  * This preserves long lines, native S6REC file format and low peak RAM. */
 int
-u_cat_plain(struct u_text_reader *r, int out_fd, int tty)
+u_s6rec_copy(struct u_text_reader *r, int out_fd, int tty)
 {
         kword_t header;
         kword_t word;
@@ -53,11 +53,11 @@ u_cat_plain(struct u_text_reader *r, int out_fd, int tty)
 
         if (out_fd < 0)
                 return U_TEXT_ERROR;
-        rc = u_cat_header(r, &header);
+        rc = u_s6rec_header(r, &header);
         if (rc != 1)
                 return rc;
 
-        remaining = (int)(header & U_CAT_LENGTH_MASK);
+        remaining = (int)(header & U_S6REC_LENGTH_MASK);
         if (!tty) {
                 /* The validated header is still in the reader buffer.
                  * Include it in the first payload write instead of a
@@ -78,7 +78,7 @@ u_cat_plain(struct u_text_reader *r, int out_fd, int tty)
                                 count = remaining;
                         if (u_write_words_all(out_fd,
                             &r->words[r->pos], (unsigned int)count) != 0)
-                                return U_CAT_WRITE_ERROR;
+                                return U_WORD_WRITE_ERROR;
                         r->pos += (unsigned int)count;
                         remaining -= count;
                 }
@@ -86,16 +86,16 @@ u_cat_plain(struct u_text_reader *r, int out_fd, int tty)
         }
 
         while (remaining != 0) {
-                if (u_cat_next_word(r, &word) != 1)
+                if (u_s6rec_next_word(r, &word) != 1)
                         return U_TEXT_ERROR;
                 count = remaining > 6 ? 6 : remaining;
                 remaining -= count;
                 do {
                         if (u_putc(out_fd,
                                 (int)(((word >> 30U) & 077UL) + 040UL)) != 0)
-                                return U_CAT_WRITE_ERROR;
+                                return U_WORD_WRITE_ERROR;
                         word <<= 6U;
                 } while (--count != 0);
         }
-        return u_crlf(out_fd) == 0 ? 1 : U_CAT_WRITE_ERROR;
+        return u_crlf(out_fd) == 0 ? 1 : U_WORD_WRITE_ERROR;
 }

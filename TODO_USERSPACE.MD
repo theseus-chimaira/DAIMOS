@@ -45,8 +45,14 @@ for size. Factor likely shared functionality into LIBC or the appropriate
 native library; use OpenBSD library organization and algorithms as a
 reference without importing Unix-only infrastructure. Keep archive members
 and dependencies sufficiently granular to avoid linking unused code.
-No workaround for compiler/assembler bugs. RAM first, execution speed
-second, disk third.
+No workaround for compiler/assembler bugs. For userspace, execution
+speed first, RAM second (resident image, stack, heap and peak VM),
+disk third. Preserve mandatory memory bounds and release profiles.
+Compare equivalent workloads using target logical execution costs,
+not host wall-clock time or instruction count alone. Prefer existing
+Policy timing and resource evidence; do not change compiler-mode
+Policy gates merely to reflect userspace deployment priorities.
+Register-spill elimination remains a goal, not a reason to slow code.
 
 English only, fixed C locale semantics, SIXBIT/ASCII7 source encoding;
 no locale catalogs or translated manuals. Markdown and native SIXMD/S6REC
@@ -384,14 +390,67 @@ utility supports them, subject to native descriptor limits and semantics.
 
 - [ ] **HEAD** - add raw SIXBIT character count, historical count syntax and
   multiple-file headers; numeric overflow checking is lower priority.
-- [ ] **REGEX library (LIBC)** - shared prerequisite for GREP and ED,
-  also required by SED and AWK. Implement compact POSIX-style basic regular
-  expressions first, then extended expressions. Provide compilation,
-  execution, match offsets, subexpressions, error reporting and cleanup.
-  Account for backreferences required by BRE and editor substitutions;
-  use bounded working memory and avoid unbounded recursion. Keep C89
-  compatibility and measure PDP-6/KA10 code size and resident memory.
-  Add host and native regression tests before integrating consumers.
+- [ ] **REGEX library (LIBREGSIX)** - independent selective-link archive
+  in userland/libregsix; shared prerequisite for GREP, ED, SED and AWK,
+  and reusable by EX/VI. Reuse LIBC packed SIXBIT primitives where useful.
+  Implement compact POSIX-style BRE and ERE subsets. Adopt C-SIX
+  punctuation spellings @<, @>, @! for braces and alternation, with the
+  conventional BRE backslash prefix; @@ represents literal @ and ordinary
+  ! is literal. Do not apply C-SIX letter case conversion to regex input.
+
+  Accepted design decisions (2026-12-30):
+
+  - Support BRE/ERE grouping and repetition of grouped expressions.
+    Grouping must work independently of capture tracking.
+  - Support optional subexpression captures as half-open SIXBIT character
+    offsets into the original input, using bounded caller-owned storage.
+    GREP and standard AWK need grouping but not capture tracking; ED,
+    EX, VI and SED need captures for substitutions.
+  - Support replacement references (\1 through \9) in consuming
+    utilities, not in the pattern matcher. Consumers own replacement
+    expansion; reuse a common helper where appropriate.
+  - Deliberately omit pattern backreferences: matching previously captured
+    text inside the pattern is outside the supported language. Reject
+    unsupported syntax explicitly rather than silently treating it as
+    literal text. This is a deliberate POSIX BRE compatibility limitation;
+    native SIXBIT punctuation also differs from POSIX spelling. Do not
+    claim full POSIX regex compliance.
+  - Prefer tagged NFA capture tracking over repeated match reconstruction
+    if target timing confirms the benefit within required memory bounds.
+  - Preserve a capture-free execution path with no capture-storage or
+    capture-tracking overhead. Separate archive members where practical
+    so capture-free consumers do not link capture-specific code. Reuse
+    common compiler and matcher primitives rather than duplicate engines.
+  - Keep compiled programs and execution workspace caller-owned and
+    bounded; no unbounded recursive backtracking or hidden allocation.
+    Report malformed patterns, unsupported features and insufficient
+    storage distinctly. No allocation/free API is required for the
+    current caller-owned program representation.
+  - Prioritize execution speed, then resident RAM and stack usage. Keep
+    C89 compatibility for GCC/KCC. Use existing Policy mechanisms for
+    resident words, stack, register spills and execution cost wherever
+    applicable; assess Policy coverage before proposing new verification.
+  - Qualify host and native regressions in daimos-testkit before consumer
+    integration, covering GCC/KCC on PDP-6 and KA10, capture-free and
+    capture-enabled execution, nested/repeated groups, unmatched and
+    empty captures, ambiguous alternatives, replacement references in
+    consumers, rejected pattern backreferences, exact workspace bounds,
+    and selective archive extraction. Define and test submatch selection
+    semantics before declaring capture support complete.
+
+  Current implementation: initial capture-free engine supports literal,
+  wildcard, anchors, bracket classes, atom/group repetition, nested
+  grouping and alternatives. All 56 host and native regression checks
+  pass on PDP-6/KA10 with GCC/KCC, including selective archive linking
+  (2026-12-30). Resource qualification remains pending. Compiler
+  nesting is provisionally bounded
+  at eight groups pending native stack measurements. Captures, word
+  boundaries, named classes,
+  optimized search and full qualification remain open. Pattern
+  backreferences are excluded, not an outstanding implementation task.
+  Final architecture/API documentation belongs in pdp10-doc after
+  implementation and validation; this entry records the accepted design
+  and outstanding work, not a claim of completed functionality.
 - [ ] **GREP** - DEFERRED until the shared REGEX library is available.
   Retain the existing literal filter and corrected error exit status.
   Review OpenBSD options when integrating the library.
@@ -422,6 +481,11 @@ utility supports them, subject to native descriptor limits and semantics.
   521 words, frame 48 to 46. KCC KA10 TEXT unchanged; frame +1 word.
   Host and native GCC/KCC functional acceptance pass.
 - [ ] DD before/after execution-time measurement on PDP-6 and KA10.
+
+- [x] DD BSD-only KEYWORD=VALUE syntax: separate keyword/value operands
+  rejected. Host DD (13 cases), DSH grammar and native PDP-6 DCS
+  and KA10 CTY pass (18 DD probes, GCC/KCC; 23 total per machine;
+  D6FS CLEAN after orderly shutdown on both).
 - [ ] **STRINGS** - review.
 - [ ] **HEXDUMP** - review.
 - [ ] **TR** - source integrated; native guest acceptance open.

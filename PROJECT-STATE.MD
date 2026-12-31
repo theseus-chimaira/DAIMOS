@@ -121,6 +121,12 @@ executor profiles pass. Refreshed GCC -Os PDP-6 census: 70 distinct
 userland spills (70 compiled instances), 23 in DSH, DD zero. Full
 release sweep and timing comparison remain open. See SIZEOPT.MD.
 
+Userspace optimization policy (2026-12-30): target CPU execution time
+first, RAM second, disk third. Compiler/assembler correctness and
+mandatory memory/release constraints remain binding. Kernel priorities
+and compiler optimization-mode Policy gates are unchanged. See
+TODO_USERSPACE.MD for development rules.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

@@ -9,6 +9,6 @@ int
 u_text_copy_line(struct u_text_reader *r, int out_fd)
 {
         int rc;
-        rc = u_cat_plain(r, out_fd, dsys_isatty(out_fd) >= 0);
+        rc = u_s6rec_copy(r, out_fd, dsys_isatty(out_fd) >= 0);
         return rc == U_CAT_WRITE_ERROR ? U_TEXT_ERROR : rc;
 }

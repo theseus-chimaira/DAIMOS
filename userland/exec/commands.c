@@ -135,7 +135,7 @@ cmd_cat(int argc, kword_t **argv, struct u_io *io)
                                 next = (state.flags & U_CAT_FORMAT) ?
                                     u_cat_format(&r, io->out_fd,
                                         state.flags & U_CAT_TTY, &state) :
-                                    u_cat_plain(&r, io->out_fd,
+                                    u_s6rec_copy(&r, io->out_fd,
                                         state.flags & U_CAT_TTY);
                         } while (next == 1);
                 }

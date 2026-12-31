@@ -231,7 +231,7 @@ USER_LIBC = $(USERLAND_BUILD)/libc.a
 USER_LIBSYS = $(USERLAND_BUILD)/libsys.a
 USER_LIBSYS_OBJS = $(addprefix $(USERLAND_BUILD)/common/libc/,syscall.dobj syscall_helpers.dobj)
 USER_LIBC_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/common/%.dobj) \
-        $(addprefix $(USERLAND_BUILD)/common/libc/,cat_stream.dobj cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj cmp.dobj)
+        $(addprefix $(USERLAND_BUILD)/common/libc/,word-copy.dobj word-skip.dobj s6_find.dobj s6_slice.dobj cat_stream.dobj cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj cmp.dobj)
 COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS)
 UTILITY_MISC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-misc/,$(addsuffix .dobj,$(UTILITY_MISC_PROGRAMS)))
 UTILITY_TEXT_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-text/,$(addsuffix .dobj,$(UTILITY_TEXT_PROGRAMS)))
