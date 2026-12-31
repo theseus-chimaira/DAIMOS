@@ -42,11 +42,12 @@ dsh_add_word(const struct dsh_line *line, unsigned int *posp, kword_t *payload)
                                 if (quote == '"' && ch == '\\') {
                                         int next;
 
-                                        next = dsh_line_get(line, pos + 1U);
+                                        ++pos;
+                                        next = dsh_line_get(line, pos);
                                         if (next == '"' || next == '\\' || next == '$') {
                                                 ch = next;
-                                                pos += 2U;
-                                        } else ++pos;
+                                                ++pos;
+                                        }
                                         dsh_mask_set(&t->literal_mask,t->text.len);
                                 } else {
                                         pos++;

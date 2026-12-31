@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-30. Current implementation and scoped acceptance only.
+Updated 2026-12-31. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -40,8 +40,7 @@ KA10 64KW CTY, using GCC kernels and GCC/KCC DD executables. Each
 native run passed 21 probes including 16 DD checks and orderly HALT;
 postflight filesystem checks passed. Host DD/CAT/CMP passed 183 cases.
 DSH contextual keyword depth correction passed grammar and parser
-oracle tests in both profiles. KA10 DCS login remains deferred;
-DD spill and resource optimization also remain deferred. These
+oracle tests in both profiles. KA10 DCS login remains deferred. These
 focused results do not replace the canonical release sweep.
 
 The PDP-6 GCC -Os register-pressure census after the shared-code
@@ -87,8 +86,26 @@ passed 12192 cases; the native oracle passed 612 on GCC and KCC for
 PDP-6 and KA10 (SIMH). PDP-6 GCC AAP full-oracle instruction count fell
 from 9438183 to 9432126; this is not calibrated physical timing. The
 extended recursive-glob/quote/ownership host fixture and related suites
-passed. Live shell acceptance and the full release sweep remain open.
-See SIZEOPT.MD for the policy.
+passed.
+
+2026-12-31: DD is spill-free in GCC -Os PDP-6 after packing descriptors
+and ownership into two halfword pairs. Full-width block counters and
+transfer semantics remain unchanged; TEXT 530 to 521 words, stack
+frame 48 to 46. KCC KA10 TEXT remains 738 words, frame increases one
+word. Host DD passes 10 checks; fresh GCC/KCC DD native acceptance
+passes 21 probes including 16 DD checks on each PDP-6 DCS and KA10 CTY,
+with postflight filesystem checks. Timing comparison remains open.
+DSH lexer, simple-command parser and GETOPTS remove four further
+spills by shortening cursor/option-view lifetimes and returning the
+private postfix header index directly. GCC PDP-6 TEXT for these three
+units falls by 7 words in total; KCC KA10 by 27 words. Full GCC -Os
+PDP-6 census: 72 distinct userland spills (72 compiled instances),
+25 in DSH, DD zero. Host grammar and parser oracle pass 168550 cases
+in each profile; profile and executor checks pass. Semantic host
+fixture is blocked by the shared SIXMD host word typedef mismatch,
+unrelated to these changes. GCC minimal DSH native smoke passes on
+PDP-6 and KA10; KCC standard DSH builds and DXR validation pass.
+Full release sweep remains open. See SIZEOPT.MD for the policy.
 
 ## Kernel and storage
 

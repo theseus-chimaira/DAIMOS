@@ -91,15 +91,15 @@ pf_reserve(struct dsh_parser *p)
         return DSH_OK;
 }
 
-/* Span/count fields are filled only once, when the subtree closes. */
-static void
+/* Fill span/count when the subtree closes and return its header index. */
+static unsigned int
 pf_finish(struct dsh_parser *p, unsigned int start, unsigned int count,
-    kword_t h,unsigned int *out)
+    kword_t h)
 {
         unsigned int at=p->words++;
-        *out=at;
         p->body[at]=h|((kword_t)(at-start+1U)<<5U)|((kword_t)count<<15U);
         --p->pending;
+        return at;
 }
 
 /*
@@ -116,7 +116,7 @@ dsh_link_node(struct dsh_parser *p,int type,unsigned int left,
         int rc=pf_reserve(p);
         if(rc!=DSH_OK)return rc;
         if(right!=DSH_NONE)count+=PF62_COUNT(p->body[right]);
-        pf_finish(p,start,count,(kword_t)type,out);
+        *out=pf_finish(p,start,count,(kword_t)type);
         return DSH_OK;
 }
 
@@ -238,13 +238,16 @@ dsh_take_arg(struct dsh_parser *p, kword_t *header)
 
 /*
  * Collect bounded simple-command arguments, redirections and supported
- * substitution records before emitting the postfix header.
+ * substitution records before emitting the postfix header. Return the
+ * header index on success, or a negative parser error.
  */
 static int
-dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
+dsh_parse_simple(struct dsh_parser *p, unsigned int stops)
 {
-        unsigned int start=p->words;
-        kword_t h=DSH_N_SIMPLE, *n=&h;
+        /* The span field is unused during collection. Keep the start
+         * index there (bounded by PF62_MAX_WORDS), then replace it with
+         * the real span before publishing the finished header. */
+        kword_t h=DSH_N_SIMPLE|((kword_t)p->words<<5U);
         int tail=0;
         int rc;
 
@@ -254,7 +257,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         while (!dsh_at_stop(p, stops)) {
                 int rtype = DSH_RECORD_TYPE(p->cursor);
                 if (DSH_IS_REDIR(rtype)) {
-                        unsigned int count = PF62_FLAGS(*n) & DSH_REDIR_COUNT;
+                        unsigned int count = PF62_FLAGS(h) & DSH_REDIR_COUNT;
                         const kword_t *record = p->cursor;
                         kword_t *dest;
                         if (DSH_MINIMAL_PROFILE && rtype == DSH_T_HERE)
@@ -274,30 +277,28 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         if(!dest) return DSH_E_OVERFLOW;
                         tail+=size;
                         (void)dsh_record_copy(record,dest);
-                        pf_next(p);
                         dest[0] = (dest[0] & ~((kword_t)DSH_T_TYPE_MASK << DSH_RECORD_TYPE_SHIFT)) |
                             ((kword_t)rtype << DSH_RECORD_TYPE_SHIFT);
-                        *n += 1UL<<25U;
+                        pf_next(p);
+                        h += 1UL<<25U;
                         continue;
                 }
                 if (rtype == DSH_T_DOLLAR_LPAREN) {
                         unsigned int a;
-                        unsigned int parts;
                         struct dsh_s6 command;
                         int words;
 
                         /* One standalone unquoted substitution argument,
                          * containing a bounded simple worker command. */
-                        if ((PF62_FLAGS(*n) & DSH_SUBST_ARG) != 0U ||
-                            PF62_ARGC(*n) >= DSH_PARSE_MAX_WORDS)
+                        if ((PF62_FLAGS(h) & DSH_SUBST_ARG) != 0U ||
+                            PF62_ARGC(h) >= DSH_PARSE_MAX_WORDS)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_WORD);
-                        a = PF62_ARGC(*n);
-                        dsh_s6_clear(&command);
-                        *n |= (kword_t)(DSH_SUBST_ARG |
+                        a = PF62_ARGC(h);
+                        h |= (kword_t)(DSH_SUBST_ARG |
                             (a << 4U)) << 25U;
+                        dsh_s6_clear(&command);
                         (void)pf_next(p);
-                        parts = 0U;
                         while (p->status>0 &&
                             DSH_RECORD_TYPE(p->cursor) !=
                             DSH_T_RPAREN) {
@@ -308,14 +309,16 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                     DSH_RECORD_QUOTED(t))
                                         return dsh_mark_error(p,
                                             DSH_E_SYNTAX, DSH_PE_WORD);
-                                if (parts++ != 0U &&
+                                /* An unquoted word is nonempty, so the
+                                 * joined length also tracks the first part. */
+                                if (command.len != 0U &&
                                     dsh_s6_append(&command, ' ') != 0)
                                         return DSH_E_OVERFLOW;
                                 if (dsh_s6_append_record(&command, t) != 0)
                                         return DSH_E_OVERFLOW;
                                 (void)pf_next(p);
                         }
-                        if (parts == 0U || p->status<=0)
+                        if (command.len == 0U || p->status<=0)
                                 return dsh_mark_error(p, DSH_E_SYNTAX,
                                     DSH_PE_RPAREN);
                         (void)pf_next(p);
@@ -328,7 +331,7 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                                 (void)dsh_s6_pack(&command,dest,words);
                                 dest[0] |= (kword_t)DSH_T_WORD<<DSH_RECORD_TYPE_SHIFT;
                         }
-                        *n += 1UL<<20U;
+                        h += 1UL<<20U;
 
                         continue;
                 }
@@ -340,18 +343,17 @@ dsh_parse_simple(struct dsh_parser *p, unsigned int stops, unsigned int *out)
                         if (kw == DSH_K_AND || kw == DSH_K_OR)
                                 break;
                 }
-                if (PF62_ARGC(*n) >= DSH_PARSE_MAX_WORDS)
+                if (PF62_ARGC(h) >= DSH_PARSE_MAX_WORDS)
                         return dsh_mark_error(p, DSH_E_OVERFLOW,
                             DSH_PE_WORD);
                 if(pf_record_tail(p,p->cursor,tail)) return DSH_E_OVERFLOW;
                 pf_next(p);
-                *n+=1UL<<20U;
+                h+=1UL<<20U;
 
         }
-        if (PF62_ARGC(*n) == 0U)
+        if (PF62_ARGC(h) == 0U)
                 return dsh_mark_error(p, DSH_E_SYNTAX, DSH_PE_COMMAND);
-        pf_finish(p,start,1U,h,out);
-        return DSH_OK;
+        return (int)pf_finish(p,PF62_SPAN(h),1U,h&~(01777UL<<5U));
 }
 
 /*
@@ -389,8 +391,8 @@ dsh_parse_if(struct dsh_parser *p, unsigned int *out)
         rc = pf_reserve(p);
         if (rc != DSH_OK)
                 return rc;
-        pf_finish(p,start,p->used-used,(kword_t)DSH_N_IF|
-            ((kword_t)(else_part!=DSH_NONE)<<25U),out);
+        *out=pf_finish(p,start,p->used-used,(kword_t)DSH_N_IF|
+            ((kword_t)(else_part!=DSH_NONE)<<25U));
         return DSH_OK;
 }
 
@@ -468,7 +470,7 @@ dsh_parse_named(struct dsh_parser *p, unsigned int *out, int type)
                 rc=dsh_expect_word(p,DSH_K_ESAC);
         } else rc=dsh_parse_do_body(p,&body);
         if(rc!=DSH_OK)return rc;
-        pf_finish(p,start,p->used-used,h,out);
+        *out=pf_finish(p,start,p->used-used,h);
         return DSH_OK;
 }
 
@@ -515,7 +517,7 @@ pf_arm(struct dsh_parser *p,unsigned int *out)
                 if(rc!=DSH_OK)return rc;
                 h|=1UL<<25U;
         }
-        pf_finish(p,start,p->used-used,h,out);
+        *out=pf_finish(p,start,p->used-used,h);
         return DSH_OK;
 }
 
@@ -577,7 +579,12 @@ dsh_parse_command(struct dsh_parser *p, unsigned int stops, unsigned int *out)
         }
         if (DSH_RECORD_TYPE(t) == DSH_T_LPAREN)
                 return dsh_parse_paren_group(p, out);
-        return dsh_parse_simple(p, stops, out);
+        {
+                int rc=dsh_parse_simple(p,stops);
+                if(rc<0) return rc;
+                *out=(unsigned int)rc;
+                return DSH_OK;
+        }
 }
 
 /* Parse a pipeline, optionally negated as a whole, then left-associate

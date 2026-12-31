@@ -603,6 +603,7 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
         special[0]=6U;
         special[1] = 0576064515644UL;
         v = dsh_var_view(st, (const struct dsh_s6 *)special, &vlen);
+        r.offset = v == 0 ? 0U : dsh_opt_offset;
         index = 1U;
         if (v != 0) {
                 ch = u_s6_uint(v, vlen, 0U, 10U, DSH_MAX_ARGS + 1U);
@@ -614,7 +615,6 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
         count = (int)argc > 3 ? argc - 3U : st->argc;
         spec.words = argv[1] + 1U;
         spec.len = (unsigned int)argv[1][0];
-        r.offset = v == 0 ? 0U : dsh_opt_offset;
         kind = s6_getopt(&spec,
             dsh_opt_word(args, count, index - 1U, &word),
             dsh_opt_word(args, count, index, &next), &r);
