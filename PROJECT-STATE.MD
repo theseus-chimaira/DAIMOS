@@ -212,6 +212,30 @@ versus designator matching. Native history-enabled shell remains
 unadmitted; no timing claim or KA10 qualification. Evidence:
 `$TMPDIR/dsh-history-disk.Eyn1oN`.
 
+
+2026-12-31: GCC PDP-6 pipeline launch keeps each private pipe as its
+native descriptor pair and records RUN results directly in the owned
+PID vector; the first child is also the new process group leader.
+Scoped WAIT reaps the accepted and refused cancellation masks in
+separate passes without retaining both loop selectors. Both functions
+are spill-free; their frames shrink from 32 to 27 and 10 to 8 words.
+Executor TEXT falls from 6608 to 6588, BSS stays 16 words. A fresh
+18-unit standard-111 census reports eight remaining spills: postfix
+validator check (four), dsh_exec_simple_expanded (two) and
+dsh_pipe_snapshot (two). History stays spill-free. Initial VM is
+16910 words (526 above 16KW); standard history-off and minimal are
+15748 and 11467 words. Stack reserve and admission limits are unchanged.
+Both host profiles pass executor, exact FD and RUN/EXEC checks; the
+extended scoped WAIT fixture passes 511 cancellation masks per profile
+plus its existing 16 cleanup/event cases. Native GCC PDP-6 96KW DCS
+shell overrides with proven same-profile kernel fixtures pass 39/39
+standard history-off and 28/28 minimal probes including three-stage,
+last-stage status and partial launch failure. Both final D6FS checks
+are CLEAN. These are shell-override tests, not fresh kernel qualification.
+History-on admission, worst-case stack high-water and calibrated timing
+remain open; KA10 was not tested. Evidence:
+`$TMPDIR/dsh-pipeline-spills.PYD6rN/wait`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

@@ -2892,7 +2892,7 @@ dsh_builtin_job_control(struct dsh_state *st,unsigned int argc,
 
 /* Flatten a pipeline tree into a bounded vector of simple command stages. */
 static int
-dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *countp)
+dsh_pipeline_collect(const kword_t *n,const kword_t **stages,int *countp)
 {
         if (PF62_TYPE(*n) == DSH_N_PIPE) {
                 if (dsh_pipeline_collect(pf62_child(n,0U),stages,countp) != 0 ||
@@ -2900,7 +2900,7 @@ dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *count
                         return -1;
                 return 0;
         }
-        if (PF62_TYPE(*n) != DSH_N_SIMPLE || *countp >= DSH_PIPE_MAX_STAGES)
+        if (PF62_TYPE(*n) != DSH_N_SIMPLE || *countp >= (int)DSH_PIPE_MAX_STAGES)
                 return -1;
         stages[(*countp)++] = n;
         return 0;
@@ -2970,9 +2970,11 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
         /* Reap accepted cancellations first, even if a different child
          * was refused. Still own every refused PID until its exact WAIT;
          * never substitute group TERM or discard a valid live child. */
-        for(pass=0U;pass<=(refused!=0U);++pass)
-                for (i=0U;i<count;++i) {
-                        if(((refused>>i)&1U)!=pass) continue;
+        /* At most DSH_PIPE_MAX_STAGES bits: start with the accepted
+         * children, then consume the refused mask exactly once. */
+        for(pass=((1U<<count)-1U)^refused; ; pass=refused,refused=0U) {
+                for (i=0U;pass;++i,pass>>=1U) {
+                        if(!(pass&1U)) continue;
                         do {
                                 rc=dsys_wait((unsigned int)pids[i],&status,0U);
                                 if (rc<0 && dsh_trap_collect()) continue;
@@ -2984,6 +2986,8 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
                                 }
                         } while (1);
                 }
+                if (!refused) break;
+        }
         return result;
 }
 
@@ -2999,88 +3003,85 @@ static int
 dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
 {
         const kword_t *stages[DSH_PIPE_MAX_STAGES];
-        unsigned int count;
-        unsigned int pgrp;
+        int count;
         int prev_read;
-        int next_read;
-        int next_write;
-        int pid;
         int inner_pids[DSH_PIPE_MAX_STAGES];
-        unsigned int started=0U;
+        int started=0;
         int rc;
         kword_t pair;
 
         if (background && dsh_pipeline_worker_active) return 126;
         if(!dsh_job_admit(st)) return DSH_ERROR;
-        count = 0U;
+        count = 0;
         if (dsh_pipeline_collect(root, stages, &count) != 0 ||
-            count == 0U)
+            count == 0)
                 return 126;
-        pgrp = 0U;
-        prev_read = -1;
+        /* Private pipe endpoints are always >= 3, so zero denotes
+         * no owned endpoint. Keep each new pipe in its native pair. */
+        prev_read = 0;
         /* On successful launches the next stage is exactly the number
          * of owned children. A partial failure still records its child. */
         while (started < count) {
                 int infd;
                 int outfd;
                 unsigned int mode = SYS_RUN_SCOPED | (dsh_pipeline_worker_active ?
-                    SYS_RUN_PGRP_INHERIT : (started == 0U ?
+                    SYS_RUN_PGRP_INHERIT : (started == 0 ?
                     SYS_RUN_PGRP_NEW : SYS_RUN_PGRP_JOIN));
 
-                next_read = -1;
-                next_write = -1;
-                if (started + 1U < count) {
+                pair = 0UL;
+                if (started < count - 1) {
                         pair = dsh_fd_pipe();
                         if (pair == (kword_t)-1) {
+                                pair = 0UL;
                                 rc = DSH_ERROR;
                                 goto pipeline_launch_fail;
                         }
-                        next_read = (int)((pair >> 18U) & 0777777UL);
-                        next_write = (int)(pair & 0777777UL);
                 }
-                infd = prev_read >= 0 ? prev_read : 0;
-                outfd = next_write >= 0 ? next_write : 1;
-                pid = -1;
+                infd = prev_read;
+                outfd = pair ? (int)(pair & 0777777UL) : 1;
+                /* The first child is also the new group leader. Write
+                 * the launch result straight into the owned PID vector. */
+                inner_pids[started] = -1;
                 rc = dsh_exec_simple_node(st, stages[started], infd,
-                    outfd, mode, pgrp, &pid);
+                    outfd, mode, (started && !dsh_pipeline_worker_active) ?
+                    (unsigned int)inner_pids[0] : 0U, &inner_pids[started]);
                 /* A post-RUN descriptor restoration failure still owns
                  * the child; record it before testing the launch status. */
-                if (pid >= 0)
-                        inner_pids[started++]=pid;
+                if (inner_pids[started] >= 0)
+                        ++started;
+                else if (rc == 0)
+                        rc = DSH_ERROR;
                 if (rc != 0)
                         goto pipeline_launch_fail;
-                if (pid < 0) {
-                        rc = DSH_ERROR;
-                        goto pipeline_launch_fail;
-                }
-                if (prev_read >= 0)
+                if (prev_read)
                         (void)dsh_fd_close(prev_read);
-                if (next_write >= 0)
-                        (void)dsh_fd_close(next_write);
-                prev_read = next_read;
-                if (started == 1U && !dsh_pipeline_worker_active) {
-                        pgrp = (unsigned int)pid;
+                if (pair)
+                        (void)dsh_fd_close((int)(pair & 0777777UL));
+                prev_read = (int)(pair >> 18U);
+                if (started == 1 && !dsh_pipeline_worker_active) {
                         /* Noninteractive group workers cannot steal the
                          * original shell's foreground TTY ownership. */
                         if (!background && st->interactive &&
                             st->tty_attached)
-                                dsh_tty_give(st, pgrp, SYS_TTY_MODE_COOKED);
+                                dsh_tty_give(st, (unsigned int)inner_pids[0],
+                                    SYS_TTY_MODE_COOKED);
                 }
         }
         if (dsh_pipeline_worker_active)
                 return dsh_wait_inner_pipeline(inner_pids,started,0);
         if (background)
-                return dsh_publish_background(st, pgrp,inner_pids,count,PF62_START(stages[0]));
-        return dsh_wait_fresh(st,pgrp,(unsigned int)inner_pids[count-1U],count,
-            PF62_START(stages[0]),0);
+                return dsh_publish_background(st, (unsigned int)inner_pids[0],
+                    inner_pids,count,PF62_START(stages[0]));
+        return dsh_wait_fresh(st,(unsigned int)inner_pids[0],
+            (unsigned int)inner_pids[count-1],count,PF62_START(stages[0]),0);
 
 pipeline_launch_fail:
-        if (prev_read >= 0)
+        if (prev_read)
                 (void)dsh_fd_close(prev_read);
-        if (next_read >= 0)
-                (void)dsh_fd_close(next_read);
-        if (next_write >= 0)
-                (void)dsh_fd_close(next_write);
+        if (pair) {
+                (void)dsh_fd_close((int)(pair >> 18U));
+                (void)dsh_fd_close((int)(pair & 0777777UL));
+        }
         (void)dsh_wait_inner_pipeline(inner_pids,started,1);
         if (!background && st->interactive && st->tty_attached)
                 dsh_tty_take(st);
