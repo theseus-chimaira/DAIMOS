@@ -2,6 +2,7 @@
  * and script execution over counted SIXBIT and postfix records. */
 
 #include "dsh.h"
+#include "../libregsix/regsix.h"
 
 /* Plain counted SIXBIT literals; equality ignores unused tail bits. */
 static const kword_t dsh_word_dash[]={01UL,0150000000000UL};
@@ -218,9 +219,6 @@ static struct dsh_function_store dsh_functions[DSH_MAX_FUNCS];
 /* Function definitions are optional: no persistent IR before first DEF. */
 static unsigned int dsh_function_nodes_used;
 
-static int dsh_wild_match(const struct dsh_s6 *value,
-    const struct dsh_s6 *pattern, const struct dsh_mask *quote_mask,
-    int first, int last);
 static int dsh_job_admit(struct dsh_state *st);
 static int dsh_job_store(struct dsh_state *st,
     const struct dsh_job_progress *progress,const kword_t *command);
@@ -1687,59 +1685,6 @@ dsh_run_external(struct dsh_state *st, unsigned int argc,
             1U,(const kword_t *)name,1);
 }
 
-/* Match the deliberately small DSH wildcard language.  A quote-mask bit
- * suppresses wildcard meaning for the corresponding pattern character. */
-/* Range offsets remain in the original pattern and quotation mask.
- * All lengths are bounded by DSH_S6_MAX_CHARS. */
-static int
-dsh_wild_match(const struct dsh_s6 *value, const struct dsh_s6 *pattern,
-    const struct dsh_mask *quote_mask, int first, int last)
-{
-        /* The two bounded backtracking coordinates fit in one word:
-         * LH is the pattern position after the most recent unquoted '*',
-         * RH is its current value position. Zero means no star.
-         * Retry increments RH only while a value character remains. */
-        int vi = 0, pi = first;
-        unsigned int retry = 0U;
-        int pc;
-
-        for (;;) {
-                if (pi < last) {
-                        pc = dsh_s6_get(pattern, pi);
-                        if ((pc == '*' || pc == '?') &&
-                            !dsh_mask_test(quote_mask, pi)) {
-                                if (pc == '*') {
-                                        ++pi;
-                                        retry = ((unsigned int)pi << 18U) | (unsigned int)vi;
-                                        continue;
-                                }
-                                if (vi >= (int)value->len)
-                                        goto no_match;
-                        } else {
-                                if (vi >= (int)value->len)
-                                        goto no_match;
-                                if (pc != dsh_s6_get(value, vi))
-                                        goto retry_match;
-                        }
-                        ++pi;
-                        ++vi;
-                        continue;
-                }
-                /* A terminal unquoted star consumes all remaining text. */
-                if (pi == last && ((retry && (int)(retry>>18U)==last) ||
-                    vi >= (int)value->len)) return 1;
-                if (vi >= (int)value->len) goto no_match;
-retry_match:
-                if (!retry)
-                        goto no_match;
-                ++retry;
-                pi = (int)(retry >> 18U);
-                vi = (int)(retry & 0777777U);
-        }
-no_match:
-        return 0;
-}
-
 /* Each command frame owns its complete pointer vector. All admitted
  * argument records have ordinary heap ownership. No promotion or
  * shared arena state is needed, and no live record is moved. */
@@ -1994,7 +1939,8 @@ next_component:
                 if(dsh_s6_from_counted(&scratch->name,scratch->record)) continue;
                 entry=&scratch->name;
 #endif
-                if(!dsh_wild_match(entry,pattern,quote_mask,(int)(span>>18U),pos))
+                if(!regsix_glob(entry->words,(int)entry->len,pattern->words,
+                    quote_mask->bits,(int)(span>>18U),pos))
                         continue;
                 if(dsh_prefix_separator(prefix) ||
                     dsh_s6_append_words(prefix,entry->len,entry->words))
@@ -3179,7 +3125,8 @@ dsh_case_select(struct dsh_state *st,const kword_t *n,const kword_t **out)
                 for (i = 0; i < (int)PF62_ARGC(*arm); ++i) {
                         if (dsh_expand_record(st, p, &pattern, &pattern_quote) != 0)
                                 return -1;
-                        if (dsh_wild_match(&value,&pattern,&pattern_quote,0,(int)pattern.len)) {
+                        if (regsix_glob(value.words,(int)value.len,pattern.words,
+                            pattern_quote.bits,0,(int)pattern.len)) {
                                 *out=pf62_child(arm,0U);
                                 return 0;
                         }

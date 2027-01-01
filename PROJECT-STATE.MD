@@ -290,6 +290,35 @@ a proved/observed maximum runtime stack and calibrated timing remain
 open. No fresh kernel, KA10, or full-userland spill qualification.
 Evidence: `$TMPDIR/dsh-validator-spills.GjHXIU/qualified`.
 
+2027-01-01: DSH now delegates filename-component glob and CASE
+matching to REGSiX's independently linkable raw SIXBIT glob member.
+The existing unquoted '*' and '?' and 32-bit-lane quotation semantics
+are unchanged; history literal matching is unchanged. The full BRE/ERE
+compiler, bitmap executor and captures are deliberately absent from
+DSH. The native implementation has 87 TEXT words (versus 110 for
+the measured portable C implementation), zero DATA/BSS, four saved
+register words, no spill or match workspace; the archive member is
+not selected by SED or GREP. The new SED DXR is byte-identical.
+The GCC PDP-6 standard-111 source census covers 274 C functions plus
+the native matcher, with zero classified register spill slots.
+Initial VM is 16981 words (597 over the unchanged 16KW gate, 22
+above the preceding DSH build); standard history-off is 15819 (+22)
+and minimal is 11546 (+29). The existing stack reserve is unchanged.
+
+Host REGSiX tests and both DSH executor fixtures pass, including
+1596221 exhaustive small glob cases per profile and mask/range
+boundary controls. Native REGSiX GCC and KCC PDP-6 SIMH tests pass;
+GCC PDP-6 96KW DCS history-off shell overrides pass 44/44 standard
+and 33/33 minimal (four new CASE/glob probes in each); both final
+D6FS checks are CLEAN. KCC PDP-6 standard DSH links, but is not
+live-qualified here. Host grammar, built-in dispatch, FD, RUN/EXEC,
+snapshot, completion and semantic tests pass. On identical mixed
+REGSiX test workloads, PDP-6 AAP logical ticks decrease from
+2520623742 to 2491087652 (-1.1718%) versus the compiled C glob,
+not a full-shell or physical timing result. History-on admission,
+maximum stack and KA10 qualification remain open. Evidence:
+`$TMPDIR/dsh-regsix.0rujE4/asm-final`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

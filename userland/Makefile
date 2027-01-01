@@ -156,7 +156,7 @@ endif
 # Both compilers disable the C output helpers with U_LIBC_NATIVE_OUTPUT.
 # The replacement library uses the common native calling convention.
 DSH_S_SRCS += libc/puts.s libc/put-uint.s libc/put-octal.s libc/uint-s6.s
-DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s libregsix/regsix-glob.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_env_encode_pdp6.s dsh/dsh_run_append_pdp6.s dsh/dsh_argv_pdp6.s
 else
@@ -228,7 +228,7 @@ UTILITY_MISC_LIB = $(USERLAND_BUILD)/libutility-misc.darc
 UTILITY_TEXT_LIB = $(USERLAND_BUILD)/libutility-text.darc
 UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
 REGSIX_LIB = $(USERLAND_BUILD)/libregsix.darc
-REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj)
+REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj regsix-glob.dobj)
 
 HELP_LIB = $(USERLAND_BUILD)/libhelp.darc
 HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render.dobj sixmd-topic.dobj)
@@ -466,7 +466,13 @@ $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
 $(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT $(if $(and $(filter gcc,$(COMPILER)),$(filter minimal,$(DSH_PROFILE))),-DU_TEXT_SINK_ALLOC=dsh_heap_alloc -DU_TEXT_SINK_FREE=dsh_heap_free)
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
-$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt.h libregsix/regsix.h
+
+# Link only the native glob member, not the regex compiler or captures.
+# Explicit rule selects assembly over the identically named host C source.
+$(USERLAND_BUILD)/dsh/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
 $(USERLAND_BUILD)/dsh/libc/s6_getopt.dobj: libc/s6_getopt.h
 $(USERLAND_BUILD)/dsh/libc/u_s6_truncate.dobj: libc/u.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_heap_pdp6.dobj: dsh/dsh_heap.h
@@ -629,12 +635,16 @@ $(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS) Makefile
 $(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
 
-$(REGSIX_OBJS): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
+$(filter-out %/regsix-glob.dobj,$(REGSIX_OBJS)): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
-$(REGSIX_LIB): $(REGSIX_OBJS)
+$(USERLAND_BUILD)/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+$(REGSIX_LIB): $(REGSIX_OBJS) Makefile
 	$(DARC) -o $@ $(REGSIX_OBJS)
 
 $(HELP_LIB): $(HELP_LIB_OBJS)
