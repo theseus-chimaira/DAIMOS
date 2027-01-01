@@ -8,7 +8,6 @@
  * card is moving.  The path never sleeps, so executive non-preemption is the
  * ownership lock.
  */
-        .globl mfsdev_io_in
         .text
         .globl cr_read_words
         .globl kret_arg
@@ -59,7 +58,6 @@ cr_words_data_wait:
         jrst cr_words_timeout
 cr_words_data:
         datai 0150,1
-        aos mfsdev_io_in+4
         andi 1,07777
         lsh 013,014                   ; 12 decimal == octal 014
         ior 013,1

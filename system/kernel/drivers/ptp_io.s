@@ -8,7 +8,6 @@
  * PTP is installed independently of PTR, so neither optional device forces
  * the other's resident code into memory.
  */
-        .globl mfsdev_io_out
         .text
         .globl ptp_write_words
         .globl kret_busy
@@ -49,7 +48,6 @@ ptp_words_byte:
         trne 1,0020                   ; previous hardware operation busy
         jrst ptp_words_busy
         datao 0100,015
-        aos mfsdev_io_out+3
         movei 1,0200000
 ptp_words_wait:
         consz 0100,0010               ; DONE

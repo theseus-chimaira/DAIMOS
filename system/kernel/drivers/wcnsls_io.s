@@ -6,8 +6,6 @@
  * single-operation probe/banner primitives; this MRES retains only batched raw
  * userspace word I/O. MonitorFS counts completed read/write requests.
  */
-        .globl mfsdev_io_in
-        .globl mfsdev_io_out
         .text
         .globl wcnsls_read_words
         .globl wcnsls_write_words
@@ -25,7 +23,6 @@ wcnsls_read_words:
         jumpe 2,wcnsls_words_zero
         datai 0420,3
         movem 3,(1)
-        aos mfsdev_io_in+012
         movei 1,1
         popj 017,
 
@@ -54,7 +51,6 @@ wcnsls_write_words_cono:
 wcnsls_write_words_next:
         addi 3,1
         sojg 4,wcnsls_write_words_loop
-        aos mfsdev_io_out+012
         move 1,2
         popj 017,
 

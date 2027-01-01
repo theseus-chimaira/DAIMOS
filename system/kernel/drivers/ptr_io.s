@@ -7,7 +7,6 @@
  * MRES.  Runtime transfer is synchronous and never sleeps, so the executive
  * cannot switch to another process while the physical reader is owned.
  */
-        .globl mfsdev_io_in
         .text
         .globl ptr_read_words
         .globl kret_arg
@@ -47,7 +46,6 @@ ptr_words_wait:
         jrst ptr_words_stop
 ptr_words_have_byte:
         datai 0104,015
-        aos mfsdev_io_in+2
         lsh 013,010                   ; append one byte
         andi 015,0377
         ior 013,015

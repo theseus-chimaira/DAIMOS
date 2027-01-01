@@ -32,8 +32,6 @@
         .globl pdp10_pi_handler_return
         .globl kret_ok
         .globl kret_busy
-        .globl mfsdev_io_in
-        .globl mfsdev_io_out
 
 /**
  * @brief Service CTY PI4 input and output events.
@@ -167,8 +165,6 @@ cty_putchar_wait_done:
 cty_putchar_timeout:
         jrst    kret_neg2
 cty_putchar_complete:
-        ; Account a character only after PI4 confirms transmission.
-        aos mfsdev_io_out
         jrst kret_ok
 
 /**
@@ -188,8 +184,6 @@ cty_getchar_loop:
         skipg cty_rx_count
         jrst cty_getchar_empty
         pushj 17,cty_rx_get
-        ; Count delivered input, not bytes merely queued by PI4.
-        aos mfsdev_io_in
         cono 0120,4                    ; re-arm a held hardware character
         popj 17,
 cty_getchar_empty:
@@ -197,7 +191,6 @@ cty_getchar_empty:
         jrst cty_getchar_sleep
         datai 0120,1
         andi 1,0177
-        aos mfsdev_io_in
         cono 0120,4
         popj 017,
 cty_getchar_sleep:

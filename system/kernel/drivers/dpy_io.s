@@ -42,7 +42,6 @@
         .globl dpy_text_top
         .globl dpy_text_active
         .globl dpy_text_rows_used
-        .globl mfsdev_io_out
 
         .equ DPY_TEXT_ROWS,056
         .equ DPY_TEXT_BLOCKS,016
