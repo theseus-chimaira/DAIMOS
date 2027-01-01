@@ -39,7 +39,7 @@ struct sed_command {
         struct regsix regex;
         kword_t *replacement;
         unsigned int replacement_len, groups, address_count;
-        int expand_match, global, address_negate, range_active;
+        int expand_match, global, print_match, address_negate, range_active;
         char opcode;
         struct sed_address addresses[2];
 };
@@ -114,7 +114,7 @@ sed_stream(int print_only)
                 next_rc = need_last ? sed_next(next) : 0;
                 last_record = need_last && next_rc == U_TEXT_EOF;
                 len = (unsigned int)rc;
-                selected = deleted = quit = 0;
+                deleted = quit = 0;
                 pending = 0;
                 output_tail = &pending;
                 ++record_number;
@@ -187,6 +187,7 @@ sed_stream(int print_only)
                         }
                         continue;
                 }
+                selected = 0;
                 do {
                         if (command->groups)
                                 rc = regsix_captures(&command->regex,line+1,len,first,matches,command->groups,capture_work,capture_words);
@@ -216,9 +217,13 @@ sed_stream(int print_only)
                         first = (unsigned int)matches[0].start + count;
                         if (!removed) ++first;
                 } while (command->global && first <= len);
+                if (selected && command->print_match) {
+                        line[0] = len;
+                        if (u_put_s6(1,line) || u_crlf(1)) return 1;
+                }
                 }
                 line[0] = len;
-                if (!deleted && (!print_only || selected) &&
+                if (!deleted && !print_only &&
                     (u_put_s6(1,line) || u_crlf(1))) return 1;
                 for (command = pending; command; command = command->output_next)
                         if (u_put_s6(1,command->replacement) || u_crlf(1)) return 1;
@@ -236,7 +241,7 @@ sed_stream(int print_only)
 
 /* Compile one expression; the caller owns the zeroed command. */
 static int
-sed_compile(struct sed_command *command, kword_t *arg, int *print_only)
+sed_compile(struct sed_command *command, kword_t *arg)
 {
         char expr[SED_PATTERN_CHARS * 2U + 8U];
         char old[SED_PATTERN_CHARS], newtext[SED_PATTERN_CHARS];
@@ -344,9 +349,10 @@ sed_compile(struct sed_command *command, kword_t *arg, int *print_only)
                 return 0;
         }
         newtext[q] = 0;
-        if (i < n) ++i;
+        if (i == n) return 2;
+        ++i;
         while (i < n) {
-                if (expr[i] == 'P') *print_only = 1;
+                if (expr[i] == 'P') command->print_match = 1;
                 else if (expr[i] == 'G') command->global = 1;
                 else return 2;
                 ++i;
@@ -380,14 +386,14 @@ sed_compile(struct sed_command *command, kword_t *arg, int *print_only)
 
 /* Append one compiled expression to the program. */
 static int
-sed_append_one(struct sed_command ***tail, kword_t *arg, int *print_only)
+sed_append_one(struct sed_command ***tail, kword_t *arg)
 {
         struct sed_command *command;
         int rc;
         command = malloc(sizeof(*command));
         if (!command) return 1;
         memset(command,0,sizeof(*command));
-        rc = sed_compile(command,arg,print_only);
+        rc = sed_compile(command,arg);
         if (rc) return rc;
         **tail = command;
         *tail = &command->next;
@@ -396,7 +402,7 @@ sed_append_one(struct sed_command ***tail, kword_t *arg, int *print_only)
 
 /* Split only outside address and substitution delimiters. */
 static int
-sed_append(struct sed_command ***tail, kword_t *arg, int *print_only)
+sed_append(struct sed_command ***tail, kword_t *arg)
 {
         char expr[LINE_WORDS*6U+1U];
         kword_t packed[LINE_WORDS+1U];
@@ -442,7 +448,7 @@ sed_append(struct sed_command ***tail, kword_t *arg, int *print_only)
                 while (end > start && expr[end-1U] == ' ') --end;
                 expr[end] = 0;
                 if (u_s6_pack(packed,LINE_WORDS+1U,expr+start) < 0) return 2;
-                rc = sed_append_one(tail,packed,print_only);
+                rc = sed_append_one(tail,packed);
                 if (rc) return rc;
                 if (i < n) ++i;
         }
@@ -451,7 +457,7 @@ sed_append(struct sed_command ***tail, kword_t *arg, int *print_only)
 
 /* A script file contains one expression per S6REC record. */
 static int
-sed_script(struct sed_command ***tail, kword_t *arg, int *print_only)
+sed_script(struct sed_command ***tail, kword_t *arg)
 {
         struct u_text_reader reader;
         kword_t record[LINE_WORDS+1U];
@@ -460,7 +466,7 @@ sed_script(struct sed_command ***tail, kword_t *arg, int *print_only)
         if (!sed_arg_text(arg,path,sizeof(path)) || u_text_open(&reader,path)) return 1;
         while ((rc = u_text_gets6(&reader,record,LINE_WORDS+1U)) >= 0) {
                 if (!rc || ((record[1] >> 30U) & 077U) == 003U) continue;
-                status = sed_append(tail,record,print_only);
+                status = sed_append(tail,record);
                 if (status) break;
         }
         u_text_close(&reader);
@@ -480,7 +486,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                 if (u_s6_eq(argv[argi],"-F")) {
                         explicit_script = 1;
                         if (++argi == argc) return 2;
-                        rc = sed_script(&tail,argv[argi++],&print_only);
+                        rc = sed_script(&tail,argv[argi++]);
                         if (rc) return rc;
                         continue;
                 }
@@ -488,7 +494,7 @@ main(int argc, kword_t **argv, kword_t **envp)
                         explicit_script = 1;
                         if (++argi == argc) return 2;
                 } else if (explicit_script || commands) break;
-                rc = sed_append(&tail,argv[argi++],&print_only);
+                rc = sed_append(&tail,argv[argi++]);
                 if (rc) return rc;
         }
         if (!commands && !explicit_script) return 2;
