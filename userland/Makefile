@@ -73,7 +73,7 @@ KCC_HEADERS = $(if $(filter kcc,$(COMPILER)),$(wildcard $(KCC_INCLUDE_DIR)/strin
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
 CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_s6_text.c dsh/dsh_lex.c dsh/dsh_postfix_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
-CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
+CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s $(USERLAND_BUILD)/check/edcore/edcore_s6_transform.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
 
@@ -353,6 +353,8 @@ $(USERLAND_BUILD)/check/%.s: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $@
 
 $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed.inc
+$(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore_splice.inc
+$(USERLAND_BUILD)/check/edcore/edcore_s6_transform.s: edcore/edcore.h edcore/edcore_splice.inc
 $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line.inc
 
 $(INIT_FEATURE_STAMP):
@@ -785,9 +787,10 @@ $(USERLAND_BUILD)/sed/%.dobj: %.s
 $(USERLAND_BUILD)/sed/exec/sed.dobj: libregsix/regsix.h edcore/edcore.h
 
 $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj: edcore/edcore.h edcore/edcore_packed.inc
+$(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj: edcore/edcore.h edcore/edcore_splice.inc
 
-$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(REGSIX_LIB) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
+$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj $(REGSIX_LIB) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
 
 $(USERLAND_BUILD)/configctl/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)

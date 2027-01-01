@@ -70,28 +70,24 @@ dsh_snapshot_sections(int builtin)
         return DSH_SNAP_ALL;
 }
 
+/* Serialize only the shell state. The caller retains its payload view
+ * and appends the argument records after this frame has returned.
+ * Standard workers always receive every state section. */
 #if DSH_MINIMAL_PROFILE
 static int
-dsh_pipe_snapshot_minimal(struct dsh_pipe_writer *w,struct dsh_state *st,
-    unsigned int argc,kword_t **argv,unsigned int sections)
+dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
+    unsigned int sections)
 #else
 static int
-dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
-    unsigned int argc,kword_t **argv,unsigned int sections,
-    const kword_t *body,unsigned int body_words)
+dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st)
 #endif
 {
         int i,positions;
-
-#if DSH_MINIMAL_PROFILE
-        if (!argc) return -1;
+#if !DSH_MINIMAL_PROFILE
+        const unsigned int sections=DSH_SNAP_ALL;
 #endif
         positions=(sections&DSH_SNAP_POS)?st->argc:0U;
-        if(argc>DSH_MAX_ARGS ||
-#if !DSH_MINIMAL_PROFILE
-            (!argc && (!body || !body_words)) ||
-#endif
-            st->argc>DSH_MAX_ARGS ||
+        if(st->argc>DSH_MAX_ARGS ||
             dsh_pipe_put(w,DSH_PIPE_MAGIC) || dsh_pipe_put(w,st->status) ||
             dsh_pipe_put(w,dsh_pipe_mask&7U) || dsh_pipe_put(w,dsh_opt_offset) ||
 #ifdef DSH_PACKED_STATE
@@ -106,8 +102,8 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
         }
         /* A zero kind terminates each bounded list. Export and local
          * visibility are captured, but restoration frames are not shared. */
-        if(sections&DSH_SNAP_VAR) for(i=0;i<(int)DSH_MAX_VARS;++i) {
-                const struct dsh_var *var=dsh_var_at(st,i);
+        if(sections&DSH_SNAP_VAR) for(i=0;i<(int)DSH_MAX_VARS;) {
+                const struct dsh_var *var=dsh_var_at(st,i++);
                 kword_t meta=var?var->meta:0;
                 const kword_t *p;
                 unsigned int length;
@@ -130,9 +126,23 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st,
                 if(dsh_pipe_record(w,st->aliases[i]) ||
                     dsh_pipe_record(w,dsh_alias_value(st->aliases[i]))) return -1;
         }
-        if(dsh_pipe_put(w,0U) ||
-            ((sections&DSH_SNAP_FUNC)?dsh_pipe_send_functions(w):dsh_pipe_put(w,0U)) ||
-            dsh_pipe_put(w,argc)) return -1;
+        return dsh_pipe_put(w,0U) ||
+            ((sections&DSH_SNAP_FUNC)?dsh_pipe_send_functions(w):dsh_pipe_put(w,0U));
+}
+
+/* Finish the existing wire format with counted arguments (or the
+ * standard profile's postfix body form). No state frame remains live. */
+static int
+dsh_pipe_payload(struct dsh_pipe_writer *w,unsigned int argc,kword_t **argv,
+    const kword_t *body,unsigned int body_words)
+{
+#if DSH_MINIMAL_PROFILE
+        (void)body;(void)body_words;
+        if(!argc) return -1;
+#else
+        if(!argc && (!body || !body_words)) return -1;
+#endif
+        if(argc>DSH_MAX_ARGS || dsh_pipe_put(w,argc)) return -1;
 #if !DSH_MINIMAL_PROFILE
         if(!argc) return dsh_pipe_put(w,body_words) ||
             !dsh_pipe_words(w,body,body_words);

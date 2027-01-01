@@ -1284,14 +1284,12 @@ struct dsh_pipe_writer {
         int used,limit,capacity,chunks,left;
 };
 #if DSH_MINIMAL_PROFILE
-static int dsh_pipe_snapshot_minimal(struct dsh_pipe_writer *,struct dsh_state *,
-    unsigned int,kword_t **,unsigned int);
-#define dsh_pipe_snapshot(w,st,argc,argv,sections,body,words) \
-        dsh_pipe_snapshot_minimal(w,st,argc,argv,sections)
+static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *,unsigned int);
 #else
-static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *,
-    unsigned int,kword_t **,unsigned int,const kword_t *,unsigned int);
+static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *);
 #endif
+static int dsh_pipe_payload(struct dsh_pipe_writer *,unsigned int,kword_t **,
+    const kword_t *,unsigned int);
 
 /* Shared counted path/identity for all DSH worker modes.  The snapshot
  * adds its own mode record after the ordinary path and identity. */
@@ -1309,7 +1307,9 @@ struct dsh_launch_view {
         unsigned int fdmask;
         unsigned int pgrp_mode;
         unsigned int pgrp;
+#if DSH_MINIMAL_PROFILE
         unsigned int sections;
+#endif
 };
 
 /*
@@ -1335,7 +1335,13 @@ dsh_build_view(kword_t *block,unsigned int limit,
                 w.limit=DSH_RUN_WORDS-3U;
                 w.capacity=(int)limit;
                 w.chunks=w.left=0;
-                if(dsh_pipe_snapshot(&w,req->st,argc,req->counted,req->sections,0,0U) ||
+                if(!argc || argc>DSH_MAX_ARGS ||
+#if DSH_MINIMAL_PROFILE
+                    dsh_pipe_snapshot(&w,req->st,req->sections) ||
+#else
+                    dsh_pipe_snapshot(&w,req->st) ||
+#endif
+                    dsh_pipe_payload(&w,argc,req->counted,0,0U) ||
                     w.chunks+2>(int)SYS_RUN_ARG_MAX) return -1;
                 if(w.used<=(int)limit)
                         for(i=0U;i<sizeof(dsh_worker_prefix)/sizeof(dsh_worker_prefix[0]);++i)
@@ -1435,7 +1441,11 @@ dsh_launch_request(struct dsh_state *st, const kword_t *path,
         req.fdmask=fdmask;
         req.pgrp_mode=pgrp_mode;
         req.pgrp=pgrp;
+#if DSH_MINIMAL_PROFILE
         req.sections=sections;
+#else
+        (void)sections;
+#endif
         block = dsh_run_block;
         words = dsh_build_view(block, DSH_RUN_LOCAL_WORDS,&req);
         if (words < 0)
