@@ -7,4 +7,5 @@
 int u_s6rec_next_word(struct u_text_reader *r, kword_t *wordp);
 int u_s6rec_header(struct u_text_reader *r, kword_t *header);
 int u_s6rec_copy(struct u_text_reader *r, int out_fd, int tty);
+int u_s6rec_prefix(int in_fd, int out_fd, int tty, kword_t *limit, int chars);
 #endif

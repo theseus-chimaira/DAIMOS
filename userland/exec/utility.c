@@ -396,61 +396,88 @@ util_cmd_which(int argc, kword_t **argv, struct u_io *io)
 #endif
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD
+#include "s6rec-stream.h"
+#include "s6-number.h"
+#include "s6-getflags.h"
+#include "s6_getopt.h"
+
 static int
 util_cmd_head(int argc, kword_t **argv, struct u_io *io)
 {
-        struct u_text_reader r;
-        char line[UTIL_LINE_CHARS];
-        unsigned int limit;
-        unsigned int count;
-        int first;
-        int a;
-        int rc;
+        static const kword_t alphabet = PDP10_SIX6('N',':','C',':',' ',' ');
+        struct s6opt_word spec, word, following;
+        struct s6opt_result opt;
+        kword_t limit, left;
+        int first, chars, a, fd, own, tty, rc, next, kind;
 
-        limit = 10U;
+        limit = 10UL;
+        chars = 0;
         first = 1;
-        if (argc > 1 && u_s6_eq(argv[1], "-N")) {
-                if (argc < 3 || util_parse_uint(argv[2], &limit) != 0)
-                        return 1;
-                first = 3;
-        } else if (argc > 1 && util_parse_uint(argv[1], &limit) == 0)
-                first = 2;
-        if (argc > first && u_s6_eq(argv[first], "--")) ++first;
-        if (argc == first) {
-                if (u_text_open_fd(&r, io->in_fd) != 0)
-                        return 1;
-                count = 0U;
-                rc = 0;
-                while (count < limit && (rc = u_text_getline(&r, line,
-                    sizeof(line))) >= 0) {
-                        if (util_put_line(io->out_fd, line) != 0) {
-                                u_text_close(&r);
+        /* Retain the documented leading positional record count. */
+        if (argc > 1 && !u_s6_number(argv[1], 10U, 0777777777777UL,
+            &limit, 0U))
+                ++first;
+        spec.words = &alphabet;
+        spec.len = 4U;
+        opt.offset = 0U;
+        while (first < argc) {
+                word.words = argv[first] + 1U;
+                word.len = (unsigned int)(argv[first][0] & 0777777UL);
+                if (first + 1 < argc) {
+                        following.words = argv[first + 1] + 1U;
+                        following.len = (unsigned int)(argv[first + 1][0] & 0777777UL);
+                }
+                kind = s6_getopt(&spec, &word,
+                    first + 1 < argc ? &following : 0, &opt);
+                first += opt.advance;
+                if (kind == S6OPT_END)
+                        break;
+                if (kind != S6OPT_OPTION)
+                        return util_error(io, "HEAD: INVALID OPTION", 0);
+                if (u_s6_number_view(opt.arg.words, opt.first + opt.arg.len,
+                    10U, 0777777777777UL, &limit, opt.first))
+                        return util_error(io, "HEAD: INVALID COUNT", 0);
+                chars = opt.option == 'C';
+        }
+        tty = dsys_isatty(io->out_fd) >= 0;
+        rc = 0;
+        a = first;
+        do {
+                own = a < argc && !U_S6_IS_DASH(argv[a]);
+                fd = own ? dsys_open(argv[a], SYS_O_RDONLY) : io->in_fd;
+                if (fd < 0) {
+                        rc = util_error(io, "HEAD: OPEN FAILED", argv[a]);
+                        continue;
+                }
+                if (argc - first > 1) {
+                        if ((a != first && u_crlf(io->out_fd)) ||
+                            u_puts(io->out_fd, "==> ") ||
+                            (own ? u_put_s6(io->out_fd, argv[a]) :
+                                u_puts(io->out_fd, "STANDARD INPUT")) ||
+                            u_puts(io->out_fd, " <==") || u_crlf(io->out_fd)) {
+                                if (own)
+                                        (void)dsys_close(fd);
                                 return 1;
                         }
-                        ++count;
                 }
-                u_text_close(&r);
-                return rc == U_TEXT_ERROR ? 1 : 0;
-        }
-        for (a = first; a < argc; ++a) {
-                if (util_open_text_arg(&r, argv[a]) != 0)
-                        return util_error(io, "HEAD", argv[a]);
-                count = 0U;
-                rc = 0;
-                while (count < limit && (rc = u_text_getline(&r, line,
-                    sizeof(line))) >= 0) {
-                        if (util_put_line(io->out_fd, line) != 0) {
-                                u_text_close(&r);
-                                return 1;
-                        }
-                        ++count;
-                }
-                u_text_close(&r);
-                if (rc == U_TEXT_ERROR)
+                /* Publish headings before bypassing the text sink. */
+                if (!tty && u_text_sink_flush() != 0) {
+                        if (own)
+                                (void)dsys_close(fd);
                         return 1;
-        }
-        return 0;
+                }
+                left = limit;
+                next = 1;
+                while (left && next == 1)
+                        next = u_s6rec_prefix(fd, io->out_fd, tty, &left, chars);
+                if (own && dsys_close(fd) != 0)
+                        rc = 1;
+                if (next != 1 && next != U_TEXT_EOF)
+                        return util_error(io, "HEAD: STREAM FAILED", 0);
+        } while (++a < argc);
+        return rc;
 }
+
 #endif
 #endif
 

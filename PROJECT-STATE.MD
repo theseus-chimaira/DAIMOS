@@ -9,10 +9,17 @@ measurements and rejected experiments remain in Git, not here.
 
 ## Userspace path resolution
 
-REALPATH scoped native acceptance passed 24/24 command probes (GCC and
-KCC executables on a GCC PDP-6 96KW kernel), plus five system probes.
-D6FS preflight and postflight were CLEAN. Dedicated mount-crossing and
+REALPATH now uses the shared packed flag-only option parser. Scoped
+native acceptance passed 24/24 command probes (GCC and KCC executables
+on a GCC PDP-6 96KW kernel), plus 14 shell and system probes. D6FS
+preflight and postflight were CLEAN. Dedicated mount-crossing and
 unprivileged access tests remain outside this acceptance.
+
+HEAD supports record and logical SIXBIT character counts, bounded
+prefix transfer, standard input and multiple named inputs. The leading
+positional record count remains supported. Native GCC/KCC HEAD passed
+18/18 command probes plus 14 shell and system probes on PDP-6 96KW;
+D6FS preflight and postflight were CLEAN. KA10 and timing remain open.
 
 ## Host toolchain dead code elimination
 
@@ -27,11 +34,16 @@ pdp10-doc/TOOLCHAIN/DLINK-STRIP-UNUSED.MD.
 
 ## Userspace regular expressions
 
-GREP now uses the shared REGSiX compiler and capture-free executor.
+GREP uses the shared REGSiX compiler and capture-free executor.
 Host application checks passed 9/9; native GCC/KCC GREP checks passed
-20/20 on PDP-6 96KW and KA10 64KW with GCC kernels. This is scoped
-acceptance, not exhaustive option or release qualification. SED is next.
-Further register-spill optimization is deferred.
+20/20 on PDP-6 96KW and KA10 64KW with GCC kernels. SED supports
+numeric substitution occurrence selection and input record numbering
+in addition to the existing bounded regex and editor operations. Native
+GCC/KCC SED passed 80/80 utility probes plus 14 shell and system probes
+on PDP-6 96KW; D6FS preflight and postflight were CLEAN. The corrected
+KCC pair allocator passes the native REGSiX literal and glob suite;
+the old installed compiler failed its existing literal probe. These
+are scoped results, not full release or KA10 SED qualification.
 
 ## Release and platform
 
