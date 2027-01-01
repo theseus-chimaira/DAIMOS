@@ -19,13 +19,11 @@ static int digit(struct parser *p)
     c = (int)RX_DIGIT(p->p,p->pos) + 040;
     ++p->pos;
     if (c == '@' && p->pos < p->n) {
-        switch (RX_DIGIT(p->p,p->pos)+040) {
-        case '<': c = '{'; break;
-        case '>': c = '}'; break;
-        case '!': c = '|'; break;
-        case '@': break;
-        default: return c;
-        }
+        int next=(int)RX_DIGIT(p->p,p->pos)+040;
+        if (next=='<') c='{';
+        else if (next=='>') c='}';
+        else if (next=='!') c='|';
+        else if (next!='@') return c;
         ++p->pos;
     }
     return c;
@@ -56,54 +54,58 @@ static int emit(struct regsix *r,kword_t w)
     return 0;
 }
 
+/* A consuming atom has one instruction, or CLASS plus two masks. */
 static int atom_emit(struct regsix *r,const kword_t *a,unsigned int n)
 {
-    unsigned int i;
-    for (i=0;i<n;++i)
-        if (emit(r,a[i])) return REGSIX_SPACE;
+    kword_t *dst;
+    unsigned int end=r->used+n;
+    if (end>r->capacity || end>RX_LIMIT) return REGSIX_SPACE;
+    dst=r->code+r->used;
+    dst[0]=a[0];
+    if (n==3U) { dst[1]=a[1]; dst[2]=a[2]; }
+    r->used=end;
     return 0;
 }
 
-/* Named classes describe the native SIXBIT repertoire, not ASCII.
+/* Names are right-aligned SIXBIT, 1-6 nonzero uppercase digits.
  * Compile directly into the same masks used by ordinary ranges. */
 static const struct {
-    const char *name;
-    kword_t low, high;
+    kword_t name, low, high;
 } named_classes[] = {
-    {"ALNUM", 0700377600000UL, 037777777UL},
-    {"ALPHA", 0700000000000UL, 037777777UL},
-    {"BLANK", 01UL, 00UL},
-    {"CNTRL", 00UL, 00UL},
-    {"DIGIT", 0377600000UL, 00UL},
-    {"GRAPH", 0777777777776UL, 01777777777UL},
-    {"LOWER", 00UL, 00UL},
-    {"PRINT", 0777777777777UL, 01777777777UL},
-    {"PUNCT", 077400177776UL, 01740000000UL},
-    {"SPACE", 01UL, 00UL},
-    {"UPPER", 0700000000000UL, 037777777UL},
-    {"XDIGIT", 0700377600000UL, 07UL},
+    {04154566555UL, 0700377600000UL, 037777777UL},
+    {04154605041UL, 0700000000000UL, 037777777UL},
+    {04254415653UL, 01UL, 00UL},
+    {04356646254UL, 00UL, 00UL},
+    {04451475164UL, 0377600000UL, 00UL},
+    {04762416050UL, 0777777777776UL, 01777777777UL},
+    {05457674562UL, 00UL, 00UL},
+    {06062515664UL, 0777777777777UL, 01777777777UL},
+    {06065564364UL, 077400177776UL, 01740000000UL},
+    {06360414345UL, 01UL, 00UL},
+    {06560604562UL, 0700000000000UL, 037777777UL},
+    {0704451475164UL, 0700377600000UL, 07UL},
 };
 
 static int named_class(struct parser *p,kword_t *a)
 {
-    char name[7];
-    unsigned int n,i,j;
+    kword_t name;
+    int n;
+    unsigned int i;
     advance(p); /* colon */
     advance(p);
-    n=0;
+    n=0; name=0;
     while (p->tok>='A' && p->tok<='Z') {
-        if (n>=sizeof(name)-1U) return REGSIX_BADPAT;
-        name[n++]=(char)p->tok;
+        if (n==6) return REGSIX_BADPAT;
+        name=(name<<6)|(unsigned int)(p->tok-040);
+        ++n;
         advance(p);
     }
-    name[n]=0;
     if (!n || p->tok!=':') return REGSIX_BADPAT;
     advance(p);
     if (p->tok!=']') return REGSIX_BADPAT;
     advance(p);
     for (i=0;i<sizeof(named_classes)/sizeof(named_classes[0]);++i) {
-        for (j=0;name[j] && name[j]==named_classes[i].name[j];++j) ;
-        if (!name[j] && !named_classes[i].name[j]) {
+        if (name==named_classes[i].name) {
             a[1]|=named_classes[i].low;
             a[2]|=named_classes[i].high;
             return 0;
@@ -311,7 +313,6 @@ static int compile(struct regsix *r,struct parser *p,unsigned int depth)
                 }
                 if (atom_emit(r,a,n)) return REGSIX_SPACE;
             }
-            lo=hi=1;
             if (p->tok=='*' || (p->ere && (p->tok=='+' || p->tok=='?'))) {
                 lo=p->tok=='+';
                 hi=p->tok=='?' ? 1U : RX_LIMIT;
@@ -333,6 +334,9 @@ static int compile(struct regsix *r,struct parser *p,unsigned int depth)
                 }
                 if (!special(p,'}') || hi<lo) return REGSIX_BADPAT;
                 advance(p);
+            } else {
+                first=0;
+                continue;
             }
             if (anchor && (lo!=1 || hi!=1)) return REGSIX_BADPAT;
             rc=repeat(r,start,lo,hi);

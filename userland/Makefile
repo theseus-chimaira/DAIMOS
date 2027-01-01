@@ -121,12 +121,15 @@ LOGIN_MAP = $(USERLAND_BUILD)/login.map
 
 include dsh/dsh_features.mk
 
-DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_s6_text.c dsh/dsh_lex.c dsh/dsh_postfix_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c
+DSH_C_SRCS = libc/u.c libc/text.c dsh/dsh_s6.c dsh/dsh_s6_text.c dsh/dsh_lex.c dsh/dsh_postfix_parse.c dsh/dsh_env.c dsh/dsh_heap.c dsh/dsh_exec.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_init.c libregsix/regsix-glob.c
+ifneq ($(DSH_PROFILE),minimal)
+DSH_C_SRCS += dsh/dsh_regex.c libregsix/regsix-comp.c libregsix/regsix-exec.c libregsix/regsix-capture.c
+endif
 ifeq ($(DSH_ENABLE_EDITOR),1)
-DSH_C_SRCS += edcore/edcore_s6.c edcore/edcore_line_s6.c
+DSH_C_SRCS += edcore/edcore_line_s6.c
 endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
-DSH_C_SRCS += dsh/dsh_complete.c dsh/dsh_semantic.c libhelp/sixmd-desc.c libhelp/sixmd-bundle.c
+DSH_C_SRCS += dsh/dsh_complete.c dsh/dsh_semantic.c
 endif
 DSH_C_OBJS = $(DSH_C_SRCS:%.c=$(USERLAND_BUILD)/dsh/%.dobj)
 # The native option scanner is shared by GCC and KCC. Preserve its
@@ -149,14 +152,23 @@ endif
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
-DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint.s libc/s6_slice.s libc/s6_find.s libc/s6_join.s libc/put-s6.s
-ifeq ($(DSH_ENABLE_HISTORY),1)
+DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint.s libc/s6_slice.s libc/s6_find.s libc/s6_digit.s libc/s6_join.s libc/put-s6.s
+ifneq ($(DSH_PROFILE),minimal)
+DSH_S_SRCS += libregsix/regsix-boundary.s libregsix/regsix-expand.s
+endif
+ifeq ($(DSH_ENABLE_EDITOR),1)
+DSH_S_SRCS += edcore/edcore_s6.s
+endif
+ifeq ($(DSH_ENABLE_COMPLETION),1)
+DSH_S_SRCS += libhelp/sixmd-desc.s libhelp/sixmd-bundle.s
+endif
+ifneq ($(filter 1,$(DSH_ENABLE_HISTORY) $(DSH_ENABLE_COMPLETION)),)
 DSH_S_SRCS += libc/s6_match.s
 endif
 # Both compilers disable the C output helpers with U_LIBC_NATIVE_OUTPUT.
 # The replacement library uses the common native calling convention.
 DSH_S_SRCS += libc/puts.s libc/put-uint.s libc/put-octal.s libc/uint-s6.s
-DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s libregsix/regsix-glob.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_env_encode_pdp6.s dsh/dsh_run_append_pdp6.s dsh/dsh_argv_pdp6.s
 else
@@ -186,7 +198,7 @@ XARGS_MAP = $(USERLAND_BUILD)/xargs.map
 SED_C_SRCS = $(COMMON_C_SRCS) libc/stdlib.c exec/sed.c
 SED_C_OBJS = $(SED_C_SRCS:%.c=$(USERLAND_BUILD)/sed/%.dobj)
 SED_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/sed/%.dobj) \
-        $(USERLAND_BUILD)/sed/libc/s6_slice.dobj $(USERLAND_BUILD)/sed/libc/s6_find.dobj $(USERLAND_BUILD)/sed/libc/s6_uint.dobj
+        $(USERLAND_BUILD)/sed/libc/s6_slice.dobj $(USERLAND_BUILD)/sed/libc/s6_find.dobj $(USERLAND_BUILD)/sed/libc/s6_digit.dobj $(USERLAND_BUILD)/sed/libc/s6_uint.dobj
 SED_DXR = $(USERLAND_BUILD)/sed.dxr
 SED_MAP = $(USERLAND_BUILD)/sed.map
 
@@ -228,7 +240,7 @@ UTILITY_MISC_LIB = $(USERLAND_BUILD)/libutility-misc.darc
 UTILITY_TEXT_LIB = $(USERLAND_BUILD)/libutility-text.darc
 UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
 REGSIX_LIB = $(USERLAND_BUILD)/libregsix.darc
-REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj regsix-glob.dobj)
+REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj regsix-expand.dobj regsix-glob.dobj regsix-boundary.dobj)
 
 HELP_LIB = $(USERLAND_BUILD)/libhelp.darc
 HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render.dobj sixmd-topic.dobj)
@@ -239,7 +251,7 @@ USER_LIBC = $(USERLAND_BUILD)/libc.a
 USER_LIBSYS = $(USERLAND_BUILD)/libsys.a
 USER_LIBSYS_OBJS = $(addprefix $(USERLAND_BUILD)/common/libc/,syscall.dobj syscall_helpers.dobj)
 USER_LIBC_OBJS = $(COMMON_C_SRCS:%.c=$(USERLAND_BUILD)/common/%.dobj) \
-        $(addprefix $(USERLAND_BUILD)/common/libc/,word-copy.dobj word-skip.dobj s6_find.dobj s6_slice.dobj s6_uint.dobj cat_stream.dobj cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj cmp.dobj)
+        $(addprefix $(USERLAND_BUILD)/common/libc/,word-copy.dobj word-skip.dobj s6_find.dobj s6_digit.dobj s6_slice.dobj s6_uint.dobj cat_stream.dobj cat_format.dobj cat-copy-line.dobj volume_id.dobj volume_id_time.dobj cmp.dobj)
 COMMAND_LIB_OBJS = $(COMMAND_MEMBER_OBJS)
 UTILITY_MISC_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-misc/,$(addsuffix .dobj,$(UTILITY_MISC_PROGRAMS)))
 UTILITY_TEXT_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/utility-member-text/,$(addsuffix .dobj,$(UTILITY_TEXT_PROGRAMS)))
@@ -410,8 +422,11 @@ endef
 $(USERLAND_BUILD)/dsh/%.dobj: %.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	$(DSH_COMPILE_C)
 
-$(USERLAND_BUILD)/dsh/libhelp/sixmd-desc.dobj: $(SIXMD_SOURCE_DIR)/sixmd-desc.c $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
-	$(DSH_COMPILE_C)
+# Native decoder and lookup use the same SIXMD format as the installed
+# daimos-tools host reference. Select assembly explicitly.
+$(addprefix $(USERLAND_BUILD)/dsh/libhelp/,sixmd-desc.dobj sixmd-bundle.dobj): $(USERLAND_BUILD)/dsh/libhelp/%.dobj: libhelp/%.s $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-bundle.h Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
 
 $(USERLAND_BUILD)/dsh/libc/syscall.dobj: libc/syscall.s libc/syscall-select.awk Makefile $(DSH_FEATURE_STAMP)
 	mkdir -p $(dir $@)
@@ -468,24 +483,27 @@ $(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT $(i
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt.h libregsix/regsix.h
 
-# Link only the native glob member, not the regex compiler or captures.
-# Explicit rule selects assembly over the identically named host C source.
-$(USERLAND_BUILD)/dsh/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+$(filter %/regsix-glob.dobj %/regsix-comp.dobj %/regsix-exec.dobj %/regsix-capture.dobj,$(DSH_C_OBJS)): libregsix/regsix.h libregsix/regsix-internal.h
+$(filter %/dsh_regex.dobj %/dsh_exec.dobj %/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_regex.h libregsix/regsix.h
+# Production uses native byte-pointer expansion and boundary predicates.
+# Select assembly explicitly; C implementations are host references.
+$(addprefix $(USERLAND_BUILD)/dsh/libregsix/,regsix-boundary.dobj regsix-expand.dobj): $(USERLAND_BUILD)/dsh/libregsix/%.dobj: libregsix/%.s Makefile
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
+
 $(USERLAND_BUILD)/dsh/libc/s6_getopt.dobj: libc/s6_getopt.h
 $(USERLAND_BUILD)/dsh/libc/u_s6_truncate.dobj: libc/u.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_heap_pdp6.dobj: dsh/dsh_heap.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: Makefile dsh/dsh_pipe_worker.h dsh/dsh_pipe_functions.h dsh/dsh_pipe_ir.h dsh/dsh_postfix.h
 
 $(filter-out %/libc/u.dobj %/libc/text.dobj,$(DSH_C_OBJS)): dsh/dsh.h dsh/dsh_parse.h dsh/dsh_lex.h $(PROJECT_ROOT)/system/kernel/proc/syscall.h
-$(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
-$(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_s6.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed.inc edcore/edcore_line.inc
+$(filter %/dsh/dsh_heap.dobj %/dsh/dsh_exec.dobj %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj %/dsh/dsh_regex.dobj,$(DSH_C_OBJS)): dsh/dsh_heap.h
+$(filter %/dsh/dsh_interactive.dobj %/edcore/edcore_line_s6.dobj,$(DSH_C_OBJS)): edcore/edcore.h edcore/edcore_packed.inc edcore/edcore_line.inc
 $(filter %/dsh/dsh.dobj %/dsh/dsh_interactive.dobj,$(DSH_C_OBJS)): dsh/dsh_interactive.h
 $(filter %/dsh/dsh.dobj %/dsh/dsh_init.dobj,$(DSH_C_OBJS)): dsh/dsh_init.h
 $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_OBJS)): $(PROJECT_ROOT)/system/kernel/proc/syscall.h
 
-$(filter %/dsh_semantic.dobj %/dsh_complete.dobj %/sixmd-desc.dobj %/sixmd-bundle.dobj,$(DSH_C_OBJS)): $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-bundle.h
+$(filter %/dsh_semantic.dobj %/dsh_complete.dobj,$(DSH_C_OBJS)): $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-bundle.h
 
 # GCC uses the shared native71 frame passes. Minimal retains its
 # PURE startup layout; standard keeps its full reader, fixed heap and
@@ -635,12 +653,12 @@ $(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS) Makefile
 $(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
 
-$(filter-out %/regsix-glob.dobj,$(REGSIX_OBJS)): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
+$(filter-out %/regsix-boundary.dobj %/regsix-expand.dobj,$(REGSIX_OBJS)): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
-$(USERLAND_BUILD)/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+$(addprefix $(USERLAND_BUILD)/libregsix/,regsix-boundary.dobj regsix-expand.dobj): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.s Makefile
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
@@ -796,7 +814,11 @@ $(USERLAND_BUILD)/sed/%.dobj: %.s
 
 $(USERLAND_BUILD)/sed/exec/sed.dobj: libregsix/regsix.h edcore/edcore.h
 
-$(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj: edcore/edcore.h edcore/edcore_packed.inc
+# Both consumers select the native packed editor; the C variant is the
+# host reference. An explicit recipe prevents an implicit C-rule match.
+$(USERLAND_BUILD)/dsh/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj: edcore/edcore_s6.s Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
 $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj: edcore/edcore.h edcore/edcore_splice.inc
 
 $(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj

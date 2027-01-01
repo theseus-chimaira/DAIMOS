@@ -46,15 +46,15 @@ def main():
     # modules. Never transform its inline-assembly executor or archives.
     common = {'u', 'dsh_s6', 'dsh_s6_text', 'dsh_lex',
               'dsh_postfix_parse', 'dsh_env', 'dsh_heap', 'dsh',
-              'dsh_interactive', 'dsh_init'}
+              'dsh_interactive', 'dsh_init', 'regsix-glob'}
     if args.profile == 'minimal':
         required = common | {'text_direct', 'dsh_exec'}
         allowed = required
     else:
-        required = common | {'text'}
-        allowed = required | {'edcore_s6', 'edcore_line_s6',
-                              'dsh_complete', 'dsh_semantic',
-                              'sixmd-desc', 'sixmd-bundle'}
+        required = common | {'text', 'dsh_regex', 'regsix-comp',
+                             'regsix-exec', 'regsix-capture'}
+        allowed = required | {'edcore_line_s6',
+                              'dsh_complete', 'dsh_semantic'}
     objs = [q.resolve() for q in args.objects]
     c_objs = [q for q in objs if q.suffix == '.dobj' and q.stem in allowed]
     if not required <= {q.stem for q in c_objs}:

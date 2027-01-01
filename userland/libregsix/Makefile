@@ -14,17 +14,17 @@ REGFLAGS = -Pgnu99 -O -x=$(CPU) -m=gas
 else
 $(error COMPILER must be gcc or kcc)
 endif
-OBJS = $(BUILD)/regsix-comp.dobj $(BUILD)/regsix-exec.dobj $(BUILD)/regsix-capture.dobj $(BUILD)/regsix-glob.dobj
+OBJS = $(BUILD)/regsix-comp.dobj $(BUILD)/regsix-exec.dobj $(BUILD)/regsix-capture.dobj $(BUILD)/regsix-expand.dobj $(BUILD)/regsix-glob.dobj $(BUILD)/regsix-boundary.dobj
 
 .PHONY: all
 all: $(BUILD)/libregsix.a
 
-$(filter-out %/regsix-glob.dobj,$(OBJS)): $(BUILD)/%.dobj: %.c regsix.h regsix-internal.h Makefile
+$(filter-out %/regsix-boundary.dobj %/regsix-expand.dobj,$(OBJS)): $(BUILD)/%.dobj: %.c regsix.h regsix-internal.h Makefile
 	@mkdir -p "$(BUILD)"
 	$(REGCC) $(REGFLAGS) -I. -I../../system/kernel/core -S "$<" -o "$(@:.dobj=.s)"
 	$(DAS) -F -C -O "$@" "$(@:.dobj=.s)"
 
-$(BUILD)/regsix-glob.dobj: regsix-glob.s regsix.h Makefile
+$(BUILD)/regsix-boundary.dobj $(BUILD)/regsix-expand.dobj: $(BUILD)/%.dobj: %.s Makefile
 	@mkdir -p "$(BUILD)"
 	$(DAS) -F -C -O "$@" "$<"
 

@@ -5,6 +5,9 @@
 #include "text.h"
 #include "dsh_heap.h"
 #include "../edcore/edcore.h"
+#if DSH_ENABLE_HISTORY && DSH_ENABLE_EDITOR
+#include "dsh_regex.h"
+#endif
 
 /* Cache at most sixteen variable-sized records, without growing APR. */
 #define DSH_HISTORY_MAX 16U
@@ -189,7 +192,7 @@ static void
 dsh_history_remember(const struct dsh_line *line)
 {
         kword_t *p;
-        unsigned int i, words;
+        unsigned int words;
 
         if (line->len == 0U)
                 return;
@@ -203,8 +206,7 @@ dsh_history_remember(const struct dsh_line *line)
         }
         p[0] = (kword_t)(unsigned long)dsh_history;
         p[1] = line->len;
-        for (i = 0U; i < words; ++i)
-                p[i + 2U] = line->words[i];
+        u_s6_slice(p+2,line->words,0U,line->len);
         dsh_history = p;
         ++dsh_history_count;
         dsh_history_cost += words + 6U;
@@ -254,7 +256,7 @@ dsh_history_path_init(struct dsh_state *st)
 }
 
 /* One matching policy for !PREFIX and interactive literal search.
- * A null pattern selects every record. designator is one for !PREFIX
+ * designator is one for !PREFIX
  * (skip its leading exclamation mark), zero for literal substring search. */
 static int
 dsh_history_match(const struct dsh_line *line,
@@ -262,7 +264,6 @@ dsh_history_match(const struct dsh_line *line,
 {
         int count,last;
 
-        if (!pattern) return 1;
         /* Line lengths are bounded; designator is zero or one. */
         count=(int)pattern->len-designator;
         last=(int)line->len-count;
@@ -271,19 +272,41 @@ dsh_history_match(const struct dsh_line *line,
             pattern->words,(unsigned int)designator,(unsigned int)count);
 }
 
+/* A lookup carries either an ordinary packed pattern or a compiled
+ * regular expression. Null selects every record; no expression is
+ * recompiled while scanning either the cache or the persistent file. */
+struct dsh_history_query {
+        union {
+                const struct dsh_line *literal;
+#if DSH_ENABLE_EDITOR
+                const struct dsh_regex *regex;
+#endif
+        } pattern;
+        int mode;
+};
+
+static int
+dsh_history_selected(const struct dsh_line *line,const struct dsh_history_query *q)
+{
+        if(!q) return 1;
+#if DSH_ENABLE_EDITOR
+        if(q->mode==2)
+                return dsh_regex_exec(q->pattern.regex,line->words,line->len,0)==REGSIX_OK;
+#endif
+        return dsh_history_match(line,q->pattern.literal,q->mode);
+}
+
 /* Cache lookup never allocates or retains a pointer across file I/O. */
 static int
 dsh_history_cached(unsigned int index, struct dsh_line *line)
 {
         kword_t *p=dsh_history;
-        unsigned int i, words;
 
         while(p && index--) p=(kword_t *)(unsigned long)p[0];
         if(!p) return 0;
         dsh_line_clear(line);
         line->len=(unsigned int)p[1];
-        words=(line->len+5U)/6U;
-        for(i=0U;i<words;++i) line->words[i]=p[i+2U];
+        u_s6_slice(line->words,p+2,0U,line->len);
         return 1;
 }
 
@@ -315,8 +338,8 @@ dsh_history_scan(struct u_text_reader *reader,kword_t *words,kword_t *offsets)
  * positions remain authoritative as in indexed recall. Never publish a
  * result before closing its owned reader. */
 static int
-dsh_history_disk(int index,int step,const struct dsh_line *pattern,
-    int designator,struct dsh_line *line)
+dsh_history_disk(int index,int step,const struct dsh_history_query *query,
+    struct dsh_line *line)
 {
         union dsh_history_io io;
         kword_t offsets[DSH_HISTORY_MAX];
@@ -349,7 +372,7 @@ dsh_history_disk(int index,int step,const struct dsh_line *pattern,
                         n=u_text_getpacked(&io.reader,line->words,DSH_LINE_MAX_WORDS);
                         if(n<=0) break;
                         line->len=(unsigned int)n;
-                        if(dsh_history_match(line,pattern,designator))
+                        if(dsh_history_selected(line,query))
                                 goto found;
                 }
                 if(!step) break;
@@ -367,19 +390,19 @@ found:
  * one for !PREFIX, zero for literal search. A disk miss never
  * causes repeated full-file scans. Output is scratch on failure. */
 static int
-dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
-    int designator,struct dsh_line *line)
+dsh_history_find(int index,int step,const struct dsh_history_query *query,
+    struct dsh_line *line)
 {
         int rc;
 
         while(index>=0 && index<(int)DSH_HISTORY_MAX) {
                 if(index>=(int)dsh_history_count) {
-                        rc=dsh_history_disk(index,step,pattern,designator,line);
+                        rc=dsh_history_disk(index,step,query,line);
                         if(rc || step>=0 || !dsh_history_count) return rc;
                         index=(int)dsh_history_count-1;
                 } else {
                         if(dsh_history_cached((unsigned int)index,line) &&
-                            dsh_history_match(line,pattern,designator)) return index+1;
+                            dsh_history_selected(line,query)) return index+1;
                         if(!step) break;
                         index+=step;
                 }
@@ -387,15 +410,54 @@ dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
         return 0;
 }
 
+/* The command-designator and ordinary recall keep their literal contract. */
+static int
+dsh_history_lookup(int index,int step,const struct dsh_line *pattern,
+    int designator,struct dsh_line *line)
+{
+        struct dsh_history_query query;
+        query.pattern.literal=pattern;
+        query.mode=designator;
+        return dsh_history_find(index,step,&query,line);
+}
+
+#if DSH_ENABLE_EDITOR
+/* A BRE with no metacharacters is exactly the existing raw SIXBIT
+ * substring search. Keep this allocation-free even when history cache
+ * storage is exhausted. A true expression uses one transient program. */
+static int
+dsh_history_search(int index,int step,const struct dsh_line *pattern,
+    struct dsh_line *line)
+{
+        unsigned int i;
+        int ch,rc;
+        struct dsh_history_query query;
+        struct dsh_regex regex;
+
+        for(i=0;i<pattern->len;++i) {
+                ch=dsh_line_get(pattern,i);
+                if(ch=='.' || ch=='^' || ch=='$' || ch=='[' ||
+                    ch=='*' || ch=='\\' || ch=='@') break;
+        }
+        if(i==pattern->len) return dsh_history_lookup(index,step,pattern,0,line);
+        rc=dsh_regex_open(&regex,pattern->words,pattern->len,0,1);
+        if(rc) return 0;
+        query.pattern.regex=&regex;
+        query.mode=2;
+        rc=dsh_history_find(index,step,&query,line);
+        dsh_regex_close(&regex);
+        return rc;
+}
+#endif
+
 /*
  * Retrieve one bounded history index through the shared cache and disk
- * lookup.
+ * lookup, returning its one-based age or zero.
  */
 static int
 dsh_history_get(unsigned int index,struct dsh_line *line)
 {
-        if(index>=DSH_HISTORY_MAX) return 0;
-        return dsh_history_lookup((int)index,0,0,0,line)!=0;
+        return dsh_history_find((int)index,0,0,line);
 }
 
 /* Whole-line, one-pass substitution. !1 is the latest record, !16 the
@@ -445,7 +507,6 @@ dsh_history_add(void)
 {
         union dsh_history_io io;
         kword_t rec[DSH_LINE_MAX_WORDS + 1U];
-        unsigned int i;
         unsigned int count;
         int fd;
         int write_rc;
@@ -487,8 +548,7 @@ dsh_history_add(void)
         }
         count = 1U + (dsh_input_line.len + 5U) / 6U;
         rec[0] = DSH_HISTORY_S6REC_TEXT | (kword_t)dsh_input_line.len;
-        for (i = 1U; i < count; ++i)
-                rec[i] = dsh_input_line.words[i - 1U];
+        u_s6_slice(rec+1,dsh_input_line.words,0U,dsh_input_line.len);
         /* Exactly one all-or-nothing provider request. Never retry a
          * suffix or an unknown outcome, even after cache eviction. */
         write_rc = dsys_write_words(fd,rec,SYS_WRITE_RECORD_APPEND|count);
@@ -571,7 +631,7 @@ struct dsh_history_nav {
 };
 
 /*
- * Read an editable literal history-search pattern, then redraw the original
+ * Read an editable BRE history-search pattern, then redraw the original
  * input and restore its cursor.
  */
 static int
@@ -625,7 +685,7 @@ dsh_history_navigate(struct dsh_state *st,struct edcore_line *line,
                         line->cursor=nav->cursor;
                         return 1;
                 }
-                if(nav->pos>0) age=dsh_history_get((unsigned int)(nav->pos-1),&recalled)?nav->pos:0;
+                if(nav->pos>0) age=dsh_history_get((unsigned int)(nav->pos-1),&recalled);
         } else if(action==EDCORE_SEARCH_BACK || action==EDCORE_SEARCH_FORWARD ||
             action==EDCORE_SEARCH_REPEAT) {
                 if(action!=EDCORE_SEARCH_REPEAT) {
@@ -638,10 +698,10 @@ dsh_history_navigate(struct dsh_state *st,struct edcore_line *line,
                 if(nav->step) {
                         int start=nav->pos+nav->step;
                         if(nav->pos<0) start=nav->step>0?0:(int)DSH_HISTORY_MAX-1;
-                        age=dsh_history_lookup(start,nav->step,&nav->pattern,0,&recalled);
+                        age=dsh_history_search(start,nav->step,&nav->pattern,&recalled);
                 } else age=0;
         } else {
-                age=dsh_history_get((unsigned int)(nav->pos+1),&recalled)?nav->pos+2:0;
+                age=dsh_history_get((unsigned int)(nav->pos+1),&recalled);
         }
         if(age) {
                 if(nav->pos<0) {

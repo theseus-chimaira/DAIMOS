@@ -21,21 +21,19 @@ dsh_candidate(const struct dsh_s6 *word, const struct dsh_s6 *candidate,
 
         if (candidate->len < word->len - start)
                 return 0;
-        for (i = start; i < word->len; ++i)
-                if (dsh_s6_get(word, i) != dsh_s6_get(candidate, i - start))
-                        return 0;
+        i=word->len;
+        if(!u_s6_match(candidate->words,0U,word->words,start,i-start))
+                return 0;
         /* Never insert an unescaped shell operator, quote or expansion
          * character into an editor line. Literal prefixes can be quoted;
          * the suffix is deliberately safe in either quoting context. */
         if (match != 0) {
-                int ch;
+                /* Raw SIXBIT character set, split into 32-bit lanes. */
+                static const kword_t unsafe[2]={033000003737UL,07000000000UL};
+                unsigned int ch;
                 for (j = word->len - start; j < candidate->len; ++j) {
-                        ch = dsh_s6_get(candidate,j);
-                        if (ch == ' ' || ch == '\'' || ch == '"' || ch == '\\' ||
-                            ch == '$' || ch == '#' || ch == '*' || ch == '?' ||
-                            ch == '[' || ch == ']' || ch == ';' || ch == '!' ||
-                            ch == '&' || ch == '(' || ch == ')' || ch == '<' || ch == '>')
-                                return 0;
+                        ch=(unsigned int)(dsh_s6_get(candidate,j)-040);
+                        if(unsafe[ch>>5] & (1UL<<(ch&31U))) return 0;
                 }
         }
         if (match == 0) {
@@ -124,11 +122,8 @@ dsh_complete_path(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *m
                 if (dsys_getcwd(dir.path, U_PATH_WORDS) != 0)
                         return 0;
         } else {
-                dsh_s6_clear(&candidate);
-                if (dsh_s6_append_words(&candidate, slash == 1U ? 1U : slash - 1U,
-                    word->words) != 0 ||
-                    dsh_s6_pack(&candidate, dir.path, U_PATH_WORDS) != 0)
-                        return 0;
+                dir.path[0]=slash==1U?1U:slash-1U;
+                u_s6_slice(dir.path+1,word->words,0U,(unsigned int)dir.path[0]);
         }
         fd = dsh_fd_open(dir.path, SYS_O_RDONLY);
         if (fd < 0)
@@ -167,21 +162,4 @@ dsh_complete_path(unsigned int kind, const struct dsh_s6 *word, struct dsh_s6 *m
         return dsh_fd_close(fd) == 0 && found;
 }
 
-/*
- * Dispatch command or path completion and listing modes after validating
- * the supplied counted word and match buffer.
- */
-int
-dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match)
-{
-        if (word == 0 || word->len == 0U || word->len > DSH_S6_MAX_CHARS)
-                return 0;
-        if ((mode == 'C' || mode == 'P') && match == 0)
-                return 0;
-        if (mode == 'C' || mode == 'A')
-                return dsh_complete_command(word, mode == 'A' ? 0 : match);
-        if (mode == 'P' || mode == 'L')
-                return dsh_complete_path(SCD_PATH,word,mode == 'L' ? 0 : match);
-        return 0;
-}
 #endif

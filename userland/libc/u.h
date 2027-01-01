@@ -62,6 +62,9 @@ void u_s6_slice(kword_t *dst, const kword_t *src,
  * nonnegative native counts. No allocation or source overlap. */
 void u_s6_truncate(kword_t *counted, unsigned int len,
     unsigned int capacity);
+/* Read one raw SIXBIT digit (0..63). Caller bounds index below 2^18
+ * and within the payload. No read beyond the containing word. */
+unsigned int u_s6_digit(const kword_t *src, unsigned int index);
 /* Search [first,len) for a SIXBIT digit (0..63), not ASCII.
  * len <= 0777777; return absolute index or -1. No read if first>=len.
  */
