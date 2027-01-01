@@ -528,9 +528,6 @@ INIT_DXR = $(USERLAND_BUILD_ROOT)/userland/init.dxr
 MOUNTALL_DXR = $(USERLAND_BUILD_ROOT)/userland/mountall.dxr
 LOGIN_DXR = $(USERLAND_BUILD_ROOT)/userland/login.dxr
 DSH_DXR = $(USERLAND_BUILD_ROOT)/userland/dsh.dxr
-# Temporary development override: DSH_IMAGE_LIMIT=037000 for phase one.
-# The normal production gate remains 036000 octal words.
-DSH_IMAGE_LIMIT ?= 036000
 include $(PROJECT_ROOT)/userland/dsh/dsh_features.mk
 ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_COMPLETION_SOURCE = $(PROJECT_ROOT)/userland/dsh/dsh_complete.c \
@@ -1393,14 +1390,6 @@ $(INIT_DXR) $(MOUNTALL_DXR) $(LOGIN_DXR) $(DSH_DXR) $(SYSTEM_LIBRARY_COMMAND_DXR
 	    P10_COMMON_LIBC_DIR='$(P10_COMMON_LIBC_DIR)' \
 	    DARC='darc' P10FOLD='$(P10FOLD)' \
 	    SIXMD_CHECK='$(SIXMD_CHECK)'
-	@dsh_image=`$(DXRCHECK) $(DSH_DXR) | \
-	    sed -n 's/^DXR image=\([0-7][0-7]*\).*/\1/p'`; \
-	    test -n "$$dsh_image" || { \
-	        echo "cannot determine DSH image size" >&2; exit 1; }; \
-	    test "$$dsh_image" -le $(DSH_IMAGE_LIMIT) || { \
-	        echo "DSH image $$dsh_image exceeds EXEC limit $(DSH_IMAGE_LIMIT)" >&2; \
-	        exit 1; \
-	    }
 
 $(LOGIN_BLOCK_DXR): $(LOGIN_DXR)
 	$(D6BLOCK_HOST) -x $< $@

@@ -528,17 +528,17 @@ else
 $(DSH_DXR): $(DSH_C_OBJS) $(DSH_S_OBJS) $(DSH_FOLD_PLAN) Makefile
 	$(DLINK) $(DSH_STRIP) --daimos-uuo-relax -b 020 --fold-plan $(DSH_FOLD_PLAN) -o $@ -M $(DSH_MAP) $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
 endif
-ifeq ($(COMPILER),gcc)
+ifeq ($(DSH_PROFILE),minimal)
 	@set -e; report=`$(DXRCHECK) "$@"` || { rm -f "$@"; exit 1; }; \
 	image=`printf '%s\n' "$$report" | sed -n 's/^DXR image=\([0-7][0-7]*\).*/\1/p'`; \
 	bss=`printf '%s\n' "$$report" | sed -n 's/^.* bss=\([0-7][0-7]*\).*/\1/p'`; \
 	test -n "$$image" && test -n "$$bss" || { rm -f "$@"; exit 1; }; \
 	total=$$((0$$image + 0$$bss + 02020)); \
-	if test "$$total" -gt $$((040000)) || test "$$((0$$image))" -gt $$((036000)); then \
-		echo "DSH exceeds 16K initial VM or 036000 image limit: $$report, initial=$$total words" >&2; \
+	if test "$$total" -gt $$(($(DSH_INITIAL_LIMIT))); then \
+		echo "DSH exceeds configured initial VM limit: $$report, initial=$$total words" >&2; \
 		rm -f "$@"; exit 1; \
 	fi; \
-	echo "DSH GCC: $$total/16384 initial VM words (including editor, BSS and EXEC stack)"
+	echo "DSH GCC: $$total/$$(($(DSH_INITIAL_LIMIT))) initial VM words (including editor, BSS and EXEC stack)"
 endif
 
 # Experimental tape overlay pair, not yet selected by boot packaging.

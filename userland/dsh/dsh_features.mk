@@ -1,5 +1,7 @@
 # Profile policy shared by userspace and boot packaging.
 DSH_PROFILE ?= standard
+# Minimal release initial VM budget, in octal words.
+override DSH_INITIAL_LIMIT := 030000
 ifeq ($(DSH_PROFILE),minimal)
 # Size-critical shell builds require GCC; never silently fall back to KCC.
 ifneq ($(COMPILER),gcc)

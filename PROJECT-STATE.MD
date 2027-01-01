@@ -412,7 +412,7 @@ HALT and CLEAN media. Frame ABI, host parser/executor, completion,
 editor and packed RUN/EXEC checks passed. No feature or reserve was
 reduced. Full native pressure, standard interactive coverage, tape,
 KCC standard and the 12KW goal remain open. The 1024-word stack reserve
-and DSH_IMAGE_LIMIT=036000 are unchanged. The private RAM goal after
+and DSH_IMAGE_LIMIT=036000 were unchanged in that historical run. The private RAM goal after
 PURE DROP is <=1024 words; account for kernel overhead separately.
 Evidence: `$HOME/tmp/dsh-standard-fit.wdbvgq`.
 
@@ -932,3 +932,10 @@ promotion. Concurrent GCC and OVLPACK work must be preserved.
 
 Update this file by replacing the affected current-state paragraph or
 measurement, not by prepending another dated development diary.
+
+### DSH release policy (2027-01-01)
+
+Minimal GCC initial VM limit: 12288 words (030000 octal). Standard
+has no size gate. Both GCC builds passed; minimal initial VM was
+11711 words. Native PDP-6 SIMH, 96KW, passed 35 probes and orderly
+HALT; PS reported 12288 words. Peak VM measurement explicitly waived.

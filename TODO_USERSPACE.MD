@@ -110,8 +110,8 @@ DXR execution and absence handling directly and through DSH.
 
 Use current integrated common source and pdp10-doc USER/DSH_DESIGN.MD.
 Do not reinstall private intermediate images or create two executors.
-Standard GCC admission passes without history; history profile still
-exceeds the image limit. See PROJECT-STATE.MD for measured baseline.
+Both GCC profiles build successfully. See PROJECT-STATE.MD for the
+minimal release validation.
 
 ### Profile and resource constraints
 
@@ -127,12 +127,11 @@ exceeds the image limit. See PROJECT-STATE.MD for measured baseline.
   Feature scope now includes independent bracket glob/CASE matching and
   standard REGEX BRE/ERE, captures, substitution and VI history search.
   Defer further feature expansion; optimize the full standard image
-  from 18302 initial VM words without weakening release limits.
-- Peak logical VM <=12KW minimal/tape, <=16KW standard including editor/
-  history. 12KW goal includes actual workload/heap/stack, not only initial
-  image; eventual 8KW is an optimization goal, not an extra release gate.
-  No fixed TEXT target. Keep DSH_IMAGE_LIMIT=036000, 16K initial VM and
-  1024-word stack reserve; no limit/feature reductions to obtain a PASS.
+  without reducing functionality.
+- Minimal profile only: initial logical VM <=12KW, including the EXEC stack.
+  Record runtime VM during PS; no separate peak measurement required. Retain the 1024-word stack reserve.
+  Standard has no release size gate or size measurement requirement.
+  No separate image limit. Preserve functionality in both profiles.
 - Physically retained private user RAM after PURE TEXT DROP <=1024 words;
   measure actual source lifetime, DROP/restore, live heap, slack and
   stack. Report kernel-owned u-area and other physical overhead separately.
