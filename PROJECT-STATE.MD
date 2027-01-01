@@ -323,12 +323,18 @@ SED shares REGSiX replacement expansion; native packed editor, SIXBIT
 reader, word boundary and SIXMD decoder/lookup helpers are reused.
 The former assembly glob member is replaced by the expanded C matcher.
 
-GCC PDP-6 standard-111 links at 19187 initial VM words, 2803 above
-the unchanged 16384-word gate (including 1024 stack words). Standard
-history-off links at 18012 words (1628 over); minimal passes at 11711.
-KCC PDP-6 standard links but is not live-qualified. The GCC standard
-image is rejected by the
-existing build policy; no limit changes or release promotion. Further
+Flat GCC DSH reuses the gap from the exclusive BSS end to the EXEC
+stack. Standard drops its 904-word reserve at a cost of 19 image words.
+KCC and experimental standard overlays retain fixed storage. PDP-6
+standard-111 starts at 18302 words (1918 above 16384), history-off
+at 17127, and standard-000 at 15085. Minimal remains byte-identical
+at 11711. Experimental -ffunction-sections gives 18278 for standard-111.
+The full image is 041207 octal, above the 036000 limit. Both gates and
+the 1024-word stack are unchanged. Reclaimed BSS does not guarantee a
+lower peak after BRK growth. The native allocator model passes 12/12
+PDP-6 SIMH/AAP cells including a 130-word lower extent. Standard-000
+passed live REGEX, glob and pipeline probes on the prebuilt 96KW PDP-6
+kernel with CLEAN D6FS after HALT. PS sampled 15360 logical words. Further
 work is correctness qualification and RAM/speed optimization, not
 feature expansion. Native history-on admission, live stack high-water
 and calibrated timing remain open. No new spill-free claim.

@@ -2,7 +2,7 @@
 """Link DSH with the existing native71 frame sharing passes.
 
 Minimal retains its established PURE startup layout. Standard retains
-normal image order, runtime archives and fixed heap reserve. The
+normal image order and runtime archives. The
 standard frame pass excludes the executor's inline assembly.
 Inputs are rebuilt by the normal userspace recipes.
 """
@@ -101,14 +101,14 @@ def main():
             objs.extend(libraries)
         run(args.linker, *flags, '-b', '020', '--fold-plan', fold,
             '-o', image, '-M', mapping, *objs)
-        if args.profile == 'minimal':
-            # Preserve the existing build-time adjacency check.
-            syms = {n: int(v, 8) for n, v in
-                    (line.split() for line in mapping.read_text().splitlines())}
-            _, h, _ = struct.unpack('<3Q', image.read_bytes()[:24])
-            if not (syms['dsh_heap_padding'] == 0o20 + (h >> 18) + (h & 0o77777)
-                    and h & 0o200000):
-                raise ValueError('PURE heap padding is not at exclusive BSS end')
+        # Both flat profiles lend the gap below the EXEC stack to the heap.
+        syms = {n: int(v, 8) for n, v in
+                (line.split() for line in mapping.read_text().splitlines())}
+        _, h, _ = struct.unpack('<3Q', image.read_bytes()[:24])
+        if syms['dsh_heap_padding'] != 0o20 + (h >> 18) + (h & 0o77777):
+            raise ValueError('heap padding is not at exclusive BSS end')
+        if args.profile == 'minimal' and not (h & 0o200000):
+            raise ValueError('minimal image requires PURE')
         for src, dst in ((fold, args.fold), (mapping, args.map), (image, args.output)):
             dst.parent.mkdir(parents=True, exist_ok=True)
             new = dst.with_name(dst.name + '.new')

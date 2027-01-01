@@ -506,7 +506,7 @@ $(filter %/exec/make.dobj,$(MAKE_C_OBJS)) $(filter %/exec/xargs.dobj,$(XARGS_C_O
 $(filter %/dsh_semantic.dobj %/dsh_complete.dobj,$(DSH_C_OBJS)): $(SIXMD_SOURCE_DIR)/sixmd-desc.h $(SIXMD_SOURCE_DIR)/sixmd-bundle.h
 
 # GCC uses the shared native71 frame passes. Minimal retains its
-# PURE startup layout; standard keeps its full reader, fixed heap and
+# PURE startup layout; standard keeps its full reader and
 # original non-PURE link. KCC retains its existing link recipe.
 DSH_STRIP = $(if $(filter minimal,$(DSH_PROFILE)),--strip-unused)
 ifeq ($(COMPILER),gcc)
@@ -514,7 +514,13 @@ DSH_LAYOUT_TOOLS = $(addprefix $(PROJECT_ROOT)/tools/host/,dsh-layout.py p10fram
 ifeq ($(DSH_PROFILE),minimal)
 DSH_LAYOUT_INPUT = $(firstword $(DSH_S_OBJS)) $(filter-out $(firstword $(DSH_S_OBJS)) %/dsh_argv_pdp6.dobj,$(DSH_S_OBJS)) $(DSH_C_OBJS)
 else
-DSH_LAYOUT_INPUT = $(DSH_S_OBJS) $(DSH_C_OBJS) $(TARGET_LINK_LIBS)
+# Use a separate object so overlays with trailing manifest storage
+# never inherit the flat shell's exclusive BSS marker contract.
+DSH_GAP_HEAP = $(USERLAND_BUILD)/dsh/mapped/dsh_heap.dobj
+$(DSH_GAP_HEAP): DSH_NATIVE_FLAGS = -DDSH_HEAP_PADDING
+$(DSH_GAP_HEAP): dsh/dsh_heap.c dsh/dsh_heap.h $(DSH_FEATURE_STAMP) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP) Makefile
+	$(DSH_COMPILE_C)
+DSH_LAYOUT_INPUT = $(DSH_S_OBJS) $(subst $(USERLAND_BUILD)/dsh/dsh/dsh_heap.dobj,$(DSH_GAP_HEAP),$(DSH_C_OBJS)) $(USERLAND_BUILD)/dsh/dsh/dsh_heap_padding.dobj $(TARGET_LINK_LIBS)
 endif
 $(DSH_DXR): $(DSH_LAYOUT_INPUT) $(DSH_LAYOUT_TOOLS) $(P10FOLD_TOOL_DEP) Makefile
 	python3 $(firstword $(DSH_LAYOUT_TOOLS)) --profile $(DSH_PROFILE) --output $@ --map $(DSH_MAP) --fold $(DSH_FOLD_PLAN) --linker $(DLINK) --fold-tool $(P10FOLD) $(DSH_LAYOUT_INPUT)

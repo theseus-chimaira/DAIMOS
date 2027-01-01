@@ -24,7 +24,7 @@ static struct dsh_heap_block *dsh_heap_free_list;
  * stack is private, zero-filled RAM already owned by this process.
  * DSH exclusively owns BRK, so the first allocation observes its floor.
  * Reuse this gap as the lower extent without reserving any BSS words. */
-#if DSH_MINIMAL_PROFILE
+#if DSH_MINIMAL_PROFILE || defined(DSH_HEAP_PADDING)
 extern kword_t dsh_heap_padding[];
 #else
 #define DSH_RESERVE_WORDS 904U
@@ -33,15 +33,15 @@ static kword_t dsh_heap_reserve[DSH_RESERVE_WORDS];
 static unsigned int dsh_heap_initialized;
 
 /*
- * Initialize the free list once from the minimal-profile VM gap or the
- * standard-profile static reserve.
+ * Initialize the free list once from the verified VM gap or the
+ * static reserve for layouts without an end marker.
  */
 static void
 dsh_heap_init(void)
 {
         struct dsh_heap_block *block;
         if(!dsh_heap_initialized) {
-#if DSH_MINIMAL_PROFILE
+#if DSH_MINIMAL_PROFILE || defined(DSH_HEAP_PADDING)
                 kword_t floor = dsys_brk(0UL);
                 kword_t start = (kword_t)(unsigned long)dsh_heap_padding;
                 if (floor != (kword_t)-1L && floor >= 02000UL &&
