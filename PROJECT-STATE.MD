@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2026-12-31. Current implementation and scoped acceptance only.
+Updated 2027-01-01. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -13,6 +13,17 @@ REALPATH scoped native acceptance passed 24/24 command probes (GCC and
 KCC executables on a GCC PDP-6 96KW kernel), plus five system probes.
 D6FS preflight and postflight were CLEAN. Dedicated mount-crossing and
 unprivileged access tests remain outside this acceptance.
+
+## Host toolchain dead code elimination
+
+Host DAS, DARC and DLINK now support opt-in function TEXT regions;
+GCC and host KCC emit them with `-ffunction-sections`. Region-aware
+`--strip-unused` passed 75 scoped test operations (including four PDP-6
+AAP executions) and all 29 legacy whole-object link cases. Rebuilding
+only HEAD's u.c and text.c with the markers saved 693 initialized words
+(2040 to 1347); BSS unchanged. This is host candidate acceptance, not
+DAIMOS guest qualification or default build integration. See
+pdp10-doc/TOOLCHAIN/DLINK-STRIP-UNUSED.MD.
 
 ## Userspace regular expressions
 
