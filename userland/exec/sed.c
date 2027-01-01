@@ -38,7 +38,7 @@ struct sed_command {
         struct sed_command *next, *output_next;
         struct regsix regex;
         kword_t *replacement;
-        unsigned int replacement_len, groups, address_count;
+        unsigned int replacement_len, groups, address_count, occurrence;
         int expand_match, global, print_match, address_negate, range_active;
         char opcode;
         struct sed_address addresses[2];
@@ -98,7 +98,7 @@ sed_stream(int print_only)
         struct regsix_match matches[10];
         int ranges[20];
         unsigned int g;
-        unsigned int len, first, removed, count;
+        unsigned int len, first, removed, count, remaining;
         const kword_t *payload;
         int rc, selected, addressed, deleted, quit;
         struct sed_command *command, *pending, **output_tail;
@@ -172,6 +172,10 @@ sed_stream(int print_only)
                 }
                 if (command->opcode == 'D') { deleted = 1; break; }
                 if (command->opcode == 'Q') { quit = 1; break; }
+                if (command->opcode == '=') {
+                        if (u_put_uint(1,record_number) || u_crlf(1)) return 1;
+                        continue;
+                }
                 if (command->opcode == 'P') {
                         line[0] = len;
                         if (u_put_s6(1,line) || u_crlf(1)) return 1;
@@ -188,6 +192,7 @@ sed_stream(int print_only)
                         continue;
                 }
                 selected = 0;
+                remaining = command->occurrence;
                 do {
                         if (command->groups)
                                 rc = regsix_captures(&command->regex,line+1,len,first,matches,command->groups,capture_work,capture_words);
@@ -196,6 +201,14 @@ sed_stream(int print_only)
                         if (rc == REGSIX_NOMATCH) break;
                         if (rc != REGSIX_OK) return 1;
                         removed = (unsigned int)(matches[0].end-matches[0].start);
+                        /* Skip preceding matches without modifying the record. */
+                        if (remaining > 1U) {
+                                --remaining;
+                                first = (unsigned int)matches[0].end;
+                                if (!removed) ++first;
+                                if (first > len) break;
+                                continue;
+                        }
                         payload = command->replacement;
                         count = command->replacement_len;
                         if (command->expand_match) {
@@ -216,7 +229,7 @@ sed_stream(int print_only)
                         selected = 1;
                         first = (unsigned int)matches[0].start + count;
                         if (!removed) ++first;
-                } while (command->global && first <= len);
+                } while ((command->global || !selected) && first <= len);
                 if (selected && command->print_match) {
                         line[0] = len;
                         if (u_put_s6(1,line) || u_crlf(1)) return 1;
@@ -307,7 +320,7 @@ sed_compile(struct sed_command *command, kword_t *arg)
                 need_hold = 1;
                 return 0;
         }
-        if (n-i == 1U && (expr[i] == 'D' || expr[i] == 'P' || expr[i] == 'Q')) return 0;
+        if (n-i == 1U && (expr[i] == 'D' || expr[i] == 'P' || expr[i] == 'Q' || expr[i] == '=')) return 0;
         if (n-i < 4U || (expr[i] != 'S' && expr[i] != 'Y') || expr[i+1U] == '\\') return 2;
         n -= i;
         for (o = 0; o <= n; ++o) expr[o] = expr[o+i];
@@ -354,9 +367,18 @@ sed_compile(struct sed_command *command, kword_t *arg)
         while (i < n) {
                 if (expr[i] == 'P') command->print_match = 1;
                 else if (expr[i] == 'G') command->global = 1;
-                else return 2;
+                else if (expr[i] >= '1' && expr[i] <= '9' && !command->occurrence) {
+                        do {
+                                if (command->occurrence > 258U) return 2;
+                                command->occurrence = command->occurrence * 10U +
+                                    (unsigned int)(expr[i]-'0');
+                                ++i;
+                        } while (i < n && expr[i] >= '0' && expr[i] <= '9');
+                        continue;
+                } else return 2;
                 ++i;
         }
+        if (command->global && command->occurrence) return 2;
         for (i = 0; i < q; ++i) {
                 if (newtext[i] != '\\') continue;
                 if (++i == q) return 2;
