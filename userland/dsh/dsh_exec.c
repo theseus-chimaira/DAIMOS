@@ -2193,13 +2193,14 @@ dsh_redirect_one(const kword_t *record,int *saved)
 
 /*
  * Install pipeline base descriptors and ordered redirections, rolling back
- * saved standard streams on failure.
+ * saved standard streams and pipe provenance on failure. Return the
+ * previous three-bit provenance mask on success, -1 on failure.
  */
 static int
 dsh_open_node_fds(unsigned int flags,const kword_t *paths,int basein,int baseout,int *saved)
 {
         unsigned int i;
-        int rc=-1;
+        int rc=-1,old=(int)dsh_pipe_mask;
         saved[0]=saved[1]=saved[2]=-1;
         if (u_text_sink_flush()!=0) return -1;
         if (dsh_redirect_fd(basein,0,&saved[0]) ||
@@ -2211,9 +2212,10 @@ dsh_open_node_fds(unsigned int flags,const kword_t *paths,int basein,int baseout
                 if (rc) goto fail;
                 paths+=dsh_record_words(paths);
         }
-        return 0;
+        return old;
 fail:
         dsh_redirect_restore(saved);
+        dsh_pipe_mask=(unsigned int)old;
         if (rc==-2) {
                 dsh_diag_line("DSH: CANNOT SHARE FILE POSITION");
         }
@@ -2371,17 +2373,17 @@ dsh_exec_assignment(struct dsh_state *st, const struct dsh_s6 *word,
 /*
  * Dispatch expanded arguments to a builtin, function, external command or
  * pipeline worker, managing redirections and text-sink ownership.
+ * The two native pairs carry the admitted nonnegative base FDs and
+ * the bounded RUN mode/process group, respectively.
  */
 static int
-dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
-    const kword_t *paths,
-    unsigned int argc, kword_t **argv,
-    int basein, int baseout, unsigned int pgrp_mode,
-    unsigned int pgrp, int *pidp)
+dsh_exec_simple_expanded(struct dsh_state *st, unsigned int argc,
+    kword_t **argv, kword_t fds, kword_t group, int *pidp,
+    const kword_t *paths, unsigned int flags)
 {
         const struct dsh_s6 *name;
         int saved[3];
-        unsigned int oldpipes;
+        int oldpipes;
         int builtin;
         kword_t **original_argv=argv;
         int rc;
@@ -2431,20 +2433,20 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 return DSH_ERROR;
         /* Save the three pipe bits just before changing the descriptors.
          * Bit 3 is private to this frame: it records sink ownership. */
-        oldpipes=dsh_pipe_mask;
-        if (dsh_open_node_fds(flags, paths, basein, baseout, saved) != 0) {
-                dsh_pipe_mask=oldpipes;
-                return dsh_fd_status(st,1);
-        }
+        oldpipes=dsh_open_node_fds(flags, paths, (int)(fds>>18U),
+            (int)(fds&0777777UL), saved);
+        if (oldpipes < 0) return dsh_fd_status(st,1);
         if (pidp) {
                 if (builtin != DSH_BI_NONE || fn)
                         /* Workers replay the entire original counted vector. */
                         rc = dsh_launch_pipeline_worker(st,
                             argc + (unsigned int)(argv - original_argv),
-                            original_argv,pgrp_mode,pgrp,pidp,builtin,0,0U);
+                            original_argv,(unsigned int)(group>>18U),
+                            (unsigned int)(group&0777777UL),pidp,builtin,0,0U);
                 else
                         rc = dsh_launch_external(st, argc, argv, name,
-                            pgrp_mode, pgrp, pidp);
+                            (unsigned int)(group>>18U),
+                            (unsigned int)(group&0777777UL),pidp);
         } else {
                 /* Existing text ABI: builtins emit S6REC on non-TTY stdout.
                  * A containing function or capture may already own the sink. */
@@ -2496,8 +2498,10 @@ dsh_exec_simple_node(struct dsh_state *st, const kword_t *n,
         if (dsh_expand_node_argv(st, n, &v, &paths) != 0)
                 rc = DSH_ERROR;
         else {
-                rc = dsh_exec_simple_expanded(st, PF62_SIMPLE_FLAGS(*n), paths, v.argc, v.index,
-                    basein, baseout, pgrp_mode, pgrp, pidp);
+                rc = dsh_exec_simple_expanded(st, v.argc, v.index,
+                    ((kword_t)basein<<18U)|(unsigned int)baseout,
+                    ((kword_t)pgrp_mode<<18U)|pgrp, pidp, paths,
+                    PF62_SIMPLE_FLAGS(*n));
         }
         while(v.argc) dsh_heap_free(v.index[--v.argc]);
         return rc;

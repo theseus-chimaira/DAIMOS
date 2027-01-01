@@ -30,33 +30,56 @@ pf62_child(const kword_t *root,unsigned int slot)
         return root;
 }
 
-/* The bounded node and record budgets occupy the right and left
- * halfwords of a single shared word. Check each half before decrementing
- * so neither subtraction can borrow from the other half. */
-#define DSH_IR_NODE_MASK 0777777U
-#define DSH_IR_RECORD_SHIFT 18U
-#define DSH_IR_RECORD_UNIT (1U<<DSH_IR_RECORD_SHIFT)
-
-/* Return zero only after verifying the claimed span, node count,
- * contextual arm type, all operand extents, and exact partition.
- * The caller admits the root span before entry. Walk the child roots
- * backwards within that interval; each recursive call has an already
- * bounded, strictly smaller span. The remaining distance after the
- * children locates the first operand without retaining a second pointer.
- * The shared node budget also bounds recursion depth. */
+/* Check the exact operand extent. The admitted header specifies the
+ * trailing redirect count and the optional substitution operand. Count
+ * backwards so no independent argument index is live across calls. */
 static int
-check(const kword_t *root,int arm,
+check_records(const kword_t *r,int left,int argc,int flags)
+{
+        int len,redir=flags&DSH_REDIR_COUNT;
+        int sub=(flags&DSH_SUBST_ARG) ? argc-(flags>>4) : 0;
+        while(argc) {
+                if(!left || DSH_RECORD_LEN(r)>DSH_S6_MAX_CHARS ||
+                    (r[0]>>DSH_RECORD_MASK_SHIFT)>017UL) return -1;
+                if(argc>redir) {
+                        if(DSH_RECORD_TYPE(r)!=DSH_T_WORD ||
+                            (argc==sub && (DSH_RECORD_QUOTED(r) ||
+                            (r[0]>>DSH_RECORD_MASK_SHIFT)))) return -1;
+                } else if(!DSH_IS_REDIR(DSH_RECORD_TYPE(r)) ||
+                    (DSH_IS_DUP(DSH_RECORD_TYPE(r)) &&
+                     (DSH_RECORD_LEN(r) || (r[0]>>DSH_RECORD_MASK_SHIFT)))) return -1;
+                len=dsh_record_words(r);
+                if(len>left) return -1;
+#if DSH_MINIMAL_PROFILE
+                if (DSH_RECORD_TYPE(r)==DSH_T_HERE) return -1;
+#else
+                if (DSH_RECORD_TYPE(r)==DSH_T_HERE && !dsh_here_valid(r)) return -1;
+#endif
+                left-=len;
+                r+=len;
+                --argc;
+        }
+        return left ? -1 : 0;
+}
+
+/* Verify this node's partition before visiting its children. The
+ * claimed count must equal one plus the immediate child counts; each
+ * child is independently checked, so a valid child has a strictly
+ * smaller positive count. The top-level count bounds the whole tree
+ * (including recursion on malformed input); the shared record budget
+ * is charged once per admitted node. Return a child traversal mask:
+ * one sentinel bit above one contextual arm bit per child, in reverse
+ * postfix order. */
+static int
+check_node(const kword_t *root,int arm,
     unsigned int *budget)
 {
         kword_t h;
-        int type,argc,flags,n,layout,left,len,i,count;
-        const kword_t *r;
+        int type,argc,flags,n,layout,left,len,count;
 
-        if(!(*budget&DSH_IR_NODE_MASK))
-                return -1;
-        --*budget;
-        count=(int)(*budget&DSH_IR_NODE_MASK);
         h=*root;
+        count=(int)PF62_COUNT(h)-1;
+        if(count<0) return -1;
         type=PF62_TYPE(h);argc=PF62_ARGC(h);flags=PF62_FLAGS(h);
         if(type>=(int)(sizeof(shape)/sizeof(shape[0])) ||
             !(layout=shape[type]) || h>>34U ||
@@ -71,8 +94,13 @@ check(const kword_t *root,int arm,
                 argc+=flags&DSH_REDIR_COUNT;
         } else if((unsigned int)flags>((type==DSH_N_IF || type==DSH_N_CASE_ARM)?1U:0U))
                 return -1;
+        if((unsigned int)argc>*budget) return -1;
+        *budget-=(unsigned int)argc;
         left=(int)PF62_SPAN(h)-1;
-        n=children(h);
+        n=layout&3U;
+        if((type==DSH_N_IF || type==DSH_N_CASE_ARM) && !(flags&1U)) --n;
+        layout=(1U<<n) | (type==DSH_N_CASE ? (1U<<n)-1U :
+            (type==DSH_N_CASE_ARM && n==2U));
         while(n) {
                 --n;
                 if(!left)
@@ -81,52 +109,46 @@ check(const kword_t *root,int arm,
                 if(!len || len>left)
                         return -1;
                 left-=len;
-                if(check(root-1,type==DSH_N_CASE ||
-                    (type==DSH_N_CASE_ARM && n==1U),budget))
-                        return -1;
+                count-=(int)PF62_COUNT(root[-1]);
+                if(count<0) return -1;
                 root-=len;
         }
-        if((int)PF62_COUNT(h)!=count-(int)(*budget&DSH_IR_NODE_MASK)+1)
+        if(count)
                 return -1;
-        r=root-left;
-        for(i=0;i<argc;++i) {
-                if(!left || !(*budget>>DSH_IR_RECORD_SHIFT))
-                        return -1;
-                *budget-=DSH_IR_RECORD_UNIT;
-                if(DSH_RECORD_LEN(r)>DSH_S6_MAX_CHARS ||
-                    (i<(int)PF62_ARGC(h) ? DSH_RECORD_TYPE(r)!=DSH_T_WORD :
-                        (!DSH_IS_REDIR(DSH_RECORD_TYPE(r)) ||
-                         (DSH_IS_DUP(DSH_RECORD_TYPE(r)) &&
-                          (DSH_RECORD_LEN(r) || (r[0]>>DSH_RECORD_MASK_SHIFT))))) ||
-                    (r[0]>>DSH_RECORD_MASK_SHIFT)>017UL)
-                        return -1;
-                if(type==DSH_N_SIMPLE && (flags&DSH_SUBST_ARG) &&
-                    i==(flags>>4) &&
-                    (DSH_RECORD_QUOTED(r) ||
-                     (r[0]>>DSH_RECORD_MASK_SHIFT)!=0UL))
-                        return -1;
-                len=dsh_record_words(r);
-                if(len>left)
-                        return -1;
-#if DSH_MINIMAL_PROFILE
-                if (DSH_RECORD_TYPE(r)==DSH_T_HERE) return -1;
-#else
-                if (DSH_RECORD_TYPE(r)==DSH_T_HERE && !dsh_here_valid(r)) return -1;
-#endif
-                left-=len;
-                r+=len;
+        if(check_records(root-left,left,argc,type==DSH_N_SIMPLE?flags:0))
+                return -1;
+        return layout;
+}
+
+/* Follow the validated partition. The last child replaces the current
+ * traversal frame; only a sibling yet to visit requires recursion. */
+static int
+check(const kword_t *root,int arm,unsigned int *budget)
+{
+        int todo;
+        for(;;) {
+                todo=check_node(root,arm,budget);
+                if(todo<=1) return todo==1 ? 0 : -1;
+                for(;;) {
+                        --root;
+                        arm=todo&1;
+                        todo>>=1;
+                        if(todo==1) break;
+                        if(check(root,arm,budget)) return -1;
+                        root-=PF62_SPAN(*root)-1;
+                }
         }
-        return left? -1:0;
 }
 
 static int
 pf62_validate(const kword_t *body,unsigned int words)
 {
-        unsigned int budget=(DSH_SCRIPT_MAX_TOKENS<<DSH_IR_RECORD_SHIFT)|DSH_PARSE_MAX_NODES;
+        unsigned int budget=DSH_SCRIPT_MAX_TOKENS;
         if(!body || !words || words>PF62_MAX_WORDS)
                 return -1;
         body+=words-1U;
-        if(PF62_SPAN(*body)!=words) return -1;
+        if(PF62_SPAN(*body)!=words || PF62_COUNT(*body)>DSH_PARSE_MAX_NODES)
+                return -1;
         return check(body,0,&budget);
 }
 
