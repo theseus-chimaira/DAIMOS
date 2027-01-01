@@ -846,7 +846,7 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
         struct dsh_s6 line, value;
         unsigned int i, pos, end, first;
-        int ch, status = 0, overflow = 0;
+        int ch, status = 0;
 
         if (argc < 2U || argc > DSH_MAX_ARGS)
                 return DSH_ERROR;
@@ -872,30 +872,32 @@ dsh_read_builtin(struct dsh_state *st, unsigned int argc, kword_t **argv)
                         }
                         if (ch == '\r' || ch == '\n') break;
                         if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-                        if (ch >= 040 && ch <= 0137 && !overflow &&
-                            dsh_s6_append(&line,ch) != 0) overflow = 1;
+                        /* An out-of-range length is a terminal-only overflow
+                         * sentinel. Drain to the boundary before returning. */
+                        if (ch >= 040 && ch <= 0137 &&
+                            line.len<=DSH_S6_MAX_CHARS &&
+                            dsh_s6_append(&line,ch) != 0)
+                                line.len=DSH_S6_MAX_CHARS+1U;
                 }
                 /* Drain oversized terminal lines, including their boundary. */
-                if (overflow) return 1;
+                if (line.len>DSH_S6_MAX_CHARS) return 1;
         }
         pos=0U;
         end=line.len;
-        if(argc!=2U)
-                while(end && dsh_s6_get(&line,end-1U)==' ') --end;
-        for(i=1U;i<argc;++i) {
-                const struct dsh_s6 *v=&line;
-                if(argc!=2U) {
-                        while(pos<end && dsh_s6_get(&line,pos)==' ') ++pos;
-                        first=pos;
-                        if(i+1U==argc) pos=end;
-                        else {
-                                int next=u_s6_find(line.words,end,pos,0U);
-                                pos=next<0?end:(unsigned int)next;
-                        }
-                        if(dsh_copy_range(&value,line.words,first,pos)) return 1;
-                        v=&value;
+        if(argc==2U)
+                return dsh_assign_var(st,(const struct dsh_s6 *)argv[1],&line,0)?1:status;
+        while(end && dsh_s6_get(&line,end-1U)==' ') --end;
+        ++argv;
+        while(--argc) {
+                while(pos<end && dsh_s6_get(&line,pos)==' ') ++pos;
+                first=pos;
+                if(argc==1U) pos=end;
+                else {
+                        int next=u_s6_find(line.words,end,pos,0U);
+                        pos=next<0?end:(unsigned int)next;
                 }
-                if(dsh_assign_var(st,(const struct dsh_s6 *)argv[i],v,0)) return 1;
+                if(dsh_copy_range(&value,line.words,first,pos)) return 1;
+                if(dsh_assign_var(st,(const struct dsh_s6 *)*argv++,&value,0)) return 1;
         }
         return status;
 }
@@ -1518,7 +1520,7 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
         struct dsh_s6 path;
         const kword_t *pval;
         unsigned int len;
-        unsigned int i,start=0;
+        unsigned int i,range;
         int rc;
 
         if(u_s6_find(name->words,name->len,0U,'/'-040)>=0)
@@ -1526,16 +1528,18 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
                     mode,pgrp,pidp);
         pval=dsh_path_view(st,&len);
         if(!pval || len>DSH_S6_MAX_CHARS) return DSH_NOT_FOUND;
+        /* Both coordinates are bounded by DSH_S6_MAX_CHARS + 1.
+         * Keep the PATH length and next component start in one word. */
+        range=len<<18U;
         for(;;) {
-                int next=u_s6_find(pval,len,start,':'-040);
-                i=next<0?len:(unsigned int)next;
-                if(dsh_make_path(&path,pval,start,i,name)) return DSH_ERROR;
+                int next=u_s6_find(pval,range>>18U,range&0777777U,':'-040);
+                i=next<0?(range>>18U):(unsigned int)next;
+                if(dsh_make_path(&path,pval,range&0777777U,i,name)) return DSH_ERROR;
+                range=(range&~0777777U)|(i+1U);
                 rc=dsh_launch_candidate(st,&path,argc,argv,mode,pgrp,pidp);
-                if(rc!=DSH_NOT_FOUND) return rc;
-                if(i==len) break;
-                start=i+1U;
+                if(rc!=DSH_NOT_FOUND || (range&0777777U)>(range>>18U))
+                        return rc;
         }
-        return DSH_NOT_FOUND;
 }
 
 /* WHENCE and COMMAND -V inspect one name using the ordinary resolution
@@ -2189,13 +2193,14 @@ dsh_redirect_one(const kword_t *record,int *saved)
 
 /*
  * Install pipeline base descriptors and ordered redirections, rolling back
- * saved standard streams on failure.
+ * saved standard streams and pipe provenance on failure. Return the
+ * previous three-bit provenance mask on success, -1 on failure.
  */
 static int
 dsh_open_node_fds(unsigned int flags,const kword_t *paths,int basein,int baseout,int *saved)
 {
         unsigned int i;
-        int rc=-1;
+        int rc=-1,old=(int)dsh_pipe_mask;
         saved[0]=saved[1]=saved[2]=-1;
         if (u_text_sink_flush()!=0) return -1;
         if (dsh_redirect_fd(basein,0,&saved[0]) ||
@@ -2207,9 +2212,10 @@ dsh_open_node_fds(unsigned int flags,const kword_t *paths,int basein,int baseout
                 if (rc) goto fail;
                 paths+=dsh_record_words(paths);
         }
-        return 0;
+        return old;
 fail:
         dsh_redirect_restore(saved);
+        dsh_pipe_mask=(unsigned int)old;
         if (rc==-2) {
                 dsh_diag_line("DSH: CANNOT SHARE FILE POSITION");
         }
@@ -2367,17 +2373,17 @@ dsh_exec_assignment(struct dsh_state *st, const struct dsh_s6 *word,
 /*
  * Dispatch expanded arguments to a builtin, function, external command or
  * pipeline worker, managing redirections and text-sink ownership.
+ * The two native pairs carry the admitted nonnegative base FDs and
+ * the bounded RUN mode/process group, respectively.
  */
 static int
-dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
-    const kword_t *paths,
-    unsigned int argc, kword_t **argv,
-    int basein, int baseout, unsigned int pgrp_mode,
-    unsigned int pgrp, int *pidp)
+dsh_exec_simple_expanded(struct dsh_state *st, unsigned int argc,
+    kword_t **argv, kword_t fds, kword_t group, int *pidp,
+    const kword_t *paths, unsigned int flags)
 {
         const struct dsh_s6 *name;
         int saved[3];
-        unsigned int oldpipes;
+        int oldpipes;
         int builtin;
         kword_t **original_argv=argv;
         int rc;
@@ -2427,20 +2433,20 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int flags,
                 return DSH_ERROR;
         /* Save the three pipe bits just before changing the descriptors.
          * Bit 3 is private to this frame: it records sink ownership. */
-        oldpipes=dsh_pipe_mask;
-        if (dsh_open_node_fds(flags, paths, basein, baseout, saved) != 0) {
-                dsh_pipe_mask=oldpipes;
-                return dsh_fd_status(st,1);
-        }
+        oldpipes=dsh_open_node_fds(flags, paths, (int)(fds>>18U),
+            (int)(fds&0777777UL), saved);
+        if (oldpipes < 0) return dsh_fd_status(st,1);
         if (pidp) {
                 if (builtin != DSH_BI_NONE || fn)
                         /* Workers replay the entire original counted vector. */
                         rc = dsh_launch_pipeline_worker(st,
                             argc + (unsigned int)(argv - original_argv),
-                            original_argv,pgrp_mode,pgrp,pidp,builtin,0,0U);
+                            original_argv,(unsigned int)(group>>18U),
+                            (unsigned int)(group&0777777UL),pidp,builtin,0,0U);
                 else
                         rc = dsh_launch_external(st, argc, argv, name,
-                            pgrp_mode, pgrp, pidp);
+                            (unsigned int)(group>>18U),
+                            (unsigned int)(group&0777777UL),pidp);
         } else {
                 /* Existing text ABI: builtins emit S6REC on non-TTY stdout.
                  * A containing function or capture may already own the sink. */
@@ -2492,8 +2498,10 @@ dsh_exec_simple_node(struct dsh_state *st, const kword_t *n,
         if (dsh_expand_node_argv(st, n, &v, &paths) != 0)
                 rc = DSH_ERROR;
         else {
-                rc = dsh_exec_simple_expanded(st, PF62_SIMPLE_FLAGS(*n), paths, v.argc, v.index,
-                    basein, baseout, pgrp_mode, pgrp, pidp);
+                rc = dsh_exec_simple_expanded(st, v.argc, v.index,
+                    ((kword_t)basein<<18U)|(unsigned int)baseout,
+                    ((kword_t)pgrp_mode<<18U)|pgrp, pidp, paths,
+                    PF62_SIMPLE_FLAGS(*n));
         }
         while(v.argc) dsh_heap_free(v.index[--v.argc]);
         return rc;
@@ -2888,7 +2896,7 @@ dsh_builtin_job_control(struct dsh_state *st,unsigned int argc,
 
 /* Flatten a pipeline tree into a bounded vector of simple command stages. */
 static int
-dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *countp)
+dsh_pipeline_collect(const kword_t *n,const kword_t **stages,int *countp)
 {
         if (PF62_TYPE(*n) == DSH_N_PIPE) {
                 if (dsh_pipeline_collect(pf62_child(n,0U),stages,countp) != 0 ||
@@ -2896,7 +2904,7 @@ dsh_pipeline_collect(const kword_t *n,const kword_t **stages,unsigned int *count
                         return -1;
                 return 0;
         }
-        if (PF62_TYPE(*n) != DSH_N_SIMPLE || *countp >= DSH_PIPE_MAX_STAGES)
+        if (PF62_TYPE(*n) != DSH_N_SIMPLE || *countp >= (int)DSH_PIPE_MAX_STAGES)
                 return -1;
         stages[(*countp)++] = n;
         return 0;
@@ -2966,9 +2974,11 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
         /* Reap accepted cancellations first, even if a different child
          * was refused. Still own every refused PID until its exact WAIT;
          * never substitute group TERM or discard a valid live child. */
-        for(pass=0U;pass<=(refused!=0U);++pass)
-                for (i=0U;i<count;++i) {
-                        if(((refused>>i)&1U)!=pass) continue;
+        /* At most DSH_PIPE_MAX_STAGES bits: start with the accepted
+         * children, then consume the refused mask exactly once. */
+        for(pass=((1U<<count)-1U)^refused; ; pass=refused,refused=0U) {
+                for (i=0U;pass;++i,pass>>=1U) {
+                        if(!(pass&1U)) continue;
                         do {
                                 rc=dsys_wait((unsigned int)pids[i],&status,0U);
                                 if (rc<0 && dsh_trap_collect()) continue;
@@ -2980,6 +2990,8 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
                                 }
                         } while (1);
                 }
+                if (!refused) break;
+        }
         return result;
 }
 
@@ -2995,88 +3007,85 @@ static int
 dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
 {
         const kword_t *stages[DSH_PIPE_MAX_STAGES];
-        unsigned int count;
-        unsigned int pgrp;
+        int count;
         int prev_read;
-        int next_read;
-        int next_write;
-        int pid;
         int inner_pids[DSH_PIPE_MAX_STAGES];
-        unsigned int started=0U;
+        int started=0;
         int rc;
         kword_t pair;
 
         if (background && dsh_pipeline_worker_active) return 126;
         if(!dsh_job_admit(st)) return DSH_ERROR;
-        count = 0U;
+        count = 0;
         if (dsh_pipeline_collect(root, stages, &count) != 0 ||
-            count == 0U)
+            count == 0)
                 return 126;
-        pgrp = 0U;
-        prev_read = -1;
+        /* Private pipe endpoints are always >= 3, so zero denotes
+         * no owned endpoint. Keep each new pipe in its native pair. */
+        prev_read = 0;
         /* On successful launches the next stage is exactly the number
          * of owned children. A partial failure still records its child. */
         while (started < count) {
                 int infd;
                 int outfd;
                 unsigned int mode = SYS_RUN_SCOPED | (dsh_pipeline_worker_active ?
-                    SYS_RUN_PGRP_INHERIT : (started == 0U ?
+                    SYS_RUN_PGRP_INHERIT : (started == 0 ?
                     SYS_RUN_PGRP_NEW : SYS_RUN_PGRP_JOIN));
 
-                next_read = -1;
-                next_write = -1;
-                if (started + 1U < count) {
+                pair = 0UL;
+                if (started < count - 1) {
                         pair = dsh_fd_pipe();
                         if (pair == (kword_t)-1) {
+                                pair = 0UL;
                                 rc = DSH_ERROR;
                                 goto pipeline_launch_fail;
                         }
-                        next_read = (int)((pair >> 18U) & 0777777UL);
-                        next_write = (int)(pair & 0777777UL);
                 }
-                infd = prev_read >= 0 ? prev_read : 0;
-                outfd = next_write >= 0 ? next_write : 1;
-                pid = -1;
+                infd = prev_read;
+                outfd = pair ? (int)(pair & 0777777UL) : 1;
+                /* The first child is also the new group leader. Write
+                 * the launch result straight into the owned PID vector. */
+                inner_pids[started] = -1;
                 rc = dsh_exec_simple_node(st, stages[started], infd,
-                    outfd, mode, pgrp, &pid);
+                    outfd, mode, (started && !dsh_pipeline_worker_active) ?
+                    (unsigned int)inner_pids[0] : 0U, &inner_pids[started]);
                 /* A post-RUN descriptor restoration failure still owns
                  * the child; record it before testing the launch status. */
-                if (pid >= 0)
-                        inner_pids[started++]=pid;
+                if (inner_pids[started] >= 0)
+                        ++started;
+                else if (rc == 0)
+                        rc = DSH_ERROR;
                 if (rc != 0)
                         goto pipeline_launch_fail;
-                if (pid < 0) {
-                        rc = DSH_ERROR;
-                        goto pipeline_launch_fail;
-                }
-                if (prev_read >= 0)
+                if (prev_read)
                         (void)dsh_fd_close(prev_read);
-                if (next_write >= 0)
-                        (void)dsh_fd_close(next_write);
-                prev_read = next_read;
-                if (started == 1U && !dsh_pipeline_worker_active) {
-                        pgrp = (unsigned int)pid;
+                if (pair)
+                        (void)dsh_fd_close((int)(pair & 0777777UL));
+                prev_read = (int)(pair >> 18U);
+                if (started == 1 && !dsh_pipeline_worker_active) {
                         /* Noninteractive group workers cannot steal the
                          * original shell's foreground TTY ownership. */
                         if (!background && st->interactive &&
                             st->tty_attached)
-                                dsh_tty_give(st, pgrp, SYS_TTY_MODE_COOKED);
+                                dsh_tty_give(st, (unsigned int)inner_pids[0],
+                                    SYS_TTY_MODE_COOKED);
                 }
         }
         if (dsh_pipeline_worker_active)
                 return dsh_wait_inner_pipeline(inner_pids,started,0);
         if (background)
-                return dsh_publish_background(st, pgrp,inner_pids,count,PF62_START(stages[0]));
-        return dsh_wait_fresh(st,pgrp,(unsigned int)inner_pids[count-1U],count,
-            PF62_START(stages[0]),0);
+                return dsh_publish_background(st, (unsigned int)inner_pids[0],
+                    inner_pids,count,PF62_START(stages[0]));
+        return dsh_wait_fresh(st,(unsigned int)inner_pids[0],
+            (unsigned int)inner_pids[count-1],count,PF62_START(stages[0]),0);
 
 pipeline_launch_fail:
-        if (prev_read >= 0)
+        if (prev_read)
                 (void)dsh_fd_close(prev_read);
-        if (next_read >= 0)
-                (void)dsh_fd_close(next_read);
-        if (next_write >= 0)
-                (void)dsh_fd_close(next_write);
+        if (pair) {
+                (void)dsh_fd_close((int)(pair >> 18U));
+                (void)dsh_fd_close((int)(pair & 0777777UL));
+        }
         (void)dsh_wait_inner_pipeline(inner_pids,started,1);
         if (!background && st->interactive && st->tty_attached)
                 dsh_tty_take(st);
@@ -3101,27 +3110,28 @@ dsh_for_assign(struct dsh_state *st,const kword_t *name,
 static int
 dsh_exec_loop(struct dsh_state *st,const kword_t *n,int type)
 {
-        const kword_t *name=0,*p=0,*body;
-        unsigned int left=0U;
-        int cond,flow,status=0;
-        if(type==DSH_N_FOR) {
-                name=ir58_arg(n,0U);
-                p=ir58_arg(n,1U);
-                left=PF62_ARGC(*n)-1U;
-        }
-        body=pf62_child(n,type==DSH_N_FOR?0U:1U);
+        /* The validated postfix layout puts the body immediately before
+         * the loop root in all three forms; the test precedes the body. */
+        const kword_t *body=n-1U;
+        int status=0;
         ++dsh_loop_depth;
-        for(;;) {
-                if(type==DSH_N_FOR) {
-                        if(!left) break;
-                        --left;
+        if(type==DSH_N_FOR) {
+                const kword_t *name=PF62_START(n);
+                const kword_t *p=name+dsh_record_words(name);
+                unsigned int left=PF62_ARGC(*n)-1U;
+                while(left--) {
                         if(dsh_for_assign(st,name,p)) {
                                 status=DSH_ERROR;break;
                         }
                         p+=dsh_record_words(p);
-                } else {
-                        cond=dsh_exec_node(st,pf62_child(n,0U));
-                        flow=dsh_loop_flow(st);
+                        status=dsh_exec_node(st,body);
+                        if(dsh_loop_flow(st)<0) break;
+                }
+        } else {
+                const kword_t *test=body-PF62_SPAN(*body);
+                for(;;) {
+                        int cond=dsh_exec_node(st,test);
+                        int flow=dsh_loop_flow(st);
                         if(flow) {
                                 status=cond;
                                 if(flow<0) break;
@@ -3129,9 +3139,9 @@ dsh_exec_loop(struct dsh_state *st,const kword_t *n,int type)
                         }
                         if((type==DSH_N_WHILE && cond!=0) ||
                             (type==DSH_N_UNTIL && cond==0)) break;
+                        status=dsh_exec_node(st,body);
+                        if(dsh_loop_flow(st)<0) break;
                 }
-                status=dsh_exec_node(st,body);
-                if(dsh_loop_flow(st)<0) break;
         }
         --dsh_loop_depth;
         return status;

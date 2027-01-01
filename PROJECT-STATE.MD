@@ -141,6 +141,120 @@ first, RAM second, disk third. Compiler/assembler correctness and
 mandatory memory/release constraints remain binding. Kernel priorities
 and compiler optimization-mode Policy gates are unchanged. See
 TODO_USERSPACE.MD for development rules.
+2026-12-31: DSH READ, external PATH traversal, loop execution and
+semantic completion remove eight further GCC PDP-6 spills (three,
+one, two and two respectively). The affected executor and completion
+units now retain 15 spills combined. A fresh GCC -Os PDP-6 census of
+231 compilation units confirms 62 userland spills, 15 in DSH, DD zero.
+Executor TEXT falls from 6611 to 6608 words (GCC PDP-6), 9105 to 9102
+(KCC KA10); semantic TEXT falls from 753 to 748 and 965 to 963 words.
+Standard DSH linked images shrink eight words on PDP-6 and five on
+KA10, with unchanged BSS; the minimal PDP-6 image size is unchanged.
+READ reference and candidate pass all 26 host cases, both executor
+profiles pass, and completion passes 21 cases and exact FD ownership.
+Both baseline and candidate minimal GCC PDP-6 96KW DCS images pass all
+24 native probes with clean post-HALT filesystems. The PATH probe
+restores the original export flag explicitly before child-shell tests;
+otherwise both binaries fail DSH -C and command substitution. Shell
+language, ABI and worker format are unchanged. Both standard GCC PDP-6
+96KW DCS builds pass all 35 native probes, including command, option,
+option-argument and file-operand completion with identical descriptors.
+Both filesystems are CLEAN after HALT, and PS reports 16384 logical VM
+words for each shell (initial VM requirement 15776 to 15768 words).
+Whole-system opcode dispatch totals fell by 2.60% in the interactive
+replay, but include variable idle/scheduler activity; these are not
+isolated shell execution-time measurements. Calibrated timing remains
+open. Evidence: `$TMPDIR/dsh-path-retest.T8KYUd`,
+`$TMPDIR/dsh-path-retest.DHd67p`, `$TMPDIR/spill-count.UHbF52BX`,
+`$TMPDIR/userland-pressure.LmncUE`, `$TMPDIR/dsh-semantic-native.beyYiB`.
+
+2026-12-31: The postfix worker validator walks child roots backward
+within their admitted spans and combines the independent node and
+record budgets into one guarded word. GCC PDP-6 recursive frame size
+falls from 13 to 11 words; validator spills fall from five to four.
+Executor TEXT remains 6608 words on GCC PDP-6 and falls from 9102 to
+9099 on KCC KA10; BSS is unchanged. Current GCC PDP-6 userspace census:
+61 spills, 14 in DSH, DD zero. The parser oracle now rejects corrupted
+node counts at every relocated subtree; baseline and candidate pass
+168550 inputs, 48704 relocated subtrees and 356362 negative checks per
+profile. Host grammar, profile, packed RUN/EXEC and FD suites pass.
+Fresh GCC PDP-6 96KW DCS standard and minimal images pass 35/35 and
+24/24 probes respectively with clean post-HALT media. Standard initial
+VM remains 15768 words; minimal increases from 11484 to 11487 words
+in exchange for reducing recursive stack demand. Observed logical VM
+remains 16384/12288 words respectively, not a peak-memory proof.
+KCC native validation and calibrated timing were not performed for
+this change. Evidence: `$TMPDIR/dsh-validator-validation.3Jno83`,
+`$TMPDIR/spill-count.UHbF52BX`, `$TMPDIR/userland-pressure.a3K5Hg`.
+
+2026-12-31: Subsequent standard DSH spill optimization includes history,
+editor and completion (feature key standard-111). Preserve the minimal
+profile's existing policy; it deliberately disables interactive features.
+Fresh GCC -Os DSH censuses of 18 units per target find 20 spills on
+PDP-6 (14 without history) and 30 on KA10 (23 without history). All
+additional spills are in dsh_history_match (four on both targets) and
+dsh_history_disk (two PDP-6, three KA10). The regular 16KW initial VM
+gate rejects both history-enabled links: PDP-6 16957 words (573 over),
+KA10 17129 words (745 over). No reserve or admission limit was changed.
+History cache, exact record and VI search/undo host suites pass;
+native history qualification remains blocked by the initial VM gate.
+Evidence: `$TMPDIR/dsh-history-pressure.Qz1tPH`.
+
+2026-12-31: GCC PDP-6 standard-111 history matching now uses the
+reusable bounded raw SIXBIT libc matcher. The leaf uses two native
+byte-pointer cursors and only volatile registers; the caller frame
+falls from 13 to one word and all four matching spills disappear.
+Interactive TEXT falls from 1647 to 1601 words, with a 24-word new
+libc leaf and unchanged BSS. A fresh 18-unit census finds 16 DSH
+spills; the two disk-history spills remain. Folding produces a net
+15-word initial VM reduction to 16942 (558 above the 16KW gate).
+History-off standard and minimal links are unchanged at 15768 and
+11487 words, with no matcher linked. GCC PDP-6 SIMH/AAP range tests,
+history cache/record/VI and both host profiles pass; the unrelated
+libc archive link is byte-identical. The matched AAP range workload
+against the portable C reference reduces modeled logical ticks by
+21.13%, not a full-shell timing measurement. Native history-enabled
+DSH remains unadmitted; KA10 work is deferred. Evidence:
+`$TMPDIR/dsh-history-match.7fZoNb`.
+
+2026-12-31: GCC PDP-6 standard-111 shares nonoverlapping history
+path and reader storage in disk lookup and append validation. The
+lookup uses the descriptor held by its initialized reader, reuses
+its index for the result, and uses one designator flag for the two
+existing matching modes. Both remaining history-disk spills are
+eliminated; history code now has no classified spills, and the fresh
+18-unit DSH census finds 14 outside history. The disk frame falls
+62 to 42 words, append frame 71 to 53 words, and interactive TEXT
+1601 to 1589 with unchanged BSS. Initial VM falls 12 words to 16930
+(546 above 16KW). History cache/record/VI and both host profiles pass,
+including exact packed paths, open/seek/close refusals and literal
+versus designator matching. Native history-enabled shell remains
+unadmitted; no timing claim or KA10 qualification. Evidence:
+`$TMPDIR/dsh-history-disk.Eyn1oN`.
+
+
+2026-12-31: GCC PDP-6 pipeline launch keeps each private pipe as its
+native descriptor pair and records RUN results directly in the owned
+PID vector; the first child is also the new process group leader.
+Scoped WAIT reaps the accepted and refused cancellation masks in
+separate passes without retaining both loop selectors. Both functions
+are spill-free; their frames shrink from 32 to 27 and 10 to 8 words.
+Executor TEXT falls from 6608 to 6588, BSS stays 16 words. A fresh
+18-unit standard-111 census reports eight remaining spills: postfix
+validator check (four), dsh_exec_simple_expanded (two) and
+dsh_pipe_snapshot (two). History stays spill-free. Initial VM is
+16910 words (526 above 16KW); standard history-off and minimal are
+15748 and 11467 words. Stack reserve and admission limits are unchanged.
+Both host profiles pass executor, exact FD and RUN/EXEC checks; the
+extended scoped WAIT fixture passes 511 cancellation masks per profile
+plus its existing 16 cleanup/event cases. Native GCC PDP-6 96KW DCS
+shell overrides with proven same-profile kernel fixtures pass 39/39
+standard history-off and 28/28 minimal probes including three-stage,
+last-stage status and partial launch failure. Both final D6FS checks
+are CLEAN. These are shell-override tests, not fresh kernel qualification.
+History-on admission, worst-case stack high-water and calibrated timing
+remain open; KA10 was not tested. Evidence:
+`$TMPDIR/dsh-pipeline-spills.PYD6rN/wait`.
 
 ## Kernel and storage
 

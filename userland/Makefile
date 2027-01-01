@@ -150,6 +150,9 @@ ifeq ($(DSH_ENABLE_COMPLETION),1)
 DSH_SYSCALL_NAMES += dsys_procinfo dsys_meminfo
 endif
 DSH_S_SRCS = $(filter-out libc/syscall_helpers.s,$(COMMON_S_SRCS)) dsh/dsh_var_pdp6.s libc/s6_uint.s libc/s6_slice.s libc/s6_find.s libc/s6_join.s libc/put-s6.s
+ifeq ($(DSH_ENABLE_HISTORY),1)
+DSH_S_SRCS += libc/s6_match.s
+endif
 # Both compilers disable the C output helpers with U_LIBC_NATIVE_OUTPUT.
 # The replacement library uses the common native calling convention.
 DSH_S_SRCS += libc/puts.s libc/put-uint.s libc/put-octal.s libc/uint-s6.s

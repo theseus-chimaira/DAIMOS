@@ -200,6 +200,12 @@ complete_kind(unsigned int kind,const struct dsh_s6 *word,struct dsh_s6 *match)
         return 0;
 }
 
+/* Pending option kind and option admission occupy the left half;
+ * the right half is the bounded descriptor operand index. */
+#define DSH_COMPLETE_COUNT 0777777U
+#define DSH_COMPLETE_KIND (017U<<18U)
+#define DSH_COMPLETE_ALLOW (020U<<18U)
+
 /*
  * Scan the final command segment, track redirections, options and operands,
  * and select descriptor-driven completion.
@@ -209,8 +215,7 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
     struct dsh_s6 *match)
 {
         unsigned long desc[SCD_MAX_WORDS];
-        unsigned int pos=0U,command,active,before,kind=0U;
-        unsigned int count=0U,allow;
+        unsigned int pos=0U,command,active,before,state;
         int t,redir=0;
 
         if(!line||!word||line->len>DSH_LINE_MAX_CHARS)return 0;
@@ -241,7 +246,7 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
          * Unknown syntax can go directly to the active prefix. */
         pos=command;
         if(semantic_scan(line,&pos,word)!=CT_WORD||!semantic_load(word,desc))goto fallback;
-        allow=SCD_OPTIONS(desc[0]) || (desc[0]&SCD_ENDOPT);
+        state=(SCD_OPTIONS(desc[0]) || (desc[0]&SCD_ENDOPT))?DSH_COMPLETE_ALLOW:0U;
         while(pos<active){
                 t=semantic_scan(line,&pos,word);
                 if(t==CT_REDIR||t==CT_HERE){
@@ -254,38 +259,37 @@ dsh_complete_line(const struct dsh_line *line,struct dsh_s6 *word,
                 }
                 if(t==CT_EXPANSION)goto fallback;
                 if(t!=CT_WORD)continue;
-                if(kind){kind=0U;continue;}
-                if(allow && word->len==2U &&
+                if(state&DSH_COMPLETE_KIND){state&=~DSH_COMPLETE_KIND;continue;}
+                if((state&DSH_COMPLETE_ALLOW) && word->len==2U &&
                     (word->words[0]>>30)==PDP10_SIXCHAR('-')){
                         int ch=(int)((word->words[0]>>24)&077UL);
                         int i;
                         if(ch==PDP10_SIXCHAR('-') && (desc[0]&SCD_ENDOPT)){
-                                allow=0U;
+                                state&=~DSH_COMPLETE_ALLOW;
                                 continue;
                         }
                         for(i=0;i<(int)SCD_OPTIONS(desc[0]);++i){
                                 unsigned int cell=sixmd_desc_option(desc,i);
                                 if((int)(cell>>6)==ch){
-                                        kind=cell&017U;
-                                        break;
+                                        state|=(cell&017U)<<18U;
+                                        if(desc[0]&SCD_ONCE)state&=~DSH_COMPLETE_ALLOW;
+                                        goto next_word;
                                 }
                         }
-                        if(i<(int)SCD_OPTIONS(desc[0])){
-                                if(desc[0]&SCD_ONCE)allow=0U;
-                                continue;
-                        }
                 }
-                if(!(desc[0]&SCD_ANYWHERE))allow=0U;
-                if(count<SCD_OPERANDS(desc[0])&&
-                    !(sixmd_desc_operand(desc,count)&SCD_REPEAT))++count;
+                if(!(desc[0]&SCD_ANYWHERE))state&=~DSH_COMPLETE_ALLOW;
+                if((state&DSH_COMPLETE_COUNT)<SCD_OPERANDS(desc[0])&&
+                    !(sixmd_desc_operand(desc,state&DSH_COMPLETE_COUNT)&SCD_REPEAT))++state;
+next_word:
+                ;
         }
         pos=active;t=semantic_scan(line,&pos,word);
         if(t!=CT_WORD&&t!=CT_END)return 0;
-        if(kind)return complete_kind(kind,word,match);
-        if(allow&&word->len&&(word->words[0]>>30)==PDP10_SIXCHAR('-'))
+        if(state&DSH_COMPLETE_KIND)return complete_kind((state>>18U)&017U,word,match);
+        if((state&DSH_COMPLETE_ALLOW)&&word->len&&(word->words[0]>>30)==PDP10_SIXCHAR('-'))
                 return semantic_options(desc,word,match);
-        if(count>=SCD_OPERANDS(desc[0]))return 0;
-        return complete_kind(sixmd_desc_operand(desc,count)&017U,word,match);
+        if((state&DSH_COMPLETE_COUNT)>=SCD_OPERANDS(desc[0]))return 0;
+        return complete_kind(sixmd_desc_operand(desc,state&DSH_COMPLETE_COUNT)&017U,word,match);
 
 fallback:
         pos=active;

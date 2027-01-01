@@ -310,7 +310,7 @@ dsh_pipeline_worker(struct dsh_state *st,int argc,kword_t **argv)
         int rc;
         if(!cmdc) return DSH_ERROR;
         dsh_pipeline_worker_active=1U;
-        rc=dsh_exec_simple_expanded(st,0U,0,(unsigned int)cmdc,cmdargs,0,1,0U,0U,0);
+        rc=dsh_exec_simple_expanded(st,(unsigned int)cmdc,cmdargs,1UL,0UL,0,0,0U);
         rc=dsh_trap_finish(st,rc);
         st->counted_args=0;st->argc=0;
         return rc;
