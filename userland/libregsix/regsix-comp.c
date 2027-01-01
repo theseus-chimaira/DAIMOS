@@ -185,30 +185,34 @@ static int number(struct parser *p,unsigned int *n)
     return 0;
 }
 
-/* Relocate branch targets, leaving inline class masks untouched.
- * A fragment's one-past-end target is relocated with its body. */
+/* Each copied target is inside the fragment or at its exclusive end.
+ * The size check keeps both relocated fields within 15 bits, so adding
+ * the delta to B cannot carry into A. Never relocate CLASS payloads. */
 static kword_t relocate(kword_t w,unsigned int delta)
 {
-    unsigned int op;
-    op=RX_OP(w);
-    if (op==RX_SPLIT)
-        return RX_INS(op,RX_A(w)+delta,RX_B(w)+delta);
-    if (op==RX_JMP) return RX_INS(op,RX_A(w)+delta,0);
+    if (RX_OP(w)==RX_SPLIT) return w+((kword_t)delta<<15)+delta;
+    if (RX_OP(w)==RX_JMP) return w+((kword_t)delta<<15);
     return w;
 }
 
 static int copy_fragment(struct regsix *r,unsigned int start,unsigned int n)
 {
-    unsigned int i,delta,step,j;
-    kword_t w;
-    delta=r->used-start;
-    for (i=0;i<n;i+=step) {
-        w=r->code[start+i];
-        step=RX_OP(w)==RX_CLASS ? 3U : 1U;
-        if (emit(r,relocate(w,delta))) return REGSIX_SPACE;
-        for (j=1;j<step;++j)
-            if (emit(r,r->code[start+i+j])) return REGSIX_SPACE;
+    unsigned int delta=r->used-start, end=r->used+n;
+    const kword_t *src,*limit;
+    kword_t *dst,w;
+    if (end>r->capacity || end>RX_LIMIT) return REGSIX_SPACE;
+    src=r->code+start;
+    limit=src+n;
+    dst=r->code+r->used;
+    while (src<limit) {
+        w=*src++;
+        *dst++=relocate(w,delta);
+        if (RX_OP(w)==RX_CLASS) {
+            *dst++=*src++;
+            *dst++=*src++;
+        }
     }
+    r->used=end;
     return 0;
 }
 

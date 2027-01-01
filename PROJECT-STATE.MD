@@ -351,6 +351,13 @@ orderly HALT; the final D6FS check is CLEAN. Full standard guest shell
 qualification remains open. Evidence:
 `$TMPDIR/dsh-regsix-integration.Q3HUQ7`.
 
+REGSiX fragment copying now checks capacity once and relocates packed
+branch targets directly; the executor shares bit-cursor advancement.
+Host REGSiX, DSH regex, history/VI and both profile fixtures pass; native
+REGSiX passes PDP-6 and KA10 with GCC and KCC (SIMH). Matched fixture
+links save 15 initialized words with GCC and 34 with KCC on each CPU;
+BSS is unchanged. Full-shell timing and size were not remeasured.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

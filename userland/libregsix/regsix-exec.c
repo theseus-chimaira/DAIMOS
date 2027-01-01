@@ -78,19 +78,16 @@ static int at(const struct regsix *r,const kword_t *text,unsigned int len,
             if (bit==1 && !*word) {
                 pc+=35U; ++word; continue;
             }
-            if (!(*word&bit)) {
-                bit=(bit<<1)&RX_WORD_MASK;
-                if (!bit) { ++word; bit=1; }
-                continue;
+            if (*word&bit) {
+                ins=r->code[pc]; op=RX_OP(ins);
+                if (op==RX_ANY || (op==RX_CHAR && RX_B(ins)==digit) ||
+                    (op==RX_CLASS &&
+                     (r->code[pc+1U+digit/36U]&RX_BIT(digit)))) {
+                    add(t,pc+(op==RX_CLASS ? 3U : 1U)); any=1;
+                }
             }
             bit=(bit<<1)&RX_WORD_MASK;
             if (!bit) { ++word; bit=1; }
-            ins=r->code[pc]; op=RX_OP(ins);
-            if (op==RX_ANY || (op==RX_CHAR && RX_B(ins)==digit) ||
-                (op==RX_CLASS &&
-                 (r->code[pc+1U+digit/36U]&RX_BIT(digit)))) {
-                add(t,pc+(op==RX_CLASS ? 3U : 1U)); any=1;
-            }
         }
         if (!any) break;
         swap=s; s=t; t=swap; ++pos;
