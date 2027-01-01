@@ -9,7 +9,8 @@
  * detected controller(s).
  *
  * storage_state is the shared tape-operation discriminator while a transfer is
- * active. MOVNS converts negative data-transfer states to completed states:
+ * active. The negative data-transfer states are deliberately chosen so MOVNS
+ * on completion yields direct indices into tape_account_table:
  *   -1 DTC read, -2 MTC read, -5 MTC write, -6 DTC write.
  * State 7 is the common I/O-error result. Positive/zero storage_count values are
  * transfer word counts; negative values are wall-clock timeout countdowns aged
@@ -22,6 +23,9 @@
  */
 
         .text
+        .globl mfsdev_io_in
+        .globl mfsdev_io_out
+        .globl mfsdev_storage_errors
         .globl tape_pi_handler
         .globl tape_dct_handler
         .globl tape_watchdog_tick
@@ -111,9 +115,11 @@ tape_pi_done:
         jrst tape_pi_wake_cleanup
 
 tape_pi_error:
+        aos mfsdev_storage_errors+1   ; MTC0
         jrst tape_pi_error_common
 
 tape_pi_dtc_block_error:
+        aos mfsdev_storage_errors     ; DTC0
         move 1,dtc_request_unit
         setzm dtc_motion(1)
 tape_pi_error_common:
@@ -291,6 +297,15 @@ tape_watchdog_timeout:
         jumpge  1,tape_watchdog_return
         trnn    1,2
         jrst    tape_watchdog_return
+        andi    1,7
+        caie    1,7                   ; DTC read -1
+        cain    1,2                   ; DTC write -6
+        jrst    tape_watchdog_dtc
+        aos     mfsdev_storage_errors+1 ; MTC read/write
+        jrst    tape_watchdog_fail
+tape_watchdog_dtc:
+        aos     mfsdev_storage_errors ; DTC read/write
+tape_watchdog_fail:
         ; Stop hardware before making the original waiting stack runnable.
         ; Mark the transfer failed first so later PI3/PI5 cannot publish
         ; a successful completion after this timeout has committed.
@@ -555,6 +570,7 @@ dtc_search_pi_read:
         jrst pdp10_pi_dispatch_done
 
 dtc_search_fail:
+        aos mfsdev_storage_errors     ; DTC0 search failure
         setzm dtc_motion(1)
         ; tape_ioerr performs the authoritative DTC/DCT owner reset.
         jrst tape_ioerr
@@ -620,11 +636,13 @@ mtc_control_wait:
         jrst mtc_control_wait_more
         trnn 2,0400520
         jrst mtc_control_ok
+        aos mfsdev_storage_errors+1   ; MTC0 control error
         jrst tape_ioerr
 mtc_control_wait_more:
         skipe storage_count
         jrst mtc_control_wait
 mtc_control_timeout:
+        aos mfsdev_storage_errors+1   ; MTC0 control timeout
         jrst tape_ioerr
 mtc_control_ok:
         setzm storage_count
@@ -670,8 +688,22 @@ dtc_forget_motion:
         blt 1,dtc_motion+7
         popj 017,
 tape_wait_done:
+        aos @tape_account_table-1(1)    ; completed READ/WRITE request
         setzm storage_state
         jrst kret_ok
+
+/**
+ * Completion accounting indexed by positive completed storage_state.
+ * Slots 3/4 correspond to DSK states and are unreachable from this MRES; they
+ * keep the state number usable directly as a compact table index.
+ */
+tape_account_table:
+        .word mfsdev_io_in+014
+        .word mfsdev_io_in+015
+        .word mfsdev_io_in+016
+        .word mfsdev_io_out+016
+        .word mfsdev_io_out+015
+        .word mfsdev_io_out+014
 
         .bss
 /** DECtape unit owning the active request. */

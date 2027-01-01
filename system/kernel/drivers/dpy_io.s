@@ -42,6 +42,7 @@
         .globl dpy_text_top
         .globl dpy_text_active
         .globl dpy_text_rows_used
+        .globl mfsdev_io_out
 
         .equ DPY_TEXT_ROWS,056
         .equ DPY_TEXT_BLOCKS,016
@@ -355,6 +356,9 @@ dpy_list_commit:
         movem 012,dpy_list_base
         movei 1,1
         movem 1,dpy_refresh_divider
+        ; One accepted WRITE_WORDS request installed/replaced one persistent
+        ; native display program.  Count requests, not 30-Hz hardware replays.
+        aos mfsdev_io_out+010
         move 1,011
         sub 17,kconst_1_1
         jrst dpy_list_replace_done

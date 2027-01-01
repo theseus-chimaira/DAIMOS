@@ -7,6 +7,7 @@
  * DATA REQUEST/END CARD directly with the PIA disabled.  The path never
  * sleeps, so executive non-preemption gives exclusive ownership.
  */
+        .globl mfsdev_io_out
         .text
         .globl cp_write_words
         .globl kret_arg
@@ -50,6 +51,7 @@ cp_words_data:
         lsh 1,-030                    ; high 12-bit token
         andi 1,07777
         datao 0110,1
+        aos mfsdev_io_out+5
         lsh 013,014                   ; next 12-bit token to top
         addi 012,1
         caie 012,3

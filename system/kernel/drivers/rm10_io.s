@@ -22,6 +22,9 @@
         .globl proc_wait_event
         .globl proc_wakeup_event
         .globl pdp10_pi_dispatch_done
+        .globl mfsdev_drm_reads
+        .globl mfsdev_drm_writes
+        .globl mfsdev_storage_errors
         .globl kconst_3_3
         .globl kret_zero
         .globl kret_neg1
@@ -156,6 +159,17 @@ rm10_pi_ack:
 ; cannot reuse its stack until the controller is quiescent.
 rm10_finish:
         movem 2,2(1)
+        jumpg 2,rm10_count_success
+        aos mfsdev_storage_errors+5
+        jrst rm10_finished
+rm10_count_success:
+        skipe 1(1)
+        jrst rm10_count_write
+        aos mfsdev_drm_reads
+        jrst rm10_finished
+rm10_count_write:
+        aos mfsdev_drm_writes
+rm10_finished:
         setzm drm236_active_request
         addi 1,2
         skipn proc_table

@@ -7,6 +7,7 @@
  * and return. A zero word is both the normal no-switches state and the harmless
  * result of a null implementation, so no per-device BSS is required.
  */
+        .globl mfsdev_io_in
         .text
         .globl ocnsls_read
 /**
@@ -18,4 +19,5 @@
  */
 ocnsls_read:
         datai 0724,1
+        aos mfsdev_io_in+013
         popj 017,

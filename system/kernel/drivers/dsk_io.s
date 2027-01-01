@@ -15,6 +15,9 @@
  * storage. dsk_current_cyl keeps only the raw cylinder field for each unit.
  */
 
+        .globl mfsdev_io_in
+        .globl mfsdev_io_out
+        .globl mfsdev_storage_errors
         .text
         .globl dsk_pi_handler
         .globl dsk_dct_handler
@@ -58,7 +61,7 @@
  *
  * AC1 and AC2 are scratch here because the storage router's direct completion
  * path restores interrupted ACs rather than resuming generic PI fanout. Runtime
- * idle completion sets the request event to +1;
+ * idle completion sets the request event to +1 and accounts the operation;
  * boot completion converts the negative storage_state code to 3/4 for the
  * polling path. Controller errors fail the active request or set boot state 7.
  */
@@ -86,6 +89,8 @@ dsk_pi_idle:
         skipn 2,dsk_active_request
         jrst dsk_pi_boot_done
         aos 1,2(2)
+        move 1,1(2)
+        aos @dsk_account_table(1)       ; operation 0=read, 1=write
         hrrz 1,dsk_active_request
         setzm storage_state
         setzm dsk_active_request
@@ -145,6 +150,7 @@ dsk_fail_runtime:
         setzm storage_state
         setzm dsk_active_request
 dsk_fail_descriptor:
+        aos mfsdev_storage_errors+2   ; DSK0
         setom 2(1)
         addi 1,2
         jrst proc_wakeup_event
@@ -410,6 +416,7 @@ dsk_boot_timeout:
         cono 0200,0
         movei 1,7
         movem 1,storage_state
+        aos mfsdev_storage_errors+2
 dsk_boot_timeout_restore:
         trne 4,000200
         cono 0004,000200
@@ -420,6 +427,7 @@ dsk_boot_result:
         setzm storage_state
         jrst    kret_neg5
 dsk_wait_done:
+        aos @dsk_account_table-3(1)     ; completed sector request
         setzm storage_state
         jrst kret_ok
 
@@ -470,6 +478,10 @@ dsk_address_ready:
         setzm storage_count
         aos (017)
         popj 017,
+
+dsk_account_table:
+        .word mfsdev_io_in+016
+        .word mfsdev_io_out+016
 
         .bss
 /** Active request: watchdog ticks in LH, 18-bit descriptor pointer in RH. */
