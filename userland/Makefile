@@ -73,7 +73,7 @@ KCC_HEADERS = $(if $(filter kcc,$(COMPILER)),$(wildcard $(KCC_INCLUDE_DIR)/strin
 	$(wildcard $(PDP10_PREFIX)/include/*.h)
 
 CHECK_SRCS = libc/u.c libc/text.c exec/commands.c exec/standalone.c exec/utility.c exec/utility_standalone.c exec/xargs.c exec/sed.c exec/configctl.c exec/make.c dsh/dsh.c dsh/dsh_interactive.c dsh/dsh_s6.c dsh/dsh_s6_text.c dsh/dsh_lex.c dsh/dsh_postfix_parse.c dsh/dsh_env.c dsh/dsh_exec.c dsh/dsh_init.c init/init.c login/login.c tsfs/tsfs_scan.c tsfs/tsfsprobe.c dtfs/dtfs_probe.c dtfs/dtfsprobe.c logstore/logdrain.c logstore/logcompat.c toolchain/dobj.c toolchain/darc.c toolchain/dlink.c toolchain/objdump.c
-CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s
+CHECK_ASMS = $(CHECK_SRCS:%.c=$(USERLAND_BUILD)/check/%.s) $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s $(USERLAND_BUILD)/check/edcore/edcore_s6_transform.s
 COMMON_C_SRCS = libc/u.c libc/text.c
 COMMON_S_SRCS = libc/crt0.s libc/syscall.s libc/syscall_helpers.s $(GCC_STARTUP_SRC)
 
@@ -156,7 +156,7 @@ endif
 # Both compilers disable the C output helpers with U_LIBC_NATIVE_OUTPUT.
 # The replacement library uses the common native calling convention.
 DSH_S_SRCS += libc/puts.s libc/put-uint.s libc/put-octal.s libc/uint-s6.s
-DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s
+DSH_S_SRCS += dsh/dsh_s6_pdp6.s dsh/dsh_s6_copy.s libregsix/regsix-glob.s
 ifeq ($(COMPILER),gcc)
 DSH_S_SRCS += dsh/dsh_env_encode_pdp6.s dsh/dsh_run_append_pdp6.s dsh/dsh_argv_pdp6.s
 else
@@ -228,7 +228,7 @@ UTILITY_MISC_LIB = $(USERLAND_BUILD)/libutility-misc.darc
 UTILITY_TEXT_LIB = $(USERLAND_BUILD)/libutility-text.darc
 UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
 REGSIX_LIB = $(USERLAND_BUILD)/libregsix.darc
-REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj)
+REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj regsix-glob.dobj)
 
 HELP_LIB = $(USERLAND_BUILD)/libhelp.darc
 HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render.dobj sixmd-topic.dobj)
@@ -353,6 +353,8 @@ $(USERLAND_BUILD)/check/%.s: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $@
 
 $(USERLAND_BUILD)/check/edcore/edcore_s6.s $(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore.h edcore/edcore_packed.inc
+$(USERLAND_BUILD)/check/edcore/edcore_a7.s: edcore/edcore_splice.inc
+$(USERLAND_BUILD)/check/edcore/edcore_s6_transform.s: edcore/edcore.h edcore/edcore_splice.inc
 $(USERLAND_BUILD)/check/edcore/edcore_line_s6.s $(USERLAND_BUILD)/check/edcore/edcore_line_a7.s: edcore/edcore.h edcore/edcore_line.inc
 
 $(INIT_FEATURE_STAMP):
@@ -464,7 +466,13 @@ $(USERLAND_BUILD)/dsh/dsh/dsh_s6.dobj: Makefile
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: DSH_LIBC_FLAGS = -DU_LIBC_PACKED_ONLY
 $(USERLAND_BUILD)/dsh/libc/u.dobj: DSH_NATIVE_FLAGS = -DU_LIBC_NATIVE_OUTPUT $(if $(and $(filter gcc,$(COMPILER)),$(filter minimal,$(DSH_PROFILE))),-DU_TEXT_SINK_ALLOC=dsh_heap_alloc -DU_TEXT_SINK_FREE=dsh_heap_free)
 $(USERLAND_BUILD)/dsh/libc/u.dobj $(USERLAND_BUILD)/dsh/libc/text.dobj: libc/u.h libc/text.h Makefile
-$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt.h
+$(USERLAND_BUILD)/dsh/dsh/dsh_exec.dobj: libc/s6_getopt.h libregsix/regsix.h
+
+# Link only the native glob member, not the regex compiler or captures.
+# Explicit rule selects assembly over the identically named host C source.
+$(USERLAND_BUILD)/dsh/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
 $(USERLAND_BUILD)/dsh/libc/s6_getopt.dobj: libc/s6_getopt.h
 $(USERLAND_BUILD)/dsh/libc/u_s6_truncate.dobj: libc/u.h
 $(USERLAND_BUILD)/dsh/dsh/dsh_heap_pdp6.dobj: dsh/dsh_heap.h
@@ -627,12 +635,16 @@ $(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS) Makefile
 $(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
 
-$(REGSIX_OBJS): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
+$(filter-out %/regsix-glob.dobj,$(REGSIX_OBJS)): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
 	mkdir -p $(dir $@)
 	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
 	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
 
-$(REGSIX_LIB): $(REGSIX_OBJS)
+$(USERLAND_BUILD)/libregsix/regsix-glob.dobj: libregsix/regsix-glob.s libregsix/regsix.h Makefile
+	mkdir -p $(dir $@)
+	$(DAS) $(DASFLAGS) -C -O $@ $<
+
+$(REGSIX_LIB): $(REGSIX_OBJS) Makefile
 	$(DARC) -o $@ $(REGSIX_OBJS)
 
 $(HELP_LIB): $(HELP_LIB_OBJS)
@@ -785,9 +797,10 @@ $(USERLAND_BUILD)/sed/%.dobj: %.s
 $(USERLAND_BUILD)/sed/exec/sed.dobj: libregsix/regsix.h edcore/edcore.h
 
 $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj: edcore/edcore.h edcore/edcore_packed.inc
+$(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj: edcore/edcore.h edcore/edcore_splice.inc
 
-$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(REGSIX_LIB) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
+$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(USERLAND_BUILD)/sed/edcore/edcore_s6_transform.dobj $(REGSIX_LIB) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
 
 $(USERLAND_BUILD)/configctl/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)

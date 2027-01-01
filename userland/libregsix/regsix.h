@@ -41,4 +41,12 @@ unsigned int regsix_capture_words(const struct regsix *, unsigned int);
 int regsix_captures(const struct regsix *, const kword_t *, unsigned int,
                     unsigned int, struct regsix_match *, unsigned int,
                     kword_t *, unsigned int);
+/* Match the entire subject against a raw SIXBIT pattern range [first,last).
+ * Only unquoted '*' (any sequence) and '?' (one digit) are special.
+ * quote is nullable; otherwise bit i%32 of word i/32 quotes digit i.
+ * All offsets and lengths are at most 0777777; text and pattern must
+ * be present for nonzero len and last, respectively. No program or workspace
+ * is needed. Return one for a match, zero for mismatch or invalid range. */
+int regsix_glob(const kword_t *, int, const kword_t *, const kword_t *,
+                int, int);
 #endif

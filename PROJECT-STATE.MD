@@ -267,6 +267,69 @@ History-on admission, worst-case stack high-water and calibrated timing
 remain open; KA10 was not tested. Evidence:
 `$TMPDIR/dsh-pipeline-spills.PYD6rN/wait`.
 
+2027-01-01: GCC PDP-6 standard-111 (history, editor and completion)
+has zero classified register spill slots across 275 functions in all
+18 DSH C compilation units. Eighteen unassigned RTL pseudo-register
+candidates are not realized stack store/reload pairs. The postfix
+validator shares an aggregate record budget, checks exact child
+counts and tail-walks the final child. Expanded command dispatch
+uses native halfword FD/group pairs and restores pipe provenance on
+failure. The snapshot writer serializes shell state and argument/body
+payload in consecutive calls without changing the wire representation;
+its frame falls from nine to six words, payload frame is five,
+expanded dispatch falls from 18 to 16, launch request from 17 to 16.
+The frames are not whole-call-chain bounds.
+
+The shared EDCORE SIXBIT bulk splice/expansion required by SED is
+linked separately, not into interactive DSH. Its four expansion spills
+are outside DSH; SED is not claimed spill-free. Both SED link and
+EDCORE packed host/exhaustive, KCC and GCC PDP-6 tests pass.
+Native heap declarations in u.h are separated from host headers.
+The initial VM gate remains 16384 words including 1024 stack words;
+history-enabled initial VM is 16959 (575 over), down from the
+17317-word post-SED-merge intermediate but 49 words over the earlier
+16910-word eight-spill result. Standard history-off and minimal build
+at 15797 and 11517 words respectively (49 and 50 above the earlier
+results). Both profiles pass host snapshot, executor, FD, RUN/EXEC,
+scoped WAIT, and parser oracle, including six aggregate budget cases,
+168550 inputs, 48704 relocated subtrees and 356362 negative checks.
+History cache/record/VI and completion host checks pass. Native
+PDP-6 GCC 96KW DCS history-off shell overrides with previously
+qualified same-profile kernels pass 40/40 standard and 29/29 minimal
+probes, both with CLEAN final D6FS checks. Native history-on admission,
+a proved/observed maximum runtime stack and calibrated timing remain
+open. No fresh kernel, KA10, or full-userland spill qualification.
+Evidence: `$TMPDIR/dsh-validator-spills.GjHXIU/qualified`.
+
+2027-01-01: DSH now delegates filename-component glob and CASE
+matching to REGSiX's independently linkable raw SIXBIT glob member.
+The existing unquoted '*' and '?' and 32-bit-lane quotation semantics
+are unchanged; history literal matching is unchanged. The full BRE/ERE
+compiler, bitmap executor and captures are deliberately absent from
+DSH. The native implementation has 87 TEXT words (versus 110 for
+the measured portable C implementation), zero DATA/BSS, four saved
+register words, no spill or match workspace; the archive member is
+not selected by SED or GREP. The new SED DXR is byte-identical.
+The GCC PDP-6 standard-111 source census covers 274 C functions plus
+the native matcher, with zero classified register spill slots.
+Initial VM is 16981 words (597 over the unchanged 16KW gate, 22
+above the preceding DSH build); standard history-off is 15819 (+22)
+and minimal is 11546 (+29). The existing stack reserve is unchanged.
+
+Host REGSiX tests and both DSH executor fixtures pass, including
+1596221 exhaustive small glob cases per profile and mask/range
+boundary controls. Native REGSiX GCC and KCC PDP-6 SIMH tests pass;
+GCC PDP-6 96KW DCS history-off shell overrides pass 44/44 standard
+and 33/33 minimal (four new CASE/glob probes in each); both final
+D6FS checks are CLEAN. KCC PDP-6 standard DSH links, but is not
+live-qualified here. Host grammar, built-in dispatch, FD, RUN/EXEC,
+snapshot, completion and semantic tests pass. On identical mixed
+REGSiX test workloads, PDP-6 AAP logical ticks decrease from
+2520623742 to 2491087652 (-1.1718%) versus the compiled C glob,
+not a full-shell or physical timing result. History-on admission,
+maximum stack and KA10 qualification remain open. Evidence:
+`$TMPDIR/dsh-regsix.0rujE4/asm-final`.
+
 ## Kernel and storage
 
 See [KCORE.MD](KCORE.MD) for the current boundaries and pdp10-doc

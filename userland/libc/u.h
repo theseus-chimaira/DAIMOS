@@ -28,12 +28,17 @@ int u_text_sink_attach(int fd);
 int u_text_sink_flush(void);
 int u_text_sink_detach(void);
 int u_s6_eq(const kword_t *s, const char *text);
+#if defined(__PDP10__) || defined(__COMPILER_KCC__)
 /* Native heap allocation sizes are C character units. */
 void *malloc(unsigned int chars);
 void *memset(void *ptr, int value, unsigned long chars);
 void *memcpy(void *dst, const void *src, unsigned long chars);
 void *realloc(void *ptr, unsigned int chars);
 void free(void *ptr);
+#else
+#include <stdlib.h>
+#include <string.h>
+#endif
 int u_s6_pack(kword_t *dst, unsigned int words, const char *src);
 /* Join raw SIXBIT payloads with one digit (0..63), not an ASCII byte.
  * Input tails must be zero-padded. Empty sources may be null.
