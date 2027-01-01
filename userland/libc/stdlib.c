@@ -206,8 +206,6 @@ free(void *ptr)
         }
 }
 
-extern void *memset(void *, int, unsigned int);
-extern void *memcpy(void *, void *, unsigned int);
 
 /*
  * Check multiplication overflow, allocate count times size C character

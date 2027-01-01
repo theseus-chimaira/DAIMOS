@@ -180,9 +180,10 @@ XARGS_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/xargs/%.dobj)
 XARGS_DXR = $(USERLAND_BUILD)/xargs.dxr
 XARGS_MAP = $(USERLAND_BUILD)/xargs.map
 
-SED_C_SRCS = $(COMMON_C_SRCS) exec/sed.c
+SED_C_SRCS = $(COMMON_C_SRCS) libc/stdlib.c exec/sed.c
 SED_C_OBJS = $(SED_C_SRCS:%.c=$(USERLAND_BUILD)/sed/%.dobj)
-SED_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/sed/%.dobj)
+SED_S_OBJS = $(COMMON_S_SRCS:%.s=$(USERLAND_BUILD)/sed/%.dobj) \
+        $(USERLAND_BUILD)/sed/libc/s6_slice.dobj $(USERLAND_BUILD)/sed/libc/s6_find.dobj $(USERLAND_BUILD)/sed/libc/s6_uint.dobj
 SED_DXR = $(USERLAND_BUILD)/sed.dxr
 SED_MAP = $(USERLAND_BUILD)/sed.map
 
@@ -223,6 +224,9 @@ COMMAND_LIB = $(USERLAND_BUILD)/libcommand.darc
 UTILITY_MISC_LIB = $(USERLAND_BUILD)/libutility-misc.darc
 UTILITY_TEXT_LIB = $(USERLAND_BUILD)/libutility-text.darc
 UTILITY_DOC_LIB = $(USERLAND_BUILD)/libutility-doc.darc
+REGSIX_LIB = $(USERLAND_BUILD)/libregsix.darc
+REGSIX_OBJS = $(addprefix $(USERLAND_BUILD)/libregsix/,regsix-comp.dobj regsix-exec.dobj regsix-capture.dobj)
+
 HELP_LIB = $(USERLAND_BUILD)/libhelp.darc
 HELP_LIB_OBJS = $(addprefix $(USERLAND_BUILD)/utility-doc/libhelp/,sixmd-render.dobj sixmd-topic.dobj)
 COMMAND_MEMBER_OBJS = $(addprefix $(USERLAND_BUILD)/command-member/,$(addsuffix .dobj,$(COMMAND_PROGRAMS)))
@@ -620,6 +624,14 @@ $(UTILITY_MISC_LIB): $(UTILITY_MISC_LIB_OBJS) Makefile
 $(UTILITY_TEXT_LIB): $(UTILITY_TEXT_LIB_OBJS) Makefile
 	$(DARC) -o $@ $(UTILITY_TEXT_LIB_OBJS)
 
+$(REGSIX_OBJS): $(USERLAND_BUILD)/libregsix/%.dobj: libregsix/%.c libregsix/regsix.h libregsix/regsix-internal.h $(COMPILER_STAMP)
+	mkdir -p $(dir $@)
+	$(KCC) $(KCCFLAGS) $(CPPFLAGS) -S $< -o $(@:.dobj=.s)
+	$(DAS) $(DASFLAGS) -C -O $@ $(@:.dobj=.s)
+
+$(REGSIX_LIB): $(REGSIX_OBJS)
+	$(DARC) -o $@ $(REGSIX_OBJS)
+
 $(HELP_LIB): $(HELP_LIB_OBJS)
 	$(DARC) -o $@ $(HELP_LIB_OBJS)
 
@@ -680,7 +692,7 @@ endef
 $(foreach p,$(COMMAND_PROGRAMS),$(eval $(call COMMAND_PROGRAM_template,$(p))))
 
 define UTILITY_PROGRAM_template
-$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h libhelp/sixmd.h $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
+$(USERLAND_BUILD)/utility-member-$(2)/$(1).dobj: exec/utility.c exec/utility.h libhelp/sixmd.h $$(if $$(filter GREP,$(1)),libregsix/regsix.h) $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $$(dir $$@)
 	$$(KCC) $$(KCCFLAGS) $$(CPPFLAGS) -DUTIL_GROUP=$(4) \
 	    -DDAIMOS_UTILITY_PROGRAM=UTILITY_PROGRAM_$(subst .,_,$(1)) \
@@ -696,8 +708,8 @@ $(USERLAND_BUILD)/program/$(1).dobj: exec/utility_standalone.c exec/utility.h $(
 	    -S $$< -o $$(@:.dobj=.s)
 	$$(DAS) $$(DASFLAGS) -C -O $$@ $$(@:.dobj=.s)
 
-$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMAND_S_OBJS)) $(UTILITY_$(3)_LIB) $(USER_LIBC) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC))
-	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMAND_S_OBJS)) $$< $$(UTILITY_$(3)_LIB) $(USER_LIBC) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/program/$(1).dxr: $(USERLAND_BUILD)/program/$(1).dobj $$(if $$(filter CMP,$(1)),$$(STREAM_CMP) $$(STACK_LINK_DEP),$(COMMAND_S_OBJS)) $(UTILITY_$(3)_LIB) $$(if $$(filter GREP,$(1)),$$(REGSIX_LIB)) $(USER_LIBC) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC))
+	$$(DLINK) $$(if $$(filter CMP,$(1)),$$(STACK_LINK)) -o $$@ --daimos-uuo-relax -b 020 -M $$(@:.dxr=.map) $$(if $$(filter CMP,$(1)),$$(STREAM_CMP),$$(COMMAND_S_OBJS)) $$< $$(UTILITY_$(3)_LIB) $$(if $$(filter GREP,$(1)),$$(REGSIX_LIB)) $(USER_LIBC) $$(if $$(filter MAN HELP,$(1)),$$(HELP_LIB)) $$(if $$(filter SORT MAN HELP,$(1)),$$(P10_COMMON_LIBC)) $$(if $$(filter CMP,$(1)),,$$(USER_LIBSYS)) $$(TARGET_LINK_LIBS)
 endef
 $(foreach p,$(UTILITY_MISC_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),misc,MISC,1)))
 $(foreach p,$(UTILITY_TEXT_PROGRAMS),$(eval $(call UTILITY_PROGRAM_template,$(p),text,TEXT,2)))
@@ -767,8 +779,12 @@ $(USERLAND_BUILD)/sed/%.dobj: %.s
 	mkdir -p $(dir $@)
 	$(DAS) $(DASFLAGS) -C -O $@ $<
 
-$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS)
-	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(TARGET_LINK_LIBS)
+$(USERLAND_BUILD)/sed/exec/sed.dobj: libregsix/regsix.h edcore/edcore.h
+
+$(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj: edcore/edcore.h edcore/edcore_packed.inc
+
+$(SED_DXR): $(SED_C_OBJS) $(SED_S_OBJS) $(REGSIX_LIB) $(P10_COMMON_LIBC) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj
+	$(DLINK) --daimos-uuo-relax -b 020 -o $@ -M $(SED_MAP) $(SED_S_OBJS) $(SED_C_OBJS) $(USERLAND_BUILD)/sed/edcore/edcore_s6.dobj $(REGSIX_LIB) $(P10_COMMON_LIBC) $(TARGET_LINK_LIBS)
 
 $(USERLAND_BUILD)/configctl/%.dobj: %.c $(KCC_TOOL_DEP) $(KCC_HEADERS) $(COMPILER_STAMP)
 	mkdir -p $(dir $@)

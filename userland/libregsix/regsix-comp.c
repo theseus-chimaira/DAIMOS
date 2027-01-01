@@ -64,11 +64,59 @@ static int atom_emit(struct regsix *r,const kword_t *a,unsigned int n)
     return 0;
 }
 
+/* Named classes describe the native SIXBIT repertoire, not ASCII.
+ * Compile directly into the same masks used by ordinary ranges. */
+static const struct {
+    const char *name;
+    kword_t low, high;
+} named_classes[] = {
+    {"ALNUM", 0700377600000UL, 037777777UL},
+    {"ALPHA", 0700000000000UL, 037777777UL},
+    {"BLANK", 01UL, 00UL},
+    {"CNTRL", 00UL, 00UL},
+    {"DIGIT", 0377600000UL, 00UL},
+    {"GRAPH", 0777777777776UL, 01777777777UL},
+    {"LOWER", 00UL, 00UL},
+    {"PRINT", 0777777777777UL, 01777777777UL},
+    {"PUNCT", 077400177776UL, 01740000000UL},
+    {"SPACE", 01UL, 00UL},
+    {"UPPER", 0700000000000UL, 037777777UL},
+    {"XDIGIT", 0700377600000UL, 07UL},
+};
+
+static int named_class(struct parser *p,kword_t *a)
+{
+    char name[7];
+    unsigned int n,i,j;
+    advance(p); /* colon */
+    advance(p);
+    n=0;
+    while (p->tok>='A' && p->tok<='Z') {
+        if (n>=sizeof(name)-1U) return REGSIX_BADPAT;
+        name[n++]=(char)p->tok;
+        advance(p);
+    }
+    name[n]=0;
+    if (!n || p->tok!=':') return REGSIX_BADPAT;
+    advance(p);
+    if (p->tok!=']') return REGSIX_BADPAT;
+    advance(p);
+    for (i=0;i<sizeof(named_classes)/sizeof(named_classes[0]);++i) {
+        for (j=0;name[j] && name[j]==named_classes[i].name[j];++j) ;
+        if (!name[j] && !named_classes[i].name[j]) {
+            a[1]|=named_classes[i].low;
+            a[2]|=named_classes[i].high;
+            return 0;
+        }
+    }
+    return REGSIX_BADPAT;
+}
+
 /* Within a bracket expression, escaped punctuation is literal.
  * Ranges use the native digit order. A first ] and final - are literal. */
 static int class_atom(struct parser *p,kword_t *a)
 {
-    int neg, lo, hi, c, first;
+    int neg, lo, hi, c, first, rc;
     unsigned int i;
     a[0]=RX_INS(RX_CLASS,0,0); a[1]=0; a[2]=0;
     advance(p);
@@ -77,11 +125,16 @@ static int class_atom(struct parser *p,kword_t *a)
     first=1;
     while (p->tok!=']' || first) {
         if (p->tok<0) return REGSIX_BADPAT;
-        /* Named classes, collating symbols and equivalence classes
-         * are not implemented yet; do not silently match literals. */
+        /* Collating symbols and equivalence classes are unsupported. */
         if (p->tok=='[' && p->pos<p->n) {
             c=(int)RX_DIGIT(p->p,p->pos)+040;
-            if (c==':' || c=='.' || c=='=') return REGSIX_UNSUPPORTED;
+            if (c=='.' || c=='=') return REGSIX_UNSUPPORTED;
+            if (c==':') {
+                rc=named_class(p,a);
+                if (rc) return rc;
+                first=0;
+                continue;
+            }
         }
         lo=p->tok&255;
         if (lo<040 || lo>0137) return REGSIX_BADPAT;
@@ -93,6 +146,8 @@ static int class_atom(struct parser *p,kword_t *a)
                 i='-'-040; a[1+i/36U]|=RX_BIT(i);
             } else {
                 if (p->tok<0) return REGSIX_BADPAT;
+                if (p->tok=='[' && p->pos<p->n &&
+                    RX_DIGIT(p->p,p->pos)+040==':') return REGSIX_BADPAT;
                 hi=p->tok&255;
                 if (hi<lo || hi>0137) return REGSIX_BADPAT;
                 advance(p);
@@ -232,8 +287,7 @@ static int compile(struct regsix *r,struct parser *p,unsigned int depth)
                 advance(p);
                 n=0;
             } else {
-                if (c==('<'|ESC) || c==('>'|ESC) ||
-                    (c>=('1'|ESC) && c<=('9'|ESC)))
+                if (c>=('1'|ESC) && c<=('9'|ESC))
                     return REGSIX_UNSUPPORTED;
                 if (c=='[') {
                     rc=class_atom(p,a);
@@ -242,7 +296,10 @@ static int compile(struct regsix *r,struct parser *p,unsigned int depth)
                 } else {
                     advance(p);
                     if (c=='.') a[0]=RX_INS(RX_ANY,0,0);
-                    else if (c=='^' && (first || p->ere)) {
+                    else if (c==('<'|ESC) || c==('>'|ESC)) {
+                        a[0]=RX_INS(c==('<'|ESC)?RX_BOW:RX_EOW,0,0);
+                        anchor=1;
+                    } else if (c=='^' && (first || p->ere)) {
                         a[0]=RX_INS(RX_BOL,0,0); anchor=1;
                     } else if (c=='$' && (p->tok==END || special(p,'|') || special(p,')') || p->ere)) {
                         a[0]=RX_INS(RX_EOL,0,0); anchor=1;
@@ -312,7 +369,17 @@ int regsix_comp(struct regsix *r,const kword_t *pat,unsigned int len,int flags)
     if (!r) return REGSIX_BADPAT;
     r->used=0;
     if (!r->code || (!pat && len) || len>0777777U ||
-        (flags&~(REGSIX_ERE|REGSIX_CAPTURE))) return REGSIX_BADPAT;
+        (flags&~(REGSIX_ERE|REGSIX_CAPTURE|REGSIX_LITERAL))) return REGSIX_BADPAT;
+    if (flags&REGSIX_LITERAL) {
+        if (r->capacity<2U || len>r->capacity-2U || len>RX_LIMIT-2U)
+            return REGSIX_SPACE;
+        r->code[0]=RX_INS(RX_JMP,1,1);
+        for (i=0;i<len;++i)
+            r->code[i+1U]=RX_INS(RX_CHAR,0,RX_DIGIT(pat,i));
+        r->code[len+1U]=RX_INS(RX_MATCH,0,0);
+        r->used=len+2U;
+        return REGSIX_OK;
+    }
     p.p=pat; p.n=len; p.pos=0; p.ere=flags&REGSIX_ERE;
     p.capture=flags&REGSIX_CAPTURE; p.groups=0;
     advance(&p);
@@ -326,4 +393,16 @@ int regsix_comp(struct regsix *r,const kword_t *pat,unsigned int len,int flags)
             r->code[0]=RX_INS(RX_JMP,1,1);
     }
     return rc;
+}
+
+unsigned int regsix_groups(const struct regsix *r)
+{
+    unsigned int i, n, g;
+    n=0;
+    for (i=0;i<r->used;i+=RX_OP(r->code[i])==RX_CLASS ? 3U : 1U) {
+        if (RX_OP(r->code[i])!=RX_OPEN) continue;
+        g=RX_B(r->code[i]);
+        if (g>n) n=g;
+    }
+    return n;
 }

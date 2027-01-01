@@ -19,10 +19,10 @@ static int add(kword_t *s,unsigned int pc)
     return 1;
 }
 
-/* Scan active bits only; inline class masks never become active.
+/* Skip empty bitmap words; inline class masks never become active.
  * Repeat only until all reachable epsilon successors are present. */
 static int closure(const struct regsix *r,kword_t *s,
-                   unsigned int pos,unsigned int len)
+                   const kword_t *text,unsigned int pos,unsigned int len)
 {
     unsigned int pc,op;
     kword_t ins,bit;
@@ -33,6 +33,9 @@ static int closure(const struct regsix *r,kword_t *s,
         changed=0;
         word=s; bit=1;
         for (pc=0;pc<r->used;++pc) {
+            if (bit==1 && !*word) {
+                pc+=35U; ++word; continue;
+            }
             if (*word&bit) {
                 ins=r->code[pc]; op=RX_OP(ins);
                 if (op==RX_SPLIT) {
@@ -42,7 +45,8 @@ static int closure(const struct regsix *r,kword_t *s,
                 else if (op==RX_OPEN || op==RX_CLOSE)
                     changed|=add(s,pc+1U);
                 else if ((op==RX_BOL && pos==0) ||
-                         (op==RX_EOL && pos==len))
+                         (op==RX_EOL && pos==len) ||
+                         RX_BOUNDARY(op,text,pos,len))
                     changed|=add(s,pc+1U);
                 else if (op==RX_MATCH) matched=1;
             }
@@ -60,17 +64,20 @@ static int at(const struct regsix *r,const kword_t *text,unsigned int len,
 {
     kword_t *t,*swap,ins,bit;
     const kword_t *word;
-    unsigned int pc,op,digit,step;
+    unsigned int pc,op,digit;
     int best,any;
     t=s+nw; clear(s,nw); add(s,0);
     best=-1;
     for (;;) {
-        if (closure(r,s,pos,len)) best=(int)pos;
+        if (closure(r,s,text,pos,len)) best=(int)pos;
         if (pos==len) break;
         digit=RX_DIGIT(text,pos);
         clear(t,nw); any=0;
         word=s; bit=1;
         for (pc=0;pc<r->used;++pc) {
+            if (bit==1 && !*word) {
+                pc+=35U; ++word; continue;
+            }
             if (!(*word&bit)) {
                 bit=(bit<<1)&RX_WORD_MASK;
                 if (!bit) { ++word; bit=1; }
@@ -79,11 +86,10 @@ static int at(const struct regsix *r,const kword_t *text,unsigned int len,
             bit=(bit<<1)&RX_WORD_MASK;
             if (!bit) { ++word; bit=1; }
             ins=r->code[pc]; op=RX_OP(ins);
-            step=op==RX_CLASS ? 3U : 1U;
             if (op==RX_ANY || (op==RX_CHAR && RX_B(ins)==digit) ||
                 (op==RX_CLASS &&
                  (r->code[pc+1U+digit/36U]&RX_BIT(digit)))) {
-                add(t,pc+step); any=1;
+                add(t,pc+(op==RX_CLASS ? 3U : 1U)); any=1;
             }
         }
         if (!any) break;

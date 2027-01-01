@@ -39,6 +39,20 @@ int edcore_s6_replace(kword_t *words, unsigned int len,
 int edcore_a7_replace(kword_t *words, unsigned int len,
     unsigned int pos, int code);
 
+/* Replace a range with a disjoint packed payload. Capacity and counts
+ * are characters. Invalid requests leave the destination unchanged. */
+int edcore_s6_splice(kword_t *, unsigned int *, unsigned int,
+    unsigned int, unsigned int, const kword_t *, unsigned int);
+int edcore_a7_splice(kword_t *, unsigned int *, unsigned int,
+    unsigned int, unsigned int, const kword_t *, unsigned int);
+
+/* Expand a SIXBIT replacement template into disjoint initialized storage.
+ * Ampersand inserts the matched range; backslash quotes the next digit.
+ * Return expanded character count, or -1 on invalid input/overflow. */
+int edcore_s6_expand(kword_t *dst, unsigned int capacity,
+    const kword_t *tpl, unsigned int count, const kword_t *text,
+    const int *ranges, unsigned int groups);
+
 /* Transcript-oriented line input. The caller owns text and state.
  * Start each new line in insert mode (command = 0, cursor = 0).
  * The display cursor must agree with cursor before each call. The text

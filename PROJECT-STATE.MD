@@ -7,6 +7,21 @@ This is not a change log or a second backlog. Open work belongs in
 in pdp10-doc; manuals remain in the native source tree. Historical
 measurements and rejected experiments remain in Git, not here.
 
+## Userspace path resolution
+
+REALPATH scoped native acceptance passed 24/24 command probes (GCC and
+KCC executables on a GCC PDP-6 96KW kernel), plus five system probes.
+D6FS preflight and postflight were CLEAN. Dedicated mount-crossing and
+unprivileged access tests remain outside this acceptance.
+
+## Userspace regular expressions
+
+GREP now uses the shared REGSiX compiler and capture-free executor.
+Host application checks passed 9/9; native GCC/KCC GREP checks passed
+20/20 on PDP-6 96KW and KA10 64KW with GCC kernels. This is scoped
+acceptance, not exhaustive option or release qualification. SED is next.
+Further register-spill optimization is deferred.
+
 ## Release and platform
 
 DAIMOS 0.9 is not release-qualified. PDP-6 is the primary target;

@@ -33,7 +33,8 @@ Each utility needs identifiable automated daimos-testkit coverage of
 agreed options/operands, defaults, combinations, invalid/missing/extra
 arguments, boundaries, output/status, relevant I/O/permission faults and
 pipe/redirection behavior. Host build alone is not acceptance. Measure
-TEXT/DATA/BSS, stack, heap, peak rounded VM and speed; update SIXMD and
+TEXT/DATA/BSS, stack, heap and peak rounded VM; measure execution time only for performance-critical
+algorithms and library routines, not ordinary utilities. Update SIXMD and
 pdp10-doc for tested behavior. No scope expansion without discussion.
 Ask whether existing Policy can do the job before new verification.
 
@@ -372,9 +373,10 @@ System-dependent base utilities follow their actual native dependencies.
   supported) under the selected temporary directory. Require atomic
   exclusive creation; no check-then-create race. Establish provider
   prerequisites and permissions before implementing the command.
-- [ ] **REALPATH** - resolve native paths with the actual VFS symbolic
-  link, mount and directory semantics; reuse existing path resolution
-  where available and preserve access restrictions and bounded paths.
+- [x] **REALPATH** - native bounded path resolution using the shared VFS
+  walker and formatter; PDP-6 GCC/KCC command acceptance 24/24.
+  Dedicated mount-crossing and unprivileged access tests remain part of
+  VFS qualification.
 - [ ] **FLOCK** - DEFERRED: current file_lock only updates process-local
   descriptor state; interprocess conflict detection and acquisition
   semantics are prerequisites. Command-level native file locking using SYS_FLOCK and
@@ -451,10 +453,11 @@ utility supports them, subject to native descriptor limits and semantics.
   Final architecture/API documentation belongs in pdp10-doc after
   implementation and validation; this entry records the accepted design
   and outstanding work, not a claim of completed functionality.
-- [ ] **GREP** - DEFERRED until the shared REGEX library is available.
-  Retain the existing literal filter and corrected error exit status.
-  Review OpenBSD options when integrating the library.
-- [ ] **SED** - DEFERRED until the shared REGEX library is available.
+- [x] **GREP** - REGSiX integration: BRE, ERE, fixed strings, inversion,
+  counts, line numbers, quiet, whole-record and matching-input modes.
+  Host 9/9 and native GCC/KCC PDP-6/KA10 20/20 scoped checks passed.
+  Additional native option coverage remains part of release qualification.
+- [ ] **SED** - integrate the available REGSiX library next.
   Retain existing implementation; review BRE and substitution semantics.
 - [ ] **AWK** - DEFERRED until the shared REGEX library supports ERE.
 - [ ] **WC** - add human-readable counts (-H); distinguish logical characters
@@ -480,7 +483,7 @@ utility supports them, subject to native descriptor limits and semantics.
 - [x] DD register-spill elimination: GCC -Os PDP-6 zero, TEXT 530 to
   521 words, frame 48 to 46. KCC KA10 TEXT unchanged; frame +1 word.
   Host and native GCC/KCC functional acceptance pass.
-- [ ] DD before/after execution-time measurement on PDP-6 and KA10.
+- [x] DD review complete; separate execution-time measurement is not required.
 
 - [x] DD BSD-only KEYWORD=VALUE syntax: separate keyword/value operands
   rejected. Host DD (13 cases), DSH grammar and native PDP-6 DCS

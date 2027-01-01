@@ -25,6 +25,10 @@
 #include "word-stream.h"
 #endif
 
+#if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_GREP
+#include "../libregsix/regsix.h"
+#endif
+
 #define UTIL_NEEDS_S6_TEXT \
     (DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_WHICH || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD || \
@@ -131,7 +135,6 @@ util_open_text_arg(struct u_text_reader *r, const kword_t *arg)
 
 #if DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_DIRNAME || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_HEAD || \
-    DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_GREP || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_TEE || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_TAIL || \
     DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_SORT || \
@@ -451,8 +454,7 @@ util_cmd_head(int argc, kword_t **argv, struct u_io *io)
 #endif
 #endif
 
-#if (UTIL_GROUP == 2 && DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_GREP) || \
-    (UTIL_GROUP == 3 && DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_APROPOS)
+#if UTIL_GROUP == 3 && DAIMOS_UTILITY_PROGRAM == UTILITY_PROGRAM_APROPOS
 static int
 util_contains(const char *line, const char *pat)
 {
@@ -477,32 +479,89 @@ static int
 util_cmd_grep(int argc, kword_t **argv, struct u_io *io)
 {
         struct u_text_reader r;
-        char pattern[U_ARG_WORDS * 6U];
-        char line[UTIL_LINE_CHARS];
-        int rc;
-        int found;
+        kword_t code[256], work[16], line[44];
+        struct regsix regex;
+        struct regsix_match match;
+        int rc, found, flags, arg, invert, quiet, selected, error;
+        int count, number, whole, names, multiple, standard;
+        kword_t lineno, hits;
 
-        if (argc != 3 || util_s6_text(argv[1], pattern, sizeof(pattern)) != 0)
-                return 2;
-        if (util_open_text_arg(&r, argv[2]) != 0)
-                {
-                (void)util_error(io, "GREP", argv[2]);
-                return 2;
-        }
-        found = 0;
-        while ((rc = u_text_getline(&r, line, sizeof(line))) >= 0) {
-                if (util_contains(line, pattern)) {
-                        found = 1;
-                        if (util_put_line(io->out_fd, line) != 0) {
-                                u_text_close(&r);
-                                return 2;
+        flags = invert = quiet = found = error = 0;
+        count = number = whole = names = 0;
+        arg = 1;
+        while (arg < argc && util_s6_ch(argv[arg], 0U) == '-') {
+                unsigned int i;
+                if (u_s6_eq(argv[arg], "--")) { ++arg; break; }
+                if (u_s6_eq(argv[arg], "-")) break;
+                for (i = 1U; i < util_s6_len(argv[arg]); ++i) {
+                        switch (util_s6_ch(argv[arg], i)) {
+                        case 'E': flags = REGSIX_ERE; break;
+                        case 'F': flags = REGSIX_LITERAL; break;
+                        case 'V': invert = 1; break;
+                        case 'Q': quiet = 1; break;
+                        case 'C': count = 1; break;
+                        case 'N': number = 1; break;
+                        case 'X': whole = 1; break;
+                        case 'L': names = 1; break;
+                        default: return 2;
                         }
                 }
+                ++arg;
         }
-        u_text_close(&r);
-        if (rc == U_TEXT_ERROR)
+        if (arg == argc) return 2;
+        regex.code = code;
+        regex.capacity = sizeof(code) / sizeof(code[0]);
+        if (regsix_comp(&regex, argv[arg] + 1, util_s6_len(argv[arg]), flags) != REGSIX_OK) {
+                (void)util_error(io, "GREP: INVALID PATTERN", argv[arg]);
                 return 2;
-        return found ? 0 : 1;
+        }
+        ++arg;
+        multiple = argc - arg > 1;
+        do {
+                lineno = hits = 0;
+                standard = arg == argc || u_s6_eq(argv[arg], "-");
+                if (standard) U_TEXT_READER_INIT(&r, io->in_fd);
+                else if (util_open_text_arg(&r, argv[arg]) != 0) {
+                        (void)util_error(io, "GREP", argv[arg]);
+                        error = 1;
+                        continue;
+                }
+                while ((rc = standard ? u_text_getpacked_fd(io->in_fd, line + 1,
+                    sizeof(line) / sizeof(line[0]) - 1U) :
+                    u_text_gets6(&r, line, sizeof(line) / sizeof(line[0]))) >= 0) {
+                        line[0] = (kword_t)rc;
+                        ++lineno;
+                        selected = regsix_exec(&regex, line + 1, (unsigned int)rc,
+                            0U, &match, work, sizeof(work) / sizeof(work[0]));
+                        if (selected < 0) { error = 1; break; }
+                        if (whole && selected == REGSIX_OK &&
+                            (match.start != 0 || match.end != rc)) selected = REGSIX_NOMATCH;
+                        if ((selected == REGSIX_OK) == invert) continue;
+                        found = 1;
+                        ++hits;
+                        if (quiet || names) break;
+                        if (count) continue;
+                        if ((multiple && (u_put_s6(io->out_fd, argv[arg]) || u_putc(io->out_fd, ':'))) ||
+                            (number && (u_put_uint(io->out_fd, lineno) || u_putc(io->out_fd, ':')))) {
+                                error = 1;
+                                break;
+                        }
+                        if (u_put_s6(io->out_fd, line) != 0 || u_crlf(io->out_fd) != 0) {
+                                error = 1;
+                                break;
+                        }
+                }
+                if (!standard) u_text_close(&r);
+                if (rc == U_TEXT_ERROR) error = 1;
+                if (quiet && found) return 0;
+                if (!quiet && names && hits) {
+                        if ((arg < argc ? u_put_s6(io->out_fd, argv[arg]) : u_puts(io->out_fd, "STDIN")) || u_crlf(io->out_fd)) error = 1;
+                } else if (!quiet && !names && count) {
+                        if ((multiple && (u_put_s6(io->out_fd, argv[arg]) || u_putc(io->out_fd, ':'))) ||
+                            u_put_uint(io->out_fd, hits) || u_crlf(io->out_fd)) error = 1;
+                }
+        } while (++arg < argc);
+        return error ? 2 : found ? 0 : 1;
 }
 #endif
 

@@ -4,10 +4,7 @@
 #include <string.h>
 #include "u.h"
 #include "text.h"
-/* Native libc exports character-counted realloc; KCC's host-only stdlib.h
- * is deliberately not part of the native DAIMOS userland include path. */
-extern void *realloc(void *, unsigned int);
-extern void free(void *);
+
 
 /*
  * Native MAKE deliberately implements the compact, traditional part of BSD

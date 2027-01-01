@@ -13,7 +13,7 @@ $(error DSH_PROFILE=minimal requires all interactive features off)
 endif
 else ifeq ($(DSH_PROFILE),standard)
 DSH_ENABLE_EDITOR ?= $(if $(filter -DDSH_ENABLE_EDITOR=0,$(GCCFLAGS) $(KCCFLAGS)),0,1)
-DSH_ENABLE_HISTORY ?= $(if $(filter -DDSH_ENABLE_HISTORY=1,$(GCCFLAGS) $(KCCFLAGS)),1,0)
+DSH_ENABLE_HISTORY ?= $(if $(filter -DDSH_ENABLE_HISTORY=0,$(GCCFLAGS) $(KCCFLAGS)),0,1)
 DSH_ENABLE_COMPLETION ?= $(if $(filter -DDSH_ENABLE_COMPLETION=0,$(GCCFLAGS) $(KCCFLAGS)),0,1)
 else
 $(error DSH_PROFILE must be standard or minimal)
