@@ -124,6 +124,10 @@ exceeds the image limit. See PROJECT-STATE.MD for measured baseline.
   operators and bounded here-documents; minimal omits these. No SET or
   CAPTURE builtin. No background jobs inside worker/background groups.
   Preserve standard full event/trap semantics and admitted minimal scope.
+  Feature scope now includes independent bracket glob/CASE matching and
+  standard REGEX BRE/ERE, captures, substitution and VI history search.
+  Defer further feature expansion; optimize the full standard image
+  from 19187 initial VM words without weakening release limits.
 - Peak logical VM <=12KW minimal/tape, <=16KW standard including editor/
   history. 12KW goal includes actual workload/heap/stack, not only initial
   image; eventual 8KW is an optimization goal, not an extra release gate.

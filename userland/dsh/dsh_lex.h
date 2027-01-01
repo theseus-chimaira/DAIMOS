@@ -59,6 +59,9 @@ unsigned int dsh_tok_kw(const struct dsh_token *t);
 void    dsh_token_clear(struct dsh_token *t);
 #define DSH_RECORD_TYPE(t) ((int)(((t)[0] >> DSH_RECORD_TYPE_SHIFT) & DSH_T_TYPE_MASK))
 #define DSH_RECORD_QUOTED(t) (((t)[0] & ((kword_t)DSH_T_QUOTED << DSH_RECORD_TYPE_SHIFT)) != 0UL)
+#if DSH_ENABLE_COMPLETION
+int dsh_lex_operator(const struct dsh_line *,unsigned int,int);
+#endif
 int dsh_lex_next(const struct dsh_line *,unsigned int *,kword_t *);
 unsigned int dsh_record_kw(const kword_t *t);
 /* NULL payload counts and validates, reporting exact payload words.

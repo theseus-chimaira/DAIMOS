@@ -2,7 +2,7 @@
  * No executor, expansion, heap, resident index or command-specific hooks.
  * Scan twice with one packed word: locate the final segment, then interpret
  * its completed arguments against one on-demand SIXMD descriptor. */
-#include "dsh.h"
+#include "dsh_lex.h"
 #if DSH_ENABLE_COMPLETION
 #include "sixmd-bundle.h"
 #include "text.h"
@@ -31,38 +31,35 @@ static int
 semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word)
 {
         unsigned int p=*pos;
-        int ch,q,next,type=CT_WORD;
+        int ch,q,next,type=CT_WORD,op;
         dsh_s6_clear(word);
-        while(dsh_line_get(line,p)==' ')++p;
-        ch=dsh_line_get(line,p);
+        while ((ch=dsh_line_get(line,p))==' ') ++p;
         if(!ch){*pos=p;return CT_END;}
         if(ch=='#')return CT_BAD;
-        if(ch=='$' && dsh_line_get(line,p+1U)=='(')return CT_BAD;
-        if(ch==';'||ch=='!'||ch=='&'||ch=='('||ch==')'){
-                *pos=p+1U;return CT_SEP;
-        }
-        if((ch=='1'||ch=='2') && dsh_line_get(line,p+1U)=='>'){
-                if(dsh_line_get(line,p+2U)=='&' &&
-                    dsh_line_get(line,p+3U)==(ch=='1'?'2':'1')){
-                        *pos=p+4U;return CT_DUP;
-                }
-                if(ch=='2'){++p;ch='>';}
-        }
-        if(ch=='<'||ch=='>'){
-                next=dsh_line_get(line,p+1U);*pos=p+1U;
-                if(next==ch){++*pos;if(ch=='<')return CT_HERE;}
-                return CT_REDIR;
+        op=dsh_lex_operator(line,p,ch);
+        if(op<0)return CT_BAD;
+        if(op){
+                int kind=op>>DSH_RECORD_TYPE_SHIFT;
+                if(kind==DSH_T_DOLLAR_LPAREN)return CT_BAD;
+                *pos=(unsigned int)op&0777777U;
+                if(DSH_IS_DUP(kind))return CT_DUP;
+                if(kind==DSH_T_HERE)return CT_HERE;
+                return DSH_IS_REDIR(kind)?CT_REDIR:CT_SEP;
         }
         q=0;
-        while((ch=dsh_line_get(line,p))!=0){
-                if(!q && (ch==' '||ch==';'||ch=='!'||ch=='&'||ch=='('||
-                    ch==')'||ch=='<'||ch=='>'))break;
+        do {
+                if(!q && (ch==' '||(dsh_charclass(ch)&15)))break;
                 ++p;
                 if(ch=='$' && q!='\''){
                         if(dsh_line_get(line,p)=='(')return CT_BAD;
                         type=CT_EXPANSION;
                 }
                 if(!q && (ch=='*'||ch=='?'||ch=='['))type=CT_EXPANSION;
+                /* Mirror the real lexer: ! in a [! class is not a pipe. */
+                if(!q && ch=='[' && dsh_line_get(line,p)=='!'){
+                        if(dsh_s6_append(word,ch)!=0)return CT_BAD;
+                        ch='!';++p;
+                }
                 if(!q && (ch=='\''||ch=='"')){q=ch;continue;}
                 if(q==ch){q=0;continue;}
                 if(ch=='\\' && q!='\''){
@@ -71,7 +68,7 @@ semantic_scan(const struct dsh_line *line,unsigned int *pos,struct dsh_s6 *word)
                         if(!q||next=='"'||next=='\\'||next=='$'){ch=next;++p;}
                 }
                 if(dsh_s6_append(word,ch)!=0)return CT_BAD;
-        }
+        } while ((ch=dsh_line_get(line,p))!=0);
         *pos=p;return type;
 }
 
@@ -161,20 +158,13 @@ semantic_users(const struct dsh_s6 *word,struct dsh_s6 *match)
         int fd,n,found=0,rc;
         fd=dsh_fd_open(passwd_path,SYS_O_RDONLY);if(fd<0)return 0;
         while((n=u_text_getpacked_fd(fd,record,43U))>=0){
-                int i,shift;
-                const kword_t *p=record;
-                /* Scan at most one name and its colon, six characters per word. */
+                int i;
+                /* Names end at the first colon; a blank or comment
+                 * introducer before it makes this record ineligible. */
                 if(n>(int)DSH_S6_MAX_CHARS+1)n=DSH_S6_MAX_CHARS+1;
-                for(i=0,shift=30;i<n;++i){
-                        int ch=(int)((*p>>shift)&077UL);
-                        if(ch==':'-040)goto name;
-                        if(!ch||ch=='#'-040)break;
-                        shift-=6;
-                        if(shift<0){shift=30;++p;}
-                }
-                continue;
-name:
-                if(!i)continue;
+                i=u_s6_find(record,(unsigned int)n,0U,':'-040);
+                if(i<=0 || u_s6_find(record,(unsigned int)i,0U,0U)>=0 ||
+                    u_s6_find(record,(unsigned int)i,0U,'#'-040)>=0)continue;
                 dsh_s6_clear(&candidate);
                 if(dsh_s6_append_words(&candidate,i,record)!=0)continue;
                 rc=dsh_candidate(word,&candidate,match,0U,found,0);
@@ -188,8 +178,7 @@ static int
 complete_kind(unsigned int kind,const struct dsh_s6 *word,struct dsh_s6 *match)
 {
         if(kind==SCD_COMMAND){
-                unsigned int i;
-                for(i=0U;i<word->len;++i)if(dsh_s6_get(word,i)=='/')
+                if(u_s6_find(word->words,word->len,0U,PDP10_SIXCHAR('/'))>=0)
                         return dsh_complete_path(SCD_FILE,word,match);
                 return dsh_complete_command(word,match);
         }

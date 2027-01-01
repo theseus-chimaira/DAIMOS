@@ -1,6 +1,9 @@
 /* Shared line editing and transcript redisplay. The terminal need only
  * accept printable characters and backspace; no full screen shadow.
  */
+#if BITS == 6 && (defined(__PDP10__) || defined(__COMPILER_KCC__))
+#define get_code u_s6_digit
+#else
 static int
 get_code(const kword_t *words, unsigned int pos)
 {
@@ -8,6 +11,7 @@ get_code(const kword_t *words, unsigned int pos)
         return (int)((words[p / SLOTS] >>
             (36 - BITS * (p % SLOTS + 1))) & ((1L << BITS) - 1L));
 }
+#endif
 
 static void
 move_cursor(struct edcore_line *line, const kword_t *words, int to)
@@ -132,41 +136,31 @@ KEY_UNDO(struct edcore_line *line, kword_t *words, unsigned int *len,
                 if (pos + (line->command != 0) < end)
                         ++target;
         } else if (line->command) {
-                switch (key) {
-                case '0':
+                /* Sparse command alphabet: branches avoid a resident
+                 * jump table covering every key between '$' and 'x'. */
+                if (key == '0') target = 0;
+                else if (key == 'I') {
                         target = 0;
-                        break;
-                case 'I':
-                        target = 0;
-                        while (target < end &&
-                            word_at(words, target) == 0)
+                        while (target < end && word_at(words, target) == 0)
                                 ++target;
                         goto insert_mode;
-                case '$':
-                        target = end != 0 ? end - 1 : 0;
-                        break;
-                case 'A':
+                } else if (key == '$') target = end ? end - 1 : 0;
+                else if (key == 'A') {
                         target = end;
                         goto insert_mode;
-                case 'a':
-                        if (end != 0)
-                                ++target;
-                        /* FALLTHROUGH */
-                case 'i':
+                } else if (key == 'a' || key == 'i') {
+                        if (key == 'a' && end) ++target;
 insert_mode:
                         line->command = 0;
-                        break;
-                case 'w':
+                } else if (key == 'w') {
                         target = next_word(words, pos, end, 0);
                         if (target >= end && end != 0)
                                 target = end - 1;
-                        break;
-                case 'e':
+                } else if (key == 'e') {
                         --end;
                         if (target < end)
                                 ++target;
-                        while (target < end &&
-                            word_at(words, target) == 0)
+                        while (target < end && word_at(words, target) == 0)
                                 ++target;
                         if (target < end) {
                                 kind = word_at(words, target);
@@ -174,50 +168,38 @@ insert_mode:
                                     word_at(words, target + 1) == kind)
                                         ++target;
                         }
-                        break;
-                /* Navigation is a caller request, not a text mutation.
-                 * The same actions can navigate document lines in VI. */
-                case 'k': return EDCORE_NAV_PREVIOUS;
-                case 'j': return EDCORE_NAV_NEXT;
-                case '/': return EDCORE_SEARCH_BACK;
-                case '?': return EDCORE_SEARCH_FORWARD;
-                case 'n': return EDCORE_SEARCH_REPEAT;
-                case 'u': return restore(undo,line,words,len);
-                case 'r':
-                case 'c':
-                case 'd':
-                        if (pos >= end)
-                                return -1;
+                /* Navigation is a caller request, not a text mutation. */
+                } else if (key == 'k') return EDCORE_NAV_PREVIOUS;
+                else if (key == 'j') return EDCORE_NAV_NEXT;
+                else if (key == '/') return EDCORE_SEARCH_BACK;
+                else if (key == '?') return EDCORE_SEARCH_FORWARD;
+                else if (key == 'n') return EDCORE_SEARCH_REPEAT;
+                else if (key == 'u') return restore(undo,line,words,len);
+                else if (key == 'r' || key == 'c' || key == 'd') {
+                        if (pos >= end) return -1;
                         line->command = key;
                         return 0;
-                case 'C':
-                case 'D':
-                        key = key == 'C' ? 'c' : 'd';
+                } else if (key == 'C' || key == 'D') {
+                        key += 'a' - 'A';
                         target = end;
                         goto erase_range;
-                case 'b':
+                } else if (key == 'b') {
                         if (target != 0) {
                                 --target;
-                                while (target != 0 &&
-                                    word_at(words, target) == 0)
+                                while (target != 0 && word_at(words, target) == 0)
                                         --target;
                                 kind = word_at(words, target);
                                 while (target != 0 &&
                                     word_at(words, target - 1) == kind)
                                         --target;
                         }
-                        break;
-                case 'X':
-                        if (pos == 0)
-                                return -1;
-                        --pos;
+                } else if (key == 'X' || key == 'x') {
+                        if (key == 'X') {
+                                if (pos == 0) return -1;
+                                --pos;
+                        }
                         goto erase_char;
-                case 'x':
-                        goto erase_char;
-                /** @brief Reject an unsupported command-mode keystroke. */
-                default:
-                        return -1;
-                }
+                } else return -1;
         } else {
                 if (key == 010 || key == 0177) {
                         if (pos == 0)

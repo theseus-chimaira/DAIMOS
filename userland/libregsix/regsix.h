@@ -11,6 +11,7 @@
 #define REGSIX_CAPTURE 2
 #define REGSIX_LITERAL 4
 #define REGSIX_MAX_CAPTURES 9U
+#define REGSIX_MAX_PROGRAM_WORDS 077777U
 
 /* Caller owns program storage (no allocation/free), disjoint input
  * and workspace. All sizes are words except raw SIXBIT input lengths
@@ -41,8 +42,17 @@ unsigned int regsix_capture_words(const struct regsix *, unsigned int);
 int regsix_captures(const struct regsix *, const kword_t *, unsigned int,
                     unsigned int, struct regsix_match *, unsigned int,
                     kword_t *, unsigned int);
+/* Expand a raw replacement into disjoint storage (no initialization
+ * needed). & inserts match[0], backslash digits 1-9 insert captures,
+ * other escaped digits are literal. Unmatched captures insert nothing.
+ * Return character count, REGSIX_BADPAT or REGSIX_SPACE.
+ * Output is unspecified on error. Lengths and capacity are characters. */
+int regsix_expand(kword_t *, unsigned int, const kword_t *, unsigned int,
+                  const kword_t *, unsigned int, const struct regsix_match *,
+                  unsigned int);
 /* Match the entire subject against a raw SIXBIT pattern range [first,last).
- * Only unquoted '*' (any sequence) and '?' (one digit) are special.
+ * Unquoted '*', '?' and bracket classes/ranges are special.
+ * Leading ! negates a class; an unterminated class is literal.
  * quote is nullable; otherwise bit i%32 of word i/32 quotes digit i.
  * All offsets and lengths are at most 0777777; text and pattern must
  * be present for nonzero len and last, respectively. No program or workspace

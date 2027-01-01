@@ -3,6 +3,9 @@
 
 #include "dsh.h"
 #include "../libregsix/regsix.h"
+#if !DSH_MINIMAL_PROFILE
+#include "dsh_regex.h"
+#endif
 
 /* Plain counted SIXBIT literals; equality ignores unused tail bits. */
 static const kword_t dsh_word_dash[]={01UL,0150000000000UL};
@@ -780,6 +783,9 @@ enum dsh_builtin_id {
         DSH_BI_CONTINUE,
         DSH_BI_TRAP,
         DSH_BI_LOCAL
+#if !DSH_MINIMAL_PROFILE
+        , DSH_BI_REGEX
+#endif
 };
 
 static const kword_t dsh_builtin_meta[][2] = {
@@ -807,6 +813,9 @@ static const kword_t dsh_builtin_meta[][2] = {
         { 0435756645156UL, 0654500000370UL }, /* CONTINUE */
         { 0646241600000UL, 0000000000364UL }, /* TRAP */
         { 0545743415400UL, 0000000000365UL }, /* LOCAL */
+#if !DSH_MINIMAL_PROFILE
+        { 0624547457000UL, 0000000000005UL }, /* REGEX */
+#endif
 };
 
 /*
@@ -828,7 +837,7 @@ dsh_builtin_id(const struct dsh_s6 *name)
                 shift=(int)dsh_mul6((unsigned int)(12-len));
                 second|=(name->words[1]>>shift)<<shift;
         }
-        for(i=0;i<24;++i)
+        for(i=0;i<(int)(sizeof(dsh_builtin_meta)/sizeof(dsh_builtin_meta[0]));++i)
                 if(first==dsh_builtin_meta[i][0] &&
                     second==(dsh_builtin_meta[i][1]&~0360UL))
                         return i;
@@ -1043,6 +1052,9 @@ dsh_operations(struct dsh_state *st,unsigned int argc,
         case DSH_BI_GETOPTS: return dsh_getopts(st,argc,argv);
         case DSH_BI_TRAP: return dsh_trap_set(st,argc,argv);
         case DSH_BI_LOCAL: return dsh_local_set(st,argc,argv);
+#if !DSH_MINIMAL_PROFILE
+        case DSH_BI_REGEX: return dsh_regex_command(argc,argv);
+#endif
         default: return -1;
         }
 }
@@ -1814,7 +1826,7 @@ dsh_has_wild(const struct dsh_s6 *s, const struct dsh_mask *quote_mask)
 
         for (i = 0U; (int)i < (int)s->len; ++i) {
                 ch = dsh_s6_get(s, i);
-                if ((ch == '*' || ch == '?') &&
+                if ((ch == '*' || ch == '?' || ch == '[') &&
                     !dsh_mask_test(quote_mask, i))
                         return 1;
         }
@@ -1902,7 +1914,7 @@ next_component:
         while(pos<(int)pattern->len) {
                 ch=dsh_s6_get(pattern,pos);
                 if(ch=='/') break;
-                if((ch=='*' || ch=='?') && !dsh_mask_test(quote_mask,pos))
+                if((ch=='*' || ch=='?' || ch=='[') && !dsh_mask_test(quote_mask,pos))
                         wildcard=1;
                 ++pos;
         }

@@ -302,7 +302,6 @@ int dsh_expand_prompt(struct dsh_state *st,
     const struct dsh_s6 *pattern, struct dsh_s6 *out);
 #endif
 #if DSH_ENABLE_COMPLETION
-int dsh_complete(int mode, const struct dsh_s6 *word, struct dsh_s6 *match);
 int dsh_candidate(const struct dsh_s6 *word,const struct dsh_s6 *candidate,
     struct dsh_s6 *match,unsigned int start,int found,int directory);
 int dsh_complete_command(const struct dsh_s6 *word,struct dsh_s6 *match);

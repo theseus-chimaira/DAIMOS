@@ -96,7 +96,6 @@ sed_stream(int print_only)
         kword_t storage[LINE_WORDS+1U], *line, *next, *swap, *hold;
         int next_rc;
         struct regsix_match matches[10];
-        int ranges[20];
         unsigned int g;
         unsigned int len, first, removed, count, remaining;
         const kword_t *payload;
@@ -212,13 +211,9 @@ sed_stream(int print_only)
                         payload = command->replacement;
                         count = command->replacement_len;
                         if (command->expand_match) {
-                                for (g = 0; g <= command->groups; ++g) {
-                                        ranges[2U*g] = matches[g].start;
-                                        ranges[2U*g+1U] = matches[g].end;
-                                }
-                                rc = edcore_s6_expand(expanded,LINE_WORDS*6U,
+                                rc = regsix_expand(expanded,LINE_WORDS*6U,
                                     command->replacement,command->replacement_len,line+1,
-                                    ranges,command->groups);
+                                    len,matches,command->groups);
                                 if (rc < 0) return 1;
                                 count = (unsigned int)rc;
                                 payload = expanded;

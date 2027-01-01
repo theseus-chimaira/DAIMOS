@@ -17,7 +17,7 @@ sixmd_bundle_find(int fd, const unsigned long *key, unsigned long *words)
         int n;
 
         size = (long)dsys_seek(fd,0UL,SYS_SEEK_END);
-        if (size > (long)SCB_FILE_MAX ||
+        if (size < 0 || size > (long)SCB_FILE_MAX ||
             dsys_seek(fd,0UL,SYS_SEEK_SET) != 0UL ||
             dsys_read_words(fd,entry,1U) != 1)
                 return 0;

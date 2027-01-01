@@ -313,34 +313,37 @@ a proved/observed maximum runtime stack and calibrated timing remain
 open. No fresh kernel, KA10, or full-userland spill qualification.
 Evidence: `$TMPDIR/dsh-validator-spills.GjHXIU/qualified`.
 
-2027-01-01: DSH now delegates filename-component glob and CASE
-matching to REGSiX's independently linkable raw SIXBIT glob member.
-The existing unquoted '*' and '?' and 32-bit-lane quotation semantics
-are unchanged; history literal matching is unchanged. The full BRE/ERE
-compiler, bitmap executor and captures are deliberately absent from
-DSH. The native implementation has 87 TEXT words (versus 110 for
-the measured portable C implementation), zero DATA/BSS, four saved
-register words, no spill or match workspace; the archive member is
-not selected by SED or GREP. The new SED DXR is byte-identical.
-The GCC PDP-6 standard-111 source census covers 274 C functions plus
-the native matcher, with zero classified register spill slots.
-Initial VM is 16981 words (597 over the unchanged 16KW gate, 22
-above the preceding DSH build); standard history-off is 15819 (+22)
-and minimal is 11546 (+29). The existing stack reserve is unchanged.
+DSH feature expansion is complete for the current scope: independent
+REGSiX SIXBIT glob and CASE matching support *, ?, bracket classes,
+ranges and negation. Standard DSH provides REGEX BRE/ERE tests, capture
+reporting and first-match substitution, and VI history searches use BRE
+with the existing allocation-free literal fast path. Command designators
+remain literal. Regex programs and execution workspace are transient.
+SED shares REGSiX replacement expansion; native packed editor, SIXBIT
+reader, word boundary and SIXMD decoder/lookup helpers are reused.
+The former assembly glob member is replaced by the expanded C matcher.
 
-Host REGSiX tests and both DSH executor fixtures pass, including
-1596221 exhaustive small glob cases per profile and mask/range
-boundary controls. Native REGSiX GCC and KCC PDP-6 SIMH tests pass;
-GCC PDP-6 96KW DCS history-off shell overrides pass 44/44 standard
-and 33/33 minimal (four new CASE/glob probes in each); both final
-D6FS checks are CLEAN. KCC PDP-6 standard DSH links, but is not
-live-qualified here. Host grammar, built-in dispatch, FD, RUN/EXEC,
-snapshot, completion and semantic tests pass. On identical mixed
-REGSiX test workloads, PDP-6 AAP logical ticks decrease from
-2520623742 to 2491087652 (-1.1718%) versus the compiled C glob,
-not a full-shell or physical timing result. History-on admission,
-maximum stack and KA10 qualification remain open. Evidence:
-`$TMPDIR/dsh-regsix.0rujE4/asm-final`.
+GCC PDP-6 standard-111 links at 19187 initial VM words, 2803 above
+the unchanged 16384-word gate (including 1024 stack words). Standard
+history-off links at 18012 words (1628 over); minimal passes at 11711.
+KCC PDP-6 standard links but is not live-qualified. The GCC standard
+image is rejected by the
+existing build policy; no limit changes or release promotion. Further
+work is correctness qualification and RAM/speed optimization, not
+feature expansion. Native history-on admission, live stack high-water
+and calibrated timing remain open. No new spill-free claim.
+
+REGSiX host and native PDP-6/KA10 GCC/KCC SIMH fixtures pass. DSH host
+regex, executor, built-in dispatch, grammar, parser oracle, history,
+completion, semantic, profile, RUN and FD/scope fixtures pass. EDCORE
+packed host and PDP-6 GCC/KCC tests pass; line editor and SIXMD decoder
+and bundle fixtures pass on PDP-6 SIMH and AAP with both compilers.
+SED and GREP link with PDP-6 GCC and KCC. The native SED regression
+with the new minimal DSH and previously qualified 96KW PDP-6 kernel
+passes all utility and shell probes, including bracket glob/CASE and
+orderly HALT; the final D6FS check is CLEAN. Full standard guest shell
+qualification remains open. Evidence:
+`$TMPDIR/dsh-regsix-integration.Q3HUQ7`.
 
 ## Kernel and storage
 
