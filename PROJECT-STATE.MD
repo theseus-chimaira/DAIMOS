@@ -44,10 +44,12 @@ Host application checks passed 9/9; native GCC/KCC GREP checks passed
 numeric substitution occurrence selection and input record numbering
 in addition to the existing bounded regex and editor operations. Native
 GCC/KCC SED passed 80/80 utility probes plus 14 shell and system probes
-on PDP-6 96KW; D6FS preflight and postflight were CLEAN. The corrected
+on PDP-6 96KW and 80/80 plus 16 shell/system probes on KA10 64KW;
+D6FS preflight and postflight were CLEAN. KA10 reused the previously
+built SED executables. The corrected
 KCC pair allocator passes the native REGSiX literal and glob suite;
 the old installed compiler failed its existing literal probe. These
-are scoped results, not full release or KA10 SED qualification.
+are scoped results, not full release qualification.
 
 ## Release and platform
 

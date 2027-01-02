@@ -470,9 +470,9 @@ utility supports them, subject to native descriptor limits and semantics.
   counts, line numbers, quiet, whole-record and matching-input modes.
   Host 9/9 and native GCC/KCC PDP-6/KA10 20/20 scoped checks passed.
   Additional native option coverage remains part of release qualification.
-- [ ] **SED** - shared REGSiX compiler, executor and captures integrated;
+- [x] **SED** - shared REGSiX compiler, executor and captures integrated;
   numeric substitution occurrence and input record numbering implemented.
-  PDP-6 GCC/KCC native acceptance 80/80; KA10 acceptance remains open.
+  GCC/KCC native acceptance 160/160 across PDP-6 and KA10; D6FS CLEAN.
 - [ ] **AWK** - DEFERRED until the shared REGEX library supports ERE.
 - [ ] **WC** - add human-readable counts (-H); distinguish logical characters
   from physical storage words.
