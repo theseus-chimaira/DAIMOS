@@ -189,10 +189,12 @@ minimal release validation.
   ordinary ALIAS/GLOB borrowing are qualified (see PROJECT-STATE.MD).
   Keep the copy for active wildcard patterns until an ownership change
   beats the measured resident and live-memory costs; the full detach/
-  reattach candidate grew TEXT by 22/21 words. Next measure shared
-  immutable HOME/HISTFILE/PS1/PS2 names in interactive/startup code and
-  compact builtin metadata; preserve history/prompt behavior and the
-  single authoritative builtin table.
+  reattach candidate grew TEXT by 22/21 words. Shared immutable
+  HOME/HISTFILE/PS1/PS2 and profile/history path records and shared
+  profile STAT are qualified. Both measured builtin metadata layouts
+  regressed one GCC profile; keep the single authoritative table.
+  Next inspect large generated stack frames, register spills and
+  redundant path/expansion/startup helpers; retain only measured gains.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.
   Capture sink must not overlap live RUN/input; no repeated substitution.

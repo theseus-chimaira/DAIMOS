@@ -949,14 +949,13 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11666/11753 words minimal
-and 18173/18299 words standard-111. KCC KA10 standard is 24635 words.
-Relative to worker removal alone (11684/11771, 18188/18314, 24657),
-these are reductions of 18, 15 and 22 words respectively. Cumulative
-reductions relative to the original matched baseline are 45, 114 and
-131 words. All five DXRs link and validate; BSS is unchanged in the
-counted-record pass. No compiler, assembler, feature limits or stack
-reserve changed.
+Matched GCC initial VM on PDP-6/KA10 is now 11573/11658 words minimal
+and 18033/18157 words standard-111. KCC KA10 standard is 24467 words.
+Relative to the preceding counted-record pass (11666/11753,
+18173/18299, 24635), the reductions are 93/95, 140/142 and 168
+words. Cumulative reductions from the original matched baseline are
+138/140, 254/256 and 299 words. All five DXRs link and validate;
+BSS, compiler, assembler, feature limits and stack reserve are unchanged.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -967,13 +966,27 @@ GLOB fast-path code cost is offset by ALIAS's two-word TEXT reduction.
 A full detach/reattach GLOB experiment increased TEXT by 22/21 words
 (minimal/standard) and was rejected. No timing or peak RAM claim.
 
-Seven host test groups pass, including the snapshot comparison, executor,
-scoped cleanup, job progress, RUN/EXEC, FD ownership and grammar.
-Native PDP-6 96KW SIMH with the reused GCC kernel and private media
-passes 64/64 minimal and 98/98 standard probes, including all 18 common
-background-worker probes per profile plus PATH, EXIT trap, alias/glob,
-argument bounds, quoting and unmatched glob coverage. Both orderly
-HALT/D6FS checks are CLEAN; PS reports 12288/18432 logical words. Peak
-VM measurement is waived; KA10/KCC runtime and history-specific
-qualification remain open. Evidence: `$TMPDIR/dsh-record-views.v4B148`;
-worker-only baseline: `$TMPDIR/dsh-no-nested-bg.eQjWdQ`.
+HOME, HISTFILE, PS1, PS2 and the system profile path use immutable
+counted SIXBIT records; profile/history suffixes use the common packed
+append operation. Login profile existence uses the shared counted-path
+STAT helper instead of a private path copy. GCC PDP-6 frames for
+history path initialization and login profile enumeration fall from
+15 to 2 and 30 to 17 words respectively. Path and override semantics
+are preserved. Two builtin metadata layouts were rejected: packed
+fields saved 2 minimal words but added 4 standard words; split short/
+long names added 4 minimal words while saving 10 standard words.
+The original authoritative builtin table is retained.
+
+In the preceding pass seven host test groups passed, including the
+snapshot comparison, executor, scoped cleanup, job progress, RUN/EXEC,
+FD ownership and grammar. The current native PDP-6 96KW SIMH run
+with the reused GCC kernel and private media passes 74/74 minimal
+and 124/124 standard probes, including prior background-worker, PATH,
+EXIT trap, alias/glob, argument, quoting and unmatched-glob coverage
+plus login profiles, dynamic prompts and standard history persistence/
+editing. Current host history cache/record/vi, builtin dispatch and
+prompt tests pass. Both orderly HALT/D6FS checks are CLEAN; PS reports
+12288/18432 logical words. Peak VM measurement is waived; KA10/KCC
+runtime remains open. Evidence: `$TMPDIR/dsh-packed-literals.3I4Gy8`;
+preceding pass: `$TMPDIR/dsh-record-views.v4B148`; worker-only baseline:
+`$TMPDIR/dsh-no-nested-bg.eQjWdQ`.

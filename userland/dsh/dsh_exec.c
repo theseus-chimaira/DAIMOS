@@ -1389,7 +1389,7 @@ finish:
 
 /* Namespace presence is the same stopping rule used after failed RUN.
  * Lookup reports the candidate, not an assertion that its DXR is valid. */
-static int
+int
 dsh_path_exists(const kword_t *path)
 {
         struct vfs_stat statbuf;

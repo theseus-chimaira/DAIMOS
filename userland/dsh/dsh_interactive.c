@@ -43,7 +43,19 @@ union dsh_history_io {
 #endif
 
 void dsh_put_prompt(struct dsh_state *st, unsigned int more);
-static int dsh_s6_literal(struct dsh_s6 *dst, const char *text);
+/* Immutable plain counted SIXBIT records; readers use only live words. */
+static const kword_t dsh_word_home[]={4U,0505755450000UL};
+static const kword_t dsh_word_system_profile[]={19U,0174357564651UL,
+        0471744635016UL,0606257465154UL,0450000000000UL};
+static const kword_t dsh_profile_suffix[]={0171644635016UL,0606257465154UL,0450000000000UL};
+#if DSH_ENABLE_HISTORY
+static const kword_t dsh_word_histfile[]={8U,0505163644651UL,0544500000000UL};
+static const kword_t dsh_history_suffix[]={0164463507750UL,0516364576271UL};
+#endif
+#if !DSH_MINIMAL_PROFILE
+static const kword_t dsh_word_ps1[]={3U,0606321000000UL};
+static const kword_t dsh_word_ps2[]={3U,0606322000000UL};
+#endif
 
 #if !DSH_ENABLE_EDITOR
 /* Basic raw input needs only an end cursor. Preserve local cancellation
@@ -219,39 +231,29 @@ dsh_history_remember(const struct dsh_line *line)
 static void
 dsh_history_path_init(struct dsh_state *st)
 {
-        struct dsh_s6 name;
         const kword_t *value;
         unsigned int len;
-        const char *suffix;
-        unsigned int i;
 
         dsh_history_persistent = 0U;
         dsh_s6_clear(&dsh_history_path);
-        if (dsh_s6_literal(&name, "HISTFILE") != 0)
-                return;
-        value = dsh_var_view(st, &name, &len);
+        value = dsh_var_view(st, (const struct dsh_s6 *)dsh_word_histfile, &len);
         if (value != 0) {
                 if (len != 0U &&
                     dsh_s6_append_words(&dsh_history_path,len,value) == 0)
                         dsh_history_persistent = DSH_HISTORY_CHECK;
                 return;
         }
-        if (dsh_s6_literal(&name, "HOME") != 0)
-                return;
-        value = dsh_var_view(st, &name, &len);
+        value = dsh_var_view(st, (const struct dsh_s6 *)dsh_word_home, &len);
         if (value == 0 || len == 0U ||
             dsh_s6_append_words(&dsh_history_path,len,value) != 0)
                 return;
-        suffix = "/.DSH_HISTORY";
         /* HOME=/ is the normal ROOT login; avoid constructing //... . */
-        if (dsh_s6_get(&dsh_history_path,
-            dsh_history_path.len - 1U) == '/')
-                ++suffix;
-        for (i = 0U; suffix[i] != 0; ++i)
-                if (dsh_s6_append(&dsh_history_path, suffix[i]) != 0) {
-                        dsh_s6_clear(&dsh_history_path);
-                        return;
-                }
+        if ((dsh_s6_get(&dsh_history_path, dsh_history_path.len-1U) != '/' &&
+            dsh_s6_append(&dsh_history_path, '/') != 0) ||
+            dsh_s6_append_words(&dsh_history_path,12U,dsh_history_suffix) != 0) {
+                dsh_s6_clear(&dsh_history_path);
+                return;
+        }
         dsh_history_persistent = DSH_HISTORY_CHECK;
 }
 
@@ -885,27 +887,6 @@ dsh_getline_tty(struct dsh_state *st)
 }
 
 /*
- * Pack a fixed uppercase SIXBIT-compatible C string into bounded shell-word
- * storage.
- */
-static int
-dsh_s6_literal(struct dsh_s6 *dst, const char *text)
-{
-        unsigned int i;
-
-        /* All callers pass fixed uppercase SIXBIT-compatible literals.
-         * Interactive/user-provided text uses the normal conversion path.
-         * Avoid an unnecessary case test in this private helper.
-         */
-        dsh_s6_clear(dst);
-        for (i = 0U; text[i] != 0; ++i) {
-                if (dsh_s6_append(dst, (unsigned char)text[i]) != 0)
-                        return -1;
-        }
-        return 0;
-}
-
-/*
  * Print the primary or continuation prompt, using the expanded template
  * when supported and available.
  */
@@ -924,14 +905,13 @@ dsh_put_prompt(struct dsh_state *st, unsigned int more)
         dsh_prompt_more = more;
 #endif
 #if !DSH_MINIMAL_PROFILE
-        if (dsh_s6_literal(&name, more ? "PS2" : "PS1") == 0) {
-                value = dsh_var_view(st, &name, &len);
-                dsh_s6_clear(&pattern);
-                if (value != 0 && !dsh_s6_append_words(&pattern,len,value) &&
-                    dsh_expand_prompt(st, &pattern, &name) == 0) {
-                        (void)dsh_s6_put(1, &name);
-                        return;
-                }
+        value = dsh_var_view(st, (const struct dsh_s6 *)
+            (more ? dsh_word_ps2 : dsh_word_ps1), &len);
+        dsh_s6_clear(&pattern);
+        if (value != 0 && !dsh_s6_append_words(&pattern,len,value) &&
+            dsh_expand_prompt(st, &pattern, &name) == 0) {
+                (void)dsh_s6_put(1, &name);
+                return;
         }
 #endif
         (void)u_puts(1, more ? "> " : "# ");
@@ -941,13 +921,10 @@ dsh_put_prompt(struct dsh_state *st, unsigned int more)
 static int
 dsh_login_profile(struct dsh_state *st, const struct dsh_s6 *path)
 {
-        struct vfs_stat sb;
-        kword_t packed[U_PATH_WORDS];
         int rc;
 
-        if (dsh_s6_pack(path, packed, U_PATH_WORDS) != 0)
-                return DSH_ERROR;
-        if (dsys_stat(packed, &sb) != 0)
+        /* Both profile paths are bounded plain counted SIXBIT records. */
+        if (!dsh_path_exists((const kword_t *)path))
                 return 0;               /* missing profiles are optional */
         rc = dsh_execute_file(st, path);
         if (rc == 0)
@@ -966,29 +943,21 @@ static void
 dsh_login_profiles(struct dsh_state *st)
 {
         struct dsh_s6 path;
-        struct dsh_s6 home_name;
         const kword_t *home;
         unsigned int len;
-        const char *suffix;
-        unsigned int i;
         int profile_status;
         int rc;
 
-        profile_status = 0;
-        if (dsh_s6_literal(&path, "/CONFIG/DSH.PROFILE") == 0)
-                profile_status = dsh_login_profile(st, &path);
-        if (dsh_s6_literal(&home_name, "HOME") != 0)
-                goto done;
-        home = dsh_var_view(st, &home_name, &len);
+        profile_status = dsh_login_profile(st,
+            (const struct dsh_s6 *)dsh_word_system_profile);
+        home = dsh_var_view(st, (const struct dsh_s6 *)dsh_word_home, &len);
         if (home == 0 || len == 0U)
                 goto done;
         dsh_s6_clear(&path);
         if (dsh_s6_append_words(&path,len,home) != 0)
                 goto done;
-        suffix = "/.DSH.PROFILE";
-        for (i = 0U; suffix[i] != 0; ++i)
-                if (dsh_s6_append(&path, suffix[i]) != 0)
-                        goto done;
+        if (dsh_s6_append_words(&path,13U,dsh_profile_suffix) != 0)
+                goto done;
         rc = dsh_login_profile(st, &path);
         if (rc != 0 && profile_status == 0)
                 profile_status = rc;

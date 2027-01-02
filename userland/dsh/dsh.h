@@ -319,6 +319,7 @@ int dsh_fd_status(struct dsh_state *st, int rc);
 int dsh_trap_finish(struct dsh_state *st, int status);
 int dsh_execute_line(struct dsh_state *st, const struct dsh_line *line,
     struct dsh_script *script);
+int dsh_path_exists(const kword_t *path);
 int dsh_execute_file(struct dsh_state *st, const struct dsh_s6 *path);
 /* Reset an initialized script; release any unfinished token arena. */
 void dsh_script_init(struct dsh_script *script);
