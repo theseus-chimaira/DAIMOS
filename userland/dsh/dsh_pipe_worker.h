@@ -163,10 +163,10 @@ static const kword_t *
 dsh_pipe_next(const kword_t **p,const kword_t *end)
 {
         const kword_t *r=*p;
-        unsigned int words;
+        int words;
         if(r>=end || r[0]>DSH_S6_MAX_CHARS) return 0;
-        words=1U+dsh_q6((unsigned int)r[0]+5U);
-        if(words>(unsigned int)(end-r)) return 0;
+        words=1+(int)dsh_q6((unsigned int)r[0]+5U);
+        if(words>end-r) return 0;
         *p=r+words;
         return r;
 }
@@ -188,20 +188,22 @@ dsh_pipe_vector(const kword_t **p,const kword_t *end,
  * counted records below the initial stack pointer (vm_space_startup).
  * Validate every chunk and its extent before compacting forward.
  * No pointer outside that sequence is retained or modified. */
-static unsigned int
+static int
 dsh_pipe_unpack(int argc,kword_t **argv)
 {
         kword_t *src,*dst;
         kword_t v;
         int words=0;
         int i,n;
-        if(argc<3 || argc>(int)SYS_RUN_ARG_MAX || !argv[2]) return 0;
+        /* Every preceding chunk contributes DSH_PIPE_CHUNK words;
+         * even a one-word final chunk cannot fit beyond this count. */
+        if(argc<3 || argc>2+(int)((DSH_RUN_WORDS+DSH_PIPE_CHUNK-1U)/DSH_PIPE_CHUNK) ||
+            argc>(int)SYS_RUN_ARG_MAX || !argv[2]) return 0;
         src=argv[2];
         /* All but the final chunk have exactly 17 payload words. */
         for(i=2;i<argc-1;++i) {
                 if(argv[i]!=src || *src!=6U*DSH_PIPE_CHUNK) return 0;
                 words+=(int)DSH_PIPE_CHUNK;
-                if(words>(int)DSH_RUN_WORDS) return 0;
                 src+=DSH_PIPE_CHUNK+1;
         }
         if(argv[i]!=src || !(v=*src) || v>6U*DSH_PIPE_CHUNK) return 0;
@@ -212,12 +214,13 @@ dsh_pipe_unpack(int argc,kword_t **argv)
          * final chunk; no header needs to be decoded a second time. */
         dst=src=argv[2];
         i=words;
-        while(i) {
+        do {
                 n=i<(int)DSH_PIPE_CHUNK?i:(int)DSH_PIPE_CHUNK;
                 i-=n;
                 ++src;
-                while(n--) *dst++=*src++;
-        }
+                /* Both the outer span and every chunk are nonempty. */
+                do { *dst++=*src++; } while(--n);
+        } while(i);
         return words;
 }
 
@@ -230,14 +233,14 @@ dsh_pipe_receive(struct dsh_state *st,int argc,kword_t **argv,
 {
         kword_t *block;
         const kword_t *p,*end,*r,*name,*value;
-        int v;
-        unsigned int words,i,cmdc;
+        /* Counts returned by the decoder fit signed native words. */
+        int v,words,i;
         words=dsh_pipe_unpack(argc,argv);
         if(!words) return 0;
         block=argv[2];
         end=block+words;
         /* The fixed four-word prefix is admitted before reading any field. */
-        if(words<4U || block[0]!=DSH_PIPE_MAGIC || block[1]>0777777UL ||
+        if(words<4 || block[0]!=DSH_PIPE_MAGIC || block[1]>0777777UL ||
             block[2]>7U || (block[3]>DSH_S6_MAX_CHARS &&
             block[3]!=S6OPT_END_OFFSET)) goto done;
         st->status=(unsigned int)block[1];
@@ -254,13 +257,13 @@ dsh_pipe_receive(struct dsh_state *st,int argc,kword_t **argv,
             (v=dsh_pipe_count(&p,end,DSH_MAX_ARGS))<0) goto done;
 #endif
         st->argc=(unsigned int)v;
-        if(dsh_pipe_vector(&p,end,posargs,st->argc)) goto done;
+        if(dsh_pipe_vector(&p,end,posargs,(unsigned int)v)) goto done;
         st->counted_args=posargs;
         i=0U;
         for(;;) {
                 if((v=dsh_pipe_count(&p,end,2U))<0) goto done;
                 if(!v) break;
-                if(++i>DSH_MAX_VARS ||
+                if(++i>(int)DSH_MAX_VARS ||
                     !(name=dsh_pipe_next(&p,end)) || !name[0] ||
                     !(value=dsh_pipe_next(&p,end)) ||
                     dsh_var_set_counted(st,name,value,v==2U)) goto done;
@@ -270,7 +273,7 @@ dsh_pipe_receive(struct dsh_state *st,int argc,kword_t **argv,
                 name=dsh_pipe_next(&p,end);
                 if(!name) goto done;
                 if(!name[0]) break;
-                if(i>=DSH_MAX_ALIASES || !(value=dsh_pipe_next(&p,end)))
+                if(i>=(int)DSH_MAX_ALIASES || !(value=dsh_pipe_next(&p,end)))
                         goto done;
                 if(name[0]+value[0]>DSH_S6_MAX_CHARS-1U) goto done;
                 st->aliases[i]=dsh_heap_alloc(DSH_ALIAS_PAIR_WORDS);
@@ -279,10 +282,9 @@ dsh_pipe_receive(struct dsh_state *st,int argc,kword_t **argv,
                 ++i;
         }
         if(dsh_pipe_load_functions(&p,end) || (v=dsh_pipe_count(&p,end,DSH_MAX_ARGS))<0) goto done;
-        cmdc=(unsigned int)v;
-        if(!cmdc || dsh_pipe_vector(&p,end,cmdargs,cmdc) || p!=end)
+        if(!v || dsh_pipe_vector(&p,end,cmdargs,(unsigned int)v) || p!=end)
                 goto done;
-        return (int)cmdc;
+        return v;
 done:
         st->counted_args=0;st->argc=0;
         return 0;

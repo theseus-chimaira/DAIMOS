@@ -207,9 +207,13 @@ minimal release validation.
   draft/search/undo buffers have overlapping lifetimes. Moving masks
   to heap storage is not a fixed EXEC-stack saving; require a measured
   whole-process benefit before adopting a sparse representation.
-  Next inspect the 54-word pipeline-worker frame (two simultaneously
-  live pointer vectors), redundant conversions, and other real spills;
-  preserve capacities and retain only measured improvements.
+  The pipeline-worker frame is 54 words with two simultaneously live
+  vectors; neither can be overlaid safely. Its decoder now checks the
+  maximum chunk count before iteration, copies admitted nonempty spans
+  with native SOJN, and reuses bounded signed counts. The wire and
+  stack reserve are unchanged. GCC TODO records loop rotation analysis.
+  Next inspect redundant conversions in state/launch/record paths and
+  other actual spills; preserve capacities and retain measured gains.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.
   Capture sink must not overlap live RUN/input; no repeated substitution.

@@ -949,14 +949,14 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11548/11628 words minimal
-and 18006/18125 words standard-111. KCC KA10 standard is 24422 words.
-Relative to the preceding diagnostic and option pass (11558/11639,
-18018/18138, 24447), the reductions are 10/11, 12/13 and 25
+Matched GCC initial VM on PDP-6/KA10 is now 11534/11612 words minimal
+and 17993/18110 words standard-111. KCC KA10 standard is 24411 words.
+Relative to the preceding alias and history pass (11548/11628,
+18006/18125, 24422), the reductions are 14/16, 13/15 and 11
 words. Cumulative reductions from the original matched baseline are
-163/170, 281/288 and 344 words. All five DXRs link and validate;
+177/186, 294/303 and 355 words. All five DXRs link and validate;
 BSS, compiler, assembler, feature limits and stack reserve are unchanged.
-Minimal GCC headroom under the 12288-word gate is 740/660 words.
+Minimal GCC headroom under the 12288-word gate is 754/676 words.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -1042,3 +1042,27 @@ at 24/24 minimal and 39/39 standard, both CLEAN, and rejected the
 deliberate 96KW/256KW fixture mismatch before repacking.
 KA10/KCC DSH runtime remains open. Evidence:
 `$TMPDIR/dsh-argv-audit.yc2W81cy`.
+
+The worker decoder now admits the maximum possible chunk count before
+the walk (at most 12 transport chunks plus the two startup arguments,
+under the existing 192-word limit). Contiguity, every chunk header,
+integral word count and final total remain checked before any write.
+Since every admitted chunk is nonempty, compaction uses a counted
+do/while loop; GCC PDP-6 emits SOJN instead of SUBI/CAME/JRST.
+Validated signed counts avoid unsigned bias and the already decoded
+positional count is reused instead of reextracting the packed field.
+The 54-word wrapper (two 24-word vectors) and seven-word decoder
+frames remain unchanged. Both vectors are simultaneously live across
+execution; moving them to heap or overlaying them is not a proven RAM
+saving. Compiler research is documented in GCC TODO only.
+
+The host snapshot and decoder fixtures pass both profiles, including
+all 192 transport lengths, malformed chunks, 14/15-argument overlong
+transports, buffer guards and unchanged rejected input. The first
+candidate passes 42/42 minimal and 57/57 standard native PDP-6 256KW
+SIMH probes (background-worker and multi-stage pipelines). Final
+signed-bound builds pass 35/35 minimal and 50/50 standard probes
+(pipeline isolation, positional/function state, eight stages).
+All four media checks are CLEAN after orderly HALT; logical VM during
+PS remains 12288/18432 words. No timing or peak RAM claim; KA10/KCC
+DSH runtime remains open. Evidence: `$TMPDIR/dsh-worker-audit.aQmaYRVh`.
