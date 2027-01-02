@@ -815,13 +815,8 @@ dsh_getline_tty(struct dsh_state *st)
                         (void)u_crlf(1);
                         return 1;
                 }
-#if DSH_ENABLE_HISTORY
+#if DSH_ENABLE_HISTORY && !DSH_ENABLE_EDITOR
                 if (ch == 020 && line.command<=1) {
-#if DSH_ENABLE_EDITOR
-                        int rc=dsh_history_navigate(st,&line,&nav,0);
-                        if(rc<0) return -1;
-                        if(rc) undo.state=0;
-#else
                         struct dsh_line recalled;
                         if(dsh_history_get((unsigned int)(history_pos+1),&recalled)) {
                                 ++history_pos;
@@ -829,7 +824,6 @@ dsh_getline_tty(struct dsh_state *st)
                                 line.command=0;
                         }
                         if(dsh_fd_status(st,0)!=0) return -1;
-#endif
                         continue;
                 }
 #endif
@@ -866,16 +860,33 @@ dsh_getline_tty(struct dsh_state *st)
                 if (ch == '\t')
                         ch = ' ';
                 {
-                        int action=edcore_s6_key_undo(&line,dsh_input_line.words,
-                            &dsh_input_line.len,DSH_LINE_MAX_CHARS,ch,&undo);
+                        int action;
 #if DSH_ENABLE_HISTORY
-                        if(action>0) {
+                        /* Ctrl-P bypasses EDCORE, but uses the same history
+                         * navigation and undo invalidation as VI actions. */
+                        if (ch == 020 && line.command<=1)
+                                action=0;
+                        else
+#endif
+                        {
+                                action=edcore_s6_key_undo(&line,dsh_input_line.words,
+                                    &dsh_input_line.len,DSH_LINE_MAX_CHARS,ch,&undo);
+#if DSH_ENABLE_HISTORY
+                                if(action<=0) {
+                                        if(action) (void)u_putc(1,007);
+                                        continue;
+                                }
+#endif
+                        }
+#if DSH_ENABLE_HISTORY
+                        {
                                 int rc=dsh_history_navigate(st,&line,&nav,action);
                                 if(rc<0) return -1;
                                 if(rc) undo.state=0;
-                        } else
-#endif
+                        }
+#else
                         if(action) (void)u_putc(1,007);
+#endif
                 }
 #else
                 dsh_basic_key(ch);

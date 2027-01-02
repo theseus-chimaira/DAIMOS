@@ -949,14 +949,14 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11558/11639 words minimal
-and 18018/18138 words standard-111. KCC KA10 standard is 24447 words.
-Relative to the preceding counted-literal pass (11573/11658,
-18033/18157, 24467), the reductions are 15/19, 15/19 and 20
+Matched GCC initial VM on PDP-6/KA10 is now 11548/11628 words minimal
+and 18006/18125 words standard-111. KCC KA10 standard is 24422 words.
+Relative to the preceding diagnostic and option pass (11558/11639,
+18018/18138, 24447), the reductions are 10/11, 12/13 and 25
 words. Cumulative reductions from the original matched baseline are
-153/159, 269/275 and 319 words. All five DXRs link and validate;
+163/170, 281/288 and 344 words. All five DXRs link and validate;
 BSS, compiler, assembler, feature limits and stack reserve are unchanged.
-Minimal GCC headroom under the 12288-word gate is 730/649 words.
+Minimal GCC headroom under the 12288-word gate is 740/660 words.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -990,7 +990,7 @@ The 67-word expansion frame is primarily quote-mask storage, not
 spills. Startup normalization and raw-count alternatives increased
 resident size; the existing helpers are retained.
 
-Native PDP-6 96KW SIMH with the reused GCC kernel and private media:
+Preceding pass, native PDP-6 256KW SIMH with reused GCC kernels and private media:
 74/74 minimal and 124/124 standard core probes, 38/38 minimal and
 53/53 standard isolated GETOPTS/diagnostic probes, and 24/24 isolated
 pipeline probes (including five, six and eight stages). These are
@@ -1007,3 +1007,38 @@ snapshot, executor, dispatch and diagnostic regressions pass.
 KA10/KCC DSH runtime remains open. Evidence:
 `$TMPDIR/dsh-stack-audit.IQwZGc3a`; preceding counted-literal pass:
 `$TMPDIR/dsh-packed-literals.3I4Gy8`.
+
+Alias expansion now shifts the owned pointer vector once, backwards.
+All replacement words share the cleared first quote mask; unchanged
+tail masks remain at their original indices. The glob cursor advances
+only after the last replacement and once per original tail argument,
+including unmatched and multi-result patterns. Ctrl-P and VI history
+actions share navigation and undo invalidation in the TTY reader.
+The 67-word expansion and 107-word standard TTY frames are unchanged;
+the glob frame grows from 33 to 34 words (GCC PDP-6). Moving masks to
+heap storage would not reduce the fixed EXEC stack reserve and could
+consume an additional heap page; sparse storage needs a measured
+whole-process benefit. The draft, persistent search pattern, and
+editor undo buffers have overlapping lifetimes and must not alias.
+Direct append through the allocator and pointer-only alias shifting
+with mask moves grew GCC PDP-6 initial VM by 1 and 3 words each,
+respectively; the share-mask formulation saves 10 words minimal and
+8 standard before the four-word standard history reduction.
+
+Native PDP-6 SIMH with the reused 256KW GCC kernels and private media:
+82/82 minimal and 132/132 standard probes, including the nested glob,
+alias replacement with quoted and unquoted tail patterns, full argv
+bounds, unmatched glob, and standard history recall. Both orderly HALT
+and D6FS postflight checks are CLEAN. PS logical VM is 12288/18432
+words. Host executor, snapshot/profile, history cache, exact record
+and VI history/undo (24/24) pass. No timing or peak RAM claim.
+Earlier fixture logs labeled 96KW actually used 256KW boot.ini files;
+the existing test driver now refuses mismatched prebuilt memory sizes.
+The earlier qualification counts remain valid for 256KW.
+One full-run wrapper exited after reporting success because its script
+was edited while running; the completed result tables, VM output and
+CLEAN media checks are intact. The final driver repeated focused runs
+at 24/24 minimal and 39/39 standard, both CLEAN, and rejected the
+deliberate 96KW/256KW fixture mismatch before repacking.
+KA10/KCC DSH runtime remains open. Evidence:
+`$TMPDIR/dsh-argv-audit.yc2W81cy`.

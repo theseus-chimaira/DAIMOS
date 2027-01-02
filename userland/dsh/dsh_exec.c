@@ -1739,12 +1739,11 @@ dsh_argv_erase(struct dsh_argv *v,unsigned int slot)
 }
 
 /*
- * Replace the first argument with bounded alias words in place, preserving
- * tail arguments and their quote masks.
+ * Replace the first argument with bounded alias words in place.
+ * Return the number of unquoted replacements (zero if unchanged).
  */
 static int
-dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
-    struct dsh_mask *quote_masks)
+dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v)
 {
         const kword_t *value;
         const struct dsh_s6 *name;
@@ -1772,14 +1771,13 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
         }
         if (replc == 0U || replc+(int)v->argc-1>(int)DSH_MAX_ARGS)
                 return -1;
-        dsh_argv_erase(v, 0U);
-        rest = v->argc;
-        while (rest != 0U) {
-                --rest;
-                v->index[replc + rest] = v->index[rest];
-                quote_masks[replc + rest] = quote_masks[rest + 1U];
-        }
-        v->argc += replc;
+        /* Shift only the pointer vector; original tail masks stay put. */
+        dsh_heap_free(v->index[0]);
+        first = replc - 1;
+        rest = (int)v->argc;
+        while (--rest > 0)
+                v->index[first + rest] = v->index[rest];
+        v->argc += first;
         for (i = 0U; i < replc; ++i)
                 v->index[i] = 0;
         i = p = 0U;
@@ -1796,9 +1794,9 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
                 if (dsh_copy_range(&word,value+1U,first,p) != 0 ||
                     dsh_argv_store(v, i, &word) != 0)
                         return -1;
-                dsh_mask_clear(&quote_masks[i++]);
+                ++i;
         }
-        return 0;
+        return replc;
 }
 
 /* Test for an unquoted wildcard in a SIXBIT word. */
@@ -1957,20 +1955,21 @@ next_component:
  * pattern if no match is found.
  */
 static int
-dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
+dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks,
+    int aliasc)
 {
         struct dsh_s6 pattern, prefix;
         unsigned int j, pos, matches;
-        /* Each original argument consumes exactly one quote mask, even
-         * when expansion changes the owned vector length. */
+        /* All alias replacements share the former first argument's
+         * cleared mask. Each original tail argument consumes one mask. */
         int left = (int)v->argc;
 
         pos = 0U;
-        for (; left > 0; --left, ++quote_masks) {
+        for (; left > 0; --left) {
                 if (!dsh_has_wild((const struct dsh_s6 *)v->index[pos],
                     quote_masks)) {
                         ++pos;
-                        continue;
+                        goto next_mask;
                 }
                 /* Copy only the wildcard pattern whose owner is removed. */
                 (void)dsh_s6_from_counted(&pattern, v->index[pos]);
@@ -1991,6 +1990,11 @@ dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
                                 return -1;
                         ++pos;
                 }
+next_mask:
+                if(aliasc>1)
+                        --aliasc;
+                else
+                        ++quote_masks;
         }
         return 0;
 }
@@ -2306,9 +2310,10 @@ dsh_expand_node_argv(struct dsh_state *st, const kword_t *n,
                 p += dsh_record_words(p);
         }
         *paths = p;
-        if (dsh_alias_expand(st, v, quote_masks) != 0)
-                return -1;
-        return dsh_glob_argv(v, quote_masks);
+        i = dsh_alias_expand(st, v);
+        if(i<0) return -1;
+        if(i) dsh_mask_clear(quote_masks);
+        return dsh_glob_argv(v, quote_masks, i);
 }
 
 /*

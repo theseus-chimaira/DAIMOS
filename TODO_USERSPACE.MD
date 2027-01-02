@@ -199,10 +199,16 @@ minimal release validation.
   padding. Bounded signed expansion indices remove sign-bit bias;
   GCC TODO documents the compiler range information opportunity.
   Startup view normalization and raw-count comparison grew TEXT.
-  Next inspect actual lifetimes and sparse quote-mask storage in the
-  67-word expansion frame (48 words of masks, 12 scratch, 7 saved ACs),
-  the 107-word standard TTY frame, and the 54-word pipeline-worker
-  frame. Distinguish real spills from intentionally live arrays;
+  Alias replacements share one cleared quote mask; the original tail
+  masks remain stationary, and pointers move in one backward pass.
+  Ctrl-P and VI history navigation share one path. The expansion frame
+  remains 67 words (48 masks, 12 scratch, 7 saved ACs), the standard
+  TTY frame 107 words; glob frame increases 33 to 34. TTY history
+  draft/search/undo buffers have overlapping lifetimes. Moving masks
+  to heap storage is not a fixed EXEC-stack saving; require a measured
+  whole-process benefit before adopting a sparse representation.
+  Next inspect the 54-word pipeline-worker frame (two simultaneously
+  live pointer vectors), redundant conversions, and other real spills;
   preserve capacities and retain only measured improvements.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.
