@@ -949,14 +949,14 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11526/11604 words minimal
-and 17985/18102 words standard-111. KCC KA10 standard is 24407 words.
-Relative to the preceding worker decoder pass (11534/11612,
-17993/18110, 24411), the reductions are 8/8, 8/8 and 4 words.
+Matched GCC initial VM on PDP-6/KA10 is now 11520/11598 words minimal
+and 17979/18096 words standard-111. KCC KA10 standard is 24404 words.
+Relative to the preceding launch-view pass (11526/11604,
+17985/18102, 24407), the reductions are 6/6, 6/6 and 3 words.
 Cumulative reductions from the original matched baseline are
-185/194, 302/311 and 359 words. All five DXRs link and validate;
+191/200, 308/317 and 362 words. All five DXRs link and validate;
 BSS, compiler, assembler, feature limits and stack reserve are unchanged.
-Minimal GCC headroom under the 12288-word gate is 762/684 words.
+Minimal GCC headroom under the 12288-word gate is 768/690 words.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -1077,3 +1077,26 @@ and FD ownership fixtures pass. Native PDP-6 256KW SIMH passes 82/82
 minimal and 132/132 standard probes with orderly HALT; logical VM
 during PS is 12288/18432 words. No timing or peak RAM claim; KA10/KCC
 DSH runtime remains open. Evidence: `$TMPDIR/dsh-launch-audit.Vg76T1Sl`.
+
+The bounded RUN footer now calculates its final size once and appends
+descriptor maps through a local write cursor. The signed total is safe
+because admitted records use at most 192 words and the three-bit map
+mask contributes at most three. Comparison against arbitrary unsigned
+capacity remains unsigned. Header, map order, count-only and refusal
+semantics are unchanged. The five-word GCC footer frame is unchanged.
+The combined change removes six GCC words on both CPUs and three KCC
+words; the GCC TODO records the range-analysis opportunity.
+
+Three alias experiments were rejected on GCC PDP-6: a shared word-span
+scanner added 8/12 minimal/standard words; direct slicing into an exact
+owned record added 5/5 despite reducing the alias frame from 19 to 7;
+sharing that allocator with glob/argv insertion added 11/11 and left
+an eight-word alias frame. Existing canonical record ownership and
+alias behavior are retained. The append-only insertion variant again
+added one word per profile. No timing or peak RAM claim is made.
+
+Host RUN/EXEC (4225 length pairs), profile, executor and FD ownership
+tests pass. Native PDP-6 256KW SIMH passes 82/82 minimal and 132/132
+standard probes; both D6FS postflight checks are CLEAN after orderly
+HALT. PS logical VM remains 12288/18432 words. KA10/KCC DSH runtime
+remains open. Evidence: `$TMPDIR/dsh-alias-scan.CN8WHbnA`.

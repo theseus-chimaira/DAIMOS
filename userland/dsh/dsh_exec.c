@@ -1270,19 +1270,23 @@ dsh_run_finish(kword_t *block,unsigned int limit,unsigned int used,
         struct sys_run *run;
         unsigned int mask=req->fdmask;
         unsigned int maps=dsh_run_map_count(mask);
-        if (used+maps>DSH_RUN_WORDS) return -1;
-        if (used+maps>limit) return (int)(used+maps);
-        if (mask&1U) block[used++]=SYS_RUN_FD_MAP(0U,(unsigned int)req->infd);
-        if (mask&2U) block[used++]=SYS_RUN_FD_MAP(1U,(unsigned int)req->outfd);
-        if (mask&4U) block[used++]=SYS_RUN_FD_MAP(2U,2U);
+        /* Record appenders admit at most DSH_RUN_WORDS, and maps <= 3. */
+        int total=(int)used+(int)maps;
+        kword_t *dst;
+        if (total>(int)DSH_RUN_WORDS) return -1;
+        if ((unsigned int)total>limit) return total;
+        dst=block+used;
+        if (mask&1U) *dst++=SYS_RUN_FD_MAP(0U,(unsigned int)req->infd);
+        if (mask&2U) *dst++=SYS_RUN_FD_MAP(1U,(unsigned int)req->outfd);
+        if (mask&4U) *dst=SYS_RUN_FD_MAP(2U,2U);
         run=(struct sys_run *)block;
-        run->version_words=SYS_RUN_HEADER(SYS_RUN_VERSION,used);
+        run->version_words=SYS_RUN_HEADER(SYS_RUN_VERSION,(unsigned int)total);
         run->flags=req->pgrp_mode;
         run->pgrp=req->pgrp;
         run->fdmap_count=maps;
         run->argc=argc;
         run->envc=envc;
-        return (int)used;
+        return total;
 }
 
 struct dsh_pipe_writer {
