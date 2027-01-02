@@ -148,6 +148,95 @@ Current implementation: userland/exec/native_tools.c, NATIVE_MKFIFO; manual: use
 - [ ] Add daimos-testkit coverage for agreed scope, malformed modes/options, zero permissions, multiple operands, existing objects unchanged, directory access policy and native FIFO transfer. Ask whether existing Policy can cover any proposed new verification scheme.
 - [ ] Reuse existing helpers, avoid unnecessary allocations; measure native RAM/speed if code changes. Update MKFIFO.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
 
+## TR
+
+Current implementation: userland/exec/native_tools.c, records() NATIVE_TR; manual: userland/manual/TR.SIXMD. Packed S6REC input, 120-character record limit, 64-entry unsigned-int translation map, quadratic duplicate-source scan, repeated digit/set_digit indexing. First source occurrence wins; unmatched source positions remain unchanged. Invalid arguments currently return 1. Native acceptance outstanding.
+
+Proposed BSD-style scope: `TR [-C] [-S] SET1 SET2`, `TR [-C] -D SET1`, `TR [-C] -S SET1`, `TR [-C] -DS SET1 SET2`, with --. stdin/stdout filter, no file operands. Support ranges and representable named classes; confirm escape/repetition syntax, duplicate-source and short SET2 behavior (BSD repeats last destination, existing DAIMOS leaves unmatched unchanged) before changing compatibility. No separate unbuffered mode unless demonstrated need. SIXBIT has no distinct lowercase alphabet; define classes over native codes, not ASCII assumptions. Preserve record separators as structural boundaries unless explicitly designed otherwise.
+
+### Implementation checklist
+
+- [ ] Qualify existing translation first; add shared SIXBIT set parser and reuse LIBREGSIX character classification where compatible. Expand ordered ranges/classes with bounded storage; distinguish ordered translation sequence from membership set. Reject malformed or unrepresentable expressions; define complement order over all 64 native codes.
+- [ ] Replace quadratic duplicate detection with two-word membership bitmap; retain first-occurrence behavior unless operator approves BSD compatibility change. Compare 64-entry direct map against 11-word packed map (64 x 6 bits); choose measured speed/RAM tradeoff. Use compact bitmaps for delete/squeeze membership.
+- [ ] Reuse incremental packed S6REC reader/writer from WC/CUT. Process six digits per loaded word without repeated full-position indexing; mask final padding. Translation-only path preserves length and streams with bounded memory. No 120-character limit.
+- [ ] Implement D deletion, S squeeze and C complement with correct combined-operation order and squeeze state across word/chunk boundaries. Reset state at structural record boundaries; preserve empty records. Define short/empty destination and repeated source semantics before implementation.
+- [ ] For length-changing output, determine result length before emitting S6REC header using seek/replay or bounded packed buffering with secure temporary spooling on nonseekable input. Reuse MKTEMP and CUT helpers; no arbitrary record limit or invalid partial headers. Handle malformed records, I/O errors and cleanup; usage status 2, operation failure 1.
+- [ ] Add daimos-testkit coverage: all 64 codes, duplicate sources, unequal/empty sets, ranges/classes/complement, delete/squeeze combinations, repeated characters across word boundaries, empty and long records, padding, malformed sets/records, nonseekable input and spool cleanup. Ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; compare table representations, RAM, spills and speed; update TR.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
+## UNIQ
+
+Current implementation: userland/exec/native_tools.c, records() NATIVE_UNIQ; manual: userland/manual/UNIQ.SIXMD. Packed adjacent-record comparison ignores padding correctly; 120-character limit, two fixed buffers, copies each input into previous buffer, ignores argc/argv entirely, stdin/stdout only. Native acceptance outstanding.
+
+Proposed BSD-style syntax: `UNIQ [-CDU] [-F N] [-S N] [--] [INPUT [OUTPUT]]`. C prefixes run count, D emits one representative of repeated runs, U emits singleton runs, F skips leading fields and S skips subsequent characters for comparison. Default emits one representative per adjacent equal run. No global deduplication (SORT -U). I case folding unnecessary for native SIXBIT. Confirm combined D/U/C behavior, field whitespace grammar and count formatting before coding. No multiple independent input operands; BSD input/output positional form instead.
+
+### Implementation checklist
+
+- [ ] Qualify existing packed comparison and padding semantics. Reuse shared incremental S6REC reader/writer, CUT field scanning and SORT packed comparison helpers where appropriate. Validate options, counts and operand arity; reject previously ignored arguments with usage status 2.
+- [ ] Replace per-record copying with alternating packed buffers and pointer exchange; compare lengths and payload directly when no skip options. Retain first record as run representative even when skipped prefixes differ. For long records use bounded packed buffering or secure temporary spool with reusable comparison/copy helpers; no fixed record limit. Hash prefilter optional only if measured beneficial; exact comparison mandatory.
+- [ ] Implement run state/count with overflow-safe arithmetic, flush at unequal record or EOF; support C/D/U without changing representative content except count prefix. Use shared numeric formatting and calculate S6REC output length including prefix before writing. Default path may emit first record immediately when safe; filtered/count modes delay until run ends.
+- [ ] Implement F then S comparison offsets, handle empty/short records and skip beyond end, ignore padding. Preserve complete original representative in output. Support input/output operands and '-' for standard streams; never truncate input aliases prematurely, use shared safe output staging if necessary. Preserve borrowed descriptor ownership and report all I/O failures.
+- [ ] Add daimos-testkit coverage: empty input/records, singleton/repeated/nonadjacent duplicates, long runs and count overflow, padding differences, long records, skipped fields/characters, differing prefixes with equal keys, C/D/U combinations, EOF flush, input/output alias, nonseekable spool cleanup, malformed records and I/O errors. Ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; measure RAM, spills and speed; update UNIQ.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
+## REV
+
+Current implementation: userland/exec/native_tools.c, records() NATIVE_REV; manual: userland/manual/REV.SIXMD. In-place packed SIXBIT character swaps, 20-word payload buffer, 120-character record limit, repeated digit/set_digit division and modulo by six, argc/argv ignored, stdin/stdout only. Native acceptance outstanding.
+
+Proposed BSD-style syntax: `REV [--] [FILE ...]`. Reverse characters within each S6REC record, not record order. No additional transformation options. Default stdin, support '-' as standard input.
+
+### Implementation checklist
+
+- [ ] Qualify existing behavior and inspect shared SIXBIT helpers before adding a reusable packed reversal routine. Compare existing character swaps against wordwise reversal of six 6-bit groups and reversed word order; handle partial final words with cross-word alignment, ignore input padding and zero output padding. Measure native generated code, spills and execution speed before selecting algorithm.
+- [ ] Reuse incremental S6REC reader/writer. Keep bounded packed RAM fast path for short records. For larger records on seekable input, validate record extent and read payload backwards in bounded blocks, preserving forward position for next record. For nonseekable input, use shared secure MKTEMP spool and reverse block traversal. Avoid per-character seeks and arbitrary record limits. Output length equals input length; preserve empty records and record order.
+- [ ] Support multiple input files and --, reject invalid options with usage status 2; report per-file errors, preserve borrowed descriptor ownership, handle read/write/seek/close failures and clean up owned spools. Confirm continuation behavior after input errors.
+- [ ] Add daimos-testkit coverage: empty input and records, all 64 SIXBIT codes, lengths around every six-character boundary, 119/120/121 characters, over-budget records, nonzero padding, multiple files, pipes, malformed/truncated records, seek and spool failures, and double reversal restoring logical payload. Ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; compare RAM, spills, CPU time and I/O; update REV.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
+## OD
+
+Current implementation: userland/exec/native_tools.c, word_file() NATIVE_OD, shared with DIS/SUM/DXRINFO; manual: userland/manual/OD.SIXMD. Raw 36-bit input, 16-word read buffer, one word per output line, six-digit octal offset masked to 18 bits (wraps after 262144 words), twelve-digit octal value, one optional file, extra operands ignored. Existing read/write/close error handling and borrowed stdin ownership. Native acceptance outstanding.
+
+Proposed BSD-inspired syntax: `OD [-V] [-A BASE] [-J COUNT] [-N COUNT] [-T TYPE]... [--] [FILE ...]`. All offsets/counts are native 36-bit words, not host bytes. A selects octal/decimal/hex/no address; J skips words; N limits words; T selects one or more formats; V disables repeated-block suppression. Proposed formats: full-word octal (12 digits), hex (9 digits), signed/unsigned decimal, two 18-bit halves, six SIXBIT digits, five packed 7-bit ASCII characters (define spare-bit and nonprinting representation). Confirm format tokens, default row width, repeated-block suppression default and final offset convention before implementation; preserve legacy default output where compatible, except documented offset wrap correction.
+
+### Implementation checklist
+
+- [ ] Qualify existing native behavior; inspect shared LIBC numeric and output helpers, extend reusable formatting/buffering rather than duplicate DIS/SUM/DXRINFO code. Preserve other utilities' behavior. Parse options and counts with overflow checks; reject invalid arguments with usage status 2.
+- [ ] Maintain full-width word offsets with checked arithmetic; never mask file offsets to 18 bits. Support multiple inputs as one logical word stream and '-' for stdin; preserve borrowed descriptors. Define errors and continuation across files. Implement J via seek only where provider semantics permit, otherwise bounded read/discard; N must not consume excess pipe input. Handle zero count, skip past EOF and partial reads.
+- [ ] Retain bounded word buffers, assemble complete output rows across short reads and file boundaries. Format into bounded output buffer and use shared buffered writes; no heap or temporary files required. Handle signed 36-bit minimum safely, all 36 data bits, halfwords, native SIXBIT and explicit ASCII packing. Never interpret raw words as S6REC headers.
+- [ ] Implement exact repeated-row comparison with bounded previous-row storage, emit suppression marker once per run; V bypasses comparison. Compare only equal-length rows; handle final partial row and offsets correctly. Keep existing one-word legacy default unless changed explicitly; benchmark row width and buffering.
+- [ ] Add daimos-testkit coverage: empty input, zero/all-one words, sign boundaries, offsets around 0777777/01000000, all formats, ASCII spare bit and nonprinting codes, SIXBIT zero/space, repeated rows, V, short reads, partial final rows, multiple files, pipes, J/N boundaries, invalid options and I/O errors. Ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; measure RAM, spills, speed and output syscall count. Update OD.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
+## ASCII2SIX
+
+Current implementation: userland/exec/native_tools.c, convert() NATIVE_ASCII2SIX; manual: userland/manual/ASCII2SIX.SIXMD. Character stdin via dsys_readchar, S6REC stdout, CR ignored, LF terminates record, final nonempty line emitted at EOF, empty LF records preserved. Silently truncates lines to 120 characters. Legacy mapping `(ch - 040) & 077` does not case-fold; lowercase a maps to !. Per-character syscall and indexed packing, clears entire payload buffer per line, ignores arguments. Native acceptance outstanding.
+
+Proposed syntax: `ASCII2SIX [-U] [-S] [--]`, stdin/stdout filter. U folds ASCII lowercase to uppercase before mapping; S rejects unrepresentable characters after optional folding. Preserve legacy mapping by default unless operator approves change. Confirm option names, strict handling of controls and CR, high-bit masking, and whether character-file operands are meaningful before expanding scope. ASCII to SIXBIT is inherently lossy for unrepresentable characters; never promise arbitrary ASCII round-trip.
+
+### Implementation checklist
+
+- [ ] Qualify existing conversion including all ASCII codes, CR/LF and EOF semantics. Reuse shared SIXBIT conversion/packing helpers; separate character mapping from S6REC framing. Validate options and reject extra operands with usage status 2.
+- [ ] Replace indexed per-character updates with shift/accumulate packing of six characters per word, flush partial word with zero padding; initialize only needed words. Investigate existing buffered character I/O and terminal/pipe semantics; do not substitute raw word reads unless equivalence is established. Benchmark syscall count and native code.
+- [ ] Remove silent 120-character truncation. Reuse bounded packed record buffering and secure MKTEMP spool for longer lines; determine output length before S6REC header. Enforce actual S6REC format maximum with explicit error rather than wrap/truncate/split silently. Preserve empty records and final nonempty line. Handle read/write/spool failures and cleanup.
+- [ ] Implement approved U/S modes with explicit representability checks; preserve default legacy behavior. Share mapping with SIX2ASCII where applicable, distinguish canonical inverse from lossy legacy mapping.
+- [ ] Add daimos-testkit coverage: all 128 ASCII values and high-bit behavior, lowercase and controls, CR/LF/CRLF, empty input/lines, final unterminated line, lengths around six-character boundaries and 119/120/121, over-budget lines, format maximum, padding, strict rejection, terminal/pipe input, I/O and spool failures. Ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; measure RAM, spills, speed and syscall count; update ASCII2SIX.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
+## SIX2ASCII
+
+Current implementation: userland/exec/native_tools.c, records() NATIVE_SIX2ASCII; manual: userland/manual/SIX2ASCII.SIXMD. S6REC stdin, character stdout via u_put_s6 and u_crlf, 20-word payload buffer, 120-character record limit, longer/malformed records fail, arguments ignored. Regular files store words rather than character streams. Native acceptance outstanding.
+
+Proposed syntax: `SIX2ASCII [-L] [--]`, stdin/stdout filter. L selects LF-only output; default CRLF remains compatible. Confirm option and output stream semantics before implementation. No arbitrary ASCII round-trip promise: ASCII2SIX legacy mapping is lossy outside canonical SIXBIT repertoire.
+
+### Implementation checklist
+
+- [ ] Qualify existing conversion and inspect u_put_s6 and character output helpers. Reuse shared SIXBIT mapping with ASCII2SIX; canonical ASCII mapping is SIXBIT code plus octal 040. Reject invalid arguments with usage status 2.
+- [ ] Reuse incremental S6REC reader, consume exactly the declared payload length in bounded packed blocks, decode up to six characters per word, ignore final padding, emit one approved line ending per record including empty records. Remove arbitrary 120-character limit. No heap or temporary spool needed for streaming conversion.
+- [ ] Reuse existing character output buffering where available; do not substitute raw word writes without equivalent terminal/pipe semantics. Benchmark native code and syscall count. Preserve borrowed descriptor ownership and report read/write errors; document possible partial output on truncated records in streaming mode, rather than silently accepting malformed input.
+- [ ] Add daimos-testkit coverage: all 64 SIXBIT codes, empty input and records, lengths around word boundaries and 119/120/121, over-budget records, nonzero padding, CRLF and approved LF mode, malformed/truncated records, terminal/pipe output and I/O failures. Test canonical SIXBIT -> ASCII -> SIXBIT round-trip; ask whether existing Policy can cover any proposed new verification scheme.
+- [ ] GCC/KCC native PDP-6/KA10 qualification; measure RAM, spills, speed and syscall count. Update SIX2ASCII.SIXMD, TODO_USERSPACE.MD, PROJECT-STATE.MD and pdp10-doc after acceptance; commit and push.
+
 ## Shared constraints and order
 
 WC was deferred at operator request; TEE is the current implementation target. Finish one utility at a time. Remaining agreed queue: WC (return to deferred work), MKTEMP and reliable file identity prerequisites, TAIL, CUT, SORT, LN, MKFIFO, TR, UNIQ, REV, OD, ASCII2SIX, SIX2ASCII. Confirm exact resumption point with operator if needed.
