@@ -1244,26 +1244,41 @@ dsh_run_fdmask(int infd,int outfd)
         return mask;
 }
 
+struct dsh_launch_view {
+        struct dsh_state *st;
+        const kword_t *path;
+        unsigned int argc;
+        kword_t **counted;
+        int infd;
+        int outfd;
+        unsigned int fdmask;
+        unsigned int pgrp_mode;
+        unsigned int pgrp;
+#if DSH_MINIMAL_PROFILE
+        unsigned int sections;
+#endif
+};
+
 /*
  * Count or append descriptor mappings and finalize a bounded RUN request
  * header.
  */
 static int
 dsh_run_finish(kword_t *block,unsigned int limit,unsigned int used,
-    unsigned int argc,unsigned int envc,int infd,int outfd,
-    unsigned int mask,unsigned int mode,unsigned int pgrp)
+    const struct dsh_launch_view *req,unsigned int argc,unsigned int envc)
 {
         struct sys_run *run;
+        unsigned int mask=req->fdmask;
         unsigned int maps=dsh_run_map_count(mask);
         if (used+maps>DSH_RUN_WORDS) return -1;
         if (used+maps>limit) return (int)(used+maps);
-        if (mask&1U) block[used++]=SYS_RUN_FD_MAP(0U,(unsigned int)infd);
-        if (mask&2U) block[used++]=SYS_RUN_FD_MAP(1U,(unsigned int)outfd);
+        if (mask&1U) block[used++]=SYS_RUN_FD_MAP(0U,(unsigned int)req->infd);
+        if (mask&2U) block[used++]=SYS_RUN_FD_MAP(1U,(unsigned int)req->outfd);
         if (mask&4U) block[used++]=SYS_RUN_FD_MAP(2U,2U);
         run=(struct sys_run *)block;
         run->version_words=SYS_RUN_HEADER(SYS_RUN_VERSION,used);
-        run->flags=mode;
-        run->pgrp=pgrp;
+        run->flags=req->pgrp_mode;
+        run->pgrp=req->pgrp;
         run->fdmap_count=maps;
         run->argc=argc;
         run->envc=envc;
@@ -1288,21 +1303,6 @@ static int dsh_pipe_payload(struct dsh_pipe_writer *,unsigned int,kword_t **);
 static const kword_t dsh_worker_prefix[]={020UL,0176371636445UL,
     0551745704543UL,0174463500000UL,3UL,0446350000000UL,
     5UL,0156021242000UL};
-
-struct dsh_launch_view {
-        struct dsh_state *st;
-        const kword_t *path;
-        unsigned int argc;
-        kword_t **counted;
-        int infd;
-        int outfd;
-        unsigned int fdmask;
-        unsigned int pgrp_mode;
-        unsigned int pgrp;
-#if DSH_MINIMAL_PROFILE
-        unsigned int sections;
-#endif
-};
 
 /*
  * Count or encode a bounded RUN, EXEC or worker snapshot packet from
@@ -1370,8 +1370,7 @@ dsh_build_view(kword_t *block,unsigned int limit,
                 return (int)used;
         }
 finish:
-        return dsh_run_finish(block,limit,used,argc,envc,req->infd,req->outfd,
-            req->fdmask,req->pgrp_mode,req->pgrp);
+        return dsh_run_finish(block,limit,used,req,argc,envc);
 }
 
 /* Existing normal packet interface (also used by differential tests). */

@@ -212,7 +212,10 @@ minimal release validation.
   maximum chunk count before iteration, copies admitted nonempty spans
   with native SOJN, and reuses bounded signed counts. The wire and
   stack reserve are unchanged. GCC TODO records loop rotation analysis.
-  Next inspect redundant conversions in state/launch/record paths and
+  The RUN footer borrows the launch view, reducing its caller frame
+  from 19 to 15 words and GCC TEXT by eight words in both profiles.
+  Host and native PDP-6 launch/worker/FD regressions pass.
+  Next inspect redundant conversions in state/record/path paths and
   other actual spills; preserve capacities and retain measured gains.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.

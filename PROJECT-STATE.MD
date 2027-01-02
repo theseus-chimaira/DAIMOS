@@ -949,14 +949,14 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11534/11612 words minimal
-and 17993/18110 words standard-111. KCC KA10 standard is 24411 words.
-Relative to the preceding alias and history pass (11548/11628,
-18006/18125, 24422), the reductions are 14/16, 13/15 and 11
-words. Cumulative reductions from the original matched baseline are
-177/186, 294/303 and 355 words. All five DXRs link and validate;
+Matched GCC initial VM on PDP-6/KA10 is now 11526/11604 words minimal
+and 17985/18102 words standard-111. KCC KA10 standard is 24407 words.
+Relative to the preceding worker decoder pass (11534/11612,
+17993/18110, 24411), the reductions are 8/8, 8/8 and 4 words.
+Cumulative reductions from the original matched baseline are
+185/194, 302/311 and 359 words. All five DXRs link and validate;
 BSS, compiler, assembler, feature limits and stack reserve are unchanged.
-Minimal GCC headroom under the 12288-word gate is 754/676 words.
+Minimal GCC headroom under the 12288-word gate is 762/684 words.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -1066,3 +1066,14 @@ signed-bound builds pass 35/35 minimal and 50/50 standard probes
 All four media checks are CLEAN after orderly HALT; logical VM during
 PS remains 12288/18432 words. No timing or peak RAM claim; KA10/KCC
 DSH runtime remains open. Evidence: `$TMPDIR/dsh-worker-audit.aQmaYRVh`.
+
+The RUN footer borrows the existing launch view instead of receiving
+five individually extracted descriptor/group fields. This removes four
+outgoing stack words from dsh_build_view (19 to 15 fixed frame words
+on GCC PDP-6 and KA10); dsh_run_finish stays at five. The count/fill
+contract, descriptor maps, group settings and 192-word bound are
+unchanged. Host packed RUN/EXEC (4225 length pairs), profile, executor
+and FD ownership fixtures pass. Native PDP-6 256KW SIMH passes 82/82
+minimal and 132/132 standard probes with orderly HALT; logical VM
+during PS is 12288/18432 words. No timing or peak RAM claim; KA10/KCC
+DSH runtime remains open. Evidence: `$TMPDIR/dsh-launch-audit.Vg76T1Sl`.
