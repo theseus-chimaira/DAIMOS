@@ -39,7 +39,8 @@ void free(void *ptr);
 #endif
 int u_s6_pack(kword_t *dst, unsigned int words, const char *src);
 /* Join raw SIXBIT payloads with one digit (0..63), not an ASCII byte.
- * Input tails must be zero-padded. Empty sources may be null.
+ * The left tail must be zero-padded; unused right tail bits are ignored.
+ * Empty sources may be null.
  * Caller provides ceil((left_len+1+right_len)/6) destination words,
  * disjoint from both sources; total characters <= 0777777.
  * Return written word count. Output is zero-padded, without a header.

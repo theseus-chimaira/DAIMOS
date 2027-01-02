@@ -1,4 +1,5 @@
-; Join two canonical, zero-padded SIXBIT strings with one SIXBIT digit.
+; Join two length-bounded SIXBIT strings with one SIXBIT digit.
+; Left tail is zero-padded; ignore unused right tail bits.
 ; u_s6_join(dst,left,left_len,separator,right,right_len)
 ; All lengths in characters, destination capacity supplied by caller.
 ; Native C ABI: AC1..4, right at -1(SP), right_len at -2(SP).
@@ -55,14 +56,20 @@ s6join_right:
 s6join_right_tail:
         jumpe 013,s6join_store
         move 0,(011)
+        imuli 013,6
+        movei 7,044
+        sub 7,013             ; unused bits in partial right word
+        movn 2,7
+        lsh 0,(2)
+        lsh 0,(7)
+        move 2,0
         lsh 0,(4)
         ior 5,0
-        imuli 013,6
         camg 013,6             ; partial right fits pending word?
          jrst s6join_store
         movem 5,(1)
         addi 1,1
-        move 5,(011)
+        move 5,2
         lsh 5,(6)
 s6join_store:
         movem 5,(1)

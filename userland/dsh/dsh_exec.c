@@ -560,8 +560,7 @@ static void
 dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
 {
         kword_t rec[1U+(DSH_S6_MAX_CHARS+32U+5U)/6U];
-        kword_t tail[DSH_S6_MAX_WORDS];
-        unsigned int n=(unsigned int)prefix[0]+suffix->len;
+        unsigned int words;
         if(dsys_isatty(2)>=0) {
                 (void)u_put_s6(2,prefix);
                 (void)dsh_s6_put(2,suffix);
@@ -569,12 +568,10 @@ dsh_diagnostic(const kword_t *prefix,const struct dsh_s6 *suffix)
                 return;
         }
         (void)u_text_sink_flush();
-        /* The existing join requires canonical padding in both sources. */
-        u_s6_slice(tail,suffix->words,0U,suffix->len);
-        (void)u_s6_join(rec+1U,prefix+1U,(unsigned int)prefix[0]-1U,
-            0U,tail,suffix->len);
-        rec[0]=(1UL<<30U)|n;
-        (void)u_write_words_all(2,rec,1U+dsh_q6(n+5U));
+        words=u_s6_join(rec+1U,prefix+1U,(unsigned int)prefix[0]-1U,
+            0U,suffix->words,suffix->len);
+        rec[0]=(1UL<<30U)|((unsigned int)prefix[0]+suffix->len);
+        (void)u_write_words_all(2,rec,1U+words);
 }
 
 /*
@@ -586,7 +583,6 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
         const struct dsh_s6 *name;
         struct dsh_s6 value;
-        kword_t special[2];
         struct s6opt_word spec, word, next;
         struct s6opt_result r;
         const kword_t *v;
@@ -599,10 +595,7 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
         name=(const struct dsh_s6 *)argv[2];
         if (dsh_s6_equal_record(name,dsh_word_optind) || dsh_s6_equal_record(name,dsh_word_optarg))
                 return 2;
-        /* Both special names fit in one packed word. */
-        special[0]=6U;
-        special[1] = 0576064515644UL;
-        v = dsh_var_view(st, (const struct dsh_s6 *)special, &vlen);
+        v = dsh_var_view(st, (const struct dsh_s6 *)dsh_word_optind, &vlen);
         r.offset = v == 0 ? 0U : dsh_opt_offset;
         index = 1U;
         if (v != 0) {
@@ -634,29 +627,27 @@ dsh_getopts(struct dsh_state *st, unsigned int argc, kword_t **argv)
                 r.option = r.silent && kind == S6OPT_MISSING ? ':' : '?';
         }
         /* A present but empty option value is not an unset OPTARG. */
-        special[1] = 0576064416247UL;
         if (r.arg.words != 0 || (r.silent && kind >= S6OPT_UNKNOWN)) {
-                if (dsh_var_set(st, (const struct dsh_s6 *)special, &value, -1) != 0)
+                if (dsh_var_set(st, (const struct dsh_s6 *)dsh_word_optarg, &value, -1) != 0)
                         return 2;
-        } else if (dsh_var_unset(st, (const struct dsh_s6 *)special) != 0)
+        } else if (dsh_var_unset(st, (const struct dsh_s6 *)dsh_word_optarg) != 0)
                 return 2;
         dsh_s6_clear(&value);
         (void)dsh_s6_append(&value, r.option);
         if (dsh_var_set(st, name, &value, -1) != 0)
                 return 2;
-        special[1] = 0576064515644UL;
 #ifdef DSH_NATIVE_RUN
         {
                 kword_t digits[3];
                 u_uint_s6(digits,(kword_t)index);
-                if(dsh_var_set_counted(st,special,digits,-1)!=0) return 2;
+                if(dsh_var_set_counted(st,dsh_word_optind,digits,-1)!=0) return 2;
         }
 #else
         dsh_s6_clear(&value);
         if (index >= 10U)
                 (void)dsh_s6_append(&value, '0' + (int)(index / 10U));
         (void)dsh_s6_append(&value, '0' + (int)(index % 10U));
-        if (dsh_var_set(st, (const struct dsh_s6 *)special, &value, -1) != 0)
+        if (dsh_var_set(st, (const struct dsh_s6 *)dsh_word_optind, &value, -1) != 0)
                 return 2;
 #endif
         dsh_opt_offset = r.offset;
@@ -2295,13 +2286,16 @@ dsh_expand_node_argv(struct dsh_state *st, const kword_t *n,
 {
         struct dsh_mask quote_masks[DSH_MAX_ARGS];
         struct dsh_s6 word;
-        unsigned int i, argc=PF62_ARGC(*n), flags=PF62_SIMPLE_FLAGS(*n);
+        /* The five-bit argument count and bounded loop index are signed
+         * native-word values; neither can approach the sign bit. */
+        int i, argc=(int)PF62_ARGC(*n);
+        unsigned int flags=PF62_SIMPLE_FLAGS(*n);
         const kword_t *p=PF62_START(n);
 
-        if (argc > DSH_MAX_ARGS)
+        if (argc > (int)DSH_MAX_ARGS)
                 return -1;
-        for (i = 0U; i < argc; ++i) {
-                if ((flags & DSH_SUBST_ARG) && i == DSH_SUBST_INDEX(flags)) {
+        for (i = 0; i < argc; ++i) {
+                if ((flags & DSH_SUBST_ARG) && i == (int)DSH_SUBST_INDEX(flags)) {
                         if (dsh_capture_subst(st, p, &word) != 0)
                                 return -1;
                         dsh_mask_clear(&quote_masks[i]);

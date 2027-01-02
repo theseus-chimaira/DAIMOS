@@ -949,13 +949,14 @@ unchanged. The obsolete zero-command snapshot subtree sender and local
 background supervisor have been removed; the admitted worker snapshot
 format, 192-word RUN bound and scoped child cleanup remain unchanged.
 
-Matched GCC initial VM on PDP-6/KA10 is now 11573/11658 words minimal
-and 18033/18157 words standard-111. KCC KA10 standard is 24467 words.
-Relative to the preceding counted-record pass (11666/11753,
-18173/18299, 24635), the reductions are 93/95, 140/142 and 168
+Matched GCC initial VM on PDP-6/KA10 is now 11558/11639 words minimal
+and 18018/18138 words standard-111. KCC KA10 standard is 24447 words.
+Relative to the preceding counted-literal pass (11573/11658,
+18033/18157, 24467), the reductions are 15/19, 15/19 and 20
 words. Cumulative reductions from the original matched baseline are
-138/140, 254/256 and 299 words. All five DXRs link and validate;
+153/159, 269/275 and 319 words. All five DXRs link and validate;
 BSS, compiler, assembler, feature limits and stack reserve are unchanged.
+Minimal GCC headroom under the 12288-word gate is 730/649 words.
 
 PATH uses a two-word counted literal instead of a twelve-word object.
 WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
@@ -977,16 +978,32 @@ fields saved 2 minimal words but added 4 standard words; split short/
 long names added 4 minimal words while saving 10 standard words.
 The original authoritative builtin table is retained.
 
-In the preceding pass seven host test groups passed, including the
-snapshot comparison, executor, scoped cleanup, job progress, RUN/EXEC,
-FD ownership and grammar. The current native PDP-6 96KW SIMH run
-with the reused GCC kernel and private media passes 74/74 minimal
-and 124/124 standard probes, including prior background-worker, PATH,
-EXIT trap, alias/glob, argument, quoting and unmatched-glob coverage
-plus login profiles, dynamic prompts and standard history persistence/
-editing. Current host history cache/record/vi, builtin dispatch and
-prompt tests pass. Both orderly HALT/D6FS checks are CLEAN; PS reports
-12288/18432 logical words. Peak VM measurement is waived; KA10/KCC
-runtime remains open. Evidence: `$TMPDIR/dsh-packed-literals.3I4Gy8`;
-preceding pass: `$TMPDIR/dsh-record-views.v4B148`; worker-only baseline:
-`$TMPDIR/dsh-no-nested-bg.eQjWdQ`.
+GETOPTS reuses the immutable OPTIND/OPTARG records, eliminating its
+private two-word name table. Native diagnostics join directly from the
+length-bounded right payload and use the returned word count for the
+single S6REC write. The shared libc join now ignores unused right-tail
+bits; left padding remains canonical and output padding remains zero.
+On GCC PDP-6, GETOPTS and diagnostics frames fall from 39 to 37 and
+34 to 22 words respectively. Bounded signed argument indices remove
+two sign-bit bias operations without changing the argument limit.
+The 67-word expansion frame is primarily quote-mask storage, not
+spills. Startup normalization and raw-count alternatives increased
+resident size; the existing helpers are retained.
+
+Native PDP-6 96KW SIMH with the reused GCC kernel and private media:
+74/74 minimal and 124/124 standard core probes, 38/38 minimal and
+53/53 standard isolated GETOPTS/diagnostic probes, and 24/24 isolated
+pipeline probes (including five, six and eight stages). These are
+313 passing observations with overlapping coverage. The combined
+minimal suite repeated at 95/96, with an identical result table on
+the preceding baseline: GETOPTS-FUNCTION exceeds the shared stored-node
+budget after earlier function definitions. Its isolated probe passes.
+An initial pipeline timeout did not recur; its cause is unconfirmed.
+All completed native media checks were CLEAN after orderly HALT.
+PS logical VM remains 12288/18432 words; no peak or timing claim.
+GCC/KCC SIXBIT join tests pass on SIMH and AAP, including dirty right
+tails, and an unused archive has no executable footprint. Host
+snapshot, executor, dispatch and diagnostic regressions pass.
+KA10/KCC DSH runtime remains open. Evidence:
+`$TMPDIR/dsh-stack-audit.IQwZGc3a`; preceding counted-literal pass:
+`$TMPDIR/dsh-packed-literals.3I4Gy8`.

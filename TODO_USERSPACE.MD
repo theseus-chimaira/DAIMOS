@@ -193,8 +193,17 @@ minimal release validation.
   HOME/HISTFILE/PS1/PS2 and profile/history path records and shared
   profile STAT are qualified. Both measured builtin metadata layouts
   regressed one GCC profile; keep the single authoritative table.
-  Next inspect large generated stack frames, register spills and
-  redundant path/expansion/startup helpers; retain only measured gains.
+  GETOPTS immutable names and direct diagnostic SIXBIT join are qualified;
+  diagnostic frame 34 to 22 and GETOPTS frame 39 to 37 words (GCC PDP-6).
+  The join ignores unused right padding but requires canonical left
+  padding. Bounded signed expansion indices remove sign-bit bias;
+  GCC TODO documents the compiler range information opportunity.
+  Startup view normalization and raw-count comparison grew TEXT.
+  Next inspect actual lifetimes and sparse quote-mask storage in the
+  67-word expansion frame (48 words of masks, 12 scratch, 7 saved ACs),
+  the 107-word standard TTY frame, and the 54-word pipeline-worker
+  frame. Distinguish real spills from intentionally live arrays;
+  preserve capacities and retain only measured improvements.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.
   Capture sink must not overlap live RUN/input; no repeated substitution.
