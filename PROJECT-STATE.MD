@@ -10,10 +10,12 @@ measurements and rejected experiments remain in Git, not here.
 ## Userspace path resolution
 
 REALPATH now uses the shared packed flag-only option parser. Scoped
-native acceptance passed 24/24 command probes (GCC and KCC executables
-on a GCC PDP-6 96KW kernel), plus 14 shell and system probes. D6FS
-preflight and postflight were CLEAN. Dedicated mount-crossing and
-unprivileged access tests remain outside this acceptance.
+native acceptance passed 48/48 command probes (GCC and KCC executables
+on GCC PDP-6 96KW and KA10 64KW kernels), plus 14 shell/system probes
+per platform. D6FS preflight and postflight were CLEAN. Six additional
+walker/formatter and credential checks passed on each platform using
+mock VFS callbacks with distinct provider and mount IDs. Full guest
+mount traversal and unprivileged login remain unqualified.
 
 HEAD supports record and logical SIXBIT character counts, bounded
 prefix transfer, standard input and multiple named inputs. The leading
