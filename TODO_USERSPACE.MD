@@ -386,9 +386,9 @@ System-dependent base utilities follow their actual native dependencies.
   exclusive creation; no check-then-create race. Establish provider
   prerequisites and permissions before implementing the command.
 - [x] **REALPATH** - native bounded path resolution using the shared VFS
-  walker and formatter; PDP-6 GCC/KCC command acceptance 24/24.
-  Dedicated mount-crossing and unprivileged access tests remain part of
-  VFS qualification.
+  walker and formatter; GCC/KCC command acceptance 48/48 across PDP-6
+  and KA10. Twelve target walker/credential checks passed; full guest
+  mount traversal and unprivileged login remain open.
 - [ ] **FLOCK** - DEFERRED: current file_lock only updates process-local
   descriptor state; interprocess conflict detection and acquisition
   semantics are prerequisites. Command-level native file locking using SYS_FLOCK and
@@ -402,8 +402,9 @@ System-dependent base utilities follow their actual native dependencies.
 Support multiple input/output operands wherever the corresponding OpenBSD
 utility supports them, subject to native descriptor limits and semantics.
 
-- [ ] **HEAD** - add raw SIXBIT character count, historical count syntax and
-  multiple-file headers; numeric overflow checking is lower priority.
+- [x] **HEAD** - logical SIXBIT character count, historical count syntax,
+  multiple-file headers and bounded prefix copying. GCC/KCC native
+  acceptance 36/36 across PDP-6 and KA10; D6FS CLEAN.
 - [ ] **REGEX library (LIBREGSIX)** - independent selective-link archive
   in userland/libregsix; shared prerequisite for GREP, ED, SED and AWK,
   and reusable by EX/VI. Reuse LIBC packed SIXBIT primitives where useful.
@@ -458,7 +459,7 @@ utility supports them, subject to native descriptor limits and semantics.
   pass on PDP-6/KA10 with GCC/KCC, including selective archive linking
   (2026-12-30). Resource qualification remains pending. Compiler
   nesting is provisionally bounded
-  at eight groups pending native stack measurements. Captures, word
+  at eight groups pending native stack measurements. Capture support is integrated in SED; word
   boundaries, named classes,
   optimized search and full qualification remain open. Pattern
   backreferences are excluded, not an outstanding implementation task.
@@ -469,8 +470,9 @@ utility supports them, subject to native descriptor limits and semantics.
   counts, line numbers, quiet, whole-record and matching-input modes.
   Host 9/9 and native GCC/KCC PDP-6/KA10 20/20 scoped checks passed.
   Additional native option coverage remains part of release qualification.
-- [ ] **SED** - integrate the available REGSiX library next.
-  Retain existing implementation; review BRE and substitution semantics.
+- [ ] **SED** - shared REGSiX compiler, executor and captures integrated;
+  numeric substitution occurrence and input record numbering implemented.
+  PDP-6 GCC/KCC native acceptance 80/80; KA10 acceptance remains open.
 - [ ] **AWK** - DEFERRED until the shared REGEX library supports ERE.
 - [ ] **WC** - add human-readable counts (-H); distinguish logical characters
   from physical storage words.
@@ -709,10 +711,9 @@ that tool is selected.
 - [ ] SORT: native field/key selection, numeric comparison and merging
   sorted record streams; consider bounded external sorting where needed.
   No mandatory Unix collation, TAB handling or separate MERGE binary.
-- [ ] DD: extend the existing word-copy task with agreed source and
-  destination word offsets, bounded block sizes and range handling.
-  Preserve the documented error-status correction and test partial I/O.
-  Use explicit native units, not compulsory Unix byte-count semantics.
+- [x] DD: source/destination offsets, block sizes, range handling and
+  partial I/O accepted. Preserve traditional BSD KEYWORD=VALUE syntax
+  and native word units. See the completed DD entry above.
 - [ ] DXRINFO/DXRCHECK: detailed image, segment, memory requirements and
   relocation information. Assess safe resource declaration changes only
   if a real native format/loader contract supports them (CHMEM reference);

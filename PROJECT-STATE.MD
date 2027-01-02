@@ -21,7 +21,9 @@ HEAD supports record and logical SIXBIT character counts, bounded
 prefix transfer, standard input and multiple named inputs. The leading
 positional record count remains supported. Native GCC/KCC HEAD passed
 18/18 command probes plus 14 shell and system probes on PDP-6 96KW;
-D6FS preflight and postflight were CLEAN. KA10 and timing remain open.
+KA10 64KW also passed 18/18 plus 16 shell/system probes. D6FS
+preflight and postflight were CLEAN on both platforms. Timing remains
+unmeasured. KA10 reused the previously built HEAD executables.
 
 ## Host toolchain dead code elimination
 
