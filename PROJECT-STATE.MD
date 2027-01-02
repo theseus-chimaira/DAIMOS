@@ -1,6 +1,6 @@
 # DAIMOS current project state
 
-Updated 2027-01-01. Current implementation and scoped acceptance only.
+Updated 2027-01-02. Current implementation and scoped acceptance only.
 This is not a change log or a second backlog. Open work belongs in
 [TODO.MD](TODO.MD), [kcore-todo.md](kcore-todo.md) and
 [TODO_USERSPACE.MD](TODO_USERSPACE.MD). Detailed architecture belongs
@@ -933,9 +933,41 @@ promotion. Concurrent GCC and OVLPACK work must be preserved.
 Update this file by replacing the affected current-state paragraph or
 measurement, not by prepending another dated development diary.
 
-### DSH release policy (2027-01-01)
+### DSH release policy and worker contract (2027-01-02)
 
 Minimal GCC initial VM limit: 12288 words (030000 octal). Standard
-has no size gate. Both GCC builds passed; minimal initial VM was
-11711 words. Native PDP-6 SIMH, 96KW, passed 35 probes and orderly
-HALT; PS reported 12288 words. Peak VM measurement explicitly waived.
+has no size gate. Both profiles reject nested background jobs inside
+pipeline and streamed group workers with status 126 before launch.
+Top-level background jobs/groups and nested foreground pipelines are
+unchanged. The obsolete zero-command snapshot subtree sender and local
+background supervisor have been removed; the admitted worker snapshot
+format, 192-word RUN bound and scoped child cleanup remain unchanged.
+
+Matched GCC initial VM on PDP-6/KA10 is now 11666/11753 words minimal
+and 18173/18299 words standard-111. KCC KA10 standard is 24635 words.
+Relative to worker removal alone (11684/11771, 18188/18314, 24657),
+these are reductions of 18, 15 and 22 words respectively. Cumulative
+reductions relative to the original matched baseline are 45, 114 and
+131 words. All five DXRs link and validate; BSS is unchanged in the
+counted-record pass. No compiler, assembler, feature limits or stack
+reserve changed.
+
+PATH uses a two-word counted literal instead of a twelve-word object.
+WHENCE and TRAP borrow validated argv records; GCC PDP-6 stack frames
+shrink from 18 to 7 and 13 to 2 words respectively. ALIAS lookup and the
+no-wildcard GLOB path avoid copying admitted argv records; the latter
+still copies an active pattern before freeing its owner. The two-word
+GLOB fast-path code cost is offset by ALIAS's two-word TEXT reduction.
+A full detach/reattach GLOB experiment increased TEXT by 22/21 words
+(minimal/standard) and was rejected. No timing or peak RAM claim.
+
+Seven host test groups pass, including the snapshot comparison, executor,
+scoped cleanup, job progress, RUN/EXEC, FD ownership and grammar.
+Native PDP-6 96KW SIMH with the reused GCC kernel and private media
+passes 64/64 minimal and 98/98 standard probes, including all 18 common
+background-worker probes per profile plus PATH, EXIT trap, alias/glob,
+argument bounds, quoting and unmatched glob coverage. Both orderly
+HALT/D6FS checks are CLEAN; PS reports 12288/18432 logical words. Peak
+VM measurement is waived; KA10/KCC runtime and history-specific
+qualification remain open. Evidence: `$TMPDIR/dsh-record-views.v4B148`;
+worker-only baseline: `$TMPDIR/dsh-no-nested-bg.eQjWdQ`.

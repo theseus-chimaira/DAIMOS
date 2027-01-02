@@ -58,17 +58,17 @@ static int dsh_group_run_records(struct dsh_state *,const kword_t *);
 #define DSH_SNAP_FUNC 8U
 #define DSH_SNAP_ALL 15U
 
+#if DSH_MINIMAL_PROFILE
 static unsigned int
 dsh_snapshot_sections(int builtin)
 {
-#if DSH_MINIMAL_PROFILE
         if(builtin>=0 && builtin<24)
                 return (unsigned int)((dsh_builtin_meta[builtin][1]>>4)&15UL);
-#else
-        (void)builtin;
-#endif
         return DSH_SNAP_ALL;
 }
+#else
+#define dsh_snapshot_sections(builtin) ((void)(builtin), DSH_SNAP_ALL)
+#endif
 
 /* Serialize only the shell state. The caller retains its payload view
  * and appends the argument records after this frame has returned.
@@ -130,42 +130,20 @@ dsh_pipe_snapshot(struct dsh_pipe_writer *w,struct dsh_state *st)
             ((sections&DSH_SNAP_FUNC)?dsh_pipe_send_functions(w):dsh_pipe_put(w,0U));
 }
 
-/* Finish the existing wire format with counted arguments (or the
- * standard profile's postfix body form). No state frame remains live. */
+/* Finish the existing wire format with counted arguments. No state
+ * frame remains live. Zero command count is not an admitted worker. */
 static int
-dsh_pipe_payload(struct dsh_pipe_writer *w,unsigned int argc,kword_t **argv,
-    const kword_t *body,unsigned int body_words)
+dsh_pipe_payload(struct dsh_pipe_writer *w,unsigned int argc,kword_t **argv)
 {
-#if DSH_MINIMAL_PROFILE
-        (void)body;(void)body_words;
-        if(!argc) return -1;
-#else
-        if(!argc && (!body || !body_words)) return -1;
-#endif
-        if(argc>DSH_MAX_ARGS || dsh_pipe_put(w,argc)) return -1;
-#if !DSH_MINIMAL_PROFILE
-        if(!argc) return dsh_pipe_put(w,body_words) ||
-            !dsh_pipe_words(w,body,body_words);
-#endif
+        if(!argc || argc>DSH_MAX_ARGS || dsh_pipe_put(w,argc)) return -1;
         while(argc--) if(dsh_pipe_record(w,*argv++)) return -1;
         return 0;
 }
 
-#if DSH_MINIMAL_PROFILE
-static int
-dsh_launch_pipeline_worker_minimal(struct dsh_state *st,unsigned int argc,
-    kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin)
-#else
 static int
 dsh_launch_pipeline_worker(struct dsh_state *st,unsigned int argc,
-    kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin,
-    const kword_t *body,unsigned int body_words)
-#endif
+    kword_t **argv,unsigned int mode,unsigned int pgrp,int *pidp,int builtin)
 {
-        /* Minimal profile does not launch a subtree by -P140. */
-#if !DSH_MINIMAL_PROFILE
-        (void)body; (void)body_words;
-#endif
         return dsh_launch_request(st,0,argc,argv,0,1,mode,pgrp,pidp,
             dsh_snapshot_sections(builtin));
 }

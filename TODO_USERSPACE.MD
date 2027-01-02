@@ -122,8 +122,10 @@ minimal release validation.
   background groups and external/builtin/function pipelines. Standard
   includes editor/history/completion, dynamic prompts, extended parameter
   operators and bounded here-documents; minimal omits these. No SET or
-  CAPTURE builtin. No background jobs inside worker/background groups.
-  Preserve standard full event/trap semantics and admitted minimal scope.
+  CAPTURE builtin. Both profiles reject nested background jobs inside
+  pipeline/group workers with status 126; preserve nested foreground
+  pipelines. Preserve standard full event/trap semantics and admitted
+  minimal scope.
   Feature scope now includes independent bracket glob/CASE matching and
   standard REGEX BRE/ERE, captures, substitution and VI history search.
   Defer further feature expansion; optimize the full standard image
@@ -183,7 +185,14 @@ minimal release validation.
   Sparse quoting only with existing mixed wildcard/escape/empty/CASE
   semantics. Evaluate reusable arena lifetimes and cache-release on
   allocation failure; avoid repeating rejected generic arena/IR designs
-  without checking the original implementation.
+  without checking the original implementation. PATH/WHENCE/TRAP and
+  ordinary ALIAS/GLOB borrowing are qualified (see PROJECT-STATE.MD).
+  Keep the copy for active wildcard patterns until an ownership change
+  beats the measured resident and live-memory costs; the full detach/
+  reattach candidate grew TEXT by 22/21 words. Next measure shared
+  immutable HOME/HISTFILE/PS1/PS2 names in interactive/startup code and
+  compact builtin metadata; preserve history/prompt behavior and the
+  single authoritative builtin table.
 - [ ] Preserve 64-char/32-token lexical bounds, 16 active/8 stored nodes,
   192-word RUN wire and existing short scratch unless measured better.
   Capture sink must not overlap live RUN/input; no repeated substitution.

@@ -57,19 +57,10 @@ static int dsh_here_valid(const kword_t *);
  * process at EXEC time.  Nested evaluation retains its own live arena. */
 static unsigned int dsh_nodes_active;
 static unsigned int dsh_pipeline_worker_active;
-#if DSH_MINIMAL_PROFILE
 /* Top-level background group worker: separate from pipeline TTY rules. */
 static unsigned int dsh_background_group_active;
-#endif
-#if DSH_MINIMAL_PROFILE
-static int dsh_launch_pipeline_worker_minimal(struct dsh_state *,unsigned int,
-    kword_t **,unsigned int,unsigned int,int *,int);
-#define dsh_launch_pipeline_worker(st,argc,argv,mode,pgrp,pid,builtin,body,words) \
-        dsh_launch_pipeline_worker_minimal(st,argc,argv,mode,pgrp,pid,builtin)
-#else
 static int dsh_launch_pipeline_worker(struct dsh_state *,unsigned int,
-    kword_t **,unsigned int,unsigned int,int *,int,const kword_t *,unsigned int);
-#endif
+    kword_t **,unsigned int,unsigned int,int *,int);
 static struct dsh_script *dsh_script_workspace;
 
 /* Low 16 bits track executor-owned FILEs, not inherited descriptors.
@@ -453,6 +444,14 @@ dsh_exec_function(struct dsh_state *st, const struct dsh_function_store *fn,
         return status;
 }
 
+/* All records are validated by the expansion or worker admission path. */
+static const struct dsh_s6 *
+dsh_name_view(const kword_t *record)
+{
+        if(!record || record[0]>DSH_S6_MAX_CHARS) return 0;
+        return (const struct dsh_s6 *)record;
+}
+
 #define DSH_WAIT_INTERRUPTED (-3)
 
 /* A single one-shot EXIT handler in the existing stable function table.
@@ -465,15 +464,15 @@ static unsigned int dsh_exit_trap;
 static int
 dsh_trap_set(struct dsh_state *st,unsigned int argc,kword_t **argv)
 {
-        struct dsh_s6 name;
+        const struct dsh_s6 *name;
         const struct dsh_function_store *fn;
         (void)st;
-        if(argc!=3U || dsh_s6_from_counted(&name,argv[1]) ||
-            !dsh_s6_equal_record(&name,dsh_word_exit) ||
-            dsh_s6_from_counted(&name,argv[2])) return DSH_ERROR;
-        if(dsh_s6_equal_record(&name,dsh_word_dash)) dsh_exit_trap=0U;
+        if(argc!=3U || !(name=dsh_name_view(argv[1])) ||
+            !dsh_s6_equal_record(name,dsh_word_exit) ||
+            !(name=dsh_name_view(argv[2]))) return DSH_ERROR;
+        if(dsh_s6_equal_record(name,dsh_word_dash)) dsh_exit_trap=0U;
         else {
-                fn=dsh_find_function(&name);
+                fn=dsh_find_function(name);
                 if(!fn || !fn->name) return DSH_ERROR;
                 dsh_exit_trap=(unsigned int)(fn-dsh_functions)+1U;
         }
@@ -969,13 +968,6 @@ dsh_builtin_variables(struct dsh_state *st,unsigned int argc,
         return 0;
 }
 
-/* All records are validated by the expansion or worker admission path. */
-static const struct dsh_s6 *
-dsh_name_view(const kword_t *record)
-{
-        if(!record || record[0]>DSH_S6_MAX_CHARS) return 0;
-        return (const struct dsh_s6 *)record;
-}
 
 static int
 dsh_exec_replace(struct dsh_state *,unsigned int,kword_t **,const struct dsh_s6 **);
@@ -1298,8 +1290,7 @@ static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *,unsigne
 #else
 static int dsh_pipe_snapshot(struct dsh_pipe_writer *,struct dsh_state *);
 #endif
-static int dsh_pipe_payload(struct dsh_pipe_writer *,unsigned int,kword_t **,
-    const kword_t *,unsigned int);
+static int dsh_pipe_payload(struct dsh_pipe_writer *,unsigned int,kword_t **);
 
 /* Shared counted path/identity for all DSH worker modes.  The snapshot
  * adds its own mode record after the ordinary path and identity. */
@@ -1351,7 +1342,7 @@ dsh_build_view(kword_t *block,unsigned int limit,
 #else
                     dsh_pipe_snapshot(&w,req->st) ||
 #endif
-                    dsh_pipe_payload(&w,argc,req->counted,0,0U) ||
+                    dsh_pipe_payload(&w,argc,req->counted) ||
                     w.chunks+2>(int)SYS_RUN_ARG_MAX) return -1;
                 if(w.used<=(int)limit)
                         for(i=0U;i<sizeof(dsh_worker_prefix)/sizeof(dsh_worker_prefix[0]);++i)
@@ -1512,8 +1503,8 @@ dsh_make_path(struct dsh_s6 *out, const kword_t *dirs,
 static const kword_t *
 dsh_path_view(struct dsh_state *st,unsigned int *len)
 {
-        static const struct dsh_s6 name={4U,{0604164500000UL}};
-        return dsh_var_view(st,&name,len);
+        static const kword_t name[]={4U,0604164500000UL};
+        return dsh_var_view(st,(const struct dsh_s6 *)name,len);
 }
 
 /* Ordinary commands have already installed their standard FDs.
@@ -1567,18 +1558,18 @@ dsh_launch_external(struct dsh_state *st,unsigned int argc,
 static int
 dsh_whence(struct dsh_state *st, unsigned int argc, kword_t **argv)
 {
-        struct dsh_s6 name;
+        const struct dsh_s6 *name;
         const struct dsh_function_store *fn;
         unsigned int i;
         int builtin;
         const char *kind;
 
-        if (argc != 2U || dsh_s6_from_counted(&name, argv[1]) != 0 ||
-            name.len == 0U)
+        if (argc != 2U || !(name=dsh_name_view(argv[1])) ||
+            name->len == 0U)
                 return DSH_ERROR;
-        builtin = dsh_builtin_id(&name);
+        builtin = dsh_builtin_id(name);
         if (builtin != DSH_BI_ALIAS) {
-                i = dsh_alias_find(st, &name);
+                i = dsh_alias_find(st, name);
                 if (i != DSH_MAX_ALIASES)
                         return u_puts(1, "ALIAS ") != 0 ||
                             u_put_s6(1,dsh_alias_value(st->aliases[i])) != 0 ||
@@ -1587,14 +1578,14 @@ dsh_whence(struct dsh_state *st, unsigned int argc, kword_t **argv)
         if (builtin != DSH_BI_NONE)
                 kind = "BUILTIN ";
         else {
-                fn = dsh_find_function(&name);
+                fn = dsh_find_function(name);
                 if (fn == 0 || !fn->name)
                         /* argc zero selects lookup rather than launch. */
-                        return dsh_launch_external(st, 0U, 0, &name,
+                        return dsh_launch_external(st, 0U, 0, name,
                             SYS_RUN_PGRP_INHERIT, 0U, 0);
                 kind = "FUNCTION ";
         }
-        return u_puts(1, kind) != 0 || dsh_s6_put(1, &name) != 0 ||
+        return u_puts(1, kind) != 0 || dsh_s6_put(1, name) != 0 ||
             u_crlf(1) != 0;
 }
 
@@ -1765,15 +1756,17 @@ dsh_alias_expand(struct dsh_state *st, struct dsh_argv *v,
     struct dsh_mask *quote_masks)
 {
         const kword_t *value;
+        const struct dsh_s6 *name;
         struct dsh_s6 word;
         int i, p, first, replc, rest, in_word;
 
         if (v->argc == 0U)
                 return 0;
-        (void)dsh_s6_from_counted(&word, v->index[0]);
-        if (dsh_s6_equal_record(&word,dsh_word_alias))
+        /* The owned vector contains only admitted plain counted records. */
+        name = (const struct dsh_s6 *)v->index[0];
+        if (dsh_s6_equal_record(name,dsh_word_alias))
                 return 0;
-        i = dsh_alias_find(st, &word);
+        i = dsh_alias_find(st, name);
         if (i == DSH_MAX_ALIASES)
                 return 0;
         value = dsh_alias_value(st->aliases[i]);
@@ -1983,11 +1976,13 @@ dsh_glob_argv(struct dsh_argv *v, const struct dsh_mask *quote_masks)
 
         pos = 0U;
         for (; left > 0; --left, ++quote_masks) {
-                (void)dsh_s6_from_counted(&pattern, v->index[pos]);
-                if (!dsh_has_wild(&pattern, quote_masks)) {
+                if (!dsh_has_wild((const struct dsh_s6 *)v->index[pos],
+                    quote_masks)) {
                         ++pos;
                         continue;
                 }
+                /* Copy only the wildcard pattern whose owner is removed. */
+                (void)dsh_s6_from_counted(&pattern, v->index[pos]);
                 dsh_argv_erase(v, pos);
                 dsh_s6_clear(&prefix);
                 j = 0U;
@@ -2410,7 +2405,7 @@ dsh_exec_simple_expanded(struct dsh_state *st, unsigned int argc,
                         rc = dsh_launch_pipeline_worker(st,
                             argc + (unsigned int)(argv - original_argv),
                             original_argv,(unsigned int)(group>>18U),
-                            (unsigned int)(group&0777777UL),pidp,builtin,0,0U);
+                            (unsigned int)(group&0777777UL),pidp,builtin);
                 else
                         rc = dsh_launch_external(st, argc, argv, name,
                             (unsigned int)(group>>18U),
@@ -2892,7 +2887,7 @@ dsh_publish_background(struct dsh_state *st, unsigned int pgrp,
     const int *pids, unsigned int count, const kword_t *label)
 {
         struct dsh_job_progress j;
-        int slot,own_sink=0;
+        int slot;
 
         j.pgrp=pgrp;
         j.last_pid=(unsigned int)pids[count-1U];
@@ -2904,17 +2899,9 @@ dsh_publish_background(struct dsh_state *st, unsigned int pgrp,
                 (void)dsh_wait_inner_pipeline(pids,count,1);
                 return DSH_ERROR;
         }
-        if(dsh_pipeline_worker_active && dsys_isatty(1)<0) {
-                int sink_rc=u_text_sink_attach(1);
-                /* The job is already published; output is best effort. */
-                if (sink_rc < -1) return 0;
-                own_sink=sink_rc==0;
-        }
         (void)u_putc(1, '%');
         (void)u_put_uint(1, (kword_t)((unsigned int)slot + 1U));
         (void)u_crlf(1);
-        if(own_sink) (void)u_text_sink_detach();
-        else if(dsh_pipeline_worker_active) (void)u_text_sink_flush();
         return 0;
 }
 
@@ -2963,10 +2950,6 @@ dsh_wait_inner_pipeline(const int *pids,unsigned int count,int cancel)
         return result;
 }
 
-#if !DSH_MINIMAL_PROFILE
-static int dsh_launch_background_tree(struct dsh_state *,const kword_t *);
-#endif
-
 /*
  * Launch scoped pipeline stages with private pipe descriptors, wait or
  * publish the group, and clean up exact children on partial failure.
@@ -2982,7 +2965,6 @@ dsh_exec_pipeline(struct dsh_state *st, const kword_t *root, int background)
         int rc;
         kword_t pair;
 
-        if (background && dsh_pipeline_worker_active) return 126;
         if(!dsh_job_admit(st)) return DSH_ERROR;
         count = 0;
         if (dsh_pipeline_collect(root, stages, &count) != 0 ||
@@ -3218,16 +3200,11 @@ dsh_exec_node(struct dsh_state *st, const kword_t *n)
                         status = dsh_exec_pipeline(st, n, 0);
                         goto done;
                 case DSH_N_BG:
-#if DSH_MINIMAL_PROFILE
+                        /* Only the top-level shell may publish background
+                         * jobs. Nested foreground pipelines remain valid. */
                         if (dsh_pipeline_worker_active || dsh_background_group_active) {
                                 status=126; goto done;
                         }
-#else
-                        if (dsh_pipeline_worker_active) {
-                                status=dsh_launch_background_tree(st,pf62_child(n,0U));
-                                goto done;
-                        }
-#endif
                         n=pf62_child(n,0U);
                         type=PF62_TYPE(*n);
                         if (type==DSH_N_PIPE || type==DSH_N_SIMPLE)
@@ -3455,24 +3432,8 @@ dsh_ir_worker(struct dsh_state *st)
         kword_t *body=dsh_ir_receive(&words);
         int rc=DSH_ERROR;
         if(!body) return rc;
-#if DSH_MINIMAL_PROFILE
         dsh_background_group_active=1U;
-#endif
         rc=dsh_group_run_records(st,body+words-1U);
         dsh_heap_free(body);
         return rc;
 }
-
-#if !DSH_MINIMAL_PROFILE
-/* A standard-profile local supervisor borrows the validated subtree. */
-static int
-dsh_launch_background_tree(struct dsh_state *st,const kword_t *root)
-{
-        static const kword_t label[]={2U,0424700000000UL};
-        int pid,rc;
-        rc=dsh_launch_pipeline_worker(st,0U,0,SYS_RUN_SCOPED|SYS_RUN_PGRP_INHERIT,
-            0U,&pid,DSH_BI_NONE,PF62_START(root),PF62_SPAN(*root));
-        if(rc) return rc;
-        return dsh_publish_background(st,(unsigned int)pid,&pid,1U,label);
-}
-#endif
